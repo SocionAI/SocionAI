@@ -129,7 +129,7 @@ def main():
                     }
                 )
             )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         # Fail safe: log to stderr and deny on internal parser error
         sys.stderr.write(f"Safety Gate Error: {e}\n")
         print(

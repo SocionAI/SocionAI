@@ -17,9 +17,8 @@ Evidence sources:
 from __future__ import annotations
 
 import json
-import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -41,7 +40,7 @@ def load_json(path: Path) -> dict | list | None:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — intentional broad catch for reporting utility
         print(f"[WARN] Cannot parse {path}: {exc}", file=sys.stderr)
         return None
 
@@ -70,7 +69,7 @@ def render_backend_section(evidence: dict | None) -> str:
     checks = evidence.get("checks", [])
     if not checks:
         checks = []
-        for key, val in evidence.items():
+        for val in evidence.values():
             if isinstance(val, list):
                 for item in val:
                     checks.append(item)
@@ -118,7 +117,7 @@ def render_playwright_section(pw: dict | None) -> str:
 
     def collect(suite: dict) -> None:
         for spec in suite.get("specs", []):
-            all_specs.append(spec)
+            all_specs.append(spec)  # noqa: PERF402 — recursive accumulation, list() not applicable
         for sub in suite.get("suites", []):
             collect(sub)
 
@@ -162,7 +161,7 @@ def render_playwright_section(pw: dict | None) -> str:
 
 
 def generate_html(backend_ev: dict | None, pw: dict | None) -> str:
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     backend_html = render_backend_section(backend_ev)
     playwright_html = render_playwright_section(pw)

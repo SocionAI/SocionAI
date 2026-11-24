@@ -11,8 +11,6 @@ import json
 import sys
 import uuid
 
-from sqlalchemy import select
-
 from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.modules.identity.models import User
@@ -22,6 +20,7 @@ from app.modules.tenancy.models import (
     OrganizationMembership,
     RoleName,
 )
+from sqlalchemy import select
 
 
 async def ensure_admin(email: str, password: str) -> dict[str, str]:

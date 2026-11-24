@@ -7,12 +7,17 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import select
-from tests.e2e.conftest import EvidenceRecorder, TrackedClient
 
 from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.modules.identity.models import User
-from app.modules.tenancy.models import MembershipStatus, Organization, OrganizationMembership, RoleName
+from app.modules.tenancy.models import (
+    MembershipStatus,
+    Organization,
+    OrganizationMembership,
+    RoleName,
+)
+from tests.e2e.conftest import EvidenceRecorder, TrackedClient
 
 
 async def _ensure_platform_admin_account(email: str, password: str, full_name: str) -> None:

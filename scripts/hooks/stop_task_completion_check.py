@@ -28,11 +28,11 @@ def check_working_tree() -> list[str]:
         "credentials.json",
         "token.json",
     ]
-    for f in forbidden_files:
-        if os.path.exists(f):
-            issues.append(
-                f"Forbidden raw secret file found in working directory: '{f}'"
-            )
+    issues = [
+        f"Forbidden raw secret file found in working directory: '{f}'"
+        for f in forbidden_files
+        if os.path.exists(f)
+    ]
     return issues
 
 
@@ -59,7 +59,7 @@ def main():
 
         # 3. Clean exit
         print(json.dumps({"decision": "allow"}))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         sys.stderr.write(f"Stop Hook Warning: {e}\n")
         # On error, fail open to avoid trapping the user in an unclosable loop
         print(json.dumps({"decision": "allow"}))

@@ -50,7 +50,7 @@ def validate_file(file_path: str):
                     sys.stderr.write(
                         f"\n⚠️  [Post-Tool Security Warning] Potential {secret_type} detected in '{file_path}'! Ensure secrets are not committed.\n"
                     )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         sys.stderr.write(f"Post-Tool Secret Scan Warning: {e}\n")
 
     # 2. Python Targeted Syntax Check
@@ -84,7 +84,7 @@ def main():
 
             if file_path:
                 validate_file(file_path)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         sys.stderr.write(f"Post-Tool Validator Error: {e}\n")
     finally:
         # Antigravity PostToolUse contract strictly expects an empty JSON object: {}
