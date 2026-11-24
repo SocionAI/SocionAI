@@ -32,11 +32,15 @@ Gemini must adhere to the modular project rules and open agent skills located in
 - **Portability & Standards:** Refer to `.agents/rules/portability.md`.
 
 ### 2.2 Shared Agent Skills (`.agents/skills/`)
+- `product-discovery`: Elicit requirements, assign IDs, and structure user stories.
+- `solution-architecture`: Modular monolith design, multi-tenancy RLS, and ADR authoring.
+- `api-research`: Third-party API contract and permission investigation.
+- `python-fastapi`: FastAPI async services, Pydantic v2 schemas, and Celery workers.
+- `database-engineering`: PostgreSQL 16 schema design, RLS policies, and Alembic migrations.
+- `frontend-development`: Next.js 15 App Router, React 19, and Tailwind CSS.
+- `mobile-development`: React Native Expo SDK 52, NativeWind, and direct S3 uploads.
+- `integration-engineering`: OAuth 2.0 adapters, webhooks, AES-GCM token vault, and sandbox mocks.
 - `project-orchestrator`: Master task routing and repository navigation.
-- `backend-fastapi-guidelines`: FastAPI endpoints, Pydantic v2 schemas, and Celery task standards.
-- `frontend-nextjs-guidelines`: Next.js 15 App Router conventions and shadcn/Tailwind design tokens.
-- `mobile-expo-guidelines`: Cross-platform React Native and Expo conventions.
-- `db-migration-guardian`: Alembic migration safety and zero data loss rules.
 
 ---
 
