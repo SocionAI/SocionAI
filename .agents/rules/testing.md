@@ -10,6 +10,11 @@ always_on: true
 - **Absolute Law:** No feature, API endpoint, or UI component can be marked complete merely because its code or layout exists.
 - Completion requires executing automated tests, type checks, and linting, and reporting verifiable terminal output (exit code, test counts). Never fake or simulate test success.
 
+## 1.1 Pre-Testing Console Cleanliness & Spell Check Gate (cSpell)
+- Before running automated test suites, eliminate all console errors, warnings, and deprecation alerts across backend, web, and mobile runtimes.
+- Run spell check (`npx cspell lint`), fix any genuine typos, and register unknown domain terms in `cspell.json`.
+- Test execution must produce clean, readable output with zero deprecation warnings or unhandled rejections.
+
 ## 2. Testing Pyramid & Minimum Test Gates
 Every pull request or milestone must satisfy the testing gates:
 - **Unit Tests:** Pytest for Python backend services (`apps/backend/tests/unit/`); Vitest for frontend components.

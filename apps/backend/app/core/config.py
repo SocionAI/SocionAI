@@ -93,3 +93,6 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Provides cached singleton application configuration."""
     return Settings()
+
+
+settings: Settings = get_settings()

@@ -56,6 +56,7 @@ Gemini must adhere to the modular project rules and open agent skills located in
 2. **Never Bypass Confirmation:** Stop and present the diagnostic plan; never modify code without explicit user confirmation.
 3. **No Hallucinated APIs:** Verify third-party API capabilities in `docs/integrations/` before assuming feature feasibility.
 4. **Respect Tenancy Isolation:** Enforce PostgreSQL Row-Level Security (RLS) on all tenant-scoped entities.
+5. **Console & Spell Check Hygiene:** Before executing test suites or finalizing tasks, eliminate all console noise, warnings, and deprecation alerts, run cspell lint, and register any domain-specific terminology in `cspell.json`.
 
 ---
 

@@ -32,6 +32,7 @@ DIAGNOSE  ───►  PLAN  ───►  CONFIRM  ───►  EXECUTE  ─�
 10. **Zero Unnecessary Dependencies:** Never add external libraries or microservices when standard library utilities or existing modular packages fulfill the requirement.
 11. **Document Architectural Deviations:** Any change to database schemas, APIs, or service contracts must be accompanied by an Architecture Decision Record (ADR) in `docs/adr/`.
 12. **Continuous Status Tracking:** Always update `docs/project-management/IMPLEMENTATION_STATUS.md` upon completing milestones.
+13. **Console Cleanliness & Spell Check Gate (cSpell):** After completing code changes and prior to executing test suites or requesting review, all console problems (including unhandled warnings, deprecations, syntax noise, and linter alerts) must be removed. Run spell check across modified files, resolve genuine spelling errors, and register all legitimate technical, framework, or domain-specific unknown words in `cspell.json`.
 
 ---
 
@@ -183,14 +184,15 @@ When resolving requirements or architectural patterns, adhere to this strict pre
 Every task must progress systematically through the explicit state machine:
 
 ```text
-[INSPECTING] ➔ [DIAGNOSING] ➔ [PLANNING] ➔ [AWAITING_CONFIRMATION] (STOP) ➔ [IMPLEMENTING] ➔ [TESTING] ➔ [VALIDATING] ➔ [COMPLETED]
+[INSPECTING] ➔ [DIAGNOSING] ➔ [PLANNING] ➔ [AWAITING_CONFIRMATION] (STOP) ➔ [IMPLEMENTING] ➔ [CONSOLE_CLEANUP_&_CSPELL] ➔ [TESTING] ➔ [VALIDATING] ➔ [COMPLETED]
 ```
 
 1. **Diagnosis:** Inspect existing files, configuration, schemas, and dependencies.
 2. **Plan:** Formulate an explicit, step-by-step milestone plan detailing files to create/modify, schema changes, and test commands.
 3. **Stop & Await Confirmation:** Present the plan to the user. **Do not write code until the user explicitly confirms.**
 4. **Implementation:** Follow the confirmed plan incrementally without introducing speculative abstractions.
-5. **Testing & Validation:** Execute unit tests, integration tests, type checks, and linting. Report verifiable test output.
+5. **Console Cleanliness & Spell Check (cSpell):** Prior to running automated tests, eliminate all console errors, warnings, and deprecation notices. Run `npx cspell lint` on affected files, resolve spelling errors, and add unknown domain words to `cspell.json`.
+6. **Testing & Validation:** Execute unit tests, integration tests, type checks, and linting. Report verifiable test output.
 
 ---
 
@@ -311,6 +313,7 @@ A task, feature, or milestone is **ONLY** complete when all criteria are satisfi
 - [ ] **Code Clean & Typed:** 100% type coverage with zero linter errors (`ruff check`, `pnpm lint`, `pnpm type-check`).
 - [ ] **Multi-Tenancy Enforced:** RLS policy active and verified on all tenant-scoped database entities.
 - [ ] **Security Verified:** Zero raw secrets; AES-256-GCM encryption with unique IVs; SSRF defenses active.
+- [ ] **Console Cleanliness & Spell Check Verified:** Zero console errors or warnings (`pytest`, browser/node console), zero `cspell` issues, with all project-specific terminology recorded in `cspell.json`.
 - [ ] **Automated Tests Passing:** Unit and integration tests written and passing (`pytest`, `vitest`). Real terminal execution output reported.
 - [ ] **Documentation Synchronized:** Relevant `docs/` files and `IMPLEMENTATION_STATUS.md` updated.
 - [ ] **Git Committed:** Changes committed with clean Conventional Commit messages on a clean working tree.

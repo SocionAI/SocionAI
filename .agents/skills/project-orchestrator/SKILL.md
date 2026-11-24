@@ -29,3 +29,4 @@ Coordinates multi-domain engineering tasks across the polyglot monorepo by routi
 2. Verify that tenant isolation (RLS) is maintained on all tenant-scoped queries.
 3. Verify that asynchronous background jobs are routed to designated Celery queues.
 4. Ensure `docs/project-management/IMPLEMENTATION_STATUS.md` is updated upon task completion.
+5. Verify zero console problems (errors, deprecation warnings) and maintain `cspell.json` before running test suites.

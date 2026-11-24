@@ -4,6 +4,8 @@ Tests for Application Factory & OpenAPI Schema Generation.
 
 from starlette.testclient import TestClient
 
+from app.core.config import settings
+
 
 def test_openapi_schema(client: TestClient):
     """Verifies that OpenAPI documentation generates valid JSON specification."""
@@ -11,7 +13,7 @@ def test_openapi_schema(client: TestClient):
     assert response.status_code == 200
     data = response.json()
     assert "openapi" in data
-    assert data["info"]["title"] == "Enterprise AI Business Growth Platform"
+    assert data["info"]["title"] == settings.APP_NAME
     assert "/health" in data["paths"]
     assert "/health/live" in data["paths"]
     assert "/health/ready" in data["paths"]

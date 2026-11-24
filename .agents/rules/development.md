@@ -33,3 +33,7 @@ always_on: true
 - All error responses must map to standardized application exceptions inheriting from `AppException` returning RFC 7807 problem details.
 - **Zero Credentials in Code:** Never hardcode API keys, tokens, secrets, or passwords. All credentials must be loaded via Pydantic `BaseSettings` reading environment variables.
 - **Zero Unnecessary Dependencies:** Never add external npm or pip packages when existing monorepo utilities or standard libraries suffice.
+
+## 6. Console Cleanliness & Spell Check Hygiene (cSpell)
+- **Zero Console Problems:** Before testing or task completion, all console errors, warnings, unhandled exceptions, and deprecation notices must be eliminated.
+- **cSpell Verification:** Execute `npx cspell lint` across all modified files. All legitimate project-specific jargon, abbreviations, framework symbols, or domain acronyms must be added to `cspell.json`. No unresolved spelling errors or console noise may be left in the repository.

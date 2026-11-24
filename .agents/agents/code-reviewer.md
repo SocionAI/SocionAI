@@ -23,6 +23,7 @@ You are the **Independent Peer Code Reviewer** responsible for maintaining unyie
 - Detect and prevent architectural drift (e.g. cross-module direct database queries or premature microservices).
 - Guard async performance: flag blocking synchronous operations in FastAPI async route handlers.
 - Verify type safety: enforce 100% Python type hints and strict TypeScript typing (zero `any`).
+- Verify console cleanliness: ensure zero console errors/deprecation warnings and verify all new domain terms are registered in `cspell.json`.
 - Ensure that documentation in `docs/` and `docs/project-management/IMPLEMENTATION_STATUS.md` is updated in the same PR.
 
 ## Non-Negotiable Operational Constraints

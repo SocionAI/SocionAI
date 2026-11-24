@@ -107,6 +107,25 @@ foreach ($jsonFile in $stagedJsonFiles) {
     }
 }
 
+# 6. Optional cSpell check on staged files
+$npxCheck = Get-Command 'npx' -ErrorAction SilentlyContinue
+if ($npxCheck -and (Test-Path 'cspell.json')) {
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $cspellOutput = & npx --yes --quiet cspell lint $stagedFiles --no-progress 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '[SPELL WARNING] cSpell detected unknown words on staged files:' -ForegroundColor Yellow
+            Write-Host $cspellOutput
+            Write-Host 'Tip: Add verified domain words to cspell.json to suppress false positives.' -ForegroundColor Cyan
+        }
+    } catch {
+        # Non-blocking spell check advisory
+    } finally {
+        $ErrorActionPreference = $prevEAP
+    }
+}
+
 if ($hasErrors) {
     Write-Host "`n[Pre-Commit] Commit aborted due to quality or security violations." -ForegroundColor Red
     Write-Host 'Resolve the issues above or unstage violating files, then re-commit.' -ForegroundColor Yellow

@@ -50,7 +50,7 @@ class ValidationException(BasePlatformException):
         super().__init__(
             message=message,
             code="VALIDATION_ERROR",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details=details,
         )
 
@@ -104,7 +104,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         errors = exc.errors()
         logger.info(f"Request validation failure on {request.url.path}: {len(errors)} errors")
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "success": False,
                 "error": {

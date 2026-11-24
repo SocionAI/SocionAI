@@ -30,14 +30,18 @@ Governs test architecture, test writing, mocking standards, coverage thresholds,
 
 ```mermaid
 flowchart TD
-    CODE["New Feature or Bugfix"] --> UNIT["1. Unit Tests (Pytest / Vitest)<br/>Target: Pure business logic & DTO validation"]
-    UNIT --> INT["2. Integration Tests (Pytest + Testcontainers)<br/>Target: FastAPI routes, DB transactions, Celery tasks"]
-    INT --> RLS["3. Mandatory Tenant Isolation Test<br/>Target: Verify zero cross-tenant leakage under RLS"]
-    RLS --> E2E["4. End-to-End Tests (Playwright)<br/>Target: Multi-step browser customer journeys"]
-    E2E --> VERIFY["5. Report Verifiable Terminal Execution Output"]
+    CODE["New Feature or Bugfix"] --> CLEAN["1. Console Hygiene & cSpell<br/>Target: Eliminate all console warnings, deprecations & check spelling"]
+    CLEAN --> UNIT["2. Unit Tests (Pytest / Vitest)<br/>Target: Pure business logic & DTO validation"]
+    UNIT --> INT["3. Integration Tests (Pytest + Testcontainers)<br/>Target: FastAPI routes, DB transactions, Celery tasks"]
+    INT --> RLS["4. Mandatory Tenant Isolation Test<br/>Target: Verify zero cross-tenant leakage under RLS"]
+    RLS --> E2E["5. End-to-End Tests (Playwright)<br/>Target: Multi-step browser customer journeys"]
+    E2E --> VERIFY["6. Report Verifiable Terminal Execution Output"]
 ```
 
 ### Core Testing Standards
+0. **Pre-Testing Console Cleanliness & Spell Check (cSpell):**
+   - Before executing automated test suites, inspect and resolve all console errors, deprecations, and unhandled warnings.
+   - Run `npx cspell lint` across affected files and register any new domain-specific terms into `cspell.json`. Tests must execute against a clean console baseline.
 1. **Pytest & Testcontainers Integration:**
    - Integration tests spin up ephemeral PostgreSQL 16 (with `pgvector`) and Redis 7 containers via `testcontainers-python`, guaranteeing tests run against production-parity database engines.
 2. **Mandatory Tenant Isolation Regression Tests:**

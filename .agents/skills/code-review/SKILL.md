@@ -52,7 +52,10 @@ flowchart TD
 3. **Type Safety:**
    - Python: 100% type annotations on function arguments and return types.
    - TypeScript: Zero `any` types; proper type narrowing on `unknown`.
-4. **Test Proof:**
+4. **Console Cleanliness & Spell Check (cSpell):**
+   - Are there any console errors, deprecation warnings, or unhandled promise rejections?
+   - Did the author run `npx cspell lint` and register any legitimate technical/domain words in `cspell.json`?
+5. **Test Proof:**
    - Does the submission include verifiable terminal output demonstrating passing automated tests?
 
 ## Deliverable Format: Code Review Feedback
