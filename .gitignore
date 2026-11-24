@@ -32,6 +32,8 @@ desktop.ini
 credentials.json
 token.json
 secrets/
+.agents/mcp_config.json
+!.agents/mcp_config.example.json
 
 # Python & UV
 __pycache__/
