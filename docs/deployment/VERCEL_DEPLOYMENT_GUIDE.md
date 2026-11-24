@@ -122,7 +122,7 @@ The FastAPI middleware validates the `Origin` header against this list and injec
 ## 5. Deployment Step-by-Step Runbook
 
 1. Push your repository to **GitHub / GitLab / Bitbucket**.
-2. Deploy the backend API, PostgreSQL 16, Redis, and Celery workers on your VPS first using `setup_deployment.ps1` or Docker Compose.
+2. Deploy the backend API, PostgreSQL 16, Redis, and Celery workers on your VPS first using `.\enterprise.ps1 -Action deploy` or Docker Compose.
 3. Verify that `https://api.yourdomain.com/api/v1/health/live` returns HTTP 200 OK.
 4. Log into Vercel and create project 1 (`apps/web-admin`) with root directory `apps/web-admin`.
 5. Add `NEXT_PUBLIC_API_URL=https://api.yourdomain.com` and trigger build.

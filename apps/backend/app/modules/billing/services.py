@@ -320,7 +320,9 @@ async def update_billing_profile(
         profile = BillingProfile(
             organization_id=organization_id,
             legal_name=dto.legal_name or "Organization Customer",
-            billing_email=str(dto.billing_email) if dto.billing_email else "billing@tenant.local",
+            billing_email=str(dto.billing_email)
+            if dto.billing_email
+            else "billing@tenant.example.com",
             currency=dto.currency.upper() if dto.currency else "USD",
         )
         db.add(profile)
@@ -369,7 +371,7 @@ async def create_checkout_session(
     dto: SubscriptionCheckoutDTO,
     actor_user_id: uuid.UUID | None = None,
     org_legal_name: str = "Tenant Organization",
-    org_billing_email: str = "billing@tenant.local",
+    org_billing_email: str = "billing@tenant.example.com",
 ) -> dict[str, Any]:
     """
     Initializes a checkout session for subscribing an organization to a commercial plan.
@@ -493,18 +495,58 @@ async def create_checkout_session(
     )
 
     sub.gateway_subscription_id = checkout_res.session_id
-    await db.commit()
+    plan_name = plan.name
+    plan_price = plan.price
+    plan_currency = plan.currency
+    sub_id = sub.id
+    sub_period_start = sub.current_period_start
+    sub_period_end = sub.current_period_end
+
+    invoice: Invoice | None = None
+    if dto.payment_provider.lower() == "mock":
+        invoice = await generate_invoice(
+            db=db,
+            organization_id=organization_id,
+            billing_profile_id=profile.id,
+            line_items_data=[
+                {
+                    "description": f"{plan_name} ({dto.billing_cycle})"
+                    + (" - Trial Initiation" if is_trial else ""),
+                    "quantity": 1,
+                    "unit_price": str(plan_price),
+                    "item_type": "SUBSCRIPTION",
+                }
+            ],
+            subscription_id=sub_id,
+            discount_amount=discount_amount,
+            tax_rate_percent=Decimal("0.00"),
+            currency=plan_currency,
+            period_start=sub_period_start,
+            period_end=sub_period_end,
+        )
+        if not is_trial:
+            invoice.status = InvoiceStatus.PAID.value
+            invoice.paid_at = now
+            sub.status = SubscriptionStatus.ACTIVE.value
+            await db.commit()
+    else:
+        await db.commit()
+
     await db.refresh(sub)
 
-    return {
+    response_payload: dict[str, Any] = {
         "subscription_id": str(sub.id),
         "status": sub.status,
         "checkout_url": checkout_res.checkout_url,
         "session_id": checkout_res.session_id,
         "amount_due": str(final_unit_price),
-        "currency": plan.currency,
+        "currency": plan_currency,
         "discount_applied": str(discount_amount),
     }
+    if invoice is not None:
+        response_payload["invoice_id"] = str(invoice.id)
+        response_payload["invoice_number"] = invoice.invoice_number
+    return response_payload
 
 
 async def cancel_subscription(
@@ -667,9 +709,27 @@ async def generate_invoice(
 
     now = datetime.now(timezone.utc)
     inv_num = await generate_invoice_number(db)
+    inv_id = uuid.uuid4()
+
+    items_list: list[InvoiceLineItem] = []
+    for item in line_items_data:
+        qty = item.get("quantity", 1)
+        u_price = Decimal(str(item.get("unit_price", "0.00")))
+        tot = (u_price * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        items_list.append(
+            InvoiceLineItem(
+                id=uuid.uuid4(),
+                invoice_id=inv_id,
+                description=item.get("description", "Subscription service"),
+                quantity=qty,
+                unit_price=u_price,
+                total_price=tot,
+                item_type=item.get("item_type", "SUBSCRIPTION"),
+            )
+        )
 
     invoice = Invoice(
-        id=uuid.uuid4(),
+        id=inv_id,
         organization_id=organization_id,
         billing_profile_id=billing_profile_id,
         subscription_id=subscription_id,
@@ -684,28 +744,10 @@ async def generate_invoice(
         due_date=now + timedelta(days=14),
         period_start=period_start or now,
         period_end=period_end or (now + timedelta(days=30)),
+        line_items=items_list,
     )
     db.add(invoice)
     await db.flush()
-
-    items_list = []
-    for item in line_items_data:
-        qty = item.get("quantity", 1)
-        u_price = Decimal(str(item.get("unit_price", "0.00")))
-        tot = (u_price * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        line_item = InvoiceLineItem(
-            id=uuid.uuid4(),
-            invoice_id=invoice.id,
-            description=item.get("description", "Subscription service"),
-            quantity=qty,
-            unit_price=u_price,
-            total_price=tot,
-            item_type=item.get("item_type", "SUBSCRIPTION"),
-        )
-        db.add(line_item)
-        items_list.append(line_item)
-
-    invoice.line_items = items_list
     await db.commit()
     return invoice
 

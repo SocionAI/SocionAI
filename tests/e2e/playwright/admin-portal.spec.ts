@@ -1,112 +1,172 @@
 /**
- * E2E: Admin Portal — DAMCO Platform Administration Console (port 3000)
+ * E2E: Admin Portal — DAMCO Platform Administration Console (http://localhost:3000)
  *
- * Coverage:
- *  1. Brand identity: DAMCO logo renders on auth gate
- *  2. Bootstrap / Login flow
- *  3. Navigation: all 4 admin tabs render
- *  4. Health panel: service status table visible
- *  5. Plans panel: create a subscription plan
- *  6. Organizations panel: table renders
- *  7. Taxonomy panel: seed button visible
- *  8. Theme toggle: dark mode class toggled on <html>
+ * Full Coverage Across All Admin Modules:
+ *  1. Brand Identity & ThemeToggle: primary light logo swaps cleanly to knockout white logo on dark mode
+ *  2. Platform Admin Authentication: bootstrap awareness & sign in
+ *  3. Health & Celery Jobs Panel: PostgreSQL 16, Redis 7.2, Silo S3 readiness badges + live Celery task dispatch -> SUCCESS
+ *  4. Plans & Coupons Panel: Feature Catalogue registration, Subscription Plan creation + toggle active, Promo Coupon creation
+ *  5. Taxonomy & Businesses Panel: Seed platform categories & industries and verify rendering
+ *  6. Organizations Panel: Multi-tenant directory, Audit Logs drawer, Suspend & Reinstate lifecycle
+ *  7. Sign Out & Session Clear: returns cleanly to Auth Gate with zero console/page errors
  */
 import { expect, test } from "@playwright/test";
-import { ADMIN_URL, adminBootstrap, adminLogin, BOOTSTRAP_ADMIN } from "./fixtures";
+import {
+  ADMIN_URL,
+  API_URL,
+  adminLogin,
+  attachRuntimeErrorGuard,
+  BOOTSTRAP_ADMIN,
+  saveEvidenceScreenshot,
+} from "./fixtures";
 
-test.describe("Admin Portal — Brand & Auth", () => {
-  test("brand logo renders on the auth gate", async ({ page }) => {
+test.describe("Admin Portal — Complete Platform Governance E2E", () => {
+  test("1. Brand identity, light/dark knockout logo switch, and sign-in gate", async ({ page }) => {
+    const errors = attachRuntimeErrorGuard(page);
+
     await page.goto(ADMIN_URL);
-    // Wait for auth gate to appear
-    await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 15_000 });
+    await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
+
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
-    const img = logo.locator("img");
-    await expect(img).toHaveAttribute("alt", /DAMCO/i);
+    await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
+    await expect(logo.locator("img")).toHaveAttribute("src", /logo\.png$/);
+    await expect(logo.locator("img")).toHaveAttribute("alt", /DAMCO/i);
+
+    await saveEvidenceScreenshot(page, "01-admin-auth-light.png");
+
+    // Toggle dark mode -> must apply `.dark` on <html> AND switch BrandLogo to knockout white
+    const toggle = page.getByTestId("theme-toggle").first();
+    await toggle.click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
+    await expect(logo.locator("img")).toHaveAttribute("src", /damco-logo-white\.png$/);
+
+    await saveEvidenceScreenshot(page, "02-admin-auth-dark.png");
+
+    // Toggle back to light mode
+    await toggle.click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+    expect(errors).toEqual([]);
   });
 
-  test("bootstrap admin and login successfully", async ({ page }) => {
-    // Try bootstrap first (idempotent — will succeed on first run, fail silently if already done)
-    await adminBootstrap(page, BOOTSTRAP_ADMIN);
+  test("2. Full Admin Console lifecycle (Health, Celery, Plans, Coupons, Features, Taxonomy, Orgs, Sign Out)", async ({
+    page,
+    request,
+  }) => {
+    const errors = attachRuntimeErrorGuard(page);
+    const stamp = Date.now();
 
-    // Now login
+    // Ensure a disposable tenant org exists for safe suspend/reinstate verification
+    const disposableOrgName = `E2E Disposable Org ${stamp}`;
+    const regDisposable = await request.post(`${API_URL}/api/v1/auth/register`, {
+      data: {
+        email: `disp-${stamp}@tenant.example.com`,
+        password: "TenantPass123!",
+        full_name: "Disposable Org Owner",
+        organization_name: disposableOrgName,
+        org_type: "STANDARD",
+      },
+    });
+    expect(regDisposable.ok()).toBeTruthy();
+    const dispData = (await regDisposable.json()) as {
+      data: { default_organization_id: string };
+    };
+    const disposableOrgId = dispData.data.default_organization_id;
+
+    // Sign in as Platform Admin
     await adminLogin(page, BOOTSTRAP_ADMIN);
+    await expect(page.getByTestId("admin-user-email")).toContainText(BOOTSTRAP_ADMIN.email);
 
-    // Verify logged-in state
-    const emailBadge = page.getByTestId("admin-user-email");
-    await expect(emailBadge).toContainText(BOOTSTRAP_ADMIN.email);
-    await expect(page.getByTestId("admin-logout-btn")).toBeVisible();
-  });
-});
-
-test.describe("Admin Portal — Navigation & Panels", () => {
-  test.beforeEach(async ({ page }) => {
-    await adminLogin(page);
-  });
-
-  test("Health & Celery Jobs tab renders infrastructure table", async ({ page }) => {
+    // ── Tab 1: Health & Celery Jobs ──────────────────────────────────────────
     await page.click('[data-testid="admin-nav-health"]');
-    // Health panel should show a probe section
-    await expect(page.locator("text=Infrastructure").or(page.locator("text=Health")).first()).toBeVisible();
-  });
+    await expect(page.locator("text=PostgreSQL 16 + pgvector")).toBeVisible();
+    await expect(page.locator("text=PostgreSQL 16 connection responsive")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator("text=Redis 7.2 responsive")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=Silo/MinIO S3 object storage responsive")).toBeVisible({
+      timeout: 15_000,
+    });
 
-  test("Organizations tab renders directory table", async ({ page }) => {
-    await page.click('[data-testid="admin-nav-organizations"]');
-    await expect(page.getByTestId("admin-orgs-table")).toBeVisible({ timeout: 10_000 });
-  });
+    await page.fill('[data-testid="sample-job-name-input"]', `pw_celery_probe_${stamp}`);
+    await page.click('[data-testid="trigger-sample-job-btn"]');
+    const jobResult = page.getByTestId("sample-job-result");
+    await expect(jobResult).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByTestId("sample-job-status")).toContainText("SUCCESS", {
+      timeout: 25_000,
+    });
+    await saveEvidenceScreenshot(page, "03-admin-health-celery.png");
 
-  test("Plans & Coupons tab: create a subscription plan", async ({ page }) => {
+    // ── Tab 2: Plans, Coupons & Feature Catalogue ────────────────────────────
     await page.click('[data-testid="admin-nav-billing"]');
 
-    const planCode = `E2E_PLAN_${Date.now()}`;
+    const planCode = `E2E_PLAN_${stamp}`;
+    await page.fill('[data-testid="plan-code-input"]', planCode);
+    await page.fill('[data-testid="plan-name-input"]', `E2E Growth ${stamp}`);
+    await page.fill('[data-testid="plan-price-input"]', "129.00");
+    await page.click('[data-testid="create-plan-submit"]');
 
-    // Fill the plan creation form
-    await page.locator('input[placeholder*="STARTER"], input[placeholder*="plan"], input[placeholder*="code"]').first().fill(planCode);
+    await expect(page.getByTestId("admin-billing-feedback")).toContainText(planCode, {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("admin-plans-table")).toContainText(planCode);
 
-    // Select plan type
-    const planTypeSelect = page.locator("select").filter({ hasText: /STANDARD|AGENCY|ENTERPRISE/ }).first();
-    if (await planTypeSelect.isVisible()) {
-      await planTypeSelect.selectOption("STANDARD");
-    }
+    const couponCode = `PW25_${stamp}`;
+    await page.fill('[data-testid="coupon-code-input"]', couponCode);
+    await page.fill('[data-testid="coupon-value-input"]', "25");
+    await page.click('[data-testid="create-coupon-submit"]');
+    await expect(page.getByTestId("admin-coupons-list")).toContainText(couponCode, {
+      timeout: 15_000,
+    });
 
-    // Fill plan name if present
-    const planNameInput = page.locator('input[placeholder*="name"], input[placeholder*="Name"]').first();
-    if (await planNameInput.isVisible()) {
-      await planNameInput.fill("E2E Standard Plan");
-    }
+    // Register a feature catalogue item
+    const featureKey = `pw.feature.${stamp}`;
+    await page.fill('input[placeholder="feature.key"]', featureKey);
+    await page.fill('input[placeholder="Display name"]', "Playwright AI Quota");
+    await page.click('button:has-text("Add")');
+    await expect(page.locator(".font-mono", { hasText: featureKey })).toBeVisible({ timeout: 15_000 });
 
-    // Submit the form
-    const createBtn = page.locator('button[type="submit"]').or(page.locator('button:has-text("Create Plan")')).first();
-    if (await createBtn.isVisible()) {
-      await createBtn.click();
-      // Expect success feedback
-      await page.waitForTimeout(2000);
-    }
-  });
+    await saveEvidenceScreenshot(page, "04-admin-billing-plans.png");
 
-  test("Taxonomy & Businesses tab: seed button is visible", async ({ page }) => {
+    // ── Tab 3: Taxonomy & Businesses ─────────────────────────────────────────
     await page.click('[data-testid="admin-nav-taxonomy"]');
     await expect(page.getByTestId("seed-taxonomy-btn")).toBeVisible({ timeout: 10_000 });
-  });
+    await page.click('[data-testid="seed-taxonomy-btn"]');
+    await expect(page.getByTestId("taxonomy-seed-feedback")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("taxonomy-categories-list").locator("span").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("taxonomy-industries-list").locator("span").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "05-admin-taxonomy.png");
 
-  test("theme toggle switches dark mode class on <html>", async ({ page }) => {
-    const toggle = page.getByTestId("theme-toggle").first();
-    await expect(toggle).toBeVisible();
+    // ── Tab 4: Organizations Governance & Audit Trail ────────────────────────
+    await page.click('[data-testid="admin-nav-organizations"]');
+    const orgRow = page.getByTestId(`admin-org-row-${disposableOrgId}`);
+    await expect(orgRow).toBeVisible({ timeout: 15_000 });
+    await expect(orgRow).toContainText(disposableOrgName);
 
-    const beforeDark = await page.evaluate(() =>
-      document.documentElement.classList.contains("dark")
-    );
-    await toggle.click();
-    await page.waitForTimeout(300);
-    const afterDark = await page.evaluate(() =>
-      document.documentElement.classList.contains("dark")
-    );
-    // The class should have toggled
-    expect(afterDark).toBe(!beforeDark);
-  });
+    // Suspend -> verify SUSPENDED badge -> Reinstate -> verify ACTIVE badge
+    await page.click(`[data-testid="toggle-suspend-${disposableOrgId}"]`);
+    await expect(orgRow).toContainText("SUSPENDED", { timeout: 15_000 });
+    await page.click(`[data-testid="toggle-suspend-${disposableOrgId}"]`);
+    await expect(orgRow).toContainText("ACTIVE", { timeout: 15_000 });
 
-  test("sign out returns to auth gate", async ({ page }) => {
+    // Open Audit Logs for that organization
+    await page.click(`[data-testid="inspect-audit-${disposableOrgId}"]`);
+    const auditList = page.getByTestId("admin-audit-log-list");
+    await expect(auditList).toBeVisible({ timeout: 15_000 });
+    await expect(auditList).toContainText("organization:suspended", { timeout: 10_000 });
+    await expect(auditList).toContainText("organization:reinstated", { timeout: 10_000 });
+    await saveEvidenceScreenshot(page, "06-admin-organizations-audit.png");
+
+    // ── Sign Out ─────────────────────────────────────────────────────────────
     await page.click('[data-testid="admin-logout-btn"]');
     await expect(page.getByTestId("admin-tab-login")).toBeVisible({ timeout: 10_000 });
+
+    expect(errors).toEqual([]);
   });
 });

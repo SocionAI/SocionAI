@@ -1,7 +1,10 @@
 /**
- * Playwright shared fixtures and helpers for DAMCO E2E tests.
+ * Playwright shared fixtures, auth helpers, runtime console monitors,
+ * and evidence screenshot capture utilities for DAMCO E2E tests.
  */
-import { test as base, expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { test as base, expect, type Page, type APIRequestContext } from "@playwright/test";
 
 export { expect };
 
@@ -13,45 +16,163 @@ export interface AdminCredentials {
 export const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:3000";
 export const CUSTOMER_URL = process.env.CUSTOMER_URL ?? "http://localhost:3001";
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
+export const SCREENSHOT_DIR = path.resolve(
+  process.cwd(),
+  "reports/e2e/evidence/screenshots"
+);
 
 export const BOOTSTRAP_ADMIN: AdminCredentials = {
-  email: process.env.E2E_ADMIN_EMAIL ?? "admin@damco.local",
+  email: process.env.E2E_ADMIN_EMAIL ?? "admin@damco.example.com",
   password: process.env.E2E_ADMIN_PASSWORD ?? "AdminPass123!",
 };
 
-export const TEST_CUSTOMER: AdminCredentials = {
-  email: `e2e_customer_${Date.now()}@test.local`,
-  password: "CustomerPass123!",
-};
+/** Ensure screenshot directory exists and capture full-viewport evidence PNG. */
+export async function saveEvidenceScreenshot(page: Page, filename: string): Promise<void> {
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, filename),
+    fullPage: true,
+  });
+}
 
-/** Navigate to admin portal and log in as platform admin. */
+/** Attach listeners failing if uncaught page errors or console errors appear. */
+export function attachRuntimeErrorGuard(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => {
+    errors.push(`pageerror: ${err.message}`);
+  });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      errors.push(`console.error: ${msg.text()}`);
+    }
+  });
+  return errors;
+}
+
+/** Navigate to Admin Portal and sign in as Platform Administrator. */
 export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<void> {
   await page.goto(ADMIN_URL);
-  await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 15_000 });
+  await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
   await page.click('[data-testid="admin-tab-login"]');
   await page.fill('[data-testid="admin-login-email"]', creds.email);
   await page.fill('[data-testid="admin-login-password"]', creds.password);
   await page.click('[data-testid="admin-login-submit"]');
-  await page.waitForSelector('[data-testid="admin-logout-btn"]', { timeout: 15_000 });
+  await page.waitForSelector('[data-testid="admin-logout-btn"]', { timeout: 20_000 });
 }
 
-/** Navigate to admin portal and bootstrap the first platform admin. */
-export async function adminBootstrap(
+/** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */
+export async function registerCustomerPortalAccount(
   page: Page,
-  creds = BOOTSTRAP_ADMIN,
-  fullName = "E2E Platform Admin",
-  orgName = "DAMCO Platform Administration"
+  opts: {
+    email: string;
+    password?: string;
+    fullName?: string;
+    orgName?: string;
+    orgType?: "STANDARD" | "AGENCY";
+  }
 ): Promise<void> {
-  await page.goto(ADMIN_URL);
-  await page.waitForSelector('[data-testid="admin-tab-bootstrap"]', { timeout: 15_000 });
-  await page.click('[data-testid="admin-tab-bootstrap"]');
-  await page.fill('[data-testid="admin-bootstrap-fullname"]', fullName);
-  await page.fill('[data-testid="admin-bootstrap-org"]', orgName);
-  await page.fill('[data-testid="admin-bootstrap-email"]', creds.email);
-  await page.fill('[data-testid="admin-bootstrap-password"]', creds.password);
-  await page.click('[data-testid="admin-bootstrap-submit"]');
-  // Could succeed (first time) or fail with "already bootstrapped" — both are ok
-  await page.waitForTimeout(2000);
+  const password = opts.password ?? "CustomerPass123!";
+  const fullName = opts.fullName ?? "Priya Sharma";
+  const orgName = opts.orgName ?? `E2E Org ${Date.now()}`;
+
+  await page.goto(CUSTOMER_URL);
+  await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
+  await page.click('[data-testid="customer-tab-register"]');
+  await page.fill('[data-testid="customer-register-fullname"]', fullName);
+  await page.fill('[data-testid="customer-register-org"]', orgName);
+  if (opts.orgType) {
+    await page.selectOption('[data-testid="customer-register-orgtype"]', opts.orgType);
+  }
+  await page.fill('[data-testid="customer-register-email"]', opts.email);
+  await page.fill('[data-testid="customer-register-password"]', password);
+  await page.click('[data-testid="customer-register-submit"]');
+  await page.waitForSelector('[data-testid="customer-logout-btn"]', { timeout: 20_000 });
+}
+
+/**
+ * Ensures at least one active public Subscription Plan & Coupon exist in PostgreSQL
+ * so Customer Portal E2E runs remain 100% independent of Admin spec execution order.
+ */
+export async function ensurePublicPlanAndCoupon(
+  request: APIRequestContext,
+  adminCreds = BOOTSTRAP_ADMIN
+): Promise<{ planCode: string; couponCode: string }> {
+  const loginRes = await request.post(`${API_URL}/api/v1/auth/login`, {
+    data: { email: adminCreds.email, password: adminCreds.password },
+  });
+  expect(loginRes.ok()).toBeTruthy();
+  const loginJson = (await loginRes.json()) as {
+    data: { access_token: string; default_organization_id: string };
+  };
+  const token = loginJson.data.access_token;
+  const orgId = loginJson.data.default_organization_id;
+
+  const stamp = Date.now();
+  const planCode = `E2E_CUST_${stamp}`;
+  const couponCode = `CUST25_${stamp}`;
+
+  const planRes = await request.post(`${API_URL}/api/v1/admin/plans`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-Organization-ID": orgId,
+      "Idempotency-Key": `pw-plan-${stamp}`,
+    },
+    data: {
+      code: planCode,
+      name: `Customer Growth ${stamp}`,
+      description: "Playwright automated E2E commercial tier",
+      plan_type: "STANDARD",
+      billing_cycle: "MONTHLY",
+      price: 99.0,
+      currency: "USD",
+      trial_days: 14,
+      tier_level: 1,
+      is_public: true,
+      features: [
+        {
+          feature_key: "business.count",
+          is_enabled: true,
+          allowance: 5,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "branch.count",
+          is_enabled: true,
+          allowance: 15,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "ai.copy.generate",
+          is_enabled: true,
+          allowance: 250,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+      ],
+      limits: { max_users: 10 },
+      metadata: { source: "playwright-e2e" },
+    },
+  });
+  expect(planRes.ok()).toBeTruthy();
+
+  const couponRes = await request.post(`${API_URL}/api/v1/admin/coupons`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-Organization-ID": orgId,
+    },
+    data: {
+      code: couponCode,
+      discount_type: "PERCENTAGE",
+      discount_value: 25,
+      currency: "USD",
+      max_redemptions: 100,
+    },
+  });
+  expect(couponRes.ok()).toBeTruthy();
+
+  return { planCode, couponCode };
 }
 
 export const test = base;

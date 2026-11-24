@@ -38,16 +38,21 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 
-# Connection Pool Reset Hook: DISCARD ALL prevents dirty session variable leakage
+# Connection Pool Reset Hook: RESET ALL prevents dirty session variable leakage across pooled asyncpg connections
 @event.listens_for(engine.sync_engine, "checkin")
 def receive_checkin(dbapi_connection, connection_record):
     """Sanitizes connection on check-in to clear session variables (e.g., app.current_tenant_id)."""
     try:
+        dbapi_connection.rollback()
         cursor = dbapi_connection.cursor()
-        cursor.execute("DISCARD ALL;")
+        cursor.execute("RESET ALL;")
         cursor.close()
+        dbapi_connection.commit()
     except Exception:
-        pass
+        try:
+            dbapi_connection.rollback()
+        except Exception:
+            pass
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:

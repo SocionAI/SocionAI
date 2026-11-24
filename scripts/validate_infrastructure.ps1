@@ -6,7 +6,7 @@
     1. PowerShell scripts syntax (AST parsing).
     2. Docker Compose configuration syntax (docker compose config).
     3. Master environment template consistency (.env.example).
-    4. Required directory structures and Dockerfiles.
+    4. Required directory structures, Dockerfiles, and E2E automation tooling.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -20,12 +20,8 @@ $allPassed = $true
 # 1. PowerShell Script AST Syntax Parsing
 Write-Host "`n[Check 1/4] Validating PowerShell Script Syntax (AST Parsing)..." -ForegroundColor Cyan
 $psScripts = @(
-    'local_setup.ps1',
-    'setup_local.ps1',
-    'local_stop.ps1',
-    'local_status.ps1',
-    'local_logs.ps1',
-    'setup_deployment.ps1',
+    'enterprise.ps1',
+    'scripts/validate_infrastructure.ps1',
     'scripts/hooks/pre-commit.ps1',
     'scripts/hooks/pre-release-check.ps1'
 )
@@ -34,7 +30,7 @@ foreach ($script in $psScripts) {
     if (Test-Path $script) {
         $errors = $null
         $tokens = $null
-        $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+        $null = [System.Management.Automation.Language.Parser]::ParseFile(
             (Resolve-Path $script).Path,
             [ref]$tokens,
             [ref]$errors
@@ -91,19 +87,22 @@ if (Test-Path '.env.example') {
     $allPassed = $false
 }
 
-# 4. Multi-Stage Dockerfile Validation
-Write-Host "`n[Check 4/4] Validating Dockerfile Specifications..." -ForegroundColor Cyan
-$dockerfiles = @(
+# 4. Multi-Stage Dockerfile & E2E Tooling Validation
+Write-Host "`n[Check 4/4] Validating Dockerfiles & E2E Automation Files..." -ForegroundColor Cyan
+$requiredFiles = @(
     'infrastructure/docker/Dockerfile.backend',
     'infrastructure/docker/Dockerfile.web-admin',
-    'infrastructure/docker/Dockerfile.web-customer'
+    'infrastructure/docker/Dockerfile.web-customer',
+    'playwright.config.ts',
+    'scripts/testing/ensure_e2e_admin.py',
+    'scripts/testing/generate_e2e_report.py'
 )
 
-foreach ($df in $dockerfiles) {
-    if (Test-Path $df) {
-        Write-Host "  [PASS] Dockerfile verified: $df" -ForegroundColor Green
+foreach ($rf in $requiredFiles) {
+    if (Test-Path $rf) {
+        Write-Host "  [PASS] Verified: $rf" -ForegroundColor Green
     } else {
-        Write-Host "  [FAIL] Missing Dockerfile: $df" -ForegroundColor Red
+        Write-Host "  [FAIL] Missing required file: $rf" -ForegroundColor Red
         $allPassed = $false
     }
 }

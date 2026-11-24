@@ -71,6 +71,8 @@ minio_data/
 # Logs, Diagnostics & Temp Files
 logs/
 *.log
+*.tsbuildinfo
+reports/
 tmp/
 temp/
 scratch/

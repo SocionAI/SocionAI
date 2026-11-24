@@ -95,6 +95,7 @@ lerna-debug.log*
 .next/
 out/
 .turbo/
+*.tsbuildinfo
 
 # React Native & Expo
 .expo/
@@ -137,7 +138,11 @@ celerybeat.pid
 docs/_build/
 site/
 
-# Temp & Scratch
+# Temp, Scratch & Transient Test Artifacts
 tmp/
 temp/
 scratch/
+reports/playwright-artifacts/
+reports/playwright-html/
+reports/playwright-results.json
+reports/e2e/evidence/

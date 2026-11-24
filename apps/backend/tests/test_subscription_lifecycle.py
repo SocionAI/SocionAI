@@ -69,10 +69,12 @@ def test_subscription_checkout_flow(client: TestClient) -> None:
     # 1. get_plan_by_code
     # 2. get_or_create_billing_profile
     # 3. get_tenant_subscription (None -> new sub)
+    # 4. generate_invoice_number count for sandbox checkout invoice
     mock_db.execute.side_effect = [
         create_mock_result(scalar=plan),
         create_mock_result(scalar=profile),
         create_mock_result(scalar=None),
+        create_mock_result(scalar=0),
     ]
 
     payload = {
@@ -113,6 +115,7 @@ def test_subscription_checkout_with_trial(client: TestClient) -> None:
         create_mock_result(scalar=plan),
         create_mock_result(scalar=profile),
         create_mock_result(scalar=None),
+        create_mock_result(scalar=0),
     ]
 
     payload = {

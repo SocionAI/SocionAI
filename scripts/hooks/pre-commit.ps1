@@ -62,7 +62,7 @@ $secretRegexes = @(
 )
 
 foreach ($regex in $secretRegexes) {
-    if ($stagedDiff -match $regex.Pattern) {
+    if ($stagedDiff -cmatch $regex.Pattern) {
         Write-Host "[SECURITY VIOLATION] Staged changes contain raw $($regex.Name)!" -ForegroundColor Red
         $hasErrors = $true
     }

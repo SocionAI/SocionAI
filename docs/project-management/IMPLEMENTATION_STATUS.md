@@ -66,7 +66,7 @@
 ### 4.1 Requirement Traceability
 - **`REQ-TENANT-001` (Brand Identity - DAMCO Standards Centralization):**
   - Inspected and preserved official brand assets: `logo.png`, `Damco Brand Guidelines.pdf`, `Damco-Logo_New-Tagline_white.png`.
-  - Authored centralized reference in `docs/branding/DAMCO_BRAND_GUIDELINES.md` codifying Damco Red (`#E32200`), Black (`#100D08`), Cream (`#FBEEDB`), White (`#FFFFFF`), typography rules (Meiryo / Calibri), "The Pulse" geometry, and prohibited treatments.
+  - Consolidated centralized reference in `.agents/skills/brand-guidelines/SKILL.md` codifying Damco Red (`#E32200`), Black (`#100D08`), Cream (`#FBEEDB`), White (`#FFFFFF`), typography rules (Meiryo / Calibri), "The Pulse" geometry, and prohibited treatments.
 - **`REQ-TENANT-002` (Organization Lifecycle Management):**
   - Implemented `Organization`, `OrganizationSettings`, and `OrganizationOwnershipHistory` models.
   - Endpoints under `/api/v1/organizations` for creation, retrieval, updates, suspension, reinstatement, ownership transfer, and soft-delete/archival.
@@ -93,7 +93,7 @@
 - **Formatter (`ruff format --check apps/backend`):** Clean and compliant.
 - **cSpell (`npx cspell lint`):** 50 backend python files checked, 0 spelling issues. All domain words (`damco`, `ondelete`, `selectinload`, `uselist`) recorded in `cspell.json`.
 - **Documentation Synchronized:**
-  - `docs/branding/DAMCO_BRAND_GUIDELINES.md`
+  - `.agents/skills/brand-guidelines/SKILL.md`
   - `docs/architecture/TENANT_HIERARCHY.md`
   - `docs/database/TENANCY_DATABASE_SCHEMA.md`
   - `docs/security/TENANT_ISOLATION_AND_RBAC.md`
@@ -244,20 +244,33 @@
 #### Combined HTML Report
 - `scripts/testing/generate_e2e_report.py`: Generates `reports/e2e/e2e_report.html` from backend evidence JSON + Playwright JSON results.
 
-### 7.4 Docker & Infrastructure
-- `docker-compose.yml`: PostgreSQL 16 + pgvector, Redis 7.2, MinIO (corrected image: `quay.io/minio/minio`).
-- Backend Docker image: `social_media_tool-backend:latest` ✅ built.
-- Worker Docker image: `social_media_tool-worker:latest` ✅ built.
+### 7.4 Docker & Infrastructure (All 7 Containers Healthy)
+- `docker-compose.yml`: PostgreSQL 16 + pgvector (`pgvector/pgvector:pg16`), Redis 7.2 (`redis:7.2-alpine`), S3 Object Store (`docker.io/pgsty/silo:latest`), `backend`, `worker`, `web-admin` (`:3000`), and `web-customer` (`:3001`) — all 7 services verified `Up (healthy)`.
+- Fixed `infrastructure/docker/Dockerfile.web-admin` & `infrastructure/docker/Dockerfile.web-customer` (`NEXT_OUTPUT=standalone` and root `tsconfig.base.json` copy) plus `apps/backend/pyproject.toml` runtime `celery[redis]` & `packaging` dependencies.
 
 ### 7.5 Fixes Applied
 - `packages/ts-types/eslint.config.mjs`: Corrected broken import path.
-- `packages/ui/src/api-client.ts`: Added `ApiClient` class + `generateIdempotencyKey` alias.
+- `packages/ui/src/api-client.ts`: Added `ApiClient` class + `generateIdempotencyKey` alias; removed Webpack `process.env.NEXT_PUBLIC_API_URL` mutation bug during `next build`.
 - `packages/ui/src/components/ThemeToggle.tsx`: Made `theme`/`onToggle` props optional (self-managed mode).
-- `packages/ui/src/components/BrandLogo.tsx`: Added `"md"` and `"lg"` size aliases.
+- `packages/ui/src/components/BrandLogo.tsx`: Added `"md"` and `"lg"` size aliases + `MutationObserver` on `<html>.dark` for reactive light/knockout-white logo switching.
 - All `PulseCard action=` props renamed to `actions=` (7 files).
-- `CustomerDashboard`: Fixed `BusinessesBranchesPanel` → `BusinessesPanel` import.
-- `BusinessesPanel`: Made `onNavigateBilling` prop optional.
+- `BusinessesPanel`: Made `onNavigateBilling` prop optional; removed unused `CustomerDashboard.tsx` and duplicate icon SVGs; centralized DAMCO brand guidelines into `.agents/skills/brand-guidelines/SKILL.md`.
 - `apps/web-admin/next.config.ts`, `apps/web-customer/next.config.ts`: Made `output: "standalone"` conditional on `NEXT_OUTPUT` env var (fixes Windows EPERM symlink error).
-- `cspell.json`: Added `**/*.tsbuildinfo` and `**/.next/**` to ignored paths; added 22 new domain-specific words.
+- `apps/web-admin/src/components/HealthAndJobsPanel.tsx` & `AdminAuthGate.tsx`: Aligned readiness field (`dependencies.database`) and switched placeholder to `@damco.example.com`.
+- `apps/web-customer/src/components/WorkspaceTeamPanel.tsx`: Replaced invalid `MANAGER` role option with `COLLABORATOR`.
+- `cspell.json`: Ignored generated build/test caches and registered verified domain terms cleanly (`0` issues across `247` files).
 - `AdminBillingPanel.tsx`: Fixed enum values (`STANDARD/AGENCY/ENTERPRISE/CUSTOM`, `MONTHLY/YEARLY/QUARTERLY`).
+
+### 7.6 Full-Stack Verification, Role Seeding & Hardening Fixes
+- **`apps/backend/app/core/database.py`:** Fixed `receive_checkin` pool hook (`rollback` + `RESET ALL;` + `commit`) eliminating `InFailedSQLTransactionError` on pooled `asyncpg` checkouts; added `test_receive_checkin_resets_session_safely`.
+- **`apps/backend/app/modules/identity/services.py`:** Added `.limit(1)` to `bootstrap_first_platform_admin` so multiple platform admin records cleanly return HTTP `409 Conflict`.
+- **`apps/backend/app/modules/billing/services.py`:** Generated sequential sandbox invoices inside mock checkout sessions and fixed `generate_invoice` ORM relationship attachment before flush to prevent `MissingGreenlet`.
+- **`apps/backend/app/modules/business/services.py`:** Added `await db.flush()` after `Business` and `BusinessLocation` creation before inserting `BusinessAuditLog` foreign-key references.
+- **`apps/backend/app/modules/tenancy/router.py`:** Enabled Platform Admin audit-log inspection (`GET /api/v1/organizations/{organization_id}/audit-logs`) with explicit `app.current_organization_id` RLS transaction context while preserving `AUDIT_READ` isolation for tenant callers.
+- **Role Seeding (`scripts/seed_default_accounts.py` + `enterprise.ps1 -Action seed`):** Idempotent dev/sandbox seeding across all roles (`admin@damco.example.com`, `owner@damco.example.com`, `orgadmin@damco.example.com`, `member@damco.example.com`, `collaborator@damco.example.com`, `viewer@damco.example.com`, `agency@damco.example.com`), documented in `README.md`.
+- **Verified Quality & E2E Execution Results:**
+  - `.\enterprise.ps1 -Action validate`: All infrastructure checks passed.
+  - `.\enterprise.ps1 -Action test`: Ruff lint/format clean, `158` backend Pytest tests passed (`0` failures), `turbo run lint` (4/4), `turbo run type-check` (4/4), `turbo run test` clean, `cspell lint` (`247` files, `0` issues).
+  - `.\enterprise.ps1 -Action e2e`: Backend Real-Service E2E (`5/5` passed — `64` HTTP traces, `5` infra checks, `6` isolation checks) + Playwright Browser E2E (`4/4` specs passed with `0` runtime errors and `11` embedded screenshots) -> `reports/e2e/e2e_report.html`.
+  - Documentation added: `docs/testing/E2E_TESTING_GUIDE.md`.
 

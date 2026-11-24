@@ -31,7 +31,7 @@
 [CmdletBinding()]
 param (
     [ValidateSet(
-        'start', 'stop', 'status', 'logs', 'restart', 'infra', 'migrate',
+        'start', 'stop', 'status', 'logs', 'restart', 'infra', 'migrate', 'seed',
         'test', 'e2e', 'clean', 'validate', 'deploy', 'backup', 'health', 'rollback'
     )]
     [string]$Action = 'start',
@@ -333,6 +333,7 @@ function Invoke-Migrations {
     if (-not (Test-Path $alembicExe)) {
         throw "Alembic executable missing in '$VenvDir'. Run without -SkipInstall first."
     }
+    $env:PYTHONPATH = $BackendDir
     Invoke-External -Executable $alembicExe -Arguments @('-c', $AlembicIni, 'upgrade', 'head') | Out-Null
     Write-Host '  [PASS] Database schema migrated (alembic upgrade head).' -ForegroundColor Green
 }
@@ -361,6 +362,24 @@ function Stop-ProcessTree([int]$ProcessId) {
     } else {
         Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
     }
+}
+
+function Invoke-DefaultSeed {
+    Write-Host "`n[Seed] Provisioning default dev/sandbox role accounts, plans & taxonomy..." -ForegroundColor Cyan
+    $seedScript = Join-Path $Root 'scripts\seed_default_accounts.py'
+    if (-not (Test-Path $seedScript)) {
+        Write-Host '  [NOTICE] seed_default_accounts.py not found (skipped).' -ForegroundColor DarkGray
+        return
+    }
+    $envPath = Resolve-EnvFilePath
+    $envMap = Read-EnvMap $envPath
+    if ($envMap.ContainsKey('ENVIRONMENT') -and $envMap['ENVIRONMENT'] -eq 'production') {
+        Write-Host '  [SKIP] Refusing to seed default accounts when ENVIRONMENT=production.' -ForegroundColor Yellow
+        return
+    }
+    $env:PYTHONPATH = $BackendDir
+    Invoke-External -Executable $VenvPython -Arguments @($seedScript) | Out-Null
+    Write-Host '  [PASS] Default role accounts, plans, promo coupon (DAMCO25), and taxonomy ready.' -ForegroundColor Green
 }
 
 function Start-TrackedBackgroundProcess {
@@ -400,47 +419,53 @@ function Start-TrackedBackgroundProcess {
 }
 
 function Start-LocalApplications {
+    param ([switch]$SkipBrowserOpen)
     Write-Host "`n[7/7] Starting platform services (FastAPI, Celery Worker, Web Admin, Web Customer)..." -ForegroundColor Cyan
-
-    # Check port conflicts before launching
-    foreach ($p in @(
-        @{ Port = 8000; Name = 'FastAPI Backend' },
-        @{ Port = 3000; Name = 'Admin Portal' },
-        @{ Port = 3001; Name = 'Customer Portal' }
-    )) {
-        $inUse = Test-PortInUse $p.Port
-        if ($inUse.Occupied) {
-            Write-Host "  [NOTICE] Port $($p.Port) ($($p.Name)) already occupied by PID $($inUse.ProcessId) ($($inUse.ProcessName)); cleaning tracked PID if owned." -ForegroundColor Yellow
-        }
-    }
+    $env:PYTHONPATH = $BackendDir
 
     $uvicornExe = Join-Path $VenvDir 'Scripts\uvicorn.exe'
     $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
 
-    if (Test-Path (Join-Path $BackendDir 'app\main.py')) {
+    $apiInUse = Test-PortInUse 8000
+    $apiPidFile = Join-Path $RunDir 'backend.pid'
+    if ($apiInUse.Occupied -and -not (Test-Path $apiPidFile)) {
+        Write-Host "  [REUSE] Port 8000 (FastAPI Backend) already active (PID $($apiInUse.ProcessId) - $($apiInUse.ProcessName))." -ForegroundColor DarkYellow
+    } elseif (Test-Path (Join-Path $BackendDir 'app\main.py')) {
         Start-TrackedBackgroundProcess `
             -Name 'FastAPI Backend API (8000)' `
             -FilePath $uvicornExe `
-            -ArgumentList @('app.main:app', '--host', '127.0.0.1', '--port', '8000', '--reload') `
+            -ArgumentList @('app.main:app', '--host', '0.0.0.0', '--port', '8000') `
             -WorkingDirectory $BackendDir `
             -LogFileName 'backend.log' `
             -PidFileName 'backend.pid' | Out-Null
+    }
 
-        if (Test-Path $celeryExe) {
-            Start-TrackedBackgroundProcess `
-                -Name 'Celery Background Worker' `
-                -FilePath $celeryExe `
-                -ArgumentList @('-A', 'app.core.celery_app', 'worker', '--pool=solo', '-l', 'info', '-Q', 'default,publishing,ai_gen,sync') `
-                -WorkingDirectory $BackendDir `
-                -LogFileName 'worker.log' `
-                -PidFileName 'worker.pid' | Out-Null
+    $workerPidFile = Join-Path $RunDir 'worker.pid'
+    $workerAlreadyRunning = $false
+    if (Test-Path $workerPidFile) {
+        $existingWorkerPid = (Get-Content $workerPidFile -Raw -ErrorAction SilentlyContinue).Trim()
+        if ($existingWorkerPid -match '^\d+$' -and (Get-Process -Id ([int]$existingWorkerPid) -ErrorAction SilentlyContinue)) {
+            $workerAlreadyRunning = $true
         }
+    }
+    if (-not $workerAlreadyRunning -and (Test-Path $celeryExe)) {
+        Start-TrackedBackgroundProcess `
+            -Name 'Celery Background Worker' `
+            -FilePath $celeryExe `
+            -ArgumentList @('-A', 'app.core.celery_app', 'worker', '--pool=solo', '-l', 'info', '-Q', 'default,publishing,ai_gen,sync') `
+            -WorkingDirectory $BackendDir `
+            -LogFileName 'worker.log' `
+            -PidFileName 'worker.pid' | Out-Null
     }
 
     $pnpmExe = (Get-Command pnpm.cmd -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
     if (-not $pnpmExe) { $pnpmExe = (Get-Command pnpm -ErrorAction Stop).Source }
 
-    if (Test-Path (Join-Path $Root 'apps\web-admin\package.json')) {
+    $adminInUse = Test-PortInUse 3000
+    $adminPidFile = Join-Path $RunDir 'web-admin.pid'
+    if ($adminInUse.Occupied -and -not (Test-Path $adminPidFile)) {
+        Write-Host "  [REUSE] Port 3000 (Admin Web Console) already active (PID $($adminInUse.ProcessId) - $($adminInUse.ProcessName))." -ForegroundColor DarkYellow
+    } elseif (Test-Path (Join-Path $Root 'apps\web-admin\package.json')) {
         Start-TrackedBackgroundProcess `
             -Name 'Admin Web Console (3000)' `
             -FilePath $pnpmExe `
@@ -450,7 +475,11 @@ function Start-LocalApplications {
             -PidFileName 'web-admin.pid' | Out-Null
     }
 
-    if (Test-Path (Join-Path $Root 'apps\web-customer\package.json')) {
+    $custInUse = Test-PortInUse 3001
+    $custPidFile = Join-Path $RunDir 'web-customer.pid'
+    if ($custInUse.Occupied -and -not (Test-Path $custPidFile)) {
+        Write-Host "  [REUSE] Port 3001 (Customer Web Portal) already active (PID $($custInUse.ProcessId) - $($custInUse.ProcessName))." -ForegroundColor DarkYellow
+    } elseif (Test-Path (Join-Path $Root 'apps\web-customer\package.json')) {
         Start-TrackedBackgroundProcess `
             -Name 'Customer Web Portal (3001)' `
             -FilePath $pnpmExe `
@@ -478,7 +507,7 @@ function Start-LocalApplications {
 
     Show-Dashboard
 
-    if ($OpenBrowser -and -not $NoBrowser) {
+    if ($OpenBrowser -and -not $NoBrowser -and -not $SkipBrowserOpen) {
         Start-Process 'http://localhost:3001'
     }
 }
@@ -632,16 +661,20 @@ function Invoke-QualityAndUnitTests {
     Test-Prerequisites
     Initialize-PythonEnvironment
     Initialize-FrontendDependencies
+    $env:PYTHONPATH = $BackendDir
+
+    Ensure-Directory (Join-Path $Root 'reports\e2e\evidence')
+    $unitJunit = Join-Path $Root 'reports\e2e\evidence\backend-unit-junit.xml'
 
     Write-Host "`n[Test 1/5] Python Ruff lint & format check..." -ForegroundColor Cyan
     $ruffExe = Join-Path $VenvDir 'Scripts\ruff.exe'
-    Invoke-External -Executable $ruffExe -Arguments @('check', 'apps/backend') | Out-Null
-    Invoke-External -Executable $ruffExe -Arguments @('format', '--check', 'apps/backend') | Out-Null
+    Invoke-External -Executable $ruffExe -Arguments @('check', 'apps/backend', 'scripts') | Out-Null
+    Invoke-External -Executable $ruffExe -Arguments @('format', '--check', 'apps/backend', 'scripts') | Out-Null
     Write-Host '  [PASS] Ruff checks clean.' -ForegroundColor Green
 
     Write-Host "`n[Test 2/5] Backend Pytest unit & integration suite..." -ForegroundColor Cyan
     $pytestExe = Join-Path $VenvDir 'Scripts\pytest.exe'
-    Invoke-External -Executable $pytestExe -Arguments @('apps/backend/tests', '--ignore=apps/backend/tests/e2e', '-v') | Out-Null
+    Invoke-External -Executable $pytestExe -Arguments @('apps/backend/tests', '--ignore=apps/backend/tests/e2e', '-v', "--junitxml=$unitJunit") | Out-Null
 
     if (Test-Path (Join-Path $Root 'package.json')) {
         Write-Host "`n[Test 3/5] TypeScript type-check & lint..." -ForegroundColor Cyan
@@ -654,7 +687,7 @@ function Invoke-QualityAndUnitTests {
 
     if (Test-Path (Join-Path $Root 'cspell.json')) {
         Write-Host "`n[Test 5/5] cSpell dictionary check..." -ForegroundColor Cyan
-        Invoke-External -Executable 'npx' -Arguments @('--yes', 'cspell', 'lint', 'apps', 'packages', 'docs', 'enterprise.ps1', 'README.md', '--no-progress') | Out-Null
+        Invoke-External -Executable 'pnpm' -Arguments @('cspell') | Out-Null
     }
     Write-Host "`n[PASS] All quality gates & tests passed!" -ForegroundColor Green
 }
@@ -668,34 +701,74 @@ function Invoke-FullStackE2E {
     Initialize-FrontendDependencies
     Invoke-Migrations
 
+    $env:PYTHONPATH = $BackendDir
     Ensure-Directory (Join-Path $Root 'reports\e2e')
     $evidenceDir = Join-Path $Root 'reports\e2e\evidence'
     Ensure-Directory $evidenceDir
+    Ensure-Directory (Join-Path $evidenceDir 'screenshots')
 
-    Write-Host "`n[E2E 1/3] Running Backend Real-Service E2E Suite (DB + Redis + Celery + Silo + FastAPI)..." -ForegroundColor Cyan
-    $pytestExe = Join-Path $VenvDir 'Scripts\pytest.exe'
-    $backendJunit = Join-Path $evidenceDir 'backend-e2e-junit.xml'
-    $env:E2E_EVIDENCE_DIR = $evidenceDir
-    Invoke-External -Executable $pytestExe -Arguments @(
-        'apps/backend/tests/e2e',
-        '-v',
-        "--junitxml=$backendJunit"
-    ) | Out-Null
+    $apiWasUp = Wait-HttpHealthy -Url 'http://localhost:8000/api/v1/health/ready' -TimeoutSeconds 2
+    $adminWasUp = Wait-HttpHealthy -Url 'http://localhost:3000' -TimeoutSeconds 2
+    $custWasUp = Wait-HttpHealthy -Url 'http://localhost:3001' -TimeoutSeconds 2
+    $startedByE2E = $false
 
-    if (Test-Path (Join-Path $Root 'playwright.config.ts')) {
-        Write-Host "`n[E2E 2/3] Running Frontend + Full-Stack Playwright E2E Suite..." -ForegroundColor Cyan
-        $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = (Join-Path $evidenceDir 'playwright-junit.xml')
-        Invoke-External -Executable 'npx' -Arguments @('playwright', 'test') | Out-Null
+    if (-not ($apiWasUp -and $adminWasUp -and $custWasUp)) {
+        Write-Host "`n[E2E Prep] Starting local API, Celery Worker, and Next.js portals for E2E..." -ForegroundColor Cyan
+        Start-LocalApplications -SkipBrowserOpen
+        $startedByE2E = $true
+    } else {
+        # Ensure at least one Celery worker responds on broker (start local worker if none)
+        $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
+        if (Test-Path $celeryExe) {
+            $pingRes = Invoke-External -Executable $celeryExe -Arguments @('-A', 'app.core.celery_app', 'inspect', 'ping', '--timeout', '3') -Quiet -AllowFailure
+            if ($pingRes.ExitCode -ne 0) {
+                Start-TrackedBackgroundProcess `
+                    -Name 'Celery Background Worker' `
+                    -FilePath $celeryExe `
+                    -ArgumentList @('-A', 'app.core.celery_app', 'worker', '--pool=solo', '-l', 'info', '-Q', 'default,publishing,ai_gen,sync') `
+                    -WorkingDirectory $BackendDir `
+                    -LogFileName 'worker.log' `
+                    -PidFileName 'worker.pid' | Out-Null
+                Start-Sleep -Seconds 3
+                $startedByE2E = $true
+            }
+        }
     }
 
-    $reportGenerator = Join-Path $Root 'scripts\testing\generate_e2e_report.py'
-    if (Test-Path $reportGenerator) {
-        Write-Host "`n[E2E 3/3] Generating Unified HTML Evidence Report..." -ForegroundColor Cyan
-        Invoke-External -Executable $VenvPython -Arguments @($reportGenerator) | Out-Null
-        $reportPath = Join-Path $Root 'reports\e2e\index.html'
-        Write-Host "  [REPORT READY] $reportPath" -ForegroundColor Green
-        if ($OpenBrowser -and -not $NoBrowser -and (Test-Path $reportPath)) {
-            Start-Process $reportPath
+    try {
+        Write-Host "`n[E2E Prep] Ensuring deterministic E2E Platform Admin user..." -ForegroundColor Cyan
+        $ensureAdmin = Join-Path $Root 'scripts\testing\ensure_e2e_admin.py'
+        Invoke-External -Executable $VenvPython -Arguments @($ensureAdmin, 'admin@damco.example.com', 'AdminPass123!') | Out-Null
+
+        Write-Host "`n[E2E 1/3] Running Backend Real-Service E2E Suite (DB + Redis + Celery + Silo + FastAPI)..." -ForegroundColor Cyan
+        $pytestExe = Join-Path $VenvDir 'Scripts\pytest.exe'
+        $backendJunit = Join-Path $evidenceDir 'backend-e2e-junit.xml'
+        $env:E2E_EVIDENCE_DIR = $evidenceDir
+        Invoke-External -Executable $pytestExe -Arguments @(
+            'apps/backend/tests/e2e',
+            '-v',
+            "--junitxml=$backendJunit"
+        ) | Out-Null
+
+        if (Test-Path (Join-Path $Root 'playwright.config.ts')) {
+            Write-Host "`n[E2E 2/3] Running Frontend + Full-Stack Playwright E2E Suite..." -ForegroundColor Cyan
+            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = (Join-Path $evidenceDir 'playwright-junit.xml')
+            Invoke-External -Executable 'pnpm' -Arguments @('test:e2e') | Out-Null
+        }
+    } finally {
+        $reportGenerator = Join-Path $Root 'scripts\testing\generate_e2e_report.py'
+        if (Test-Path $reportGenerator) {
+            Write-Host "`n[E2E 3/3] Generating Unified HTML Evidence Report..." -ForegroundColor Cyan
+            Invoke-External -Executable $VenvPython -Arguments @($reportGenerator) | Out-Null
+            $reportPath = Join-Path $Root 'reports\e2e\e2e_report.html'
+            Write-Host "  [REPORT READY] $reportPath" -ForegroundColor Green
+            if ($OpenBrowser -and -not $NoBrowser -and (Test-Path $reportPath)) {
+                Start-Process $reportPath
+            }
+        }
+        if ($startedByE2E) {
+            Write-Host "`n[E2E Cleanup] Stopping temporary local E2E processes..." -ForegroundColor Cyan
+            Stop-AllLocalServices
         }
     }
 }
@@ -855,6 +928,7 @@ try {
                 Initialize-PythonEnvironment
                 Initialize-FrontendDependencies
                 Invoke-Migrations
+                Invoke-DefaultSeed
                 Start-LocalApplications
             }
         }
@@ -869,6 +943,12 @@ try {
             Show-Banner 'Database Migration Runner'
             Initialize-PythonEnvironment
             Invoke-Migrations
+        }
+        'seed' {
+            Show-Banner 'Dev & Sandbox Role Account Seeder'
+            Initialize-PythonEnvironment
+            Invoke-Migrations
+            Invoke-DefaultSeed
         }
         'stop' {
             Stop-AllLocalServices

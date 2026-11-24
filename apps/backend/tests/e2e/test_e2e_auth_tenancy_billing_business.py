@@ -1,5 +1,7 @@
 """
-Backend E2E Suite 2: Full-Stack HTTP Journeys (Auth, Governance, Billing, Quotas, Business & Cross-Tenant Isolation).
+Backend E2E Suite 2: Full-Stack HTTP Journeys Across All Backend Modules
+(Identity, Tenancy, Invitations, Teams, Agencies, Billing, Usage Reservations,
+Business Hierarchy, Operating Hours, Catalogue, Brand, Verification & RLS Isolation).
 """
 
 from __future__ import annotations
@@ -7,54 +9,106 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
-from app.core.database import AsyncSessionLocal
+from app.core.config import get_settings
 from app.core.security import hash_password
 from app.modules.identity.models import User
 from app.modules.tenancy.models import (
+    MemberRole,
     MembershipStatus,
     Organization,
     OrganizationMembership,
-    RoleName,
 )
 from tests.e2e.conftest import EvidenceRecorder, TrackedClient
 
 
 async def _ensure_platform_admin_account(email: str, password: str, full_name: str) -> None:
     """Ensures an idempotent platform admin account exists for repeatable E2E runs."""
-    async with AsyncSessionLocal() as db:
-        existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
-        if existing:
-            return
-        admin_user = User(
-            id=uuid.uuid4(),
-            email=email,
-            password_hash=hash_password(password),
-            full_name=full_name,
-            is_active=True,
-            is_verified=True,
-            is_platform_admin=True,
-        )
-        db.add(admin_user)
-        org = Organization(
-            id=uuid.uuid4(),
-            name="E2E Platform Governance Org",
-            org_type="ENTERPRISE",
-            primary_email=email,
-            status="ACTIVE",
-            is_verified=True,
-            created_by=admin_user.id,
-        )
-        db.add(org)
-        membership = OrganizationMembership(
-            id=uuid.uuid4(),
-            organization_id=org.id,
-            user_id=admin_user.id,
-            role=RoleName.OWNER.value,
-            status=MembershipStatus.ACTIVE.value,
-        )
-        db.add(membership)
-        await db.commit()
+    e2e_engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    session_factory = async_sessionmaker(
+        bind=e2e_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autocommit=False,
+        autoflush=False,
+    )
+    try:
+        async with session_factory() as db:
+            existing = (
+                await db.execute(select(User).where(User.email == email))
+            ).scalar_one_or_none()
+            if existing:
+                existing.is_active = True
+                existing.is_verified = True
+                existing.is_platform_admin = True
+                existing.password_hash = hash_password(password)
+                mem = (
+                    await db.execute(
+                        select(OrganizationMembership).where(
+                            OrganizationMembership.user_id == existing.id,
+                            OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if not mem:
+                    org = Organization(
+                        id=uuid.uuid4(),
+                        name="E2E Platform Governance Org",
+                        org_type="ENTERPRISE",
+                        primary_email=email,
+                        status="ACTIVE",
+                        is_verified=True,
+                        created_by=existing.id,
+                    )
+                    db.add(org)
+                    await db.flush()
+                    db.add(
+                        OrganizationMembership(
+                            id=uuid.uuid4(),
+                            organization_id=org.id,
+                            user_id=existing.id,
+                            role=MemberRole.OWNER.value,
+                            status=MembershipStatus.ACTIVE.value,
+                        )
+                    )
+                await db.commit()
+                return
+
+            admin_user = User(
+                id=uuid.uuid4(),
+                email=email,
+                password_hash=hash_password(password),
+                full_name=full_name,
+                is_active=True,
+                is_verified=True,
+                is_platform_admin=True,
+            )
+            db.add(admin_user)
+            await db.flush()
+            org = Organization(
+                id=uuid.uuid4(),
+                name="E2E Platform Governance Org",
+                org_type="ENTERPRISE",
+                primary_email=email,
+                status="ACTIVE",
+                is_verified=True,
+                created_by=admin_user.id,
+            )
+            db.add(org)
+            await db.flush()
+            membership = OrganizationMembership(
+                id=uuid.uuid4(),
+                organization_id=org.id,
+                user_id=admin_user.id,
+                role=MemberRole.OWNER.value,
+                status=MembershipStatus.ACTIVE.value,
+            )
+            db.add(membership)
+            await db.commit()
+    finally:
+        await e2e_engine.dispose()
 
 
 async def test_full_platform_e2e_lifecycle_and_isolation(
@@ -62,12 +116,12 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     evidence: EvidenceRecorder,
     run_id: str,
 ) -> None:
-    """Executes real multi-tenant user registration, billing, quota reservation, business & isolation flows."""
+    """Exercises all backend modules end-to-end against live Postgres, Redis & FastAPI."""
     tname = "test_full_platform_e2e_lifecycle_and_isolation"
     password = "DamcoE2ePassword!2026"
 
-    # 1. Authenticate Platform Admin (try bootstrap-admin first; fall back if DB already bootstrapped)
-    admin_email = f"e2e-admin-{run_id}@damco.local"
+    # 1. Authenticate Platform Admin (bootstrap or fallback login)
+    admin_email = f"e2e-admin-{run_id}@damco.example.com"
     boot_resp = api_client.request(
         "POST",
         "/api/v1/auth/bootstrap-admin",
@@ -99,7 +153,25 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     admin_token = admin_session["access_token"]
     admin_org_id = admin_session["default_organization_id"]
 
-    # 2. Platform Admin creates Subscription Plan & Coupon & seeds taxonomy
+    # 2. Platform Admin creates Feature Catalogue, Subscription Plan & Coupon + seeds Taxonomy
+    feat_key = f"e2e.ai.copy.{run_id}"
+    feat_resp = api_client.request(
+        "POST",
+        "/api/v1/admin/feature-catalogue",
+        test_name=tname,
+        summary="Admin registers metered AI feature in catalogue",
+        token=admin_token,
+        org_id=admin_org_id,
+        json_body={
+            "feature_key": feat_key,
+            "name": "E2E AI Copy Generation",
+            "description": "Automated copy generation credit",
+            "category": "AI",
+            "default_unit": "generations",
+        },
+    )
+    assert feat_resp.status_code == 201
+
     plan_code = f"E2E_PRO_{run_id.upper()}"
     plan_resp = api_client.request(
         "POST",
@@ -148,6 +220,27 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         },
     )
     assert plan_resp.status_code == 201
+    plan_id = plan_resp.json()["data"]["id"]
+
+    plan_patch = api_client.request(
+        "PATCH",
+        f"/api/v1/admin/plans/{plan_id}",
+        test_name=tname,
+        summary="Admin updates subscription plan description",
+        token=admin_token,
+        org_id=admin_org_id,
+        json_body={"description": f"Verified E2E Plan ({run_id})"},
+    )
+    assert plan_patch.status_code == 200
+
+    public_plans = api_client.request(
+        "GET",
+        "/api/v1/plans",
+        test_name=tname,
+        summary="List public commercial subscription plans",
+    )
+    assert public_plans.status_code == 200
+    assert any(p["code"] == plan_code for p in public_plans.json()["data"])
 
     coupon_code = f"SAVE20_{run_id.upper()}"
     coupon_resp = api_client.request(
@@ -177,7 +270,16 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     )
     assert seed_tax_resp.status_code == 200
 
-    # 3. Register Tenant A Owner + Organization A & test /auth/me + /auth/refresh
+    cats_resp = api_client.request(
+        "GET",
+        "/api/v1/businesses/categories",
+        test_name=tname,
+        summary="Verify seeded business categories",
+    )
+    assert cats_resp.status_code == 200
+    assert len(cats_resp.json()["data"]) >= 1
+
+    # 3. Register Tenant A Owner + verify /auth/me + /auth/refresh
     owner_a_email = f"owner-a-{run_id}@tenant-a.example.com"
     reg_a = api_client.request(
         "POST",
@@ -217,7 +319,7 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     assert refreshed_a.status_code == 200
     token_a = refreshed_a.json()["data"]["access_token"]
 
-    # 4. Tenant A coupon validate + checkout + invoices + usage reservation & settle
+    # 4. Tenant A Subscription, Coupon, Quota Reserve/Confirm/Release, Billing Profile & Invoices
     val_coupon = api_client.request(
         "POST",
         "/api/v1/coupons/validate",
@@ -248,6 +350,17 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     )
     assert checkout_resp.status_code == 200
 
+    ent_check = api_client.request(
+        "GET",
+        "/api/v1/entitlements/check/business.count",
+        test_name=tname,
+        summary="Verify Tenant A business.count entitlement",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert ent_check.status_code == 200
+    assert ent_check.json()["data"]["is_allowed"] is True
+
     reserve_resp = api_client.request(
         "POST",
         "/api/v1/usage/reserve",
@@ -271,6 +384,49 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     assert confirm_resp.status_code == 200
     assert confirm_resp.json()["data"]["units_confirmed"] == 3
 
+    reserve_rel_resp = api_client.request(
+        "POST",
+        "/api/v1/usage/reserve",
+        test_name=tname,
+        summary="Reserve 4 AI units for zero-penalty release test",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"feature_key": "ai.copy.generate", "units": 4, "ttl_minutes": 15},
+    )
+    assert reserve_rel_resp.status_code == 201
+    rel_res_id = reserve_rel_resp.json()["data"]["id"]
+
+    release_resp = api_client.request(
+        "POST",
+        f"/api/v1/usage/release/{rel_res_id}",
+        test_name=tname,
+        summary="Phase 4 release unused reservation",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert release_resp.status_code == 200
+
+    usage_summary = api_client.request(
+        "GET",
+        "/api/v1/usage/summary",
+        test_name=tname,
+        summary="Verify Tenant A FinOps usage ledger summary",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert usage_summary.status_code == 200
+
+    billing_prof_patch = api_client.request(
+        "PATCH",
+        "/api/v1/billing/profile",
+        test_name=tname,
+        summary="Update Tenant A billing profile",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"legal_name": "Alpha Retail Group LLC", "billing_email": owner_a_email},
+    )
+    assert billing_prof_patch.status_code == 200
+
     invoices_resp = api_client.request(
         "GET",
         "/api/v1/invoices",
@@ -284,7 +440,56 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     assert len(invoices_a) >= 1
     invoice_a_id = invoices_a[0]["id"]
 
-    # 5. Tenant A Team, Business, Branch, Operating Hours, Brand Profile & Verification
+    # 5. Invitations, Memberships & Teams in Tenant A
+    teammate_email = f"member-c-{run_id}@tenant-a.example.com"
+    reg_c = api_client.request(
+        "POST",
+        "/api/v1/auth/register",
+        test_name=tname,
+        summary="Register Teammate User C before org invitation",
+        json_body={
+            "email": teammate_email,
+            "password": password,
+            "full_name": "Tenant A Member C",
+            "organization_name": f"Personal Sandbox {run_id}",
+            "org_type": "STANDARD",
+        },
+    )
+    assert reg_c.status_code == 201
+    token_c = reg_c.json()["data"]["access_token"]
+    user_c_id = reg_c.json()["data"]["user"]["id"]
+
+    invite_resp = api_client.request(
+        "POST",
+        f"/api/v1/organizations/{org_a_id}/invitations",
+        test_name=tname,
+        summary="Tenant A invites User C as COLLABORATOR",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"email": teammate_email, "role": "COLLABORATOR", "expires_in_days": 7},
+    )
+    assert invite_resp.status_code == 201
+    invite_token = invite_resp.json()["data"]["invitation_token"]
+
+    my_invites = api_client.request(
+        "GET",
+        "/api/v1/invitations/me",
+        test_name=tname,
+        summary="User C inspects pending incoming invitations",
+        token=token_c,
+    )
+    assert my_invites.status_code == 200
+    assert len(my_invites.json()["data"]) >= 1
+
+    accept_resp = api_client.request(
+        "POST",
+        f"/api/v1/invitations/{invite_token}/accept",
+        test_name=tname,
+        summary="User C accepts organization invitation",
+        token=token_c,
+    )
+    assert accept_resp.status_code == 200
+
     team_resp = api_client.request(
         "POST",
         f"/api/v1/organizations/{org_a_id}/teams",
@@ -295,7 +500,20 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         json_body={"name": "Growth Squad", "department": "Marketing"},
     )
     assert team_resp.status_code == 201
+    team_id = team_resp.json()["data"]["id"]
 
+    assign_team_resp = api_client.request(
+        "POST",
+        f"/api/v1/organizations/{org_a_id}/teams/{team_id}/members",
+        test_name=tname,
+        summary="Assign accepted member User C to Growth Squad team",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"user_id": user_c_id},
+    )
+    assert assign_team_resp.status_code == 200
+
+    # 6. Business, Branches, Operating Hours, Catalogue, Brand, Verification & Integration Readiness
     biz_resp = api_client.request(
         "POST",
         "/api/v1/businesses",
@@ -333,6 +551,81 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         },
     )
     assert loc_resp.status_code == 201
+    loc_a_id = loc_resp.json()["data"]["id"]
+
+    hours_put = api_client.request(
+        "PUT",
+        f"/api/v1/businesses/{biz_a_id}/locations/{loc_a_id}/hours",
+        test_name=tname,
+        summary="Set weekly operating hours for primary branch",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "periods": [
+                {
+                    "day_of_week": d,
+                    "period_index": 0,
+                    "open_time": "08:00:00",
+                    "close_time": "20:00:00",
+                    "is_closed": False,
+                    "is_24_hours": False,
+                }
+                for d in range(5)
+            ]
+        },
+    )
+    assert hours_put.status_code == 200
+
+    hours_status = api_client.request(
+        "GET",
+        f"/api/v1/businesses/{biz_a_id}/locations/{loc_a_id}/hours/status",
+        test_name=tname,
+        summary="Query timezone-aware open/closed operating status",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert hours_status.status_code == 200
+
+    prod_cat_resp = api_client.request(
+        "POST",
+        f"/api/v1/businesses/{biz_a_id}/product-categories",
+        test_name=tname,
+        summary="Create catalogue category for Alpha Cafe",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"name": "Espresso Drinks", "display_order": 1, "is_active": True},
+    )
+    assert prod_cat_resp.status_code == 201
+    prod_cat_id = prod_cat_resp.json()["data"]["id"]
+
+    prod_resp = api_client.request(
+        "POST",
+        f"/api/v1/businesses/{biz_a_id}/products",
+        test_name=tname,
+        summary="Create signature product in catalogue",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "category_id": prod_cat_id,
+            "item_type": "PRODUCT",
+            "name": "Cold Brew Nitro",
+            "price": "5.50",
+            "currency": "USD",
+        },
+    )
+    assert prod_resp.status_code == 201
+    prod_id = prod_resp.json()["data"]["id"]
+
+    override_resp = api_client.request(
+        "PUT",
+        f"/api/v1/businesses/{biz_a_id}/locations/{loc_a_id}/products/{prod_id}/override",
+        test_name=tname,
+        summary="Apply Manhattan branch price override",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"price_override": "6.25", "is_available_override": True},
+    )
+    assert override_resp.status_code == 200
 
     brand_resp = api_client.request(
         "PUT",
@@ -345,7 +638,148 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     )
     assert brand_resp.status_code == 200
 
-    # 6. Tenant B Registration & Live Multi-Tenant Isolation Proof
+    asset_resp = api_client.request(
+        "POST",
+        f"/api/v1/businesses/{biz_a_id}/brand/assets",
+        test_name=tname,
+        summary="Register customer brand asset",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "asset_type": "LOGO",
+            "asset_name": "Alpha Cafe Mark",
+            "asset_url": "http://localhost:9000/marketing-platform-media/alpha-logo.png",
+            "file_format": "png",
+        },
+    )
+    assert asset_resp.status_code == 201
+
+    verif_submit = api_client.request(
+        "POST",
+        f"/api/v1/businesses/{biz_a_id}/verification",
+        test_name=tname,
+        summary="Submit business internal verification request",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"submission_notes": "E2E business registration verification"},
+    )
+    assert verif_submit.status_code == 201
+
+    verif_history = api_client.request(
+        "GET",
+        f"/api/v1/businesses/{biz_a_id}/verification/history",
+        test_name=tname,
+        summary="Fetch business verification transition history",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert verif_history.status_code == 200
+    assert len(verif_history.json()["data"]) >= 1
+
+    integ_put = api_client.request(
+        "PUT",
+        f"/api/v1/businesses/{biz_a_id}/integrations",
+        test_name=tname,
+        summary="Save GBP integration readiness placeholder (no raw tokens)",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "location_id": loc_a_id,
+            "platform": "GOOGLE_BUSINESS_PROFILE",
+            "account_identifier": "gbp-manhattan-001",
+            "connection_status": "DISCONNECTED",
+            "sync_status": "IDLE",
+            "config_metadata": {"sandbox": True},
+        },
+    )
+    assert integ_put.status_code == 200
+
+    # 7. Agency Org Profile & Scoped Access Request / Approval Workflow
+    agency_email = f"agency-{run_id}@agency.example.com"
+    reg_agency = api_client.request(
+        "POST",
+        "/api/v1/auth/register",
+        test_name=tname,
+        summary="Register Agency Organization Account",
+        json_body={
+            "email": agency_email,
+            "password": password,
+            "full_name": "Agency Director",
+            "organization_name": f"Spark Growth Agency {run_id}",
+            "org_type": "AGENCY",
+        },
+    )
+    assert reg_agency.status_code == 201
+    token_agency = reg_agency.json()["data"]["access_token"]
+    org_agency_id = reg_agency.json()["data"]["default_organization_id"]
+
+    agency_prof = api_client.request(
+        "POST",
+        "/api/v1/agencies",
+        test_name=tname,
+        summary="Register Agency capabilities profile",
+        token=token_agency,
+        org_id=org_agency_id,
+        json_body={
+            "organization_id": org_agency_id,
+            "specialties": ["Local SEO", "AI Campaigns"],
+        },
+    )
+    assert agency_prof.status_code == 201
+
+    acc_req = api_client.request(
+        "POST",
+        f"/api/v1/agencies/{org_agency_id}/access-requests",
+        test_name=tname,
+        summary="Agency requests scoped access to Tenant A",
+        token=token_agency,
+        org_id=org_agency_id,
+        json_body={
+            "client_org_id": org_a_id,
+            "requested_permissions": ["business:view", "posts:publish"],
+        },
+    )
+    assert acc_req.status_code == 201
+    req_id = acc_req.json()["data"]["id"]
+
+    approve_req = api_client.request(
+        "POST",
+        f"/api/v1/organizations/{org_a_id}/agency-requests/{req_id}/approve",
+        test_name=tname,
+        summary="Tenant A approves agency access scoped to Alpha Cafe",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "granted_permissions": ["business:view"],
+            "restricted_business_ids": [biz_a_id],
+        },
+    )
+    assert approve_req.status_code == 200
+
+    # 8. Subscription Cancel / Renew Lifecycle + Logout check
+    cancel_sub = api_client.request(
+        "POST",
+        "/api/v1/subscriptions/cancel",
+        test_name=tname,
+        summary="Schedule Tenant A subscription cancellation at period end",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"reason": "E2E cycle check", "immediate": False},
+    )
+    assert cancel_sub.status_code == 200
+    assert cancel_sub.json()["data"]["cancel_at_period_end"] is True
+
+    renew_sub = api_client.request(
+        "POST",
+        "/api/v1/subscriptions/renew",
+        test_name=tname,
+        summary="Renew Tenant A subscription period",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert renew_sub.status_code == 200
+
+    # 9. Tenant B Registration & Live Multi-Tenant Isolation Proof
     owner_b_email = f"owner-b-{run_id}@tenant-b.example.com"
     reg_b = api_client.request(
         "POST",
@@ -374,6 +808,17 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     )
     assert cross_org.status_code == 403
     evidence.record_isolation("Tenant B -> GET Org A", 403, cross_org.status_code, True)
+
+    cross_teams = api_client.request(
+        "GET",
+        f"/api/v1/organizations/{org_a_id}/teams",
+        test_name=tname,
+        summary="Isolation: Tenant B attempts reading Org A Teams",
+        token=token_b,
+        org_id=org_a_id,
+    )
+    assert cross_teams.status_code == 403
+    evidence.record_isolation("Tenant B -> GET Org A Teams", 403, cross_teams.status_code, True)
 
     cross_biz = api_client.request(
         "GET",
@@ -413,7 +858,7 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         cross_res.status_code in (400, 403, 404),
     )
 
-    # 7. Platform Admin Audit & Suspend/Reinstate Check
+    # 10. Platform Admin Audit, Org Suspend/Reinstate & Privilege Separation Check
     admin_orgs = api_client.request(
         "GET",
         "/api/v1/admin/organizations",
@@ -424,6 +869,37 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     assert admin_orgs.status_code == 200
     org_ids = {item["id"] for item in admin_orgs.json()["data"]}
     assert org_a_id in org_ids and org_b_id in org_ids
+
+    suspend_resp = api_client.request(
+        "POST",
+        f"/api/v1/organizations/{org_b_id}/suspend",
+        test_name=tname,
+        summary="Admin suspends Tenant B organization",
+        token=admin_token,
+    )
+    assert suspend_resp.status_code == 200
+    assert suspend_resp.json()["data"]["status"] == "SUSPENDED"
+
+    reinstate_resp = api_client.request(
+        "POST",
+        f"/api/v1/organizations/{org_b_id}/reinstate",
+        test_name=tname,
+        summary="Admin reinstates Tenant B organization",
+        token=admin_token,
+    )
+    assert reinstate_resp.status_code == 200
+    assert reinstate_resp.json()["data"]["status"] == "ACTIVE"
+
+    audit_resp = api_client.request(
+        "GET",
+        f"/api/v1/organizations/{org_b_id}/audit-logs",
+        test_name=tname,
+        summary="Verify immutable organization audit log trail",
+        token=token_b,
+        org_id=org_b_id,
+    )
+    assert audit_resp.status_code == 200
+    assert len(audit_resp.json()["data"]) >= 1
 
     non_admin_denied = api_client.request(
         "GET",
@@ -436,3 +912,12 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     evidence.record_isolation(
         "Regular Tenant -> GET /admin/organizations", 403, non_admin_denied.status_code, True
     )
+
+    logout_resp = api_client.request(
+        "POST",
+        "/api/v1/auth/logout",
+        test_name=tname,
+        summary="Logout Tenant A session cleanly",
+        token=token_a,
+    )
+    assert logout_resp.status_code == 200

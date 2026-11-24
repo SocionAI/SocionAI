@@ -31,6 +31,7 @@ export class ApiClientError extends Error {
 
 export interface RequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
+  baseUrl?: string;
   organizationId?: string | null;
   accessToken?: string | null;
   includeIdempotencyKey?: boolean;
@@ -57,7 +58,7 @@ export interface ApiClientOptions {
 }
 
 /**
- * Stateful API client wrapper.  Wraps `apiRequest` with per-instance
+ * Stateful API client wrapper. Wraps `apiRequest` with per-instance
  * base-URL, access-token and org-id resolution.
  */
 export class ApiClient {
@@ -72,27 +73,15 @@ export class ApiClient {
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<StandardEnvelope<T>> {
-    const original = resolveApiBaseUrl;
-    // Temporarily override base URL resolution via env override pattern
-    const prevUrl = process.env.NEXT_PUBLIC_API_URL;
-    process.env.NEXT_PUBLIC_API_URL = this.baseUrl;
-    try {
-      return await apiRequest<T>(path, {
-        accessToken: this.getAccessToken(),
-        organizationId: this.getOrganizationId(),
-        includeIdempotencyKey: ["POST", "PUT", "PATCH", "DELETE"].includes(
-          (options.method ?? "GET").toUpperCase()
-        ),
-        ...options,
-      });
-    } finally {
-      if (prevUrl === undefined) {
-        delete process.env.NEXT_PUBLIC_API_URL;
-      } else {
-        process.env.NEXT_PUBLIC_API_URL = prevUrl;
-      }
-      void original; // suppress unused warning
-    }
+    return apiRequest<T>(path, {
+      baseUrl: this.baseUrl,
+      accessToken: this.getAccessToken(),
+      organizationId: this.getOrganizationId(),
+      includeIdempotencyKey: ["POST", "PUT", "PATCH", "DELETE"].includes(
+        (options.method ?? "GET").toUpperCase()
+      ),
+      ...options,
+    });
   }
 
   async envelope<T>(path: string, options: RequestOptions = {}): Promise<StandardEnvelope<T>> {
@@ -111,6 +100,7 @@ export async function apiRequest<T>(
 ): Promise<StandardEnvelope<T>> {
   const {
     body,
+    baseUrl: baseUrlOverride,
     organizationId,
     accessToken,
     includeIdempotencyKey = false,
@@ -137,9 +127,9 @@ export async function apiRequest<T>(
     headers.set("Idempotency-Key", createIdempotencyKey());
   }
 
-  const baseUrl = resolveApiBaseUrl().replace(/\/+$/, "");
+  const resolvedBaseUrl = (baseUrlOverride ?? resolveApiBaseUrl()).replace(/\/+$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const response = await fetch(`${baseUrl}${normalizedPath}`, {
+  const response = await fetch(`${resolvedBaseUrl}${normalizedPath}`, {
     method,
     headers,
     credentials: "include",

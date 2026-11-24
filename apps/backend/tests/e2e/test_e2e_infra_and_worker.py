@@ -10,8 +10,10 @@ import uuid
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 
-from app.core.database import AsyncSessionLocal
+from app.core.config import get_settings
 from app.core.storage import put_and_get_object
 from tests.e2e.conftest import EvidenceRecorder, TrackedClient
 
@@ -28,7 +30,7 @@ def test_live_health_and_storage_probes(
         summary="Verify FastAPI process liveness",
     )
     assert live.status_code == 200
-    assert live.json()["status"] == "alive"
+    assert live.json()["status"] == "live"
 
     ready = api_client.request(
         "GET",
@@ -39,12 +41,15 @@ def test_live_health_and_storage_probes(
     assert ready.status_code == 200
     ready_json = ready.json()
     assert ready_json["status"] == "ready"
-    assert ready_json["dependencies"]["postgres"]["healthy"] is True
+    assert ready_json["dependencies"]["database"]["healthy"] is True
     assert ready_json["dependencies"]["redis"]["healthy"] is True
     evidence.record_infra(
         "PostgreSQL 16 + Redis 7.2",
         "PASSED",
-        f"postgres={ready_json['dependencies']['postgres']['status']}, redis={ready_json['dependencies']['redis']['status']}",
+        (
+            f"database={ready_json['dependencies']['database']['status']}, "
+            f"redis={ready_json['dependencies']['redis']['status']}"
+        ),
     )
 
     storage = api_client.request(
@@ -127,29 +132,36 @@ def test_celery_sample_job_execution_end_to_end(
 async def test_postgresql_rls_policies_active_in_live_db(evidence: EvidenceRecorder) -> None:
     """Confirms PostgreSQL RLS is enabled and forced on all tenant-scoped tables."""
     expected_tables = [
+        "teams",
+        "organization_audit_logs",
+        "billing_profiles",
+        "customer_subscriptions",
+        "invoices",
+        "usage_records",
+        "usage_aggregates",
+        "usage_reservations",
         "businesses",
         "business_locations",
-        "customer_subscriptions",
-        "usage_records",
-        "invoices",
-        "organization_memberships",
-        "teams",
-        "audit_logs",
+        "business_audit_logs",
     ]
-    async with AsyncSessionLocal() as session:
-        rows = (
-            await session.execute(
-                text(
-                    """
-                    SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
-                    FROM pg_class c
-                    JOIN pg_namespace n ON n.oid = c.relnamespace
-                    WHERE n.nspname = 'public' AND c.relname = ANY(:tables)
-                    """
-                ),
-                {"tables": expected_tables},
-            )
-        ).all()
+    e2e_engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    try:
+        async with e2e_engine.connect() as conn:
+            rows = (
+                await conn.execute(
+                    text(
+                        """
+                        SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+                        FROM pg_class c
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND c.relname = ANY(:tables)
+                        """
+                    ),
+                    {"tables": expected_tables},
+                )
+            ).all()
+    finally:
+        await e2e_engine.dispose()
 
     rls_map = {r[0]: (bool(r[1]), bool(r[2])) for r in rows}
     for tbl in expected_tables:

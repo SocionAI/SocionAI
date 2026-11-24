@@ -105,9 +105,13 @@ async def bootstrap_first_platform_admin(
     dto: UserRegisterDTO,
 ) -> tuple[User, list[UserOrganizationSummaryDTO]]:
     """Bootstraps the initial platform administrator only if none exists yet."""
-    admin_check = select(User).where(
-        User.is_platform_admin.is_(True),
-        User.is_deleted.is_(False),
+    admin_check = (
+        select(User)
+        .where(
+            User.is_platform_admin.is_(True),
+            User.is_deleted.is_(False),
+        )
+        .limit(1)
     )
     if (await db.execute(admin_check)).scalar_one_or_none():
         raise ConflictException("A platform administrator is already configured.")

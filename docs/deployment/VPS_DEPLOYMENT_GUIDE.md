@@ -2,7 +2,7 @@
 
 **Document ID:** `ENG-VPS-001`  
 **Classification:** Production Infrastructure Specification  
-**Orchestrator:** `setup_deployment.ps1` / Linux Bash counterpart  
+**Orchestrator:** `enterprise.ps1` / Linux Bash counterpart  
 
 ---
 
@@ -79,7 +79,7 @@ server {
 3. **Execute Safe Deployment Orchestrator:**
    ```powershell
    # In PowerShell:
-   .\setup_deployment.ps1 -Action deploy
+   .\enterprise.ps1 -Action deploy
 
    # Or in Linux Bash:
    docker compose --env-file .env.production up -d --build

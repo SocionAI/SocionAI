@@ -292,8 +292,8 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
             >
               <option value="ADMIN">ADMIN</option>
-              <option value="MANAGER">MANAGER</option>
               <option value="MEMBER">MEMBER</option>
+              <option value="COLLABORATOR">COLLABORATOR</option>
               <option value="VIEWER">VIEWER</option>
             </select>
             <button

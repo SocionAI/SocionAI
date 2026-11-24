@@ -15,7 +15,7 @@
     "test": "turbo run test",
     "test:e2e": "playwright test",
     "test:e2e:report": "uv run python scripts/testing/generate_e2e_report.py",
-    "cspell": "cspell lint apps packages docs enterprise.ps1 README.md --no-progress"
+    "cspell": "cspell lint apps packages docs scripts tests enterprise.ps1 playwright.config.ts README.md --no-progress"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",

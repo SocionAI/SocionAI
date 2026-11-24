@@ -30,9 +30,10 @@ Every pull request must pass automated RLS isolation verification tests:
 
 ## 3. Automated Test Command Reference
 
-- **Backend Unit & Integration Tests:** `uv run pytest apps/backend/tests -v --cov=app`
+- **Backend Unit & Integration Tests:** `uv run pytest apps/backend/tests --ignore=apps/backend/tests/e2e -v --cov=app`
+- **Backend Real-Service E2E Tests:** `uv run pytest apps/backend/tests/e2e -v`
 - **Frontend Unit & Component Tests:** `pnpm -r --filter "./apps/web*" test`
-- **End-to-End Browser Tests:** `npx playwright test`
-- **Mobile Client Tests:** `pnpm --filter mobile test`
+- **End-to-End Browser Tests (Playwright):** `pnpm test:e2e`
+- **Full-Stack E2E + Unified HTML Evidence Report:** `.\enterprise.ps1 -Action e2e` (see [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/E2E_TESTING_GUIDE.md))
 - **TypeScript Type Verification:** `pnpm type-check`
-- **Python Linting & Formatting:** `uv run ruff check apps/backend`
+- **Python Linting & Formatting:** `uv run ruff check apps/backend scripts`

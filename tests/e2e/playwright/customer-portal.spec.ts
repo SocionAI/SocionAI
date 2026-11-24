@@ -1,145 +1,199 @@
 /**
- * E2E: Customer Portal — DAMCO Customer & Agency Portal (port 3001)
+ * E2E: Customer & Agency Portal — DAMCO Multi-Tenant Growth Center (http://localhost:3001)
  *
- * Coverage:
- *  1. Brand identity: logo renders on auth gate
- *  2. Register new user + organization
- *  3. Navigation: workspace, businesses, billing tabs
- *  4. Workspace panel: create org visible
- *  5. Businesses panel: create business form accessible
- *  6. Billing panel: plan catalogue renders
- *  7. Theme toggle works
- *  8. Sign out returns to auth gate
+ * Full Coverage Across All Customer Modules:
+ *  1. Brand Identity & ThemeToggle: primary light logo <-> dark knockout swap
+ *  2. Account & Organization Registration (Tenant A)
+ *  3. Workspace & Team Tab: Org summary, Create second AGENCY org, Org Switcher, Team creation, Member invitation
+ *  4. Subscription & Billing Tab: Plan catalogue, Promo Coupon checkout, Active Subscription, Usage Ledger, Invoice, Billing Profile
+ *  5. Businesses & Brand Tab: Create Business, Manage Business, Create Branch Location, Customer Brand Kit, Submit Internal Verification
+ *  6. Subscription Cancellation: schedule cancel at period end
+ *  7. Cross-Tenant Isolation Proof in Browser: Register Tenant B -> Tenant A business strictly invisible
+ *  8. Sign Out & Session Clear with zero console/page errors
  */
 import { expect, test } from "@playwright/test";
-import { CUSTOMER_URL, TEST_CUSTOMER } from "./fixtures";
+import {
+  attachRuntimeErrorGuard,
+  CUSTOMER_URL,
+  ensurePublicPlanAndCoupon,
+  registerCustomerPortalAccount,
+  saveEvidenceScreenshot,
+} from "./fixtures";
 
-const customerEmail = `e2e_${Date.now()}@customer.test`;
-const customerPassword = "CustomerPass123!";
+test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
+  test("1. Brand identity & knockout logo toggle on Customer auth gate", async ({ page }) => {
+    const errors = attachRuntimeErrorGuard(page);
 
-test.describe("Customer Portal — Brand & Registration", () => {
-  test("brand logo renders on auth gate", async ({ page }) => {
     await page.goto(CUSTOMER_URL);
-    await page.waitForSelector('[data-testid="damco-brand-logo"]', { timeout: 15_000 });
+    await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
+
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
-    const img = logo.locator("img");
-    await expect(img).toHaveAttribute("alt", /DAMCO/i);
-  });
+    await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
+    await expect(logo.locator("img")).toHaveAttribute("src", /logo\.png$/);
 
-  test("register new customer account", async ({ page }) => {
-    await page.goto(CUSTOMER_URL);
-
-    // Switch to register tab
-    const registerTab = page.locator('[data-testid="customer-tab-register"]').or(
-      page.locator('button:has-text("Register"), button:has-text("Sign Up")')
-    ).first();
-    await expect(registerTab).toBeVisible({ timeout: 10_000 });
-    await registerTab.click();
-
-    // Fill registration form
-    const fullNameInput = page.locator('input[placeholder*="Full Name"], input[placeholder*="full"]').first();
-    if (await fullNameInput.isVisible()) {
-      await fullNameInput.fill("E2E Customer User");
-    }
-
-    const orgNameInput = page.locator('input[placeholder*="Organization"], input[placeholder*="org"], input[placeholder*="company"]').first();
-    if (await orgNameInput.isVisible()) {
-      await orgNameInput.fill(`E2E Org ${Date.now()}`);
-    }
-
-    await page.locator('input[type="email"]').fill(customerEmail);
-    await page.locator('input[type="password"]').first().fill(customerPassword);
-
-    const submitBtn = page.locator('button[type="submit"]').or(
-      page.locator('button:has-text("Register"), button:has-text("Create Account")')
-    ).first();
-    await submitBtn.click();
-
-    // Should land on dashboard (logout button appears)
-    await page.waitForSelector('[data-testid="customer-logout-btn"]', { timeout: 20_000 });
-    await expect(page.getByTestId("customer-logout-btn")).toBeVisible();
-  });
-});
-
-test.describe("Customer Portal — Dashboard Navigation", () => {
-  test.beforeEach(async ({ page }) => {
-    // Register a fresh user for each test to avoid state pollution
-    await page.goto(CUSTOMER_URL);
-
-    const uniqueEmail = `e2e_${Date.now()}@customer.test`;
-
-    const registerTab = page.locator('[data-testid="customer-tab-register"]').or(
-      page.locator('button:has-text("Register"), button:has-text("Sign Up")')
-    ).first();
-
-    // If register tab is visible, register; else try login with existing
-    if (await registerTab.isVisible({ timeout: 5_000 })) {
-      await registerTab.click();
-
-      const fullName = page.locator('input[placeholder*="Full Name"], input[placeholder*="full"]').first();
-      if (await fullName.isVisible()) await fullName.fill("E2E Nav Test");
-
-      const orgName = page.locator('input[placeholder*="Organization"], input[placeholder*="org"]').first();
-      if (await orgName.isVisible()) await orgName.fill(`Nav Test Org ${Date.now()}`);
-
-      await page.locator('input[type="email"]').fill(uniqueEmail);
-      await page.locator('input[type="password"]').first().fill("NavPass123!");
-
-      const submit = page.locator('button[type="submit"]').first();
-      await submit.click();
-      await page.waitForSelector('[data-testid="customer-logout-btn"]', { timeout: 20_000 });
-    }
-  });
-
-  test("Workspace & Teams tab renders", async ({ page }) => {
-    const wsTab = page.getByTestId("customer-nav-workspace");
-    await expect(wsTab).toBeVisible({ timeout: 10_000 });
-    await wsTab.click();
-    // Workspace panel should show some content
-    await expect(page.locator("text=Workspace").or(page.locator("text=Teams")).first()).toBeVisible();
-  });
-
-  test("Businesses & Brands tab renders", async ({ page }) => {
-    await page.getByTestId("customer-nav-businesses").click();
-    // Businesses panel content should load
-    await expect(
-      page.locator("text=Business").or(page.locator("text=Brand")).first()
-    ).toBeVisible({ timeout: 10_000 });
-  });
-
-  test("Subscription & Usage tab renders plan catalogue", async ({ page }) => {
-    await page.getByTestId("customer-nav-billing").click();
-    // Billing panel should show plan-related content
-    await expect(
-      page.locator("text=Plan").or(page.locator("text=Subscription")).or(page.locator("text=Billing")).first()
-    ).toBeVisible({ timeout: 10_000 });
-  });
-
-  test("Org switcher renders when organizations exist", async ({ page }) => {
-    // Org switcher should be in the header after login
-    const switcher = page.getByTestId("customer-org-switcher");
-    // It renders only when organizations.length > 0
-    // After registration, there should be at least 1 org
-    await expect(switcher).toBeVisible({ timeout: 10_000 });
-  });
-
-  test("theme toggle switches dark mode", async ({ page }) => {
     const toggle = page.getByTestId("theme-toggle").first();
-    await expect(toggle).toBeVisible();
-    const before = await page.evaluate(() => document.documentElement.classList.contains("dark"));
     await toggle.click();
-    await page.waitForTimeout(300);
-    const after = await page.evaluate(() => document.documentElement.classList.contains("dark"));
-    expect(after).toBe(!before);
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
+    await expect(logo.locator("img")).toHaveAttribute("src", /damco-logo-white\.png$/);
+
+    await saveEvidenceScreenshot(page, "07-customer-auth-dark.png");
+
+    await toggle.click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+    expect(errors).toEqual([]);
   });
 
-  test("sign out returns to auth gate", async ({ page }) => {
-    await page.getByTestId("customer-logout-btn").click();
-    await expect(
-      page.locator('[data-testid="customer-tab-register"]').or(
-        page.locator('button:has-text("Sign In"), button:has-text("Login")')
-      ).first()
-    ).toBeVisible({ timeout: 10_000 });
+  test("2. End-to-End Tenant A Workspace, Billing, Businesses, Brand & Tenant B Isolation", async ({
+    page,
+    request,
+  }) => {
+    const errors = attachRuntimeErrorGuard(page);
+    const stamp = Date.now();
+
+    // Seed public commercial plan + promo coupon via Admin API so this spec runs standalone
+    const { planCode, couponCode } = await ensurePublicPlanAndCoupon(request);
+
+    // ── Step 1: Register Customer Tenant A ───────────────────────────────────
+    const tenantAEmail = `cust-a-${stamp}@e2e.example.com`;
+    const orgAName = `Alpha Coffee ${stamp}`;
+    await registerCustomerPortalAccount(page, {
+      email: tenantAEmail,
+      fullName: "Aarav Mehta",
+      orgName: orgAName,
+      orgType: "STANDARD",
+    });
+    await expect(page.getByTestId("customer-user-email")).toContainText(tenantAEmail);
+    await expect(page.getByTestId("customer-org-switcher")).toBeVisible();
+
+    // ── Step 2: Workspace & Team Tab ─────────────────────────────────────────
+    await page.click('[data-testid="customer-nav-workspace"]');
+    await expect(page.getByTestId("active-org-summary")).toContainText("STANDARD");
+
+    // Create Team
+    const teamName = `Creative Squad ${stamp}`;
+    await page.fill('[data-testid="team-name-input"]', teamName);
+    await page.click('[data-testid="team-create-btn"]');
+    await expect(page.getByTestId("org-teams-list")).toContainText(teamName, {
+      timeout: 15_000,
+    });
+
+    // Invite Member with valid role (COLLABORATOR)
+    const inviteeEmail = `collab-${stamp}@e2e.example.com`;
+    await page.fill('[data-testid="invite-email-input"]', inviteeEmail);
+    await page.selectOption('[data-testid="invite-role-select"]', "COLLABORATOR");
+    await page.click('[data-testid="invite-submit-btn"]');
+    await expect(page.getByTestId("last-invite-token")).toBeVisible({ timeout: 15_000 });
+
+    // Create second Organization (AGENCY) and switch back to Alpha Coffee Org
+    const secondOrgName = `Alpha Agency ${stamp}`;
+    await page.fill('[data-testid="create-org-name"]', secondOrgName);
+    await page.click('[data-testid="create-org-submit"]');
+    await expect(page.getByTestId("workspace-feedback")).toContainText(secondOrgName, {
+      timeout: 15_000,
+    });
+
+    const orgSwitcher = page.getByTestId("customer-org-switcher");
+    await expect(orgSwitcher).toContainText(orgAName);
+    await expect(orgSwitcher).toContainText(secondOrgName);
+
+    // Switch active org back to Primary Tenant A (STANDARD)
+    const primaryOption = orgSwitcher.locator("option", { hasText: orgAName }).first();
+    const primaryOrgVal = await primaryOption.getAttribute("value");
+    expect(primaryOrgVal).toBeTruthy();
+    await orgSwitcher.selectOption(primaryOrgVal!);
+    await expect(page.getByTestId("active-org-summary")).toContainText("STANDARD", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "08-customer-workspace-team.png");
+
+    // ── Step 3: Subscription & Billing Tab ───────────────────────────────────
+    await page.click('[data-testid="customer-nav-billing"]');
+    await expect(page.getByTestId(`plan-card-${planCode}`)).toBeVisible({ timeout: 15_000 });
+
+    await page.fill('[data-testid="checkout-coupon-input"]', couponCode);
+    await page.click(`[data-testid="subscribe-plan-${planCode}"]`);
+
+    await expect(page.getByTestId("billing-feedback")).toContainText("Subscribed cleanly", {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("current-subscription-card")).toContainText(planCode, {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("usage-summary-list")).toContainText("business.count", {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("invoices-list")).toContainText("INV-", { timeout: 15_000 });
+
+    // Update Billing Profile
+    await page.fill('[data-testid="billing-legal-name-input"]', "Alpha Holdings Inc.");
+    await page.fill('[data-testid="billing-email-input"]', `billing-${stamp}@e2e.example.com`);
+    await page.click('[data-testid="save-billing-profile-submit"]');
+    await expect(page.getByTestId("billing-feedback")).toContainText("Billing profile saved", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "09-customer-billing-usage.png");
+
+    // ── Step 4: Businesses, Branches, Customer Brand & Verification ──────────
+    await page.click('[data-testid="customer-nav-businesses"]');
+    const bizName = `Apex Roasters ${stamp}`;
+    await page.fill('[data-testid="business-name-input"]', bizName);
+    await page.click('[data-testid="business-create-submit"]');
+
+    await expect(page.getByTestId("business-feedback")).toContainText(bizName, {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("customer-businesses-list")).toContainText(bizName);
+
+    // Add primary branch
+    await page.fill('[data-testid="branch-name-input"]', "SoHo Flagship");
+    await page.click('[data-testid="branch-create-submit"]');
+    await expect(page.getByTestId("business-locations-list")).toContainText("SoHo Flagship", {
+      timeout: 15_000,
+    });
+
+    // Update Customer Brand Guidelines (strictly separate from DAMCO brand)
+    await page.fill('[data-testid="brand-primary-color"]', "#0F4C81");
+    await page.fill('[data-testid="brand-voice-input"]', "Artisan, warm, neighborhood specialty coffee");
+    await page.click('[data-testid="brand-save-btn"]');
+    await expect(page.locator("text=#0F4C81")).toBeVisible({ timeout: 15_000 });
+
+    // Submit DAMCO Internal Business Verification
+    await page.click('[data-testid="submit-verification-btn"]');
+    await expect(page.getByTestId("submit-verification-btn")).toContainText("(1)", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10-customer-business-brand.png");
+
+    // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
+    await page.click('[data-testid="customer-nav-billing"]');
+    await page.click('[data-testid="cancel-sub-btn"]');
+    await expect(page.getByTestId("current-subscription-card")).toContainText("Yes", {
+      timeout: 15_000,
+    });
+
+    // ── Step 6: Sign Out & Cross-Tenant Browser Isolation Check (Tenant B) ───
+    await page.click('[data-testid="customer-logout-btn"]');
+    await expect(page.getByTestId("customer-tab-register")).toBeVisible({ timeout: 10_000 });
+
+    await registerCustomerPortalAccount(page, {
+      email: `cust-b-${stamp}@e2e.example.com`,
+      fullName: "Beta Owner",
+      orgName: `Beta Bistro ${stamp}`,
+      orgType: "STANDARD",
+    });
+
+    await page.click('[data-testid="customer-nav-businesses"]');
+    const tenantBList = page.getByTestId("customer-businesses-list");
+    await expect(tenantBList).toBeVisible({ timeout: 15_000 });
+    await expect(tenantBList).not.toContainText(bizName);
+    await saveEvidenceScreenshot(page, "11-customer-tenant-isolation.png");
+
+    await page.click('[data-testid="customer-logout-btn"]');
+    await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
+
+    expect(errors).toEqual([]);
   });
 });

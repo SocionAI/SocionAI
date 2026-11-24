@@ -78,6 +78,7 @@ Gemini must adhere to the modular project rules and open agent skills located in
 - **Run Backend Test Suite:** `uv run pytest apps/backend/tests`
 
 ### Docker Infrastructure Commands
-- **Start Local Services (PostgreSQL 16, Redis 7):** `docker compose -f infrastructure/docker/docker-compose.yml up -d`
-- **Stop Local Services:** `docker compose -f infrastructure/docker/docker-compose.yml down`
-- **View Container Logs:** `docker compose -f infrastructure/docker/docker-compose.yml logs -f`
+- **Start Local Services (PostgreSQL 16, Redis 7):** `docker compose up -d --wait db redis minio`
+- **Start Full 7-Service Stack:** `docker compose up -d --build --wait`
+- **Stop Local Services:** `docker compose down`
+- **View Container Logs:** `docker compose logs -f`

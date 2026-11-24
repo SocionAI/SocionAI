@@ -184,7 +184,7 @@ export function AdminAuthGate(): React.ReactElement {
                 data-testid={mode === "login" ? "admin-login-email" : "admin-bootstrap-email"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@damco.local"
+                placeholder="admin@damco.example.com"
                 className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
               />
             </div>

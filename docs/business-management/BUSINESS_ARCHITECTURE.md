@@ -41,7 +41,7 @@ flowchart TD
    - An active `AgencyClientRelationship` links `agency_org_id` to `client_org_id`.
    - The caller holds an explicit `AgencyEmployeeAssignment` under that relationship.
    - If `AgencyClientRelationship.restricted_business_ids` is non-empty, access is restricted exclusively to those listed business IDs (`TenantContext.allows_business`).
-3. **Business Brand Separation:** DAMCO branding (`docs/branding/DAMCO_BRAND_GUIDELINES.md`) applies strictly to DAMCO platform UI and official communications. Customer businesses manage their own independent logos, color palettes, typography, tone, and visual styles via `BusinessBrandProfile` and `BusinessBrandAsset`.
+3. **Business Brand Separation:** DAMCO branding (`.agents/skills/brand-guidelines/SKILL.md`) applies strictly to DAMCO platform UI and official communications. Customer businesses manage their own independent logos, color palettes, typography, tone, and visual styles via `BusinessBrandProfile` and `BusinessBrandAsset`.
 
 ---
 

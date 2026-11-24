@@ -5,21 +5,23 @@ import { defineConfig, devices } from "@playwright/test";
  * Tests target both Admin Portal (port 3000) and Customer Portal (port 3001).
  *
  * Usage:
- *   pnpm test:e2e                   # Run all Playwright specs
- *   pnpm test:e2e:report            # Run + generate HTML report
+ *   .\enterprise.ps1 -Action e2e    # Full automated run (Backend + Frontend + HTML Report)
+ *   pnpm test:e2e                   # Run all Playwright specs directly
+ *   pnpm test:e2e:report            # Build combined HTML evidence report
  *   pnpm exec playwright show-report reports/playwright-html
  *
- * Prerequisites:
- *   1. Start Docker infrastructure: docker compose -f infrastructure/docker/docker-compose.yml up -d
- *   2. Start backend: uv run uvicorn apps.backend.app.main:app --reload --port 8000
- *   3. Start Admin Portal: pnpm --filter web-admin dev
- *   4. Start Customer Portal: pnpm --filter web-customer dev
+ * Prerequisites (if running pnpm test:e2e directly without enterprise.ps1):
+ *   1. Start Docker infrastructure: docker compose up -d db redis minio
+ *   2. Run migrations & admin seed: .\enterprise.ps1 -Action migrate
+ *   3. Start backend + worker: uvicorn app.main:app --port 8000 / celery worker
+ *   4. Start portals: pnpm --filter web-admin dev / pnpm --filter web-customer dev
  */
 export default defineConfig({
   testDir: "./tests/e2e/playwright",
+  outputDir: "./reports/playwright-artifacts",
   timeout: 60_000,
   retries: 1,
-  workers: 1,          // sequential to avoid race on shared backend state
+  workers: 1, // sequential to keep deterministic shared DB state
   fullyParallel: false,
 
   reporter: [
@@ -41,19 +43,4 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-
-  // webServer declarations let Playwright start servers automatically in CI.
-  // Comment these out when you start servers manually.
-  // webServer: [
-  //   {
-  //     command: "pnpm --filter web-admin dev",
-  //     url: "http://localhost:3000",
-  //     reuseExistingServer: !process.env.CI,
-  //   },
-  //   {
-  //     command: "pnpm --filter web-customer dev",
-  //     url: "http://localhost:3001",
-  //     reuseExistingServer: !process.env.CI,
-  //   },
-  // ],
 });

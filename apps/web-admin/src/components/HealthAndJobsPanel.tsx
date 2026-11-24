@@ -83,11 +83,11 @@ export function HealthAndJobsPanel(): React.ReactElement {
             <div className="mt-2 flex items-center justify-between">
               <span className="text-base font-bold">Database</span>
               <StatusBadge
-                status={readinessQuery.data?.dependencies?.postgres?.status ?? "PENDING"}
+                status={readinessQuery.data?.dependencies?.database?.status ?? "PENDING"}
               />
             </div>
             <p className="mt-2 text-sm opacity-80">
-              {readinessQuery.data?.dependencies?.postgres?.details || "Checking pool..."}
+              {readinessQuery.data?.dependencies?.database?.details || "Checking pool..."}
             </p>
           </div>
 

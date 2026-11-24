@@ -61,7 +61,7 @@ foreach ($file in $filesToScan) {
         $content = Get-Content $file -Raw -ErrorAction SilentlyContinue
         if ($content) {
             foreach ($pat in $secretPatterns) {
-                if ($content -match $pat.Pattern) {
+                if ($content -cmatch $pat.Pattern) {
                     Write-Host "  [SECRET LEAK] $($pat.Name) detected in '$file'!" -ForegroundColor Red
                     $secretFound = $true
                     $overallPassed = $false

@@ -10,22 +10,31 @@ import asyncio
 import json
 import sys
 import uuid
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+BACKEND_DIR = ROOT_DIR / "apps" / "backend"
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.modules.identity.models import User
 from app.modules.tenancy.models import (
+    MemberRole,
     MembershipStatus,
     Organization,
     OrganizationMembership,
-    RoleName,
 )
 from sqlalchemy import select
 
 
 async def ensure_admin(email: str, password: str) -> dict[str, str]:
+    """Creates or refreshes the deterministic Platform Admin user and org membership."""
     async with AsyncSessionLocal() as db:
-        user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        user = (
+            await db.execute(select(User).where(User.email == email))
+        ).scalar_one_or_none()
         if not user:
             user = User(
                 id=uuid.uuid4(),
@@ -37,6 +46,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
                 is_platform_admin=True,
             )
             db.add(user)
+            await db.flush()
             org = Organization(
                 id=uuid.uuid4(),
                 name="DAMCO Platform Administration",
@@ -47,19 +57,21 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
                 created_by=user.id,
             )
             db.add(org)
+            await db.flush()
             membership = OrganizationMembership(
                 id=uuid.uuid4(),
                 organization_id=org.id,
                 user_id=user.id,
-                role=RoleName.OWNER.value,
+                role=MemberRole.OWNER.value,
                 status=MembershipStatus.ACTIVE.value,
             )
             db.add(membership)
             await db.commit()
             return {"email": email, "organization_id": str(org.id)}
 
-        if not user.is_platform_admin:
-            user.is_platform_admin = True
+        user.is_active = True
+        user.is_verified = True
+        user.is_platform_admin = True
         user.password_hash = hash_password(password)
         mem = (
             await db.execute(
@@ -69,14 +81,36 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
                 )
             )
         ).scalar_one_or_none()
-        org_id = str(mem.organization_id) if mem else ""
+
+        if not mem:
+            org = Organization(
+                id=uuid.uuid4(),
+                name="DAMCO Platform Administration",
+                org_type="ENTERPRISE",
+                primary_email=email,
+                status="ACTIVE",
+                is_verified=True,
+                created_by=user.id,
+            )
+            db.add(org)
+            await db.flush()
+            mem = OrganizationMembership(
+                id=uuid.uuid4(),
+                organization_id=org.id,
+                user_id=user.id,
+                role=MemberRole.OWNER.value,
+                status=MembershipStatus.ACTIVE.value,
+            )
+            db.add(mem)
+
+        org_id = str(mem.organization_id)
         await db.commit()
         return {"email": email, "organization_id": org_id}
 
 
 def main() -> None:
-    email = sys.argv[1] if len(sys.argv) > 1 else "pw-admin@damco.local"
-    password = sys.argv[2] if len(sys.argv) > 2 else "DamcoAdmin!2026"
+    email = sys.argv[1] if len(sys.argv) > 1 else "admin@damco.example.com"
+    password = sys.argv[2] if len(sys.argv) > 2 else "AdminPass123!"
     result = asyncio.run(ensure_admin(email, password))
     print(json.dumps(result))
 

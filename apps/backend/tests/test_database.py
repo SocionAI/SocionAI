@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.common.models import SoftDeleteMixin, SystemHealthAudit
-from app.core.database import check_database_health, get_db_session
+from app.core.database import check_database_health, get_db_session, receive_checkin
 
 
 def test_system_health_audit_model():
@@ -152,3 +152,25 @@ async def test_get_db_session_lifecycle_rollback():
 
         mock_session.rollback.assert_awaited_once()
         mock_session.close.assert_awaited_once()
+
+
+def test_receive_checkin_resets_session_safely():
+    """Verifies pool check-in runs RESET ALL inside a clean commit and rolls back on errors."""
+    conn = MagicMock()
+    cursor = MagicMock()
+    conn.cursor.return_value = cursor
+
+    receive_checkin(conn, None)
+    conn.rollback.assert_called_once()
+    cursor.execute.assert_called_once_with("RESET ALL;")
+    cursor.close.assert_called_once()
+    conn.commit.assert_called_once()
+
+    # Error path must still call rollback so pooled connections are never left aborted
+    bad_conn = MagicMock()
+    bad_cursor = MagicMock()
+    bad_cursor.execute.side_effect = RuntimeError("db error")
+    bad_conn.cursor.return_value = bad_cursor
+
+    receive_checkin(bad_conn, None)
+    assert bad_conn.rollback.call_count == 2

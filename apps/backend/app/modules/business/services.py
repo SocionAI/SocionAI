@@ -566,6 +566,7 @@ async def create_business(
         created_by=current_user_id,
     )
     db.add(business)
+    await db.flush()
 
     # Initialize default customer brand profile (isolated from DAMCO brand)
     db.add(
@@ -875,6 +876,7 @@ async def create_location(
         created_by=current_user_id,
     )
     db.add(location)
+    await db.flush()
 
     # Initialize standard operating hours (Monday - Friday 09:00 - 18:00)
     for day in range(7):

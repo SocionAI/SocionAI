@@ -5,51 +5,58 @@ description: Governs official DAMCO visual identity, brand palette, typography, 
 
 # DAMCO Brand Guidelines & Visual Identity Skill
 
-## Purpose
-Enforces the official **DAMCO** corporate design system (*"Ensuring Your Success, Always."*) across `apps/web-admin/`, `apps/web-customer/`, `apps/mobile/`, `packages/ui/`, and all generated reports or UI surfaces.
+**Authority:** Canonical Brand Design Specification (`DAMCO` — *"Ensuring Your Success, Always."*)
 
-## Official Brand Assets
-Canonical logo files are stored in `.agents/skills/brand-guidelines/assets/`:
-- **Primary Tagline Logo (Light Surfaces):** `assets/logo.png`
-- **Knockout White Logo (Dark Surfaces):** `assets/Damco-Logo_New-Tagline_white.png`
+## 1. Purpose
+Enforces the official **DAMCO** corporate design system across `apps/web-admin/`, `apps/web-customer/`, `apps/mobile/`, `packages/ui/`, and all generated reports or UI surfaces.
 
-Web applications mirror these files into `public/branding/` (`logo.png` and `damco-logo-white.png`) so Next.js standalone builds serve them with zero broken image paths.
+> [!IMPORTANT]
+> **Platform vs. Customer Brand Separation:** DAMCO branding applies strictly to DAMCO platform UI, administration consoles, and official reports. Customer businesses manage their own independent brand identities via `BusinessBrandProfile` and `BusinessBrandAsset`.
 
-## Logo Usage & Clear Space Rules
-1. **Primary Logo (`logo.png`):** Use on White (`#FFFFFF`) or Cream (`#FBEEDB`) backgrounds. Minimum height **36 px** (standard) / **60 px** (tagline variant).
+## 2. Official Brand Assets (Skill Directory)
+Canonical logo files live inside this skill under `.agents/skills/brand-guidelines/assets/`:
+- **Primary Tagline Logo (Light Surfaces):** `assets/logo.png` — Full-color globe in Damco Red (`#E32200`) & Black (`#100D08`), upward red arrow, black wordmark, dark tagline.
+- **Knockout White Logo (Dark Surfaces):** `assets/Damco-Logo_New-Tagline_white.png` — Monochromatic pure white (`#FFFFFF`) tagline logo on transparent background.
+
+Runtime web applications mirror these canonical files into `apps/web-admin/public/branding/` and `apps/web-customer/public/branding/` (`logo.png` and `damco-logo-white.png`) so Next.js standalone builds serve them directly.
+
+## 3. Logo Variations, Sizing & Clear Space Rules
+1. **Primary Logo (`logo.png`):** Use on White (`#FFFFFF`) or Cream (`#FBEEDB`) backgrounds. Minimum height **36 px** (standard navbar) / **60 px** (hero / tagline variant).
 2. **Knockout Logo (`Damco-Logo_New-Tagline_white.png`):** Use exclusively on dark surfaces (`#100D08`, `#E32200`, `#94122C`, `#330033`).
-3. **Clear Space:** Maintain surrounding clear space equal to at least the full height of the globe icon.
-4. **Prohibited Treatments:**
-   - Never stretch, skew, distort aspect ratio, or recolor logo marks.
-   - Never apply drop shadows, glows, strokes, or gradients over the logo.
-   - Never place the full-color logo on busy or dark low-contrast backgrounds.
+3. **Clear Space:** Maintain surrounding clear space on all four sides equal to at least the **full height of the globe icon**. No text, buttons, or borders may encroach inside this buffer.
+4. **Prohibited Treatments (Strictly Forbidden):**
+   - Never use the logo with white text and red accents.
+   - Never stretch, squash, skew, or distort aspect ratio or alter relative element scale/position.
+   - Never recolor logo marks to unapproved colors.
+   - Never apply drop shadows, bevels, glows, strokes, or gradients over the logo.
+   - Never place the full-color logo on busy, low-contrast, or unapproved photographic backgrounds.
 
-## Official Color Tokens
+## 4. Official Color Palette
 
-| Token | Name | HEX | Usage |
-| :--- | :--- | :---: | :--- |
-| `--brand-primary` | **Damco Red** | `#E32200` | Primary brand accent, primary CTA buttons, active focus states |
-| `--brand-black` | **Black** | `#100D08` | Primary high-contrast light-mode ink, dark-mode primary surface |
-| `--brand-cream` | **Cream** | `#FBEEDB` | Warm neutral surface cards, subtle highlight containers |
-| `--brand-white` | **White** | `#FFFFFF` | Light-mode canvas, card backgrounds, reverse text on dark fills |
-| `--brand-burgundy` | **Burgundy** | `#94122C` | Secondary deep accent, duotone icon split, hover states |
-| `--brand-orange` | **Orange** | `#CA3F16` | Supporting charts, warning notices |
-| `--brand-yellow` | **Yellow** | `#FF9408` | Pending status badges, warm highlights (use `#100D08` text) |
-| `--brand-plum` | **Plum** | `#330033` | Chart comparisons, subtle dark accent |
-| `--brand-purple` | **Purple** | `#721562` | Multi-series data visualization categories |
+### Primary & Supporting Color Tokens
+
+| Token | Name | HEX | RGB | CMYK | Usage |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| `--brand-primary` | **Damco Red** | `#E32200` | `227, 34, 0` | `5, 98, 100, 1` | Primary brand accent, CTA buttons, active focus states |
+| `--brand-black` | **Black** | `#100D08` | `16, 13, 8` | `71, 66, 68, 84` | High-contrast light-mode ink, dark-mode primary surface |
+| `--brand-cream` | **Cream** | `#FBEEDB` | `251, 238, 219` | `1, 5, 13, 0` | Warm neutral surface cards, highlight containers |
+| `--brand-white` | **White** | `#FFFFFF` | `255, 255, 255` | `0, 0, 0, 0` | Light-mode canvas, card backgrounds, dark-surface text |
+| `--brand-burgundy` | **Burgundy** | `#94122C` | `148, 18, 44` | `27, 100, 81, 26` | Secondary deep accent, duotone icon split, hover states |
+| `--brand-orange` | **Orange** | `#CA3F16` | `202, 63, 22` | `15, 88, 100, 4` | Supporting charts, alert notices, status highlights |
+| `--brand-yellow` | **Yellow** | `#FF9408` | `255, 148, 8` | `0, 50, 100, 0` | Pending status badges, warm highlights (black `#100D08` text) |
+| `--brand-plum` | **Plum** | `#330033` | `51, 0, 51` | `72, 92, 44, 62` | Chart comparisons, subtle dark accent |
+| `--brand-purple` | **Purple** | `#721562` | `114, 21, 98` | `59, 100, 30, 17` | Multi-series data visualization categories |
 
 ### Contrast & Surface Laws
-- Text on surfaces must always meet WCAG AA contrast using `#100D08` on light surfaces (`#FFFFFF`, `#FBEEDB`, `#FF9408`) and `#FFFFFF` on dark surfaces (`#100D08`, `#E32200`, `#94122C`, `#CA3F16`, `#330033`, `#721562`).
+- **Text Contrast (WCAG AA):** Always use `#100D08` text on light surfaces (`#FFFFFF`, `#FBEEDB`, `#FF9408`) and `#FFFFFF` text on dark surfaces (`#100D08`, `#E32200`, `#94122C`, `#CA3F16`, `#330033`, `#721562`).
 - **Solid-Fill Law:** Never combine brand colors into gradients; surfaces and badges must use solid fills.
 
-## Typography & Hierarchy
-- **Headings & Callouts:** `Meiryo` (fallback `"Meiryo UI", "Segoe UI", system-ui, sans-serif`) — Regular (`400`) or Bold (`700`) for emphasized titles.
-- **Body, Tables & Forms:** `Calibri` (fallback `"Carlito", "Segoe UI", system-ui, sans-serif`) — Light (`300`) / Regular (`400`), Bold (`700`) for ALL-CAPS eyebrows and table headers.
-- **Minimum Body Size:** `16px` (`1rem`) for digital reading comfort.
+## 5. Typography & Hierarchy
+- **Headings & Callouts:** `Meiryo` (fallback `"Meiryo UI", "Segoe UI", system-ui, sans-serif`) — Regular (`400`) or Bold (`700`) for emphasized titles (`4x` body size for H1 headings, `2x` body size for subheadings).
+- **Body, Tables & Forms:** `Calibri` (fallback `"Carlito", "Segoe UI", system-ui, sans-serif`) — Light (`300`) / Regular (`400`), Bold (`700`) for ALL-CAPS eyebrows (`1x` body size) and table headers.
+- **Minimum Body Size:** `16px` (`1rem`) for digital reading comfort (minimum `8pt` for print).
 
-## Graphic Motif: "The Pulse"
-- Two overlapping rounded rectangles connected at a single corner, with one rectangle proportioned smaller than the other.
-- Corner radii: `30px` for large hero/callout containers; `6px`–`10px` for compact UI cards and badges.
-
-## Reference Specification
-- [`docs/branding/DAMCO_BRAND_GUIDELINES.md`](file:///d:/scratch/Social_Media_Tool/docs/branding/DAMCO_BRAND_GUIDELINES.md)
+## 6. Graphic Motif: "The Pulse"
+- **Anatomy:** Two overlapping rounded rectangles connected at a single top-right corner, with one rectangle proportioned smaller than the other.
+- **Corner Radii:** `30px` for large hero/callout containers; `6px`–`10px` for compact UI cards and badges.
+- **Iconography:** Solid duotone styling split evenly between Damco Red (`#E32200`) and Burgundy (`#94122C`) on light backgrounds, or pure white (`#FFFFFF`) on dark backgrounds, framed in 1:1 square containers.

@@ -21,11 +21,13 @@ When initiating any session or evaluating tasks in this repository, Claude Code 
 
 ## 2. Common Development Commands
 
-### Windows Local Development Suite
-- **Start Local Environment:** `powershell -ExecutionPolicy Bypass -File .\local_setup.ps1`
-- **Check Service Health:** `powershell -ExecutionPolicy Bypass -File .\local_status.ps1`
-- **Stop Services:** `powershell -ExecutionPolicy Bypass -File .\local_stop.ps1`
-- **Tail Logs:** `powershell -ExecutionPolicy Bypass -File .\local_logs.ps1 -Service backend`
+### Windows Enterprise CLI Commands (`enterprise.ps1`)
+- **Start Local Environment:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action start`
+- **Check Service Health:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action status`
+- **Run Quality & Unit Tests:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action test`
+- **Run Full-Stack E2E & HTML Report:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action e2e`
+- **Stop Services:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action stop`
+- **Tail Logs:** `powershell -ExecutionPolicy Bypass -File .\enterprise.ps1 -Action logs -Service backend -Tail`
 
 ### Docker Infrastructure Commands
 - **Start All Services:** `docker compose up -d`

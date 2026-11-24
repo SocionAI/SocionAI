@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 export interface BrandLogoProps {
   variant?: "auto" | "light" | "dark";
@@ -13,15 +13,33 @@ export interface BrandLogoProps {
  * Official DAMCO Corporate Brand Logo.
  * Uses primary full-color mark on light surfaces (#FFFFFF / #FBEEDB)
  * and knockout white mark on dark surfaces (#100D08 / #E32200).
- * Preserves aspect ratio without filters, drop shadows, or distortion.
+ * Automatically syncs with `<html class="dark">` when `variant="auto"`
+ * and no explicit `theme` prop is supplied.
  */
 export function BrandLogo({
   variant = "auto",
-  theme = "light",
+  theme,
   size = "standard",
   className = "",
 }: BrandLogoProps) {
-  const useWhiteLogo = variant === "dark" || (variant === "auto" && theme === "dark");
+  const [domDark, setDomDark] = useState(false);
+
+  useEffect(() => {
+    if (variant !== "auto" || theme !== undefined || typeof document === "undefined") {
+      return;
+    }
+    const root = document.documentElement;
+    const sync = (): void => {
+      setDomDark(root.classList.contains("dark"));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    return () => observer.disconnect();
+  }, [variant, theme]);
+
+  const effectiveTheme = theme ?? (domDark ? "dark" : "light");
+  const useWhiteLogo = variant === "dark" || (variant === "auto" && effectiveTheme === "dark");
   const src = useWhiteLogo ? "/branding/damco-logo-white.png" : "/branding/logo.png";
   const heightClass = size === "hero" || size === "lg" ? "h-[60px]" : "h-10";
 

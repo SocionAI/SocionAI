@@ -5,14 +5,16 @@ RESTful Endpoints for Organizations, Memberships, Invitations, Teams, and Agenci
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, Request, status
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
-from app.core.authorization import Permission
+from app.core.authorization import Permission, PermissionDeniedException
 from app.core.database import get_db_session
 from app.core.tenancy import (
     TenantContext,
+    get_current_tenant_context,
     get_current_user,
     require_permission,
     require_platform_admin,
@@ -670,12 +672,28 @@ async def list_agency_requests_endpoint(
 )
 async def list_audit_logs_endpoint(
     organization_id: uuid.UUID,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.AUDIT_READ.value))
-    ],
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    x_organization_id: Annotated[str | None, Header(alias="X-Organization-ID")] = None,
 ) -> StandardResponseEnvelope[list[AuditLogResponseDTO]]:
-    """Lists immutable audit logs for the organization."""
+    """Lists immutable audit logs for the organization (org AUDIT_READ member or platform admin)."""
+    if getattr(current_user, "is_platform_admin", False):
+        await services.get_organization_by_id(db, organization_id)
+        await db.execute(
+            text("SELECT set_config('app.current_organization_id', :org_id, true);"),
+            {"org_id": str(organization_id)},
+        )
+    else:
+        tenant_context = await get_current_tenant_context(
+            request=request,
+            user=current_user,
+            db=db,
+            x_organization_id=x_organization_id,
+        )
+        if not tenant_context.has_permission(Permission.AUDIT_READ.value):
+            raise PermissionDeniedException(Permission.AUDIT_READ.value)
+
     logs = await services.list_organization_audit_logs(db, organization_id)
     return StandardResponseEnvelope(
         data=[AuditLogResponseDTO.model_validate(entry) for entry in logs],
