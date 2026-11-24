@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Enterprise AI Platform - Windows Local Development Environment Orchestrator
 .DESCRIPTION

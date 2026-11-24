@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Enterprise AI Platform - Production VPS Deployment Orchestrator
 .DESCRIPTION

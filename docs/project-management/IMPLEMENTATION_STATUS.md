@@ -13,9 +13,9 @@
 | :--- | :--- | :---: | :---: |
 | **Milestone 1** | Governance, 15 Skills, 6 Rules, 8 Agents, 47 Docs, MCP Plan, Lifecycle Hooks | ✅ **COMPLETED** | Nov 24, 2026 |
 | **Milestone 2** | Infrastructure Standardization (Docker Compose, Local Setup Suite, VPS, Vercel) | ✅ **COMPLETED** | Nov 24, 2026 |
-| **Milestone 3** | Monorepo Scaffolding (pnpm, Turborepo, uv pyproject.toml, TypeScript shared packages) | ⏳ **PENDING APPROVAL** | Scheduled |
-| **Milestone 4** | Backend Core & Multi-Tenant Database (FastAPI, Alembic, PostgreSQL 16 RLS) | ⏳ **PENDING** | Scheduled |
-| **Milestone 5** | Authentication, JWT Guard, AES-GCM Token Vault & Security Middleware | ⏳ **PENDING** | Scheduled |
+| **Milestone 3** | Backend Foundation (FastAPI, SQLAlchemy 2.0 Async, Alembic, Celery, Redis, Pytest) | ✅ **COMPLETED** | Nov 24, 2026 |
+| **Milestone 4** | Authentication, JWT Guard, AES-GCM Token Vault & Security Middleware | ⏳ **PENDING APPROVAL** | Scheduled |
+| **Milestone 5** | Multi-Tenant Database Schema (Organizations, Businesses, Locations, PostgreSQL 16 RLS) | ⏳ **PENDING** | Scheduled |
 | **Milestone 6** | Celery Worker Queues, Redis Broker & Asynchronous Task Processing | ⏳ **PENDING** | Scheduled |
 | **Milestone 7** | Social Channel Adapters & Deterministic Sandbox Engine | ⏳ **PENDING** | Scheduled |
 | **Milestone 8** | Next.js 15 Web Portals (Admin & Customer/Agency) & Design System | ⏳ **PENDING** | Scheduled |
