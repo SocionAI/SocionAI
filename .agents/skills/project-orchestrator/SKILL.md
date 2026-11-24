@@ -17,6 +17,12 @@ Coordinates multi-domain engineering tasks across the polyglot monorepo by routi
 - **Next.js 15, React 19, TypeScript, web UI:** ➔ Activate `frontend-development`.
 - **React Native, Expo SDK 52, iOS & Android:** ➔ Activate `mobile-development`.
 - **OAuth handshakes, token vault, webhooks, sandbox mocks:** ➔ Activate `integration-engineering`.
+- **Multi-LLM routing, fallback, FinOps token accounting:** ➔ Activate `ai-orchestration`.
+- **Stripe billing, entitlements, usage-based metering, grace periods:** ➔ Activate `subscription-engine`.
+- **Pytest, Playwright, Testcontainers, RLS regression tests:** ➔ Activate `automated-testing`.
+- **OWASP audits, AES-GCM IV validation, SSRF defense:** ➔ Activate `security-review`.
+- **Peer code reviews, architecture consistency, test verification:** ➔ Activate `code-review`.
+- **PRD/SAD synchronization, data dictionary, status tracking:** ➔ Activate `documentation-management`.
 
 ## Cross-Cutting Verification Checklist
 1. Ensure API DTO changes in `apps/backend/` are synchronized with `packages/ts-types/`.

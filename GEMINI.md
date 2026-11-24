@@ -32,7 +32,8 @@ Gemini must adhere to the modular project rules and open agent skills located in
 - **Portability & Standards:** Refer to `.agents/rules/portability.md`.
 
 ### 2.2 Shared Agent Skills (`.agents/skills/`)
-- `product-discovery`: Elicit requirements, assign IDs, and structure user stories.
+- `project-orchestrator`: Master task routing and repository navigation.
+- `product-discovery`: Requirements elicitation, taxonomy, and user stories.
 - `solution-architecture`: Modular monolith design, multi-tenancy RLS, and ADR authoring.
 - `api-research`: Third-party API contract and permission investigation.
 - `python-fastapi`: FastAPI async services, Pydantic v2 schemas, and Celery workers.
@@ -40,7 +41,12 @@ Gemini must adhere to the modular project rules and open agent skills located in
 - `frontend-development`: Next.js 15 App Router, React 19, and Tailwind CSS.
 - `mobile-development`: React Native Expo SDK 52, NativeWind, and direct S3 uploads.
 - `integration-engineering`: OAuth 2.0 adapters, webhooks, AES-GCM token vault, and sandbox mocks.
-- `project-orchestrator`: Master task routing and repository navigation.
+- `ai-orchestration`: Multi-provider routing, fallback hierarchies, and FinOps token accounting.
+- `subscription-engine`: Stripe billing, entitlements, usage metering, and grace periods.
+- `automated-testing`: Pytest, Playwright, Testcontainers, and RLS isolation tests.
+- `security-review`: OWASP audits, cryptographic IV checks, and SSRF defense.
+- `code-review`: Architecture consistency, code quality, performance, and test verification.
+- `documentation-management`: PRD/SAD sync, API docs, database dictionary, and status tracking.
 
 ---
 
