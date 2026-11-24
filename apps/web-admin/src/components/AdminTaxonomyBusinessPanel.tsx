@@ -1,0 +1,166 @@
+"use client";
+
+import type { Business } from "@damco/ts-types";
+import { apiRequest, ApiClientError, PulseCard, StatusBadge } from "@damco/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { useAdminSessionStore } from "@/store/session";
+
+interface TaxonomyItem {
+  id: string;
+  name: string;
+  code?: string;
+  slug?: string;
+}
+
+export function AdminTaxonomyBusinessPanel(): React.ReactElement {
+  const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const activeOrgId = useAdminSessionStore((s) => s.activeOrgId);
+  const queryClient = useQueryClient();
+
+  const [msg, setMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const categoriesQuery = useQuery({
+    queryKey: ["admin-categories", accessToken],
+    enabled: Boolean(accessToken),
+    queryFn: async () =>
+      (await apiRequest<TaxonomyItem[]>("/api/v1/businesses/categories")).data,
+  });
+
+  const industriesQuery = useQuery({
+    queryKey: ["admin-industries", accessToken],
+    enabled: Boolean(accessToken),
+    queryFn: async () =>
+      (await apiRequest<TaxonomyItem[]>("/api/v1/businesses/industries")).data,
+  });
+
+  const businessesQuery = useQuery({
+    queryKey: ["admin-org-businesses", accessToken, activeOrgId],
+    enabled: Boolean(accessToken && activeOrgId),
+    queryFn: async () =>
+      (
+        await apiRequest<Business[]>("/api/v1/businesses", {
+          accessToken,
+          organizationId: activeOrgId,
+        })
+      ).data,
+  });
+
+  const seedTaxonomy = async (): Promise<void> => {
+    if (!accessToken || !activeOrgId) return;
+    setMsg(null);
+    setErrorMsg(null);
+    try {
+      await apiRequest<Record<string, unknown>>("/api/v1/businesses/taxonomy/seed", {
+        method: "POST",
+        accessToken,
+        organizationId: activeOrgId,
+      });
+      setMsg("Business categories & industries seeded successfully.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-industries"] });
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to seed taxonomy");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {msg && (
+        <div
+          data-testid="taxonomy-seed-feedback"
+          className="rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]"
+        >
+          {msg}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white">
+          {errorMsg}
+        </div>
+      )}
+
+      <PulseCard
+        eyebrow="BUSINESS TAXONOMY"
+        title="Platform Categories & Industries"
+        actions={
+          <button
+            type="button"
+            data-testid="seed-taxonomy-btn"
+            onClick={() => void seedTaxonomy()}
+            className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+          >
+            Seed Default Taxonomy
+          </button>
+        }
+      >
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">
+              Categories ({categoriesQuery.data?.length ?? 0})
+            </h3>
+            <div className="flex flex-wrap gap-2" data-testid="taxonomy-categories-list">
+              {(categoriesQuery.data ?? []).map((cat) => (
+                <span
+                  key={cat.id}
+                  className="rounded-[6px] bg-[#FBEEDB] px-3 py-1 text-xs font-bold text-[#100D08] dark:bg-[#241E18] dark:text-white"
+                >
+                  {cat.name}
+                </span>
+              ))}
+              {(categoriesQuery.data ?? []).length === 0 && (
+                <span className="text-sm opacity-70">No categories yet — click Seed Default Taxonomy.</span>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">
+              Industries ({industriesQuery.data?.length ?? 0})
+            </h3>
+            <div className="flex flex-wrap gap-2" data-testid="taxonomy-industries-list">
+              {(industriesQuery.data ?? []).map((ind) => (
+                <span
+                  key={ind.id}
+                  className="rounded-[6px] border border-[#100D08]/20 px-3 py-1 text-xs font-bold dark:border-white/20"
+                >
+                  {ind.name}
+                </span>
+              ))}
+              {(industriesQuery.data ?? []).length === 0 && (
+                <span className="text-sm opacity-70">No industries yet.</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </PulseCard>
+
+      <PulseCard
+        variant="cream"
+        eyebrow="ACTIVE ORGANIZATION SCOPE"
+        title="Business Profiles in Platform Org"
+      >
+        <div className="space-y-2 text-sm">
+          {(businessesQuery.data ?? []).map((b) => (
+            <div
+              key={b.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#100D08]/15 bg-white p-3 dark:border-white/15 dark:bg-[#100D08]"
+            >
+              <div>
+                <div className="font-bold">{b.name}</div>
+                <div className="text-xs opacity-75">
+                  {b.country} &middot; {b.timezone}
+                </div>
+              </div>
+              <StatusBadge status={b.verification_status} />
+            </div>
+          ))}
+          {(businessesQuery.data ?? []).length === 0 && (
+            <p className="opacity-70">No businesses attached to the platform admin workspace.</p>
+          )}
+        </div>
+      </PulseCard>
+    </div>
+  );
+}

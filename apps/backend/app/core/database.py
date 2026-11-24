@@ -74,4 +74,5 @@ async def check_database_health() -> tuple[bool, str]:
             return False, "Unexpected database response"
     except Exception as e:
         logger.error(f"Database health probe failed: {e}")
-        return False, str(e)
+        error_msg = str(e) if settings.DEBUG else "Database connection unavailable"
+        return False, error_msg

@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --brand-primary: #E32200;
+  --brand-black: #100D08;
+  --brand-cream: #FBEEDB;
+  --brand-white: #FFFFFF;
+  --brand-burgundy: #94122C;
+  --brand-orange: #CA3F16;
+  --brand-yellow: #FF9408;
+  --brand-plum: #330033;
+  --brand-purple: #721562;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: "Calibri", "Carlito", "Segoe UI", system-ui, sans-serif;
+  background-color: #ffffff;
+  color: #100d08;
+}
+
+.dark body {
+  background-color: #100d08;
+  color: #ffffff;
+}
+
+.font-heading {
+  font-family: "Meiryo", "Meiryo UI", "Segoe UI", system-ui, sans-serif;
+}

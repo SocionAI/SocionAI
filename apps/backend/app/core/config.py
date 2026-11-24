@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     # ── Server Ports & Bindings ───────────────────────────────────────────────
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
+    ALLOWED_HOSTS: list[str] = Field(default=["*"])
+    MAX_REQUEST_SIZE_BYTES: int = 10_485_760  # 10 MB payload limit
 
     # ── Database (PostgreSQL 16) ──────────────────────────────────────────────
     POSTGRES_USER: str = "postgres"
@@ -80,6 +82,41 @@ class Settings(BaseSettings):
         elif isinstance(v, str) and v.startswith("["):
             return json.loads(v)
         return v
+
+    @field_validator("ALLOWED_HOSTS", mode="before")
+    @classmethod
+    def assemble_allowed_hosts(cls, v: str | list[str]) -> list[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, str) and v.startswith("["):
+            return json.loads(v)
+        return v
+
+    @model_validator(mode="after")
+    def validate_production_configuration(self) -> "Settings":
+        """Fails fast when mandatory production settings are missing or insecure."""
+        if self.ENVIRONMENT == "production":
+            if self.DEBUG:
+                raise ValueError("DEBUG must be False in production environment")
+            if self.JWT_SECRET_KEY.startswith("dev_") or len(self.JWT_SECRET_KEY) < 32:
+                raise ValueError(
+                    "Production JWT_SECRET_KEY must be a secure random key with at least 32 characters"
+                )
+            if self.AES_SECRET_KEY == "ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=":
+                raise ValueError(
+                    "Production AES_SECRET_KEY must not use the default development key"
+                )
+            if self.POSTGRES_PASSWORD == "dev_postgres_secret":
+                raise ValueError(
+                    "Production POSTGRES_PASSWORD must not use the default development secret"
+                )
+            if self.REDIS_PASSWORD == "dev_redis_secret":
+                raise ValueError(
+                    "Production REDIS_PASSWORD must not use the default development secret"
+                )
+            if "*" in self.ALLOWED_HOSTS:
+                raise ValueError("Production ALLOWED_HOSTS must not contain wildcard ('*')")
+        return self
 
     # ── S3 / MinIO Storage ────────────────────────────────────────────────────
     S3_ENDPOINT_URL: str = "http://localhost:9000"

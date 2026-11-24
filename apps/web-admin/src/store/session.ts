@@ -1,0 +1,104 @@
+"use client";
+
+import type { UserOrganizationSummary, UserProfile } from "@damco/ts-types";
+import { create } from "zustand";
+
+interface AdminSessionState {
+  accessToken: string | null;
+  refreshToken: string | null;
+  activeOrgId: string | null;
+  user: UserProfile | null;
+  organizations: UserOrganizationSummary[];
+  hydrated: boolean;
+  setSession: (payload: {
+    accessToken: string;
+    refreshToken: string;
+    user: UserProfile;
+    organizations: UserOrganizationSummary[];
+    activeOrgId?: string | null;
+  }) => void;
+  setActiveOrgId: (orgId: string | null) => void;
+  clearSession: () => void;
+  hydrateFromStorage: () => void;
+}
+
+const STORAGE_KEY = "damco_admin_session";
+
+export const useAdminSessionStore = create<AdminSessionState>((set) => ({
+  accessToken: null,
+  refreshToken: null,
+  activeOrgId: null,
+  user: null,
+  organizations: [],
+  hydrated: false,
+  setSession: ({ accessToken, refreshToken, user, organizations, activeOrgId }) => {
+    const chosenOrg =
+      activeOrgId ?? organizations[0]?.organization_id ?? null;
+    const snapshot = {
+      accessToken,
+      refreshToken,
+      activeOrgId: chosenOrg,
+      user,
+      organizations,
+    };
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    }
+    set({
+      ...snapshot,
+      hydrated: true,
+    });
+  },
+  setActiveOrgId: (orgId) =>
+    set((state) => {
+      if (typeof window !== "undefined" && state.accessToken) {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            accessToken: state.accessToken,
+            refreshToken: state.refreshToken,
+            activeOrgId: orgId,
+            user: state.user,
+            organizations: state.organizations,
+          })
+        );
+      }
+      return { activeOrgId: orgId };
+    }),
+  clearSession: () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+    set({
+      accessToken: null,
+      refreshToken: null,
+      activeOrgId: null,
+      user: null,
+      organizations: [],
+      hydrated: true,
+    });
+  },
+  hydrateFromStorage: () => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        set({ hydrated: true });
+        return;
+      }
+      const parsed = JSON.parse(raw) as Partial<AdminSessionState>;
+      set({
+        accessToken: parsed.accessToken ?? null,
+        refreshToken: parsed.refreshToken ?? null,
+        activeOrgId: parsed.activeOrgId ?? null,
+        user: parsed.user ?? null,
+        organizations: parsed.organizations ?? [],
+        hydrated: true,
+      });
+    } catch {
+      set({ hydrated: true });
+    }
+  },
+}));

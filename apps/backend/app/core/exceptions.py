@@ -32,14 +32,26 @@ class BasePlatformException(Exception):
 
 
 class ResourceNotFoundException(BasePlatformException):
-    """Raised when an entity is not found."""
+    """Raised when an entity or resource is not found."""
 
-    def __init__(self, message: str = "Resource not found", details: dict[str, Any] | None = None):
+    def __init__(
+        self,
+        resource_or_message: str = "Resource not found",
+        resource_id: str | None = None,
+        details: dict[str, Any] | None = None,
+    ):
+        if resource_id:
+            msg = f"{resource_or_message} '{resource_id}' not found"
+        elif "not found" in resource_or_message.lower():
+            msg = resource_or_message
+        else:
+            msg = f"{resource_or_message} not found"
+
         super().__init__(
-            message=message,
+            message=msg,
             code="RESOURCE_NOT_FOUND",
             status_code=status.HTTP_404_NOT_FOUND,
-            details=details,
+            details=details or {"resource": resource_or_message, "resource_id": resource_id},
         )
 
 
@@ -51,6 +63,30 @@ class ValidationException(BasePlatformException):
             message=message,
             code="VALIDATION_ERROR",
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            details=details,
+        )
+
+
+class ConflictException(BasePlatformException):
+    """Raised when an entity or unique constraint conflict occurs."""
+
+    def __init__(self, message: str = "Resource conflict", details: dict[str, Any] | None = None):
+        super().__init__(
+            message=message,
+            code="CONFLICT_ERROR",
+            status_code=status.HTTP_409_CONFLICT,
+            details=details,
+        )
+
+
+class ForbiddenException(BasePlatformException):
+    """Raised when caller lacks required authorization or entitlement."""
+
+    def __init__(self, message: str = "Access forbidden", details: dict[str, Any] | None = None):
+        super().__init__(
+            message=message,
+            code="FORBIDDEN_ERROR",
+            status_code=status.HTTP_403_FORBIDDEN,
             details=details,
         )
 
@@ -101,8 +137,14 @@ def register_exception_handlers(app: FastAPI) -> None:
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
         correlation_id = correlation_id_ctx.get() or "system"
-        errors = exc.errors()
-        logger.info(f"Request validation failure on {request.url.path}: {len(errors)} errors")
+        raw_errors = exc.errors()
+        logger.info(f"Request validation failure on {request.url.path}: {len(raw_errors)} errors")
+        sanitized_errors = []
+        for err in raw_errors:
+            clean_err = dict(err)
+            if "ctx" in clean_err and isinstance(clean_err["ctx"], dict):
+                clean_err["ctx"] = {k: str(v) for k, v in clean_err["ctx"].items()}
+            sanitized_errors.append(clean_err)
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
@@ -110,7 +152,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 "error": {
                     "code": "REQUEST_VALIDATION_ERROR",
                     "message": "Input validation failed",
-                    "details": {"validation_errors": errors},
+                    "details": {"validation_errors": sanitized_errors},
                     "request_id": correlation_id,
                 },
             },

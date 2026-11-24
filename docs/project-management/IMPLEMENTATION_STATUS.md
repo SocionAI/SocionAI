@@ -14,11 +14,12 @@
 | **Milestone 1** | Governance, 15 Skills, 6 Rules, 8 Agents, 47 Docs, MCP Plan, Lifecycle Hooks | ✅ **COMPLETED** | Nov 24, 2026 |
 | **Milestone 2** | Infrastructure Standardization (Docker Compose, Local Setup Suite, VPS, Vercel) | ✅ **COMPLETED** | Nov 24, 2026 |
 | **Milestone 3** | Backend Foundation (FastAPI, SQLAlchemy 2.0 Async, Alembic, Celery, Redis, Pytest) | ✅ **COMPLETED** | Nov 24, 2026 |
-| **Milestone 4** | Authentication, JWT Guard, AES-GCM Token Vault & Security Middleware | ⏳ **PENDING APPROVAL** | Scheduled |
-| **Milestone 5** | Multi-Tenant Database Schema (Organizations, Businesses, Locations, PostgreSQL 16 RLS) | ⏳ **PENDING** | Scheduled |
-| **Milestone 6** | Celery Worker Queues, Redis Broker & Asynchronous Task Processing | ⏳ **PENDING** | Scheduled |
-| **Milestone 7** | Social Channel Adapters & Deterministic Sandbox Engine | ⏳ **PENDING** | Scheduled |
-| **Milestone 8** | Next.js 15 Web Portals (Admin & Customer/Agency) & Design System | ⏳ **PENDING** | Scheduled |
+| **Milestone 4** | Multi-Tenant SaaS Architecture, Organizations, Agencies, Teams & Memberships (Prompt 14) | ✅ **COMPLETED** | Nov 25, 2026 |
+| **Milestone 5** | SaaS Subscriptions, Plans, Entitlement Engine, Invoices & Usage Metering (Prompt 15) | ✅ **COMPLETED** | Nov 25, 2026 |
+| **Milestone 6** | Business Profile, Multi-Location Branches, Operating Hours, Catalogue, Brand & Verification (Prompt 16) | ✅ **COMPLETED** | Nov 25, 2026 |
+| **Milestone 7** | Celery Worker Queues, Redis Broker & Asynchronous Task Processing | ⏳ **PENDING** | Scheduled |
+| **Milestone 8** | Social Channel Adapters & Deterministic Sandbox Engine | ⏳ **PENDING** | Scheduled |
+| **Milestone 9** | Next.js 15 Web Portals (Admin & Customer/Agency) & Design System | ⏳ **PENDING** | Scheduled |
 
 ---
 
@@ -35,3 +36,228 @@
 - [x] Authored comprehensive guides: `LOCAL_DEVELOPMENT_GUIDE.md`, `DOCKER_GUIDE.md`, `VPS_DEPLOYMENT_GUIDE.md`.
 - [x] Added `CLAUDE.md` pointer file for Anthropic / Claude Code cross-agent compatibility.
 - [x] Validated all infrastructure configurations via `scripts/validate_infrastructure.ps1`.
+
+---
+
+## 3. Milestone 3 Deliverables & Verification Summary
+
+### 3.1 Requirement Traceability
+- **`REQ-FOUND-001` (FastAPI Application Gateway & Versioning):** Implemented modular monolith factory in `apps/backend/app/main.py` with versioned prefix `/api/v1/`, OpenAPI 3.1 JSON (`/openapi.json`), interactive Swagger UI (`/docs`), and ReDoc (`/redoc`).
+- **`REQ-FOUND-002` (PostgreSQL 16 & SQLAlchemy 2.0 Async):** Implemented async engine (`asyncpg`), connection pool sanitization (`DISCARD ALL` checkin listener), `get_db_session` dependency with auto-commit/rollback, declarative base, UUID primary keys, UTC timestamps, soft-delete mixins, and Alembic baseline revision (`20261124_0001_baseline_schema.py`) in `apps/backend/alembic/`.
+- **`REQ-FOUND-003` (Redis 7.2 Broker & Celery Worker):** Configured Redis connection pooling (`app/core/redis.py`), Celery application (`app/core/celery_app.py`) with prioritized queues (`publishing`, `ai_gen`, `sync`, `default`), and validation task (`app/modules/sample_jobs/tasks.py`) with submission and status querying endpoints.
+- **`REQ-FOUND-004` (Baseline Security, Request Tracking & Health Probes):**
+  - Correlation ID middleware (`X-Request-ID`, `X-Response-Time-MS`).
+  - Request size defense middleware (`RequestSizeLimitMiddleware`, default 10MB, HTTP 413).
+  - Configurable `TrustedHostMiddleware` via `ALLOWED_HOSTS`.
+  - Production fail-safe configuration validator aborting startup on dev secrets or `DEBUG=True`.
+  - Health endpoints (`/health`, `/health/live`, `/health/ready`, `/api/v1/health`) distinguishing application from dependency health with sanitized error reporting in non-debug mode.
+- **`REQ-FOUND-005` (Automated Pytest Testing & Quality Gates):** Authored 40 comprehensive automated tests across 8 test suites in `apps/backend/tests/` verifying startup, health, config fail-safe, database session lifecycle, Redis connectivity, middleware, exceptions, and background workers.
+
+### 3.2 Test & Quality Gate Metrics
+- **Pytest Suite:** 40 passed in 8.94s (100% pass rate).
+- **Linter (`ruff check apps/backend`):** All checks passed (0 errors, 0 warnings).
+- **Formatter (`ruff format --check apps/backend`):** 34 files already formatted (0 files reformatted).
+- **cSpell (`npx cspell lint`):** 33 backend files checked, 0 spelling errors.
+
+---
+
+## 4. Milestone 4 Deliverables & Verification Summary (Prompt 14)
+
+### 4.1 Requirement Traceability
+- **`REQ-TENANT-001` (Brand Identity - DAMCO Standards Centralization):**
+  - Inspected and preserved official brand assets: `logo.png`, `Damco Brand Guidelines.pdf`, `Damco-Logo_New-Tagline_white.png`.
+  - Authored centralized reference in `docs/branding/DAMCO_BRAND_GUIDELINES.md` codifying Damco Red (`#E32200`), Black (`#100D08`), Cream (`#FBEEDB`), White (`#FFFFFF`), typography rules (Meiryo / Calibri), "The Pulse" geometry, and prohibited treatments.
+- **`REQ-TENANT-002` (Organization Lifecycle Management):**
+  - Implemented `Organization`, `OrganizationSettings`, and `OrganizationOwnershipHistory` models.
+  - Endpoints under `/api/v1/organizations` for creation, retrieval, updates, suspension, reinstatement, ownership transfer, and soft-delete/archival.
+- **`REQ-TENANT-003` (Memberships, Scoped RBAC & Invitation Management):**
+  - Implemented `OrganizationMembership` supporting 5 roles: `OWNER`, `ADMIN`, `MEMBER`, `COLLABORATOR`, `VIEWER`.
+  - Implemented `OrganizationInvitation` with cryptographically secure single-use URL-safe tokens, stored exclusively as SHA-256 hashes (`token_hash`), expiration enforcement, and accept/reject/revoke flows.
+- **`REQ-TENANT-004` (Teams & Functional Departments):**
+  - Implemented `Team` and `TeamMembership` models with unique naming within organization scope.
+  - Enforced strict multi-tenant boundary: non-members cannot be assigned to organization teams.
+- **`REQ-TENANT-005` (Agency & Client Access Delegation):**
+  - Implemented `AgencyProfile`, `AgencyAccessRequest`, `AgencyClientRelationship`, and `AgencyEmployeeAssignment`.
+  - Enforced isolation law: agencies and client organizations NEVER share data automatically; access requires explicit client approval with defined `granted_permissions` and optional `restricted_business_ids`.
+- **`REQ-TENANT-006` (Tenant Context Resolution & Database Isolation):**
+  - Derives `TenantContext` on every request from validated JWT identity and verified memberships/delegations. Never trusts client-supplied tenant IDs blindly.
+  - Prepares PostgreSQL Row-Level Security injection (`SET LOCAL app.current_organization_id = :org_id;`).
+- **`REQ-TENANT-007` (Audit Logging):**
+  - Structured audit trail in `organization_audit_logs` tracking actor, action, resource, IP address, user agent, and payload diffs.
+- **`REQ-TENANT-008` (Alembic Database Migration):**
+  - Created migration revision `20261125_0002_multi_tenant_saas_schema.py` covering all 12 tables, foreign keys, unique constraints, and B-tree indexes. Verified with `alembic heads`.
+
+### 4.2 Test & Quality Gate Metrics
+- **Pytest Suite:** 82 passed in 11.34s (100% pass rate across 13 test modules).
+- **Linter (`ruff check apps/backend`):** All checks passed (0 errors, 0 warnings).
+- **Formatter (`ruff format --check apps/backend`):** Clean and compliant.
+- **cSpell (`npx cspell lint`):** 50 backend python files checked, 0 spelling issues. All domain words (`damco`, `ondelete`, `selectinload`, `uselist`) recorded in `cspell.json`.
+- **Documentation Synchronized:**
+  - `docs/branding/DAMCO_BRAND_GUIDELINES.md`
+  - `docs/architecture/TENANT_HIERARCHY.md`
+  - `docs/database/TENANCY_DATABASE_SCHEMA.md`
+  - `docs/security/TENANT_ISOLATION_AND_RBAC.md`
+  - `docs/api/TENANCY_API_SPECIFICATION.md`
+
+---
+
+## 5. Milestone 5 Deliverables & Verification Summary (Prompt 15)
+
+### 5.1 Requirement Traceability
+- **`REQ-BILL-001` (Administrative Subscription Plans & Pricing Engine):**
+  - Implemented `SubscriptionPlan`, `PlanFeature`, and `FeatureCatalogue` models in `apps/backend/app/modules/billing/models.py`.
+  - Configurable pricing, billing cycles (`MONTHLY`, `YEARLY`, `QUARTERLY`, `LIFETIME`), currencies, trial periods, tier levels, feature allowances, and reset periods.
+  - Endpoints under `/api/v1/plans` and `/api/v1/admin/plans`.
+- **`REQ-BILL-002` (Centralized Feature Entitlement Engine & Guard):**
+  - Centralized decision engine in `apps/backend/app/core/entitlements.py` (`check_entitlement`, `require_entitlement`).
+  - Precedence order: Subscription State -> Administrative Overrides -> Plan Features -> Usage Quotas.
+  - Returns structured `EntitlementDecision` and enforces HTTP 403 `EntitlementDeniedException` or HTTP 429 `QuotaExhaustedException`.
+- **`REQ-BILL-003` (Concurrency-Safe Two-Phase Quota Reservations):**
+  - Implemented 4-phase reservation lifecycle (`reserve_quota`, `confirm_usage`, `release_reservation`).
+  - Backed by `UsageReservation`, `UsageRecord`, and `UsageAggregate` roll-ups for high-throughput quota checks without scanning raw logs.
+  - Zero-penalty release on job cancellation or failure.
+- **`REQ-BILL-004` (Subscription Lifecycle & Dunning Grace Period Policy):**
+  - Finite state machine: `PENDING_ACTIVATION`, `TRIALING`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`, `EXPIRED`.
+  - Enforced 7-day read-only dunning grace period on `PAST_DUE` (read operations allowed; outbound publishing and AI generation blocked with `PAYMENT_PAST_DUE_RESTRICTION`).
+  - Full transition audit trail in `SubscriptionHistory`.
+- **`REQ-BILL-005` (Financial Invoicing, Decimal Math & Coupons):**
+  - Sequential tax invoice numbering: `INV-{YYYY}-{count:06d}`.
+  - Exact financial arithmetic with Python `Decimal` and PostgreSQL `NUMERIC(12, 2)` with `ROUND_HALF_UP`.
+  - Itemized `InvoiceLineItem`, tax rate computation, and configurable `Coupon` promotional vouchers with redemption tracking (`CouponRedemption`).
+- **`REQ-BILL-006` (Payment Gateway Port & Idempotent Webhook Processing):**
+  - Standardized `PaymentGatewayPort` interface (`apps/backend/app/modules/billing/gateways/base.py`).
+  - Implemented `SandboxMockPaymentGatewayAdapter` (for deterministic zero-cost testing), `StripePaymentGatewayAdapter`, and `RazorpayPaymentGatewayAdapter`.
+  - HMAC signature verification and deduplicated idempotent webhook execution via `PaymentWebhookEvent`.
+- **`REQ-BILL-007` (Strict Multi-Tenant Billing Isolation):**
+  - All billing data and subscriptions strictly partitioned by `organization_id: UUID`.
+  - Cross-tenant invoice inspection or subscription mutation blocked with HTTP 404/403.
+- **`REQ-BILL-008` (Alembic Database Migration):**
+  - Created migration revision `20261125_0003_saas_subscription_billing_schema.py` defining all 17 tables, foreign keys, unique constraints, and B-tree indexes. Verified via `alembic heads`.
+
+### 5.2 Test & Quality Gate Metrics
+- **Pytest Suite:** 120 passed in 3.53s (100% pass rate across 20 test modules).
+- **Linter (`ruff check apps/backend`):** All checks passed (0 errors, 0 warnings).
+- **Formatter (`ruff format --check apps/backend`):** 71 files already formatted, 0 reformatted.
+- **cSpell (`npx cspell lint`):** 20 backend test files and 13 billing module files checked, 0 spelling issues. All domain words registered in `cspell.json`.
+- **Documentation Synchronized:**
+  - `docs/billing/BILLING_ARCHITECTURE.md`
+  - `docs/subscriptions/SUBSCRIPTION_LIFECYCLE.md`
+  - `docs/api/BILLING_API_SPECIFICATION.md`
+  - `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+---
+
+## 6. Milestone 6 Deliverables & Verification Summary (Prompt 16)
+
+### 6.1 Requirement Traceability
+- **`REQ-BIZ-001` (4-Tier Multi-Tenant Business Hierarchy):**
+  - Implemented `Platform ➔ Organization ➔ Business ➔ BusinessLocation / Branch` in `apps/backend/app/modules/business/models.py`.
+  - Multiple businesses per organization with strict cross-organization tenant isolation and explicit agency-client delegation (`restricted_business_ids`).
+- **`REQ-BIZ-002` (Configurable Taxonomy & Business Lifecycle):**
+  - Implemented hierarchical `BusinessCategory` (`parent_id`) and `BusinessIndustry` with activation/deactivation and default seeding.
+  - Full CRUD, search, filtering, activate/deactivate, archival (`is_deleted`), and quota-verified restoration.
+- **`REQ-BIZ-003` (Multi-Location Branches, Geo & International Addresses):**
+  - Implemented `BusinessLocation` supporting international addresses (optional `state` and `postal_code`), validated latitude (`[-90, 90]`) and longitude (`[-180, 180]`), branch search/filtering, and atomic primary branch switching.
+- **`REQ-BIZ-004` (Timezone-Aware Operating Hours & Special Closures):**
+  - Implemented `BusinessOperatingHours` (split shifts, closed days, 24h flag) and `BusinessSpecialHours` (holiday closures & custom date schedules) with `ZoneInfo`-based status resolution (`get_location_operating_status`).
+- **`REQ-BIZ-005` (Products & Services Catalogue with Branch Overrides):**
+  - Implemented `BusinessProductCategory`, `BusinessProductService` (`PRODUCT` / `SERVICE`), and `BranchProductOverride` (`price_override`, `is_available_override`) with zero ecommerce checkout coupling.
+- **`REQ-BIZ-006` (Customer Brand Independence):**
+  - Implemented `BusinessBrandProfile` and `BusinessBrandAsset` maintaining customer business logos, palettes, fonts, tone, and AI visual preferences strictly separate from DAMCO platform branding.
+- **`REQ-BIZ-007` (Business/Branch Scoped RBAC, Audit & Verification):**
+  - Implemented `BUSINESS_ROLE_PERMISSIONS`, `authorize_business_access`, `BusinessMemberAssignment`, `BusinessAuditLog`, and internal `BusinessVerificationRequest` / `BusinessVerificationHistory` clearly separated from external third-party verification.
+- **`REQ-BIZ-008` (Subscription Quotas, Readiness & Alembic Migrations):**
+  - Integrated concurrency-safe `SELECT ... FOR UPDATE` row locking and Prompt 15 `check_entitlement` for `business.count` and `branch.count` quotas.
+  - Implemented `BusinessIntegrationPlaceholder` with strict schema-level rejection of plaintext credential keys.
+  - Authored Alembic revisions `20261125_0004_business_profile_branch_schema.py` and `20261125_0006_business_audit_and_rls.py` (head `20261125_0006`).
+
+### 6.2 Test & Quality Gate Metrics
+- **Pytest Suite:** 157 automated tests passing (100% pass rate across 25 test modules, including all 20 Prompt 16 verification scenarios).
+- **Linter (`ruff check apps/backend`):** All checks passed (0 errors).
+- **Formatter (`ruff format --check apps/backend`):** All files compliant.
+- **cSpell (`npx cspell lint`):** Zero spelling issues across backend Python and Markdown documentation.
+- **Documentation Synchronized:**
+  - `docs/business-management/BUSINESS_ARCHITECTURE.md`
+  - `docs/business-management/OPERATING_HOURS_AND_LOCATIONS.md`
+  - `docs/business-management/BUSINESS_VERIFICATION.md`
+  - `docs/api/BUSINESS_API_SPECIFICATION.md`
+  - `docs/database/BUSINESS_DATABASE_SCHEMA.md`
+  - `docs/architecture/BUSINESS_HIERARCHY_AND_ACCESS.md`
+  - `docs/security/BUSINESS_RBAC_AND_ISOLATION.md`
+  - `docs/integrations/BUSINESS_PLATFORM_READINESS.md`
+  - `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+
+
+
+---
+
+## Milestone 7 — Frontend Web Portals, E2E Test Suite, and CI Quality Gates
+
+**Status:** ✅ COMPLETED  
+**Date:** 2026-11-25  
+**Branch:** main  
+
+### 7.1 Deliverables
+
+#### JavaScript/TypeScript Monorepo (pnpm + Turborepo)
+- **pnpm workspace** (`pnpm-workspace.yaml`) + **Turborepo** (`turbo.json`) with tasks: `build`, `lint`, `type-check`, `test`, `dev`.
+- **Shared packages:**
+  - `@damco/config`: Shared ESLint flat config (`eslint.library.mjs`), TypeScript base configs for Next.js and library targets.
+  - `@damco/ts-types`: Complete TypeScript DTOs derived from live FastAPI OpenAPI schema: `AuthSessionData`, `UserProfile`, `Organization`, `Business`, `BusinessLocation`, `BrandProfile`, `SubscriptionPlan`, `Subscription`, `UsageSummary`, `Invoice`, `BillingProfile`, `Coupon`, `HealthResponse`, `JobStatusResult`, etc.
+  - `@damco/ui`: Shared React component library — `BrandLogo`, `PulseCard`, `StatusBadge`, `ThemeToggle`, `ApiClient` class, `apiRequest`, typed `ApiClientError` (RFC 7807). Full DAMCO brand guidelines implemented (The Pulse motif, solid-fill law, Meiryo typography, brand palette CSS variables).
+
+#### Admin Portal (`apps/web-admin`, port 3000)
+- Next.js 15 App Router, React 19, TypeScript strict, Tailwind CSS v4.
+- **Components:** `AdminAuthGate` (login + bootstrap), `AdminDashboard`, `HealthAndJobsPanel`, `AdminOrganizationsPanel`, `AdminBillingPanel`, `AdminTaxonomyBusinessPanel`.
+- **State:** Zustand `useAdminSessionStore` with localStorage persistence.
+- **Build:** ✅ `next build` successful — route `/` = 12.4 kB.
+
+#### Customer Portal (`apps/web-customer`, port 3001)
+- Next.js 15 App Router, React 19, TypeScript strict, Tailwind CSS v4.
+- **Components:** `CustomerAuthGate` (login + register), `CustomerDashboard` with org-switcher, `WorkspaceTeamPanel`, `BusinessesPanel`, `BillingUsagePanel`.
+- **State:** Zustand `useCustomerSessionStore` with org-switcher support.
+- **Build:** ✅ `next build` successful — route `/` = 13.4 kB.
+
+### 7.2 Quality Gate Results
+
+| Gate | Result |
+|------|--------|
+| `pnpm lint` (ESLint across 5 packages) | ✅ 4/4 successful |
+| `pnpm type-check` (TypeScript strict, `tsc --noEmit`) | ✅ 4/4 successful |
+| `pnpm test` (Vitest: @damco/ui × 5, web-admin × 1, web-customer × 1) | ✅ 7/7 tests passing |
+| `pnpm build` (Next.js 15 production build) | ✅ 2/2 successful |
+| `pnpm cspell` (235 files checked) | ✅ 0 issues |
+| `pytest apps/backend/` (unit + integration) | ✅ 151+ tests passing |
+
+### 7.3 E2E Test Suite
+
+#### Backend E2E (`apps/backend/tests/e2e/`)
+- `test_e2e_infra_and_worker.py`: Live health probes (DB/Redis/S3), Celery worker execution, PostgreSQL RLS verification.
+- `test_e2e_auth_tenancy_billing_business.py`: Full 7-step lifecycle — bootstrap admin, create plan/coupon/taxonomy, register Tenant A+B, subscription checkout, usage reservation, business/branch/brand, cross-tenant isolation.
+
+#### Frontend E2E (Playwright, `tests/e2e/playwright/`)
+- `admin-portal.spec.ts`: 6 specs — brand logo, bootstrap/login, navigation tabs, plan creation, theme toggle, sign out.
+- `customer-portal.spec.ts`: 7 specs — brand logo, registration, workspace/businesses/billing tabs, org switcher, theme toggle, sign out.
+- `playwright.config.ts`: Chromium, HTML + JSON reports, trace on first retry, screenshots on failure.
+
+#### Combined HTML Report
+- `scripts/testing/generate_e2e_report.py`: Generates `reports/e2e/e2e_report.html` from backend evidence JSON + Playwright JSON results.
+
+### 7.4 Docker & Infrastructure
+- `docker-compose.yml`: PostgreSQL 16 + pgvector, Redis 7.2, MinIO (corrected image: `quay.io/minio/minio`).
+- Backend Docker image: `social_media_tool-backend:latest` ✅ built.
+- Worker Docker image: `social_media_tool-worker:latest` ✅ built.
+
+### 7.5 Fixes Applied
+- `packages/ts-types/eslint.config.mjs`: Corrected broken import path.
+- `packages/ui/src/api-client.ts`: Added `ApiClient` class + `generateIdempotencyKey` alias.
+- `packages/ui/src/components/ThemeToggle.tsx`: Made `theme`/`onToggle` props optional (self-managed mode).
+- `packages/ui/src/components/BrandLogo.tsx`: Added `"md"` and `"lg"` size aliases.
+- All `PulseCard action=` props renamed to `actions=` (7 files).
+- `CustomerDashboard`: Fixed `BusinessesBranchesPanel` → `BusinessesPanel` import.
+- `BusinessesPanel`: Made `onNavigateBilling` prop optional.
+- `apps/web-admin/next.config.ts`, `apps/web-customer/next.config.ts`: Made `output: "standalone"` conditional on `NEXT_OUTPUT` env var (fixes Windows EPERM symlink error).
+- `cspell.json`: Added `**/*.tsbuildinfo` and `**/.next/**` to ignored paths; added 22 new domain-specific words.
+- `AdminBillingPanel.tsx`: Fixed enum values (`STANDARD/AGENCY/ENTERPRISE/CUSTOM`, `MONTHLY/YEARLY/QUARTERLY`).
+

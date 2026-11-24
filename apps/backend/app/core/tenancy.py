@@ -1,0 +1,278 @@
+"""
+Tenant Context Resolution, Multi-Tenant Session Injection & Scoped Guards.
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from typing import Annotated
+
+from fastapi import Depends, Header, Request, status
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.authorization import (
+    PermissionDeniedException,
+    role_has_permission,
+)
+from app.core.database import get_db_session
+from app.core.exceptions import BasePlatformException
+from app.core.security import decode_access_token
+from app.modules.identity.models import User
+from app.modules.tenancy.models import (
+    AgencyClientRelationship,
+    AgencyEmployeeAssignment,
+    Organization,
+    OrganizationMembership,
+)
+
+
+@dataclass
+class TenantContext:
+    """Resolved tenant context bound to the active request."""
+
+    user: User
+    organization: Organization
+    membership: OrganizationMembership | None = None
+    role: str = "VIEWER"
+    is_agency_delegate: bool = False
+    delegated_permissions: list[str] = field(default_factory=list)
+    agency_org_id: uuid.UUID | None = None
+    restricted_business_ids: list[str] = field(default_factory=list)
+
+    def has_permission(self, permission: str) -> bool:
+        """Evaluates whether the caller holds the requested permission in this tenant context."""
+        if permission in self.delegated_permissions:
+            return True
+        if self.is_agency_delegate:
+            return role_has_permission(self.role, permission)
+        return role_has_permission(self.role, permission)
+
+    def allows_business(self, business_id: uuid.UUID) -> bool:
+        """Checks whether an agency-client delegation allows access to the target business."""
+        if self.is_agency_delegate and self.restricted_business_ids:
+            return str(business_id) in {str(b) for b in self.restricted_business_ids}
+        return True
+
+
+def _extract_bearer_or_cookie_token(request: Request) -> str | None:
+    auth_header = request.headers.get("Authorization")
+    if auth_header:
+        if not auth_header.startswith("Bearer "):
+            return None
+        return auth_header.split(" ", 1)[1].strip()
+    cookies = getattr(request, "cookies", None)
+    if isinstance(cookies, dict):
+        return cookies.get("access_token")
+    return None
+
+
+async def get_current_user(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> User:
+    """Extracts and verifies the current authenticated user from Bearer header or HttpOnly cookie."""
+    token = _extract_bearer_or_cookie_token(request)
+    if not token:
+        raise BasePlatformException(
+            message="Missing or malformed Authorization credentials.",
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    payload = decode_access_token(token)
+    if not payload or "sub" not in payload:
+        raise BasePlatformException(
+            message="Invalid or expired access token.",
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    try:
+        user_id = uuid.UUID(payload["sub"])
+    except ValueError as err:
+        raise BasePlatformException(
+            message="Malformed subject identifier in token.",
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        ) from err
+
+    stmt = select(User).where(User.id == user_id, User.is_deleted.is_(False))
+    result = await db.execute(stmt)
+    user = result.scalar_one_or_none()
+
+    if not user or not user.is_active:
+        raise BasePlatformException(
+            message="User account is inactive or no longer exists.",
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    return user
+
+
+async def get_current_tenant_context(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    x_organization_id: Annotated[str | None, Header(alias="X-Organization-ID")] = None,
+) -> TenantContext:
+    """
+    Derives the active tenant context from authenticated identity and validated membership.
+    Never trusts tenant IDs supplied by client without membership or agency grant validation.
+    """
+    target_org_id: uuid.UUID | None = None
+
+    path_params = getattr(request, "path_params", None)
+    path_org_raw: str | None = None
+    if isinstance(path_params, dict):
+        path_org_raw = path_params.get("organization_id") or path_params.get("agency_org_id")
+
+    if x_organization_id:
+        try:
+            target_org_id = uuid.UUID(x_organization_id)
+        except ValueError as err:
+            raise BasePlatformException(
+                message="Invalid X-Organization-ID header format. Must be a valid UUID.",
+                code="INVALID_TENANT_HEADER",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            ) from err
+
+        if path_org_raw:
+            try:
+                path_org_uuid = uuid.UUID(str(path_org_raw))
+            except ValueError as err:
+                raise BasePlatformException(
+                    message="Invalid organization path identifier.",
+                    code="INVALID_TENANT_PATH",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                ) from err
+            if path_org_uuid != target_org_id:
+                raise BasePlatformException(
+                    message="Cross-tenant access denied: organization header does not match target resource.",
+                    code="CROSS_TENANT_ACCESS_DENIED",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+    elif path_org_raw:
+        try:
+            target_org_id = uuid.UUID(str(path_org_raw))
+        except ValueError as err:
+            raise BasePlatformException(
+                message="Invalid organization path identifier.",
+                code="INVALID_TENANT_PATH",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            ) from err
+    else:
+        mem_stmt = (
+            select(OrganizationMembership.organization_id)
+            .where(
+                OrganizationMembership.user_id == user.id,
+                OrganizationMembership.status == "ACTIVE",
+            )
+            .limit(1)
+        )
+        mem_res = await db.execute(mem_stmt)
+        target_org_id = mem_res.scalar_one_or_none()
+
+        if not target_org_id:
+            raise BasePlatformException(
+                message="User does not belong to any active organization.",
+                code="TENANT_NOT_FOUND",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
+    # 1. Fetch organization record
+    org_stmt = select(Organization).where(
+        Organization.id == target_org_id,
+        Organization.is_deleted.is_(False),
+    )
+    org_res = await db.execute(org_stmt)
+    org = org_res.scalar_one_or_none()
+
+    if not org or org.status != "ACTIVE":
+        raise BasePlatformException(
+            message="Organization does not exist or is inactive/suspended.",
+            code="ORGANIZATION_INACTIVE",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    # 2. Check direct active organization membership
+    direct_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == target_org_id,
+        OrganizationMembership.user_id == user.id,
+        OrganizationMembership.status == "ACTIVE",
+    )
+    direct_res = await db.execute(direct_stmt)
+    membership = direct_res.scalar_one_or_none()
+
+    if membership:
+        await db.execute(
+            text("SELECT set_config('app.current_organization_id', :org_id, true);"),
+            {"org_id": str(target_org_id)},
+        )
+        return TenantContext(
+            user=user,
+            organization=org,
+            membership=membership,
+            role=membership.role,
+            is_agency_delegate=False,
+        )
+
+    # 3. Check agency-client delegation
+    agency_stmt = (
+        select(AgencyEmployeeAssignment, AgencyClientRelationship)
+        .join(
+            AgencyClientRelationship,
+            AgencyEmployeeAssignment.relationship_id == AgencyClientRelationship.id,
+        )
+        .where(
+            AgencyClientRelationship.client_org_id == target_org_id,
+            AgencyClientRelationship.status == "ACTIVE",
+            AgencyEmployeeAssignment.agency_user_id == user.id,
+        )
+    )
+    agency_res = await db.execute(agency_stmt)
+    agency_row = agency_res.first()
+
+    if agency_row:
+        assignment, relationship = agency_row
+        await db.execute(
+            text("SELECT set_config('app.current_organization_id', :org_id, true);"),
+            {"org_id": str(target_org_id)},
+        )
+        return TenantContext(
+            user=user,
+            organization=org,
+            role=assignment.assigned_role,
+            is_agency_delegate=True,
+            delegated_permissions=list(relationship.granted_permissions or []),
+            agency_org_id=relationship.agency_org_id,
+            restricted_business_ids=list(relationship.restricted_business_ids or []),
+        )
+
+    raise BasePlatformException(
+        message="Cross-tenant access denied: you are not a member of this organization.",
+        code="CROSS_TENANT_ACCESS_DENIED",
+        status_code=status.HTTP_403_FORBIDDEN,
+    )
+
+
+def require_permission(permission: str):
+    """FastAPI dependency factory enforcing tenant-scoped RBAC."""
+
+    async def _permission_guard(
+        tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ) -> TenantContext:
+        if not tenant_context.has_permission(permission):
+            raise PermissionDeniedException(permission)
+        return tenant_context
+
+    return _permission_guard
+
+
+async def require_platform_admin(
+    user: Annotated[User, Depends(get_current_user)],
+) -> User:
+    """FastAPI dependency ensuring caller has platform-wide administrator privileges."""
+    if not getattr(user, "is_platform_admin", False):
+        raise PermissionDeniedException("platform:admin")
+    return user

@@ -1,10 +1,14 @@
 """
-Tests for Application Factory & OpenAPI Schema Generation.
+Tests for Application Factory, Lifecycle & OpenAPI Schema Generation.
 """
 
+from unittest.mock import AsyncMock, patch
+
+import pytest
 from starlette.testclient import TestClient
 
 from app.core.config import settings
+from app.main import app, lifespan
 
 
 def test_openapi_schema(client: TestClient):
@@ -18,6 +22,7 @@ def test_openapi_schema(client: TestClient):
     assert "/health/live" in data["paths"]
     assert "/health/ready" in data["paths"]
     assert "/api/v1/health" in data["paths"]
+    assert "/api/v1/jobs/sample" in data["paths"]
 
 
 def test_docs_endpoints(client: TestClient):
@@ -29,3 +34,25 @@ def test_docs_endpoints(client: TestClient):
     redoc_res = client.get("/redoc")
     assert redoc_res.status_code == 200
     assert "redoc" in redoc_res.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_application_lifespan():
+    """Verifies that lifespan context manager initializes and performs clean shutdown."""
+    with patch("app.main.close_redis_pool", new_callable=AsyncMock) as mock_close_redis:
+        async with lifespan(app):
+            pass
+        mock_close_redis.assert_awaited_once()
+
+
+def test_cors_options_preflight(client: TestClient):
+    """Verifies CORS pre-flight OPTIONS request returns correct headers."""
+    response = client.options(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"

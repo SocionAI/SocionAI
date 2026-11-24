@@ -7,11 +7,48 @@ import uuid
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
 from app.core.logging import correlation_id_ctx, get_logger
 
 logger = get_logger("middleware")
+
+
+class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
+    """
+    Middleware that rejects requests exceeding the configured MAX_REQUEST_SIZE_BYTES
+    to defend against Denial of Service (DoS) and oversized payloads.
+    """
+
+    def __init__(self, app, max_bytes: int = 10_485_760):
+        super().__init__(app)
+        self.max_bytes = max_bytes
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                length = int(content_length)
+                if length > self.max_bytes:
+                    correlation_id = correlation_id_ctx.get() or "system"
+                    logger.warning(
+                        f"Request payload size {length} bytes exceeds limit of {self.max_bytes} bytes. Path: {request.url.path}"
+                    )
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "success": False,
+                            "error": {
+                                "code": "PAYLOAD_TOO_LARGE",
+                                "message": f"Request body exceeds maximum allowed size of {self.max_bytes} bytes.",
+                                "details": {"max_bytes": self.max_bytes, "received_bytes": length},
+                                "request_id": correlation_id,
+                            },
+                        },
+                    )
+            except ValueError:
+                pass
+        return await call_next(request)
 
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):

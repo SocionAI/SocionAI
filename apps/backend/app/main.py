@@ -11,10 +11,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import CorrelationIdMiddleware
+from app.core.middleware import CorrelationIdMiddleware, RequestSizeLimitMiddleware
 from app.core.redis import close_redis_pool
+from app.modules.billing.router import router as billing_router
+from app.modules.business.router import router as business_router
 from app.modules.health.router import router as health_router
+from app.modules.identity.router import router as identity_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
+from app.modules.tenancy.router import router as tenancy_router
 
 settings = get_settings()
 logger = configure_logging(settings.LOG_LEVEL)
@@ -56,18 +60,31 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # 2. Register Request Correlation ID & Performance Middleware
+    # 2. Register Security & Trusted Host Middleware (when restricted)
+    if settings.ALLOWED_HOSTS and "*" not in settings.ALLOWED_HOSTS:
+        from fastapi.middleware.trustedhost import TrustedHostMiddleware
+
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
+
+    # 3. Register Request Size Limit Defense Middleware (10MB default)
+    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES)
+
+    # 4. Register Request Correlation ID & Performance Middleware
     app.add_middleware(CorrelationIdMiddleware)
 
-    # 3. Register Centralized RFC 7807 Exception Handlers
+    # 5. Register Centralized RFC 7807 Exception Handlers
     register_exception_handlers(app)
 
-    # 4. Mount System Health Probes at Root Level
+    # 6. Mount System Health Probes at Root Level
     app.include_router(health_router)
 
-    # 5. Mount API Version 1 Routers under /api/v1
+    # 7. Mount API Version 1 Routers under /api/v1
     app.include_router(health_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(identity_router, prefix=settings.API_V1_PREFIX)
     app.include_router(sample_jobs_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(tenancy_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(billing_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(business_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

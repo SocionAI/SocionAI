@@ -33,7 +33,8 @@ async def check_redis_health() -> tuple[bool, str]:
         return False, "Redis did not return PONG"
     except Exception as e:
         logger.error(f"Redis health probe failed: {e}")
-        return False, str(e)
+        error_msg = str(e) if settings.DEBUG else "Redis connection unavailable"
+        return False, error_msg
 
 
 async def close_redis_pool() -> None:

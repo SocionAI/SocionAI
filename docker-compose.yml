@@ -46,9 +46,9 @@ services:
     networks:
       - marketing-network
 
-  # ── 3. MinIO (Local S3-Compatible Media Asset Store) ─────────────────────────
+  # ── 3. Silo / MinIO-Compatible S3 Object Storage ────────────────────────────
   minio:
-    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    image: docker.io/pgsty/silo:latest
     container_name: marketing_platform_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -61,10 +61,10 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
-      interval: 15s
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
       timeout: 5s
-      retries: 3
+      retries: 5
       start_period: 10s
     networks:
       - marketing-network
@@ -76,11 +76,56 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.backend
     container_name: marketing_platform_backend
     restart: unless-stopped
+    command: sh -c "alembic -c /app/apps/backend/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
+      AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:3001","http://localhost:8081"]}
+      ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-marketing-platform-media}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8000/api/v1/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    networks:
+      - marketing-network
+
+  # ── 5. Celery Distributed Task Worker ───────────────────────────────────────
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    container_name: marketing_platform_worker
+    restart: unless-stopped
+    command: celery -A app.core.celery_app worker -l info -Q default,publishing,ai_gen,sync
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
@@ -96,36 +141,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health/live || exit 1"]
-      interval: 15s
-      timeout: 5s
+      test: ["CMD-SHELL", "celery -A app.core.celery_app inspect ping -d celery@$$HOSTNAME || exit 1"]
+      interval: 20s
+      timeout: 10s
       retries: 3
-      start_period: 20s
-    networks:
-      - marketing-network
-
-  # ── 5. Celery Distributed Task Worker ───────────────────────────────────────
-  worker:
-    build:
-      context: .
-      dockerfile: infrastructure/docker/Dockerfile.backend
-    container_name: marketing_platform_worker
-    restart: unless-stopped
-    command: celery -A app.core.celery_app worker -l info -Q publishing,ai_gen,sync
-    environment:
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
-      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
-      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
-      AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
-      ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      start_period: 25s
     networks:
       - marketing-network
 
@@ -134,6 +157,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.web-admin
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     container_name: marketing_platform_web_admin
     restart: unless-stopped
     ports:
@@ -144,7 +169,13 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
     networks:
       - marketing-network
 
@@ -153,6 +184,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.web-customer
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     container_name: marketing_platform_web_customer
     restart: unless-stopped
     ports:
@@ -163,7 +196,13 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
     networks:
       - marketing-network
 

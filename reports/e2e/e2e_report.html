@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>DAMCO Platform — E2E Automation Report</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    *{ box-sizing:border-box; margin:0; padding:0 }
+    body{ font-family:'Inter',system-ui,sans-serif; background:#FBEEDB; color:#100D08; min-height:100vh }
+    .header{ background:#100D08; color:#FFFFFF; padding:28px 40px; display:flex; align-items:center; justify-content:space-between }
+    .header h1{ font-size:22px; font-weight:700; letter-spacing:-0.3px }
+    .header .sub{ font-size:12px; opacity:0.65; margin-top:4px }
+    .pulse-dot{ display:inline-block; width:14px; height:14px; border-radius:3px; background:#E32200; margin-right:12px; vertical-align:middle }
+    .meta{ background:#FFFFFF; border-bottom:2px solid #E32200; padding:12px 40px; font-size:12px; color:#555; display:flex; gap:32px }
+    .container{ max-width:1200px; margin:0 auto; padding:32px 40px }
+    .section{ background:#FFFFFF; border:1px solid #E5DDD2; border-radius:10px; margin-bottom:28px; overflow:hidden }
+    .section-header{ background:#100D08; color:#FFFFFF; padding:16px 24px; display:flex; align-items:center; justify-content:space-between }
+    .section-header h2{ font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em }
+    .section-body{ padding:24px }
+    table{ font-family:'Inter',sans-serif }
+    tr:hover td{ background:#fafafa }
+    .footer{ text-align:center; padding:24px; font-size:11px; opacity:0.5 }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <span class="pulse-dot"></span>
+      <span style="font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase">DAMCO</span>
+      <h1 style="margin-top:8px">Enterprise Platform — E2E Automation Report</h1>
+      <div class="sub">Ensuring Your Success, Always.</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;opacity:0.65">Overall Status</div>
+      <div style="margin-top:4px"><span style="background:#6c757d;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:bold;">INCOMPLETE</span></div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <span><strong>Generated:</strong> 2026-11-24 20:35 UTC</span>
+    <span><strong>Backend:</strong> Python FastAPI + pytest</span>
+    <span><strong>Frontend:</strong> Next.js 15 + Playwright</span>
+    <span><strong>Architecture:</strong> Option C Modular Monolith</span>
+  </div>
+
+  <div class="container">
+
+    <div class="section">
+      <div class="section-header">
+        <h2>Backend API — pytest E2E Suite</h2>
+        <span style="font-size:11px;opacity:0.75">Infra Health · Auth/Tenancy · Billing · Business · Cross-Tenant Isolation</span>
+      </div>
+      <div class="section-body"><p style='opacity:0.6'>Backend evidence file not found — run pytest E2E first.</p></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h2>Frontend — Playwright E2E Suite</h2>
+        <span style="font-size:11px;opacity:0.75">Admin Portal (port 3000) · Customer Portal (port 3001)</span>
+      </div>
+      <div class="section-body"><p style='opacity:0.6'>Playwright results file not found — run pnpm test:e2e first.</p></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><h2>How to Run E2E Automation Tests</h2></div>
+      <div class="section-body">
+        <h3 style="font-size:13px;font-weight:700;margin-bottom:12px">Prerequisites</h3>
+        <ol style="font-size:13px;line-height:2;padding-left:20px;color:#333">
+          <li>Start Docker infrastructure (PostgreSQL, Redis, MinIO):
+            <code style="background:#f4f4f4;padding:2px 6px;border-radius:4px;font-size:12px">
+              docker compose -f infrastructure/docker/docker-compose.yml up -d
+            </code>
+          </li>
+          <li>Apply database migrations:
+            <code style="background:#f4f4f4;padding:2px 6px;border-radius:4px;font-size:12px">
+              uv run alembic upgrade head
+            </code>
+          </li>
+          <li>Start FastAPI backend:
+            <code style="background:#f4f4f4;padding:2px 6px;border-radius:4px;font-size:12px">
+              uv run uvicorn apps.backend.app.main:app --reload --port 8000
+            </code>
+          </li>
+        </ol>
+
+        <h3 style="font-size:13px;font-weight:700;margin:20px 0 12px">Backend pytest E2E</h3>
+        <pre style="background:#1a1a2e;color:#e0e0e0;padding:16px;border-radius:8px;font-size:12px;overflow-x:auto">
+# Run backend E2E suite (generates evidence JSON)
+uv run pytest apps/backend/tests/e2e/ -v --tb=short
+
+# Generate HTML report from evidence
+python scripts/testing/generate_e2e_report.py
+        </pre>
+
+        <h3 style="font-size:13px;font-weight:700;margin:20px 0 12px">Frontend Playwright E2E</h3>
+        <pre style="background:#1a1a2e;color:#e0e0e0;padding:16px;border-radius:8px;font-size:12px;overflow-x:auto">
+# Install Playwright browsers (once)
+pnpm exec playwright install --with-deps chromium
+
+# Start portals (in separate terminals)
+pnpm --filter web-admin dev      # http://localhost:3000
+pnpm --filter web-customer dev   # http://localhost:3001
+
+# Run Playwright specs
+pnpm test:e2e
+
+# View HTML report
+pnpm exec playwright show-report reports/playwright-html
+
+# Combined E2E report (backend + frontend)
+pnpm test:e2e:report
+        </pre>
+
+        <h3 style="font-size:13px;font-weight:700;margin:20px 0 12px">Report Outputs</h3>
+        <table style="font-size:12px;border-collapse:collapse;width:100%">
+          <tr><td style="padding:6px 12px;border:1px solid #eee;font-weight:600">reports/e2e/e2e_report.html</td><td style="padding:6px 12px;border:1px solid #eee">This combined HTML report</td></tr>
+          <tr><td style="padding:6px 12px;border:1px solid #eee;font-weight:600">reports/playwright-html/index.html</td><td style="padding:6px 12px;border:1px solid #eee">Playwright HTML report with traces &amp; screenshots</td></tr>
+          <tr><td style="padding:6px 12px;border:1px solid #eee;font-weight:600">reports/playwright-results.json</td><td style="padding:6px 12px;border:1px solid #eee">Playwright JSON results (CI-parseable)</td></tr>
+          <tr><td style="padding:6px 12px;border:1px solid #eee;font-weight:600">reports/e2e/evidence/backend_evidence.json</td><td style="padding:6px 12px;border:1px solid #eee">Backend E2E evidence with API traces</td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer">DAMCO Enterprise Platform · Automated E2E Report · 2026-11-24 20:35 UTC</div>
+</body>
+</html>

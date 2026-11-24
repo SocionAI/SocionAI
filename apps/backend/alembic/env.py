@@ -12,6 +12,10 @@ from alembic import context
 # Ensure app is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import app.modules.billing.models  # noqa: F401
+import app.modules.business.models  # noqa: F401
+import app.modules.identity.models  # noqa: F401
+import app.modules.tenancy.models  # noqa: F401
 from app.common.models import Base
 from app.core.config import get_settings
 

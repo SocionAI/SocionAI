@@ -1,0 +1,168 @@
+"""
+RESTful Authentication Endpoints (/api/v1/auth/*).
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Cookie, Depends, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.common.schemas import StandardResponseEnvelope
+from app.core.config import get_settings
+from app.core.database import get_db_session
+from app.core.exceptions import BasePlatformException
+from app.core.tenancy import get_current_user
+from app.modules.identity import services
+from app.modules.identity.models import User
+from app.modules.identity.schemas import (
+    AuthSessionResponseDTO,
+    RefreshTokenDTO,
+    UserLoginDTO,
+    UserMeResponseDTO,
+    UserRegisterDTO,
+    UserResponseDTO,
+)
+
+router = APIRouter(prefix="/auth", tags=["Identity & Authentication"])
+settings = get_settings()
+
+
+def _attach_session_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+    is_secure = settings.ENVIRONMENT == "production"
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path="/",
+    )
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        path="/api/v1/auth",
+    )
+
+
+def _session_envelope(
+    response: Response, user: User, orgs: list
+) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
+    access_token, refresh_token, expires_in = services.build_token_pair(user)
+    _attach_session_cookies(response, access_token, refresh_token)
+    default_org_id = orgs[0].organization_id if orgs else None
+    return StandardResponseEnvelope(
+        data=AuthSessionResponseDTO(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_in=expires_in,
+            user=UserResponseDTO.model_validate(user),
+            organizations=orgs,
+            default_organization_id=default_org_id,
+        )
+    )
+
+
+@router.post(
+    "/register",
+    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
+    status_code=status.HTTP_201_CREATED,
+    summary="Register New User Account",
+)
+async def register_endpoint(
+    dto: UserRegisterDTO,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
+    """Creates a universal identity user and optionally provisions their initial organization."""
+    user, orgs = await services.register_user(db, dto)
+    return _session_envelope(response, user, orgs)
+
+
+@router.post(
+    "/bootstrap-admin",
+    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
+    status_code=status.HTTP_201_CREATED,
+    summary="Bootstrap Initial Platform Administrator",
+)
+async def bootstrap_admin_endpoint(
+    dto: UserRegisterDTO,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
+    """Creates the initial platform admin account when none exists in the database."""
+    user, orgs = await services.bootstrap_first_platform_admin(db, dto)
+    return _session_envelope(response, user, orgs)
+
+
+@router.post(
+    "/login",
+    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
+    summary="Authenticate User Credentials",
+)
+async def login_endpoint(
+    dto: UserLoginDTO,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
+    """Authenticates email/password credentials and returns signed JWT tokens."""
+    user, orgs = await services.authenticate_user(db, dto)
+    return _session_envelope(response, user, orgs)
+
+
+@router.post(
+    "/refresh",
+    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
+    summary="Refresh Authentication Session",
+)
+async def refresh_endpoint(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    dto: RefreshTokenDTO | None = None,
+    refresh_token_cookie: Annotated[str | None, Cookie(alias="refresh_token")] = None,
+) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
+    """Issues a fresh access/refresh token pair from a valid refresh token."""
+    raw_token = (dto.refresh_token if dto else None) or refresh_token_cookie
+    if not raw_token:
+        raise BasePlatformException(
+            message="Refresh token is required.",
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+    user, orgs = await services.refresh_user_session(db, raw_token)
+    return _session_envelope(response, user, orgs)
+
+
+@router.post(
+    "/logout",
+    response_model=StandardResponseEnvelope[dict[str, str]],
+    summary="Logout Active Session",
+)
+async def logout_endpoint(response: Response) -> StandardResponseEnvelope[dict[str, str]]:
+    """Clears authentication cookies."""
+    response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/api/v1/auth")
+    return StandardResponseEnvelope(data={"message": "Logged out successfully."})
+
+
+@router.get(
+    "/me",
+    response_model=StandardResponseEnvelope[UserMeResponseDTO],
+    summary="Get Current User Profile & Organizations",
+)
+async def get_me_endpoint(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[UserMeResponseDTO]:
+    """Returns authenticated user profile and active organization memberships."""
+    orgs = await services.list_user_organization_summaries(db, current_user.id)
+    return StandardResponseEnvelope(
+        data=UserMeResponseDTO(
+            user=UserResponseDTO.model_validate(current_user),
+            organizations=orgs,
+        )
+    )

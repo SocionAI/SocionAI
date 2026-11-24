@@ -1,0 +1,14 @@
+{
+  "name": "@damco/config",
+  "version": "1.0.0",
+  "private": true,
+  "files": [
+    "tsconfig.nextjs.json",
+    "tsconfig.library.json",
+    "eslint.library.mjs"
+  ],
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.32.0",
+    "@typescript-eslint/parser": "^8.32.0"
+  }
+}

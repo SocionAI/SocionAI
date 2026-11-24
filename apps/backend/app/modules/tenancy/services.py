@@ -1,0 +1,1190 @@
+"""
+Tenancy Business Services: Organizations, Memberships, Invitations, Teams, Agencies & Audit.
+"""
+
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.core.exceptions import (
+    ResourceNotFoundException,
+    ValidationException,
+)
+from app.core.security import generate_invitation_token, hash_token
+from app.modules.identity.models import User
+from app.modules.tenancy.models import (
+    AccessRequestStatus,
+    AgencyAccessRequest,
+    AgencyClientRelationship,
+    AgencyEmployeeAssignment,
+    AgencyProfile,
+    InvitationStatus,
+    MemberRole,
+    MembershipStatus,
+    Organization,
+    OrganizationAuditLog,
+    OrganizationInvitation,
+    OrganizationMembership,
+    OrganizationOwnershipHistory,
+    OrganizationSettings,
+    OrgStatus,
+    OrgType,
+    RelationshipStatus,
+    Team,
+    TeamMembership,
+)
+from app.modules.tenancy.schemas import (
+    AgencyAccessRequestApproveDTO,
+    AgencyAccessRequestCreateDTO,
+    AgencyAccessRequestRejectDTO,
+    AgencyEmployeeAssignDTO,
+    AgencyProfileCreateDTO,
+    InvitationCreateDTO,
+    OrganizationCreateDTO,
+    OrganizationUpdateDTO,
+    OwnershipTransferDTO,
+    TeamCreateDTO,
+    TeamUpdateDTO,
+)
+
+
+# ── Audit Service Helper ───────────────────────────────────────────────────────
+async def record_audit_log(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    actor_user_id: uuid.UUID | None,
+    action: str,
+    resource_type: str,
+    resource_id: str | None = None,
+    payload: dict[str, Any] | None = None,
+    ip_address: str | None = None,
+) -> OrganizationAuditLog:
+    """Creates an immutable audit log record for an administrative action."""
+    log = OrganizationAuditLog(
+        organization_id=organization_id,
+        actor_user_id=actor_user_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        payload=payload or {},
+        ip_address=ip_address,
+    )
+    db.add(log)
+    return log
+
+
+# ── Organization Lifecycle Services ───────────────────────────────────────────
+async def create_organization(
+    db: AsyncSession,
+    dto: OrganizationCreateDTO,
+    creator: User,
+) -> Organization:
+    """Creates a new organization and assigns the creator as OWNER."""
+    org = Organization(
+        name=dto.name,
+        legal_name=dto.legal_name,
+        org_type=dto.org_type,
+        tax_id=dto.tax_id,
+        website=dto.website,
+        primary_email=dto.primary_email,
+        primary_phone=dto.primary_phone,
+        country=dto.country,
+        timezone=dto.timezone,
+        default_language=dto.default_language,
+        currency=dto.currency,
+        address=dto.address,
+        status=OrgStatus.ACTIVE.value,
+        created_by=creator.id,
+    )
+    db.add(org)
+    await db.flush()
+
+    # Create default settings
+    settings = OrganizationSettings(
+        organization_id=org.id,
+        settings_data={},
+    )
+    db.add(settings)
+
+    # Assign creator as OWNER
+    membership = OrganizationMembership(
+        organization_id=org.id,
+        user_id=creator.id,
+        role=MemberRole.OWNER.value,
+        status=MembershipStatus.ACTIVE.value,
+    )
+    db.add(membership)
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=creator.id,
+        action="organization:created",
+        resource_type="organization",
+        resource_id=str(org.id),
+        payload={"name": org.name, "org_type": org.org_type},
+    )
+
+    await db.commit()
+    await db.refresh(org)
+    return org
+
+
+async def get_organization_by_id(db: AsyncSession, org_id: uuid.UUID) -> Organization:
+    """Retrieves active organization by UUID."""
+    stmt = select(Organization).where(Organization.id == org_id, Organization.is_deleted.is_(False))
+    result = await db.execute(stmt)
+    org = result.scalar_one_or_none()
+    if not org:
+        raise ResourceNotFoundException(f"Organization {org_id} not found.")
+    return org
+
+
+async def update_organization(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    dto: OrganizationUpdateDTO,
+    actor: User,
+) -> Organization:
+    """Updates organization profile details."""
+    org = await get_organization_by_id(db, org_id)
+
+    update_dict = dto.model_dump(exclude_unset=True)
+    for field_name, value in update_dict.items():
+        setattr(org, field_name, value)
+
+    org.updated_at = datetime.now(timezone.utc)
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=actor.id,
+        action="organization:updated",
+        resource_type="organization",
+        resource_id=str(org.id),
+        payload=update_dict,
+    )
+    await db.commit()
+    await db.refresh(org)
+    return org
+
+
+async def list_user_organizations(db: AsyncSession, user_id: uuid.UUID) -> list[Organization]:
+    """Lists all organizations where user has an active membership."""
+    stmt = (
+        select(Organization)
+        .join(OrganizationMembership, Organization.id == OrganizationMembership.organization_id)
+        .where(
+            OrganizationMembership.user_id == user_id,
+            OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+            Organization.is_deleted.is_(False),
+        )
+        .order_by(Organization.name.asc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def suspend_organization(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    actor: User,
+    reason: str = "Administrative suspension",
+) -> Organization:
+    """Suspends an organization."""
+    org = await get_organization_by_id(db, org_id)
+    org.status = OrgStatus.SUSPENDED.value
+    org.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=actor.id,
+        action="organization:suspended",
+        resource_type="organization",
+        resource_id=str(org.id),
+        payload={"reason": reason},
+    )
+    await db.commit()
+    await db.refresh(org)
+    return org
+
+
+async def reinstate_organization(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    actor: User,
+) -> Organization:
+    """Reinstates a suspended organization."""
+    org = await get_organization_by_id(db, org_id)
+    org.status = OrgStatus.ACTIVE.value
+    org.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=actor.id,
+        action="organization:reinstated",
+        resource_type="organization",
+        resource_id=str(org.id),
+    )
+    await db.commit()
+    await db.refresh(org)
+    return org
+
+
+async def transfer_organization_ownership(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    dto: OwnershipTransferDTO,
+    current_owner: User,
+) -> Organization:
+    """Transfers organization primary ownership to another active member."""
+    org = await get_organization_by_id(db, org_id)
+
+    # 1. Verify target user is an active member
+    target_mem_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.user_id == dto.new_owner_user_id,
+        OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+    )
+    target_mem_res = await db.execute(target_mem_stmt)
+    target_mem = target_mem_res.scalar_one_or_none()
+    if not target_mem:
+        raise ValidationException("New owner must be an active member of this organization.")
+
+    # 2. Demote current owner to ADMIN
+    curr_mem_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.user_id == current_owner.id,
+    )
+    curr_mem_res = await db.execute(curr_mem_stmt)
+    curr_mem = curr_mem_res.scalar_one_or_none()
+    if curr_mem:
+        curr_mem.role = MemberRole.ADMIN.value
+
+    # 3. Promote target member to OWNER
+    target_mem.role = MemberRole.OWNER.value
+
+    # 4. Record ownership history
+    history = OrganizationOwnershipHistory(
+        organization_id=org.id,
+        previous_owner_id=current_owner.id,
+        new_owner_id=dto.new_owner_user_id,
+        reason=dto.reason,
+    )
+    db.add(history)
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=current_owner.id,
+        action="organization:ownership_transferred",
+        resource_type="organization",
+        resource_id=str(org.id),
+        payload={"previous_owner": str(current_owner.id), "new_owner": str(dto.new_owner_user_id)},
+    )
+    await db.commit()
+    await db.refresh(org)
+    return org
+
+
+async def soft_delete_organization(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Soft deletes an organization."""
+    org = await get_organization_by_id(db, org_id)
+    org.mark_deleted()
+    org.status = OrgStatus.ARCHIVED.value
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=actor.id,
+        action="organization:deleted",
+        resource_type="organization",
+        resource_id=str(org.id),
+    )
+    await db.commit()
+
+
+# ── Membership Services ────────────────────────────────────────────────────────
+async def list_organization_members(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+) -> list[tuple[OrganizationMembership, User]]:
+    """Lists all memberships with user details."""
+    stmt = (
+        select(OrganizationMembership, User)
+        .join(User, OrganizationMembership.user_id == User.id)
+        .where(
+            OrganizationMembership.organization_id == org_id,
+            OrganizationMembership.status != MembershipStatus.REVOKED.value,
+        )
+        .order_by(OrganizationMembership.created_at.asc())
+    )
+    res = await db.execute(stmt)
+    return list(res.all())
+
+
+async def update_member_role(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    target_user_id: uuid.UUID,
+    new_role: str,
+    actor: User,
+) -> OrganizationMembership:
+    """Updates the role of an organization member."""
+    stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.user_id == target_user_id,
+    )
+    res = await db.execute(stmt)
+    mem = res.scalar_one_or_none()
+    if not mem:
+        raise ResourceNotFoundException("Membership record not found.")
+
+    if mem.role == MemberRole.OWNER.value:
+        raise ValidationException(
+            "Cannot change the role of the organization owner directly. Use ownership transfer."
+        )
+
+    old_role = mem.role
+    mem.role = new_role
+    mem.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="membership:role_updated",
+        resource_type="membership",
+        resource_id=str(mem.id),
+        payload={"target_user_id": str(target_user_id), "old_role": old_role, "new_role": new_role},
+    )
+    await db.commit()
+    await db.refresh(mem)
+    return mem
+
+
+async def remove_member(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    target_user_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Removes a member from an organization."""
+    stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.user_id == target_user_id,
+    )
+    res = await db.execute(stmt)
+    mem = res.scalar_one_or_none()
+    if not mem:
+        raise ResourceNotFoundException("Membership not found.")
+
+    if mem.role == MemberRole.OWNER.value:
+        raise ValidationException("Organization owner cannot be removed. Transfer ownership first.")
+
+    mem.status = MembershipStatus.REVOKED.value
+    mem.updated_at = datetime.now(timezone.utc)
+
+    # Also remove from any teams within this organization
+    team_del_stmt = delete(TeamMembership).where(
+        TeamMembership.user_id == target_user_id,
+        TeamMembership.team_id.in_(select(Team.id).where(Team.organization_id == org_id)),
+    )
+    await db.execute(team_del_stmt)
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="membership:removed",
+        resource_type="membership",
+        resource_id=str(mem.id),
+        payload={"removed_user_id": str(target_user_id)},
+    )
+    await db.commit()
+
+
+# ── Invitation Services ────────────────────────────────────────────────────────
+async def create_invitation(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    dto: InvitationCreateDTO,
+    actor: User,
+) -> tuple[OrganizationInvitation, str]:
+    """Generates a secure cryptographically hashed invitation."""
+    email_clean = dto.email.lower().strip()
+
+    # Check if user is already an active member
+    check_user_stmt = select(User).where(User.email == email_clean)
+    check_user_res = await db.execute(check_user_stmt)
+    existing_user = check_user_res.scalar_one_or_none()
+
+    if existing_user:
+        check_mem_stmt = select(OrganizationMembership).where(
+            OrganizationMembership.organization_id == org_id,
+            OrganizationMembership.user_id == existing_user.id,
+            OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+        )
+        mem_res = await db.execute(check_mem_stmt)
+        if mem_res.scalar_one_or_none():
+            raise ValidationException(
+                f"User {email_clean} is already an active member of this organization."
+            )
+
+    # Check duplicate pending invitation
+    pending_stmt = select(OrganizationInvitation).where(
+        OrganizationInvitation.organization_id == org_id,
+        OrganizationInvitation.email == email_clean,
+        OrganizationInvitation.status == InvitationStatus.PENDING.value,
+        OrganizationInvitation.expires_at > datetime.now(timezone.utc),
+    )
+    pending_res = await db.execute(pending_stmt)
+    if pending_res.scalar_one_or_none():
+        raise ValidationException(f"An active pending invitation already exists for {email_clean}.")
+
+    raw_token, token_hash = generate_invitation_token()
+    expires_at = datetime.now(timezone.utc) + timedelta(days=dto.expires_in_days)
+
+    invite = OrganizationInvitation(
+        organization_id=org_id,
+        email=email_clean,
+        role=dto.role,
+        token_hash=token_hash,
+        status=InvitationStatus.PENDING.value,
+        expires_at=expires_at,
+        invited_by=actor.id,
+    )
+    db.add(invite)
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="invitation:created",
+        resource_type="invitation",
+        payload={"email": email_clean, "role": dto.role},
+    )
+    await db.commit()
+    await db.refresh(invite)
+    return invite, raw_token
+
+
+async def list_pending_invitations(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+) -> list[OrganizationInvitation]:
+    """Lists pending invitations for an organization."""
+    stmt = (
+        select(OrganizationInvitation)
+        .where(
+            OrganizationInvitation.organization_id == org_id,
+            OrganizationInvitation.status == InvitationStatus.PENDING.value,
+            OrganizationInvitation.expires_at > datetime.now(timezone.utc),
+        )
+        .order_by(OrganizationInvitation.created_at.desc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def accept_invitation(
+    db: AsyncSession,
+    raw_token: str,
+    user: User,
+) -> OrganizationMembership:
+    """Accepts a single-use organization invitation using raw token."""
+    token_hash = hash_token(raw_token)
+    stmt = select(OrganizationInvitation).where(
+        OrganizationInvitation.token_hash == token_hash,
+    )
+    res = await db.execute(stmt)
+    invite = res.scalar_one_or_none()
+
+    if not invite:
+        raise ResourceNotFoundException("Invalid invitation token.")
+
+    if invite.status != InvitationStatus.PENDING.value:
+        raise ValidationException(f"Invitation cannot be accepted. Current status: {invite.status}")
+
+    if invite.expires_at < datetime.now(timezone.utc):
+        invite.status = InvitationStatus.EXPIRED.value
+        await db.commit()
+        raise ValidationException("This invitation has expired.")
+
+    if invite.email.lower() != user.email.lower():
+        raise ValidationException("Invitation was issued to a different email address.")
+
+    # Check for existing membership record
+    mem_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == invite.organization_id,
+        OrganizationMembership.user_id == user.id,
+    )
+    mem_res = await db.execute(mem_stmt)
+    mem = mem_res.scalar_one_or_none()
+
+    if mem:
+        mem.status = MembershipStatus.ACTIVE.value
+        mem.role = invite.role
+        mem.updated_at = datetime.now(timezone.utc)
+    else:
+        mem = OrganizationMembership(
+            organization_id=invite.organization_id,
+            user_id=user.id,
+            role=invite.role,
+            status=MembershipStatus.ACTIVE.value,
+        )
+        db.add(mem)
+
+    invite.status = InvitationStatus.ACCEPTED.value
+    invite.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=invite.organization_id,
+        actor_user_id=user.id,
+        action="invitation:accepted",
+        resource_type="invitation",
+        resource_id=str(invite.id),
+        payload={"accepted_user_id": str(user.id)},
+    )
+    await db.commit()
+    await db.refresh(mem)
+    return mem
+
+
+async def reject_invitation(
+    db: AsyncSession,
+    raw_token: str,
+    user: User,
+) -> None:
+    """Rejects an invitation."""
+    token_hash = hash_token(raw_token)
+    stmt = select(OrganizationInvitation).where(
+        OrganizationInvitation.token_hash == token_hash,
+    )
+    res = await db.execute(stmt)
+    invite = res.scalar_one_or_none()
+    if not invite or invite.status != InvitationStatus.PENDING.value:
+        raise ResourceNotFoundException("Valid pending invitation not found.")
+
+    invite.status = InvitationStatus.REJECTED.value
+    invite.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+
+
+async def revoke_invitation(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    invite_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Revokes a pending invitation."""
+    stmt = select(OrganizationInvitation).where(
+        OrganizationInvitation.id == invite_id,
+        OrganizationInvitation.organization_id == org_id,
+    )
+    res = await db.execute(stmt)
+    invite = res.scalar_one_or_none()
+    if not invite:
+        raise ResourceNotFoundException("Invitation not found.")
+
+    invite.status = InvitationStatus.REVOKED.value
+    invite.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="invitation:revoked",
+        resource_type="invitation",
+        resource_id=str(invite.id),
+    )
+    await db.commit()
+
+
+# ── Team & Department Services ─────────────────────────────────────────────────
+async def create_team(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    dto: TeamCreateDTO,
+    actor: User,
+) -> Team:
+    """Creates a team scoped to an organization."""
+    # Check duplicate team name in organization
+    check_stmt = select(Team).where(
+        Team.organization_id == org_id,
+        Team.name == dto.name,
+        Team.is_deleted.is_(False),
+    )
+    check_res = await db.execute(check_stmt)
+    if check_res.scalar_one_or_none():
+        raise ValidationException(f"Team named '{dto.name}' already exists in this organization.")
+
+    team = Team(
+        organization_id=org_id,
+        name=dto.name,
+        department=dto.department,
+        description=dto.description,
+        team_lead_id=dto.team_lead_id,
+    )
+    db.add(team)
+    await db.flush()
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="team:created",
+        resource_type="team",
+        resource_id=str(team.id),
+        payload={"name": team.name, "department": team.department},
+    )
+    await db.commit()
+    await db.refresh(team)
+    return team
+
+
+async def list_organization_teams(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+) -> list[tuple[Team, int]]:
+    """Lists teams with member counts for an organization."""
+    stmt = (
+        select(Team)
+        .where(Team.organization_id == org_id, Team.is_deleted.is_(False))
+        .options(selectinload(Team.members))
+        .order_by(Team.name.asc())
+    )
+    res = await db.execute(stmt)
+    teams = list(res.scalars().all())
+    return [(t, len(t.members)) for t in teams]
+
+
+async def get_team_by_id(db: AsyncSession, org_id: uuid.UUID, team_id: uuid.UUID) -> Team:
+    """Retrieves team ensuring strict organization ownership."""
+    stmt = select(Team).where(
+        Team.id == team_id,
+        Team.organization_id == org_id,
+        Team.is_deleted.is_(False),
+    )
+    res = await db.execute(stmt)
+    team = res.scalar_one_or_none()
+    if not team:
+        raise ResourceNotFoundException("Team not found in this organization.")
+    return team
+
+
+async def update_team(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    team_id: uuid.UUID,
+    dto: TeamUpdateDTO,
+    actor: User,
+) -> Team:
+    """Updates team parameters."""
+    team = await get_team_by_id(db, org_id, team_id)
+
+    update_data = dto.model_dump(exclude_unset=True)
+    for field_name, value in update_data.items():
+        setattr(team, field_name, value)
+
+    team.updated_at = datetime.now(timezone.utc)
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="team:updated",
+        resource_type="team",
+        resource_id=str(team.id),
+        payload=update_data,
+    )
+    await db.commit()
+    await db.refresh(team)
+    return team
+
+
+async def delete_team(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    team_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Soft deletes a team."""
+    team = await get_team_by_id(db, org_id, team_id)
+    team.mark_deleted()
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="team:deleted",
+        resource_type="team",
+        resource_id=str(team.id),
+    )
+    await db.commit()
+
+
+async def assign_team_member(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    team_id: uuid.UUID,
+    target_user_id: uuid.UUID,
+    actor: User,
+) -> TeamMembership:
+    """
+    Assigns a user to a team.
+    Enforces strict rule: target user MUST belong to the same organization.
+    """
+    team = await get_team_by_id(db, org_id, team_id)
+
+    # Validate target user is member of THIS organization
+    mem_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == org_id,
+        OrganizationMembership.user_id == target_user_id,
+        OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+    )
+    mem_res = await db.execute(mem_stmt)
+    if not mem_res.scalar_one_or_none():
+        raise ValidationException(
+            "Cannot assign user to team: user is not a member of this organization."
+        )
+
+    # Check existing team membership
+    tm_stmt = select(TeamMembership).where(
+        TeamMembership.team_id == team.id,
+        TeamMembership.user_id == target_user_id,
+    )
+    tm_res = await db.execute(tm_stmt)
+    if tm_res.scalar_one_or_none():
+        raise ValidationException("User is already assigned to this team.")
+
+    tm = TeamMembership(team_id=team.id, user_id=target_user_id)
+    db.add(tm)
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="team:member_assigned",
+        resource_type="team",
+        resource_id=str(team.id),
+        payload={"assigned_user_id": str(target_user_id)},
+    )
+    await db.commit()
+    await db.refresh(tm)
+    return tm
+
+
+async def remove_team_member(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    team_id: uuid.UUID,
+    target_user_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Removes a user from an organization team."""
+    team = await get_team_by_id(db, org_id, team_id)
+
+    stmt = delete(TeamMembership).where(
+        TeamMembership.team_id == team.id,
+        TeamMembership.user_id == target_user_id,
+    )
+    res = await db.execute(stmt)
+    if res.rowcount == 0:
+        raise ResourceNotFoundException("User is not a member of this team.")
+
+    await record_audit_log(
+        db,
+        organization_id=org_id,
+        actor_user_id=actor.id,
+        action="team:member_removed",
+        resource_type="team",
+        resource_id=str(team.id),
+        payload={"removed_user_id": str(target_user_id)},
+    )
+    await db.commit()
+
+
+# ── Agency & Client Relationship Services ──────────────────────────────────────
+async def create_agency_profile(
+    db: AsyncSession,
+    dto: AgencyProfileCreateDTO,
+    actor: User,
+) -> AgencyProfile:
+    """Registers an organization as an Agency."""
+    org = await get_organization_by_id(db, dto.organization_id)
+    org.org_type = OrgType.AGENCY.value
+
+    check_stmt = select(AgencyProfile).where(AgencyProfile.organization_id == org.id)
+    check_res = await db.execute(check_stmt)
+    existing = check_res.scalar_one_or_none()
+    if existing:
+        return existing
+
+    profile = AgencyProfile(
+        organization_id=org.id,
+        specialties=dto.specialties,
+        is_verified=False,
+    )
+    db.add(profile)
+
+    await record_audit_log(
+        db,
+        organization_id=org.id,
+        actor_user_id=actor.id,
+        action="agency:profile_created",
+        resource_type="agency_profile",
+        resource_id=str(profile.id),
+    )
+    await db.commit()
+    await db.refresh(profile)
+    return profile
+
+
+async def request_agency_access(
+    db: AsyncSession,
+    agency_org_id: uuid.UUID,
+    dto: AgencyAccessRequestCreateDTO,
+    actor: User,
+) -> AgencyAccessRequest:
+    """Agency requests permission-bounded access to a client organization."""
+    if agency_org_id == dto.client_org_id:
+        raise ValidationException("An agency cannot request access to itself.")
+
+    # Verify agency org exists
+    await get_organization_by_id(db, agency_org_id)
+    # Verify client org exists
+    await get_organization_by_id(db, dto.client_org_id)
+
+    # Check pending request
+    pending_stmt = select(AgencyAccessRequest).where(
+        AgencyAccessRequest.agency_org_id == agency_org_id,
+        AgencyAccessRequest.client_org_id == dto.client_org_id,
+        AgencyAccessRequest.status == AccessRequestStatus.PENDING.value,
+    )
+    pending_res = await db.execute(pending_stmt)
+    if pending_res.scalar_one_or_none():
+        raise ValidationException(
+            "A pending access request already exists for this client organization."
+        )
+
+    req = AgencyAccessRequest(
+        agency_org_id=agency_org_id,
+        client_org_id=dto.client_org_id,
+        requested_by=actor.id,
+        requested_permissions=dto.requested_permissions,
+        status=AccessRequestStatus.PENDING.value,
+    )
+    db.add(req)
+
+    await record_audit_log(
+        db,
+        organization_id=agency_org_id,
+        actor_user_id=actor.id,
+        action="agency:access_requested",
+        resource_type="agency_access_request",
+        payload={"client_org_id": str(dto.client_org_id), "permissions": dto.requested_permissions},
+    )
+    await db.commit()
+    await db.refresh(req)
+    return req
+
+
+async def approve_agency_access_request(
+    db: AsyncSession,
+    client_org_id: uuid.UUID,
+    request_id: uuid.UUID,
+    dto: AgencyAccessRequestApproveDTO,
+    actor: User,
+) -> AgencyClientRelationship:
+    """Client organization approves access request and defines exact granted permissions."""
+    stmt = select(AgencyAccessRequest).where(
+        AgencyAccessRequest.id == request_id,
+        AgencyAccessRequest.client_org_id == client_org_id,
+    )
+    res = await db.execute(stmt)
+    req = res.scalar_one_or_none()
+    if not req or req.status != AccessRequestStatus.PENDING.value:
+        raise ResourceNotFoundException("Valid pending access request not found.")
+
+    req.status = AccessRequestStatus.APPROVED.value
+    req.responded_by = actor.id
+    req.responded_at = datetime.now(timezone.utc)
+
+    # Establish or update active AgencyClientRelationship
+    rel_stmt = select(AgencyClientRelationship).where(
+        AgencyClientRelationship.agency_org_id == req.agency_org_id,
+        AgencyClientRelationship.client_org_id == client_org_id,
+    )
+    rel_res = await db.execute(rel_stmt)
+    rel = rel_res.scalar_one_or_none()
+
+    if rel:
+        rel.status = RelationshipStatus.ACTIVE.value
+        rel.granted_permissions = dto.granted_permissions
+        rel.restricted_business_ids = dto.restricted_business_ids
+        rel.updated_at = datetime.now(timezone.utc)
+    else:
+        rel = AgencyClientRelationship(
+            agency_org_id=req.agency_org_id,
+            client_org_id=client_org_id,
+            granted_permissions=dto.granted_permissions,
+            restricted_business_ids=dto.restricted_business_ids,
+            status=RelationshipStatus.ACTIVE.value,
+        )
+        db.add(rel)
+
+    await record_audit_log(
+        db,
+        organization_id=client_org_id,
+        actor_user_id=actor.id,
+        action="agency:access_approved",
+        resource_type="agency_client_relationship",
+        payload={
+            "agency_org_id": str(req.agency_org_id),
+            "granted_permissions": dto.granted_permissions,
+        },
+    )
+    await db.commit()
+    await db.refresh(rel)
+    return rel
+
+
+async def reject_agency_access_request(
+    db: AsyncSession,
+    client_org_id: uuid.UUID,
+    request_id: uuid.UUID,
+    dto: AgencyAccessRequestRejectDTO,
+    actor: User,
+) -> AgencyAccessRequest:
+    """Client organization rejects access request."""
+    stmt = select(AgencyAccessRequest).where(
+        AgencyAccessRequest.id == request_id,
+        AgencyAccessRequest.client_org_id == client_org_id,
+    )
+    res = await db.execute(stmt)
+    req = res.scalar_one_or_none()
+    if not req or req.status != AccessRequestStatus.PENDING.value:
+        raise ResourceNotFoundException("Valid pending access request not found.")
+
+    req.status = AccessRequestStatus.REJECTED.value
+    req.rejection_reason = dto.rejection_reason
+    req.responded_by = actor.id
+    req.responded_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=client_org_id,
+        actor_user_id=actor.id,
+        action="agency:access_rejected",
+        resource_type="agency_access_request",
+        resource_id=str(req.id),
+        payload={"reason": dto.rejection_reason},
+    )
+    await db.commit()
+    await db.refresh(req)
+    return req
+
+
+async def list_agency_clients(
+    db: AsyncSession,
+    agency_org_id: uuid.UUID,
+) -> list[AgencyClientRelationship]:
+    """Lists all active authorized client relationships for an agency."""
+    stmt = (
+        select(AgencyClientRelationship)
+        .where(
+            AgencyClientRelationship.agency_org_id == agency_org_id,
+            AgencyClientRelationship.status == RelationshipStatus.ACTIVE.value,
+        )
+        .order_by(AgencyClientRelationship.created_at.desc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def assign_agency_employee(
+    db: AsyncSession,
+    agency_org_id: uuid.UUID,
+    relationship_id: uuid.UUID,
+    dto: AgencyEmployeeAssignDTO,
+    actor: User,
+) -> AgencyEmployeeAssignment:
+    """Assigns an employee of the agency to a client relationship."""
+    rel_stmt = select(AgencyClientRelationship).where(
+        AgencyClientRelationship.id == relationship_id,
+        AgencyClientRelationship.agency_org_id == agency_org_id,
+        AgencyClientRelationship.status == RelationshipStatus.ACTIVE.value,
+    )
+    rel_res = await db.execute(rel_stmt)
+    rel = rel_res.scalar_one_or_none()
+    if not rel:
+        raise ResourceNotFoundException("Active agency-client relationship not found.")
+
+    # Verify assigned user is an active member of the agency
+    agency_mem_stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == agency_org_id,
+        OrganizationMembership.user_id == dto.agency_user_id,
+        OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+    )
+    agency_mem_res = await db.execute(agency_mem_stmt)
+    if not agency_mem_res.scalar_one_or_none():
+        raise ValidationException("Assigned user must be an active member of this agency.")
+
+    # Check duplicate assignment
+    assign_stmt = select(AgencyEmployeeAssignment).where(
+        AgencyEmployeeAssignment.relationship_id == rel.id,
+        AgencyEmployeeAssignment.agency_user_id == dto.agency_user_id,
+    )
+    assign_res = await db.execute(assign_stmt)
+    assign = assign_res.scalar_one_or_none()
+    if assign:
+        assign.assigned_role = dto.assigned_role
+        assign.updated_at = datetime.now(timezone.utc)
+    else:
+        assign = AgencyEmployeeAssignment(
+            relationship_id=rel.id,
+            agency_user_id=dto.agency_user_id,
+            assigned_role=dto.assigned_role,
+            assigned_by=actor.id,
+        )
+        db.add(assign)
+
+    await record_audit_log(
+        db,
+        organization_id=agency_org_id,
+        actor_user_id=actor.id,
+        action="agency:employee_assigned",
+        resource_type="agency_employee_assignment",
+        payload={
+            "client_org_id": str(rel.client_org_id),
+            "agency_user_id": str(dto.agency_user_id),
+        },
+    )
+    await db.commit()
+    await db.refresh(assign)
+    return assign
+
+
+async def revoke_agency_client_relationship(
+    db: AsyncSession,
+    client_org_id: uuid.UUID,
+    agency_org_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Client organization revokes agency access."""
+    stmt = select(AgencyClientRelationship).where(
+        AgencyClientRelationship.client_org_id == client_org_id,
+        AgencyClientRelationship.agency_org_id == agency_org_id,
+    )
+    res = await db.execute(stmt)
+    rel = res.scalar_one_or_none()
+    if not rel:
+        raise ResourceNotFoundException("Agency-client relationship not found.")
+
+    rel.status = RelationshipStatus.REVOKED.value
+    rel.updated_at = datetime.now(timezone.utc)
+
+    await record_audit_log(
+        db,
+        organization_id=client_org_id,
+        actor_user_id=actor.id,
+        action="agency:relationship_revoked",
+        resource_type="agency_client_relationship",
+        resource_id=str(rel.id),
+        payload={"agency_org_id": str(agency_org_id)},
+    )
+    await db.commit()
+
+
+async def list_all_organizations(db: AsyncSession) -> list[Organization]:
+    """Lists all non-deleted organizations across the platform for admin governance."""
+    stmt = (
+        select(Organization)
+        .where(Organization.is_deleted.is_(False))
+        .order_by(Organization.created_at.desc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def list_organization_audit_logs(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    limit: int = 50,
+) -> list[OrganizationAuditLog]:
+    """Lists recent immutable audit log events for an organization."""
+    stmt = (
+        select(OrganizationAuditLog)
+        .where(OrganizationAuditLog.organization_id == organization_id)
+        .order_by(OrganizationAuditLog.created_at.desc())
+        .limit(limit)
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def list_agency_access_requests_for_org(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+) -> list[AgencyAccessRequest]:
+    """Lists agency access requests where the organization is client or agency."""
+    stmt = (
+        select(AgencyAccessRequest)
+        .where(
+            (AgencyAccessRequest.client_org_id == organization_id)
+            | (AgencyAccessRequest.agency_org_id == organization_id)
+        )
+        .order_by(AgencyAccessRequest.created_at.desc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def list_user_pending_invitations(
+    db: AsyncSession,
+    email: str,
+) -> list[OrganizationInvitation]:
+    """Lists active pending invitations matching the authenticated user's email."""
+    now = datetime.now(timezone.utc)
+    stmt = (
+        select(OrganizationInvitation)
+        .where(
+            OrganizationInvitation.email == email.strip().lower(),
+            OrganizationInvitation.status == InvitationStatus.PENDING.value,
+            OrganizationInvitation.expires_at >= now,
+        )
+        .order_by(OrganizationInvitation.created_at.desc())
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+async def ensure_org_owner_or_platform_admin(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    actor: User,
+) -> None:
+    """Verifies actor is a platform admin or active OWNER of organization (works even when suspended)."""
+    if getattr(actor, "is_platform_admin", False):
+        return
+    stmt = select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == organization_id,
+        OrganizationMembership.user_id == actor.id,
+        OrganizationMembership.role == MemberRole.OWNER.value,
+        OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+    )
+    mem = (await db.execute(stmt)).scalar_one_or_none()
+    if not mem:
+        from app.core.authorization import PermissionDeniedException
+
+        raise PermissionDeniedException("org:suspend")
