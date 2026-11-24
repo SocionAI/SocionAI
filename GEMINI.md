@@ -23,11 +23,13 @@ When initiating any session or evaluating tasks in this repository, Gemini must 
 
 Gemini must adhere to the modular project rules and open agent skills located in `.agents/`:
 
-### 2.1 Hierarchical Project Rules (`.agents/rules/`)
-- **Architecture Boundaries:** Refer to `.agents/rules/01-architecture.md`.
-- **Security & Multi-Tenancy:** Refer to `.agents/rules/02-security-multitenancy.md`.
-- **Coding Standards:** Refer to `.agents/rules/03-code-standards.md`.
-- **Engineering Governance:** Refer to `.agents/rules/04-governance.md`.
+### 2.1 Project Governance Rules (`.agents/rules/`)
+- **Architecture & Boundaries:** Refer to `.agents/rules/architecture.md`.
+- **Development Standards:** Refer to `.agents/rules/development.md`.
+- **Security & Multi-Tenancy:** Refer to `.agents/rules/security.md`.
+- **Testing & Quality Gates:** Refer to `.agents/rules/testing.md`.
+- **Documentation Maintenance:** Refer to `.agents/rules/documentation.md`.
+- **Portability & Standards:** Refer to `.agents/rules/portability.md`.
 
 ### 2.2 Shared Agent Skills (`.agents/skills/`)
 - `project-orchestrator`: Master task routing and repository navigation.

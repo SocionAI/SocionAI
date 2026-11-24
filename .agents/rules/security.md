@@ -1,0 +1,37 @@
+---
+name: security
+description: Enforces multi-tenant isolation, RBAC, OAuth token encryption, SSRF protection, and audit logging.
+always_on: true
+---
+
+# Security & Tenant Protection Rules
+
+## 1. Tenant-Level Authorization & Isolation
+- Every database transaction handling tenant data must execute:
+  ```sql
+  SET LOCAL app.current_tenant_id = :tenant_id;
+  ```
+- Every connection checked in or out of the connection pool must execute `DISCARD ALL` or `RESET ALL` to eliminate dirty session variables.
+- Application queries must never bypass Row-Level Security (RLS).
+
+## 2. Role-Based Access Control (RBAC) & Least Privilege
+- Enforce least-privilege role assignments scoped to specific hierarchy nodes (`Tenant`, `Organization`, `Business`, `Location`).
+- Every protected endpoint must guard access with dependency checks (e.g. `Depends(require_permission("posts:publish"))`).
+
+## 3. Secure OAuth Implementation & Token Vault
+- Third-party OAuth handshakes must utilize cryptographically signed `state` parameters containing tenant context and expiration.
+- All access and refresh tokens (GBP, Meta, LinkedIn, X, WhatsApp) must be encrypted at rest using **AES-256-GCM**.
+- A unique, cryptographically random 12-byte (96-bit) Initialization Vector (IV) must be generated for **every encryption operation** (`os.urandom(12)`). Ciphertext format: `iv + ciphertext + auth_tag`.
+
+## 4. Secure Token Storage & Webhook Defenses
+- Web user session tokens must be stored exclusively in `HttpOnly`, `Secure`, `SameSite=Strict` cookies.
+- Inbound webhooks must validate HMAC-SHA256 signatures and enforce a **5-minute freshness window** to block replay attacks. Event IDs must be deduplicated in Redis.
+
+## 5. Input Validation, SSRF Defense & Secure Uploads
+- All external input must be validated via Pydantic v2 schemas and sanitized against XSS and SQL injection.
+- Link scraping utilities must implement strict **SSRF defenses**: resolve DNS before connection, reject private/reserved IP ranges (RFC 1918, RFC 3927), and block cloud metadata endpoints (`169.254.169.254`).
+- File uploads must validate MIME types, enforce size caps, and upload directly to S3 via pre-signed URLs.
+
+## 6. Audit Logging & Rate Limiting
+- Administrative actions, permission changes, publish executions, and tenant configuration updates must produce immutable audit records.
+- Enforce Redis token-bucket rate limits on all endpoints (120 req/min authenticated, 5 req/min auth ingress).

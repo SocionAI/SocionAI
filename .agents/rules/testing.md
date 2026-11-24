@@ -1,0 +1,28 @@
+---
+name: testing
+description: Enforces mandatory automated testing, tenant isolation verification, and quality gates.
+always_on: true
+---
+
+# Testing & Quality Assurance Rules
+
+## 1. Mandatory Automated Test Execution
+- **Absolute Law:** No feature, API endpoint, or UI component can be marked complete merely because its code or layout exists.
+- Completion requires executing automated tests, type checks, and linting, and reporting verifiable terminal output (exit code, test counts). Never fake or simulate test success.
+
+## 2. Testing Pyramid & Minimum Test Gates
+Every pull request or milestone must satisfy the testing gates:
+- **Unit Tests:** Pytest for Python backend services (`apps/backend/tests/unit/`); Vitest for frontend components.
+- **Integration Tests:** FastAPI `TestClient` / `httpx` testing endpoint lifecycles, database transactions, and Celery task execution (`apps/backend/tests/integration/`).
+- **End-to-End Tests:** Playwright testing multi-step browser journeys across the web applications (`apps/web-customer/e2e/`).
+- **Type Checking:** `pnpm type-check` (zero TypeScript errors) and `mypy` / `pyright` for Python.
+- **Linting:** `ruff check` (clean Python) and `pnpm lint` (clean TypeScript/ESLint).
+
+## 3. Mandatory Tenant Isolation Regression Tests
+Every database mutation or authorization change must execute automated RLS isolation tests:
+1. Verify User A from Tenant 1 cannot read, modify, or delete entities belonging to Tenant 2.
+2. Verify executing queries without setting `app.current_tenant_id` returns zero records or raises an RLS security exception.
+3. Verify agency users scoped to Client Brand X cannot access Client Brand Y under the same tenant account.
+
+## 4. Regression & Bug Fix Verification
+- Every bug fix must be accompanied by a reproducing regression test that fails before the fix and passes after the fix.
