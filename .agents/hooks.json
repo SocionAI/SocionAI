@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/antigravity-hooks.json",
+  "safety-gate": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -u -c \"import os; p = 'scripts/hooks/pre_tool_safety_gate.py' if os.path.exists('scripts/hooks/pre_tool_safety_gate.py') else '../scripts/hooks/pre_tool_safety_gate.py'; exec(open(p, encoding='utf-8').read())\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "targeted-validator": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -u -c \"import os; p = 'scripts/hooks/post_tool_validation.py' if os.path.exists('scripts/hooks/post_tool_validation.py') else '../scripts/hooks/post_tool_validation.py'; exec(open(p, encoding='utf-8').read())\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "task-completion-guard": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python -u -c \"import os; p = 'scripts/hooks/stop_task_completion_check.py' if os.path.exists('scripts/hooks/stop_task_completion_check.py') else '../scripts/hooks/stop_task_completion_check.py'; exec(open(p, encoding='utf-8').read())\"",
+        "timeout": 15
+      }
+    ]
+  }
+}

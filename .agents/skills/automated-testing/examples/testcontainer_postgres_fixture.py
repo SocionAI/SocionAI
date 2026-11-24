@@ -1,6 +1,3 @@
-# Pytest Testcontainers Fixture Example (PostgreSQL 16 + pgvector)
-
-```python
 """
 Reusable test fixture providing ephemeral PostgreSQL 16 containers with pgvector
 for robust integration and multi-tenant RLS testing.
@@ -24,4 +21,4 @@ async def async_db_session(postgres_container):
         yield session
     
     await engine.dispose()
-```
+

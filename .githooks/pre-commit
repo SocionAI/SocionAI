@@ -1,0 +1,17 @@
+#!/bin/sh
+# ==============================================================================
+# Cross-Platform Git Pre-Commit Hook Forwarder
+# Invokes PowerShell on Windows, or Bash on POSIX environments.
+# ==============================================================================
+
+if [ -n "$COMSPEC" ] || [ -n "$SYSTEMROOT" ] || command -v powershell.exe >/dev/null 2>&1; then
+    # Windows Environment: Execute PowerShell script
+    if command -v pwsh >/dev/null 2>&1; then
+        pwsh -NoProfile -ExecutionPolicy Bypass -File "./scripts/hooks/pre-commit.ps1"
+    else
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "./scripts/hooks/pre-commit.ps1"
+    fi
+else
+    # POSIX Environment: Execute Bash script
+    sh "./scripts/hooks/pre-commit.sh"
+fi

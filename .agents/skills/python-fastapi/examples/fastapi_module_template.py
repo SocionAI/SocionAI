@@ -1,6 +1,3 @@
-# FastAPI Domain Module Example (`router.py` pattern)
-
-```python
 """
 Example FastAPI route handler demonstrating dependency injection,
 Pydantic v2 validation, and standard response envelopes.
@@ -32,4 +29,4 @@ async def create_post_draft(
         "data": post,
         "meta": {"request_id": "req_example_uuid"}
     }
-```
+
