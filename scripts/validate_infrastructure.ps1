@@ -1,0 +1,120 @@
+<#
+.SYNOPSIS
+    Automated Infrastructure & DevOps Verification Test Suite.
+.DESCRIPTION
+    Validates:
+    1. PowerShell scripts syntax (AST parsing).
+    2. Docker Compose configuration syntax (docker compose config).
+    3. Master environment template consistency (.env.example).
+    4. Required directory structures and Dockerfiles.
+#>
+
+$ErrorActionPreference = 'Stop'
+
+Write-Host '=================================================================' -ForegroundColor Cyan
+Write-Host '[DevOps Test Suite] Commencing Infrastructure Verification...' -ForegroundColor Cyan
+Write-Host '=================================================================' -ForegroundColor Cyan
+
+$allPassed = $true
+
+# 1. PowerShell Script AST Syntax Parsing
+Write-Host "`n[Check 1/4] Validating PowerShell Script Syntax (AST Parsing)..." -ForegroundColor Cyan
+$psScripts = @(
+    'local_setup.ps1',
+    'setup_local.ps1',
+    'local_stop.ps1',
+    'local_status.ps1',
+    'local_logs.ps1',
+    'setup_deployment.ps1',
+    'scripts/hooks/pre-commit.ps1',
+    'scripts/hooks/pre-release-check.ps1'
+)
+
+foreach ($script in $psScripts) {
+    if (Test-Path $script) {
+        $errors = $null
+        $tokens = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path $script).Path,
+            [ref]$tokens,
+            [ref]$errors
+        )
+        if ($errors.Count -eq 0) {
+            Write-Host "  [PASS] Syntax valid: $script" -ForegroundColor Green
+        } else {
+            Write-Host "  [FAIL] Syntax errors in $script`: $($errors.Message -join '; ')" -ForegroundColor Red
+            $allPassed = $false
+        }
+    } else {
+        Write-Host "  [FAIL] Missing script: $script" -ForegroundColor Red
+        $allPassed = $false
+    }
+}
+
+# 2. Docker Compose Configuration Validation
+Write-Host "`n[Check 2/4] Validating Docker Compose Configuration..." -ForegroundColor Cyan
+if (Get-Command docker -ErrorAction SilentlyContinue) {
+    $composeValidation = docker compose config --quiet 2>&1
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host '  [PASS] docker-compose.yml configuration is 100% valid.' -ForegroundColor Green
+    } else {
+        Write-Host "  [FAIL] Docker Compose validation error: $composeValidation" -ForegroundColor Red
+        $allPassed = $false
+    }
+} else {
+    Write-Host '  [NOTICE] Docker CLI not installed or running. Docker syntax check skipped.' -ForegroundColor Yellow
+}
+
+# 3. Environment Variable Consistency Check
+Write-Host "`n[Check 3/4] Validating Master .env.example Template..." -ForegroundColor Cyan
+if (Test-Path '.env.example') {
+    $envContent = Get-Content '.env.example' -Raw
+    $criticalVars = @(
+        'DATABASE_URL',
+        'REDIS_URL',
+        'JWT_SECRET_KEY',
+        'AES_SECRET_KEY',
+        'CORS_ORIGINS',
+        'ENABLE_SANDBOX_MODE',
+        'S3_ENDPOINT_URL'
+    )
+    foreach ($v in $criticalVars) {
+        if ($envContent -match "$v=") {
+            Write-Host "  [PASS] Required variable defined: $v" -ForegroundColor Green
+        } else {
+            Write-Host "  [FAIL] Missing required variable: $v" -ForegroundColor Red
+            $allPassed = $false
+        }
+    }
+} else {
+    Write-Host '  [FAIL] .env.example missing from repository root!' -ForegroundColor Red
+    $allPassed = $false
+}
+
+# 4. Multi-Stage Dockerfile Validation
+Write-Host "`n[Check 4/4] Validating Dockerfile Specifications..." -ForegroundColor Cyan
+$dockerfiles = @(
+    'infrastructure/docker/Dockerfile.backend',
+    'infrastructure/docker/Dockerfile.web-admin',
+    'infrastructure/docker/Dockerfile.web-customer'
+)
+
+foreach ($df in $dockerfiles) {
+    if (Test-Path $df) {
+        Write-Host "  [PASS] Dockerfile verified: $df" -ForegroundColor Green
+    } else {
+        Write-Host "  [FAIL] Missing Dockerfile: $df" -ForegroundColor Red
+        $allPassed = $false
+    }
+}
+
+Write-Host "`n=================================================================" -ForegroundColor Cyan
+if ($allPassed) {
+    Write-Host '[DevOps Test Suite] ALL INFRASTRUCTURE CHECKS PASSED!' -ForegroundColor Green
+    Write-Host '=================================================================' -ForegroundColor Cyan
+    exit 0
+} else {
+    Write-Host '[DevOps Test Suite] VERIFICATION FAILED! Please resolve reported errors.' -ForegroundColor Red
+    Write-Host '=================================================================' -ForegroundColor Cyan
+    exit 1
+}

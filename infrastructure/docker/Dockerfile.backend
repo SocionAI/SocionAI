@@ -1,0 +1,75 @@
+# ==============================================================================
+# Multi-Stage Dockerfile for Python 3.12 FastAPI Modular Monolith & Celery
+# Base: Python 3.12-slim | Package Manager: uv
+# Security: Non-root user (appuser:10001) | Hardened Execution
+# ==============================================================================
+
+# ── Stage 1: Build & Dependency Resolution ─────────────────────────────────────
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_SYSTEM_PYTHON=1
+
+# Install curl for uv installation & build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv package manager
+COPY --from=ghcr.io/astral-sh/uv:0.11.8 /uv /bin/uv
+
+# Copy dependency specifications
+COPY apps/backend/pyproject.toml* apps/backend/requirements*.txt* ./
+
+# Install Python dependencies into system environment
+RUN if [ -f pyproject.toml ]; then \
+        uv pip install --system -e .; \
+    elif [ -f requirements.txt ]; then \
+        uv pip install --system -r requirements.txt; \
+    else \
+        uv pip install --system fastapi uvicorn[standard] sqlalchemy[asyncio] asyncpg pydantic pydantic-settings celery redis alembic cryptography; \
+    fi
+
+# ── Stage 2: Hardened Runtime Container ────────────────────────────────────────
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000 \
+    PYTHONPATH=/app/apps/backend
+
+# Runtime dependencies (libpq for asyncpg/Postgres, curl for healthchecks)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create secure non-root user
+RUN groupadd -g 10001 appuser && \
+    useradd -u 10001 -g appuser -s /bin/bash -m appuser
+
+# Copy installed Python site-packages from builder
+COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy backend application source
+COPY apps/backend /app/apps/backend
+
+# Set ownership to non-root user
+RUN chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8000/api/v1/health/live || exit 1
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
