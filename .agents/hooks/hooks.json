@@ -1,0 +1,14 @@
+{
+  "description": "Antigravity Agent Lifecycle Hooks configuration",
+  "hooks": {
+    "pre_tool_call": [],
+    "post_tool_call": [],
+    "pre_commit": [
+      {
+        "name": "lint-and-typecheck",
+        "command": "pnpm -r --filter \"./apps/*\" run lint",
+        "fail_action": "warn"
+      }
+    ]
+  }
+}

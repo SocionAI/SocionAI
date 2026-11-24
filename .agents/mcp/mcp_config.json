@@ -1,0 +1,20 @@
+{
+  "description": "Project-level Model Context Protocol (MCP) server configuration",
+  "mcpServers": {
+    "postgres-local": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://postgres:postgres@localhost:5432/marketing_platform"
+      ],
+      "env": {
+        "PGHOST": "localhost",
+        "PGPORT": "5432",
+        "PGUSER": "postgres",
+        "PGDATABASE": "marketing_platform"
+      },
+      "disabled": true
+    }
+  }
+}
