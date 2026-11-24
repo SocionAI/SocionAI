@@ -1,0 +1,86 @@
+# Module Catalog & Service Boundaries
+
+**Document ID:** `MOD-CAT-001`  
+**Classification:** Modular Monolith Architecture Specification  
+**Implementation Target:** `apps/backend/app/modules/`  
+
+---
+
+## 1. Modular Monolith Architecture Overview
+
+To balance development velocity with long-term architectural cleanliness, the platform is structured as an **in-process Modular Monolith**. Each domain represents a self-contained module with private internal models and public service contracts.
+
+```mermaid
+flowchart TD
+    subgraph ModularMonolith["FastAPI Backend Modular Monolith"]
+        MOD_TENANT["1. Tenancy Module<br/>`app/modules/tenancy/`"]
+        MOD_IDENTITY["2. Identity & Access Module<br/>`app/modules/identity/`"]
+        MOD_CHANNELS["3. Channels & OAuth Module<br/>`app/modules/channels/`"]
+        MOD_AI["4. AI Engine Module<br/>`app/modules/ai_engine/`"]
+        MOD_PUBLISH["5. Publishing & Workflow Module<br/>`app/modules/publishing/`"]
+        MOD_REPUTATION["6. Reputation & CRM Module<br/>`app/modules/reputation/`"]
+        MOD_ANALYTICS["7. Analytics & Insights Module<br/>`app/modules/analytics/`"]
+        MOD_BILLING["8. Billing & Subscriptions Module<br/>`app/modules/billing/`"]
+    end
+
+    MOD_IDENTITY --> MOD_TENANT
+    MOD_PUBLISH --> MOD_CHANNELS
+    MOD_PUBLISH --> MOD_AI
+    MOD_REPUTATION --> MOD_CHANNELS
+    MOD_REPUTATION --> MOD_AI
+    MOD_ANALYTICS --> MOD_CHANNELS
+    MOD_BILLING --> MOD_TENANT
+```
+
+---
+
+## 2. Detailed Module Catalog
+
+### Module 1: Tenancy (`app/modules/tenancy/`)
+- **Objective:** Manage platform accounts, multi-layered hierarchies (Tenant, Organization, Business, Location), and country settings.
+- **Key Entities:** `Tenant`, `Organization`, `Business`, `Location`, `TenantSetting`.
+- **Public API:** `TenancyService.get_tenant_context(tenant_id)`, `TenancyService.create_business(data)`.
+- **Extraction Feasibility:** High (pure metadata store).
+
+### Module 2: Identity & Access Management (`app/modules/identity/`)
+- **Objective:** Authenticate users, issue JWT tokens, manage roles/permissions (RBAC), and validate session status.
+- **Key Entities:** `User`, `Role`, `Permission`, `UserRoleAssignment`, `ApiKey`.
+- **Public API:** `AuthService.authenticate_user(email, password)`, `AuthService.verify_permission(user_id, perm)`.
+- **Extraction Feasibility:** High (can become an independent OAuth/OIDC microservice).
+
+### Module 3: Channels & OAuth Vault (`app/modules/channels/`)
+- **Objective:** Manage external channel connections, OAuth 2.0 handshakes, token refresh loops, and rate limiters.
+- **Key Entities:** `ChannelAccount`, `ChannelCredential` (encrypted), `WebhookEvent`.
+- **Supported Providers:** GBP, Meta (FB/IG), LinkedIn, X, WhatsApp, Google Ads, GA4.
+- **Public API:** `ChannelService.get_active_adapter(account_id)`, `ChannelService.refresh_credentials()`.
+- **Extraction Feasibility:** Medium (contains provider adapters).
+
+### Module 4: AI Orchestration Engine (`app/modules/ai_engine/`)
+- **Objective:** Multi-provider LLM routing, prompt template interpolation, safety guardrails, token usage tracking, and image/video dispatch.
+- **Key Entities:** `AiPromptTemplate`, `AiGenerationLog`, `AiModelConfig`, `AiBudgetCap`.
+- **Public API:** `AiOrchestratorService.generate_copy(prompt, context)`, `AiOrchestratorService.moderate_content(text)`.
+- **Extraction Feasibility:** Very High (ideal candidate for an independent AI worker service).
+
+### Module 5: Publishing & Content Operations (`app/modules/publishing/`)
+- **Objective:** Post composer state, media attachments, schedule calendar, multi-step approval workflow, and Celery dispatch.
+- **Key Entities:** `Post`, `PostMedia`, `PostTarget`, `PostApproval`, `PublishingLog`.
+- **Public API:** `PublishingService.schedule_post(post_data)`, `PublishingService.approve_post(post_id)`.
+- **Extraction Feasibility:** Medium (tightly coupled with Celery workers).
+
+### Module 6: Reputation & Customer Engagement (`app/modules/reputation/`)
+- **Objective:** Ingest reviews across GBP and Meta, calculate sentiment, draft AI responses, and manage conversational WhatsApp leads.
+- **Key Entities:** `Review`, `ReviewReplyDraft`, `ConversationThread`, `ConversationMessage`.
+- **Public API:** `ReputationService.sync_reviews(location_id)`, `ReputationService.submit_reply(review_id)`.
+- **Extraction Feasibility:** Medium.
+
+### Module 7: Analytics & Reporting (`app/modules/analytics/`)
+- **Objective:** Aggregate impressions, reach, clicks, review trends, and attribution metrics across all connected channels.
+- **Key Entities:** `DailyMetricSnapshot`, `ChannelPerformanceRecord`, `AttributionLeadRecord`.
+- **Public API:** `AnalyticsService.get_aggregate_dashboard(business_id, start_date, end_date)`.
+- **Extraction Feasibility:** High (can transition to an OLAP/ClickHouse data pipeline).
+
+### Module 8: Billing & Subscription Engine (`app/modules/billing/`)
+- **Objective:** Handle customer subscription tiers, feature flags, usage-based meter aggregation, and Stripe customer portals.
+- **Key Entities:** `SubscriptionPlan`, `TenantSubscription`, `UsageMeterRecord`, `Invoice`.
+- **Public API:** `BillingService.check_entitlement(tenant_id, feature_key)`, `BillingService.record_usage()`.
+- **Extraction Feasibility:** High.
