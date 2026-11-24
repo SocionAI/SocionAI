@@ -1,61 +1,70 @@
 # GEMINI.md — Gemini CLI & Google Antigravity Agent Configuration
 
 > **Project:** Enterprise AI Business Growth & Marketing Automation Platform  
-> **Master Charter:** [AGENTS.md](./AGENTS.md)  
-> **Rules Directory:** [.agents/rules/](./.agents/rules/)  
-> **Skills Directory:** [.agents/skills/](./.agents/skills/)  
+> **Master AI Engineering Charter:** [AGENTS.md](./AGENTS.md)  
+> **Architecture Directory:** [docs/architecture/](./docs/architecture/)  
+> **Product Requirements:** [docs/product/](./docs/product/)  
 
 ---
 
-## 1. Operating Rules & Precedence
+## 1. Operating Entry Point & Mandatory Reading Order
 
-This repository is governed by the Antigravity Customization System and open Agent Skills standards.
+When initiating any session or evaluating tasks in this repository, Gemini must read documentation in this specific sequence:
 
-### Universal Precedence Order:
-1. **User Direct Instructions** (Session prompt)
-2. **Universal Governance Charter** (`AGENTS.md`)
-3. **Hierarchical Project Rules** (`.agents/rules/*.md`)
-4. **Project Agent Skills** (`.agents/skills/*/SKILL.md`)
-5. **Global Configuration** (`~/.gemini/config/`)
-
----
-
-## 2. Rule Ingestion & Directory Context
-
-When reasoning about tasks or files, automatically adhere to the corresponding rule set:
-
-- **Architecture & System Design:** Refer to `.agents/rules/01-architecture.md`
-- **Security, Tenancy & Secrets:** Refer to `.agents/rules/02-security-multitenancy.md`
-- **Code Standards (Python / TypeScript / React):** Refer to `.agents/rules/03-code-standards.md`
-- **Engineering Lifecycle & Governance:** Refer to `.agents/rules/04-governance.md`
+1. **Master AI Charter:** Read [`AGENTS.md`](./AGENTS.md) for the non-negotiable governance lifecycle (`Diagnose ➔ Plan ➔ Confirm ➔ Execute ➔ Test ➔ Validate`), mandatory rules, coding standards, and tenant isolation requirements.
+2. **System Architecture Document:** Read [`docs/architecture/SAD.md`](./docs/architecture/SAD.md) to understand modular monolith boundaries, Celery queues, and data flows.
+3. **Product Requirements Document:** Read relevant sections of [`docs/product/PRD.md`](./docs/product/PRD.md) to verify functional requirements, roles, and acceptance criteria.
+4. **Implementation & Tracking Status:** Read [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md) to check current milestone progress.
+5. **Architecture Review Board Recommendations:** Read [`docs/architecture/RECOMMENDATIONS.md`](./docs/architecture/RECOMMENDATIONS.md) to verify known constraints and required P0 architectural remediations.
 
 ---
 
-## 3. Common Development Commands
+## 2. Progressive Rules & Skills Directory
 
-### Polyglot Workspace Commands
-- **Install JS/TS Dependencies:** `pnpm install`
-- **Run All Web & Mobile Portals:** `pnpm dev`
+Gemini must adhere to the modular project rules and open agent skills located in `.agents/`:
+
+### 2.1 Hierarchical Project Rules (`.agents/rules/`)
+- **Architecture Boundaries:** Refer to `.agents/rules/01-architecture.md`.
+- **Security & Multi-Tenancy:** Refer to `.agents/rules/02-security-multitenancy.md`.
+- **Coding Standards:** Refer to `.agents/rules/03-code-standards.md`.
+- **Engineering Governance:** Refer to `.agents/rules/04-governance.md`.
+
+### 2.2 Shared Agent Skills (`.agents/skills/`)
+- `project-orchestrator`: Master task routing and repository navigation.
+- `backend-fastapi-guidelines`: FastAPI endpoints, Pydantic v2 schemas, and Celery task standards.
+- `frontend-nextjs-guidelines`: Next.js 15 App Router conventions and shadcn/Tailwind design tokens.
+- `mobile-expo-guidelines`: Cross-platform React Native and Expo conventions.
+- `db-migration-guardian`: Alembic migration safety and zero data loss rules.
+
+---
+
+## 3. Pre-Flight Directives for Gemini
+
+1. **Review Before Proposing:** Always inspect existing code and architecture documents before proposing changes or writing code.
+2. **Never Bypass Confirmation:** Stop and present the diagnostic plan; never modify code without explicit user confirmation.
+3. **No Hallucinated APIs:** Verify third-party API capabilities in `docs/integrations/` before assuming feature feasibility.
+4. **Respect Tenancy Isolation:** Enforce PostgreSQL Row-Level Security (RLS) on all tenant-scoped entities.
+
+---
+
+## 4. Common Development Commands
+
+### Polyglot Monorepo Commands (pnpm & Turborepo)
+- **Install Dependencies:** `pnpm install`
+- **Run All Applications:** `pnpm dev`
 - **Build All Applications:** `pnpm build`
 - **Lint All TypeScript Code:** `pnpm lint`
 - **Type-Check TypeScript Code:** `pnpm type-check`
 
 ### Python Backend Commands (via `uv`)
-- **Initialize Python Virtualenv:** `uv venv --python 3.12`
+- **Initialize Python 3.12 Virtualenv:** `uv venv --python 3.12`
 - **Install Backend Dependencies:** `uv pip install -e apps/backend`
-- **Run Backend FastAPI Server:** `uv run uvicorn apps.backend.app.main:app --reload --port 8000`
-- **Run Celery Worker:** `uv run celery -A apps.backend.app.core.celery_app worker -l info`
+- **Run FastAPI Development Server:** `uv run uvicorn apps.backend.app.main:app --reload --port 8000`
+- **Run Celery Background Worker:** `uv run celery -A apps.backend.app.core.celery_app worker -l info`
 - **Run Database Migrations:** `uv run alembic upgrade head`
-- **Run Backend Tests:** `uv run pytest apps/backend/tests`
+- **Run Backend Test Suite:** `uv run pytest apps/backend/tests`
 
 ### Docker Infrastructure Commands
-- **Start Local Infrastructure:** `docker compose -f infrastructure/docker/docker-compose.yml up -d`
-- **Stop Local Infrastructure:** `docker compose -f infrastructure/docker/docker-compose.yml down`
-- **View Infrastructure Logs:** `docker compose -f infrastructure/docker/docker-compose.yml logs -f`
-
----
-
-## 4. Key Boundaries & Reminders
-- Never implement business features without user confirmation.
-- Respect PostgreSQL Row-Level Security for multi-tenant isolation.
-- Use sandbox mocks for social media publishing in test and demo environments.
+- **Start Local Services (PostgreSQL 16, Redis 7):** `docker compose -f infrastructure/docker/docker-compose.yml up -d`
+- **Stop Local Services:** `docker compose -f infrastructure/docker/docker-compose.yml down`
+- **View Container Logs:** `docker compose -f infrastructure/docker/docker-compose.yml logs -f`

@@ -1,104 +1,316 @@
 # AGENTS.md — Universal AI Engineering Charter & Operating Standard
 
-> **Target Systems:** Google Antigravity IDE, Gemini CLI, OpenAI Codex, Claude Code, Cursor, and Agent Skills-compatible tools.  
+> **Target Systems:** Google Antigravity IDE, OpenAI Codex, Gemini CLI, Claude Code, Cursor, and Agent Skills-compatible tools.  
 > **Repository:** Enterprise AI Business Growth & Marketing Automation Platform  
-> **Architecture Model:** Polyglot Monorepo & Modular Monolith  
-> **Tenancy Model:** Dual Internal Enterprise + Commercial Multi-Tenant SaaS (Option C) + Sandbox Mode  
+> **Architecture Model:** Polyglot Monorepo & In-Process Modular Monolith  
+> **Tenancy Model:** Option C — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
+> **Authority Level:** Mandatory Permanent Operating Instruction (Universal Precedence)  
 
 ---
 
-## 1. Prime Directive & Engineering Governance
+## 1. Prime Directive & Mandatory Development Rules
 
-All AI coding agents operating within this repository must adhere to the **Universal Engineering Governance Lifecycle**:
+All AI coding agents operating within this repository must adhere unconditionally to the **Universal Engineering Governance Lifecycle**:
 
 ```text
 DIAGNOSE  ───►  PLAN  ───►  CONFIRM  ───►  EXECUTE  ───►  TEST  ───►  VALIDATE
 ```
 
-### The Absolute Governance Rule
+### 1.1 The Absolute Governance Rule
 > **NO AGENT MAY MODIFY APPLICATION OR PROJECT CODE BEFORE DIAGNOSING THE TASK, CREATING A DETAILED IMPLEMENTATION PLAN, PRESENTING THAT PLAN TO THE USER, AND RECEIVING EXPLICIT USER CONFIRMATION.**
 
-### Task State Transitions
-1. `[INSPECTING / DIAGNOSING]`: Inspect existing files, configuration, schemas, and dependencies. Never guess or hallucinate.
-2. `[PLANNING]`: Formulate an explicit, step-by-step implementation plan including files to create/modify, schema changes, and verification commands.
-3. `[AWAITING_CONFIRMATION]`: **STOP POINT**. Present the plan and wait for the user to confirm (e.g., "Approved", "Proceed", "Yes").
-4. `[IMPLEMENTING]`: Follow the confirmed plan incrementally without introducing speculative abstractions.
-5. `[TESTING & VALIDATION]`: Execute unit/integration tests, type checks, and linting. Never claim success without verifiable test execution output.
+### 1.2 Mandatory Operational Laws
+1. **Inspect Before Modifying:** Always inspect existing code, schemas, and configurations before modifying them. Never assume a file or function is missing or broken without concrete evidence.
+2. **Read Architecture First:** Always read the relevant architecture specifications in `docs/` before formulating implementation plans.
+3. **Never Guess API Capabilities:** Third-party APIs (Google, Meta, LinkedIn, X, WhatsApp) must adhere strictly to verified contracts documented in `docs/integrations/`. Never promise or code unsupported operations (e.g. personal Facebook profile posting or direct GBP review deletion).
+4. **Never Invent Commands or Options:** Use verified CLI flags and package scripts. Never hallucinate package manager flags, npm script names, or configuration options.
+5. **Zero Secrets in Code:** Never commit or log raw API keys, OAuth secrets, private keys, or passwords. All secrets must be loaded via environment variables and encrypted at rest with AES-256-GCM.
+6. **Never Bypass Tenant Isolation:** Every tenant-scoped database table must enforce PostgreSQL Row-Level Security (RLS) with `tenant_id`. Never write a query that circumvents tenant boundaries.
+7. **No Unauthorized Side Effects:** In Demo/Sandbox and test environments, social media adapters MUST NEVER hit live external APIs.
+8. **Never Claim Unverified Success:** Never claim a task or feature is complete without executing automated tests, type checks, and linting, and reporting the verifiable terminal execution output.
+9. **Preserve Valid Existing Work:** Never silently delete, overwrite, or refactor working code or established business logic without an approved requirement.
+10. **Zero Unnecessary Dependencies:** Never add external libraries or microservices when standard library utilities or existing modular packages fulfill the requirement.
+11. **Document Architectural Deviations:** Any change to database schemas, APIs, or service contracts must be accompanied by an Architecture Decision Record (ADR) in `docs/adr/`.
+12. **Continuous Status Tracking:** Always update `docs/project-management/IMPLEMENTATION_STATUS.md` upon completing milestones.
 
 ---
 
-## 2. Platform Architecture Principles
+## 2. Product Overview & Vision
 
-### 2.1 Modular Monolith First
-- All backend services live within `apps/backend/` as cohesive domain modules with strict public interfaces.
-- **Do not introduce premature microservices.** Service extraction is only permitted when justified by distinct scaling bottlenecks or independent team ownership.
-- Inter-module communication within the backend is synchronous via Python interfaces or asynchronous via the internal Celery event queue.
+The platform is an enterprise-grade omnichannel marketing automation command center designed to unify digital presence, customer reputation, and generative AI operations across 10+ major networks:
+- **Search & Local SEO:** Google Business Profile, Google Ads, Google Analytics (GA4).
+- **Social Media:** Meta (Facebook Pages & Instagram Professional), LinkedIn (Organization & Personal), X (Twitter), YouTube, Pinterest.
+- **Customer Messaging:** WhatsApp Business Cloud API.
+- **Generative AI:** Brand-governed multi-variant copy generation, photorealistic image creation, video generation briefs, and automated review reply drafting.
+- **Core Product Documentation:** Refer to [`docs/product/PRODUCT_VISION.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRODUCT_VISION.md) and [`docs/product/PRD.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRD.md).
 
-### 2.2 Polyglot Monorepo Organization
+---
+
+## 3. Business Model: Option C Architecture
+
+The platform operates under **Option C**, supporting three operational configurations from a single unified codebase:
+1. **Internal Enterprise Mode:** Single-tenant enterprise deployment with corporate SAML/Okta SSO, department-level RBAC, and dedicated audit pipelines.
+2. **Commercial Multi-Tenant SaaS:** Multi-tenant shared infrastructure with PostgreSQL Row-Level Security (RLS), Stripe subscription management, and granular usage metering.
+3. **Demo / Sandbox Mode:** Deterministic mock adapters (`SandboxMockAdapter`) providing instant simulation of all social publishing, review replies, and metrics with zero third-party API costs.
+- **Reference:** [`docs/product/BUSINESS_MODEL.md`](file:///d:/scratch/Social_Media_Tool/docs/product/BUSINESS_MODEL.md).
+
+---
+
+## 4. Application Architecture
+
+To balance delivery velocity with enterprise maintainability, the system is designed as an **In-Process Modular Monolith** paired with **asynchronous Celery worker queues**:
+
+```mermaid
+flowchart TD
+    subgraph Clients["Presentation Layer (Portals & Clients)"]
+        WEB_A["Admin Web App (Next.js 15 App Router)"]
+        WEB_C["Customer & Agency Web App (Next.js 15)"]
+        MOB["Mobile App (React Native Expo SDK 52)"]
+    end
+
+    subgraph Gateway["API Gateway & Middleware"]
+        FASTAPI["FastAPI Modular Monolith<br/>Tenant Context Middleware | JWT Guard | Rate Limiter"]
+    end
+
+    subgraph Modules["Modular Monolith Core (apps/backend/app/modules/)"]
+        M_TENANT["tenancy"]
+        M_ID["identity"]
+        M_CHAN["channels"]
+        M_AI["ai_engine"]
+        M_PUB["publishing"]
+        M_REP["reputation"]
+        M_ANLY["analytics"]
+        M_BILL["billing"]
+    end
+
+    subgraph Storage["Data & Cache Tier"]
+        PGBOUNCER["PgBouncer Connection Pooler"]
+        POSTGRES[("PostgreSQL 16 (RLS + pgvector)")]
+        REDIS[("Redis 7 (Broker + Session Cache)")]
+        S3[("S3 / MinIO Object Storage")]
+    end
+
+    subgraph Workers["Distributed Processing Tier"]
+        CELERY["Celery Distributed Workers<br/>(publishing, ai_generation, sync, webhooks)"]
+        BEAT["Celery Beat Scheduler (Redlock Leader Election)"]
+    end
+
+    Clients --> FASTAPI
+    FASTAPI --> Modules
+    Modules --> PGBOUNCER --> POSTGRES
+    Modules --> REDIS
+    Modules --> CELERY
+    BEAT --> REDIS
+    CELERY --> PGBOUNCER
+    CELERY --> S3
+```
+
+- **Module Boundary Law:** Modules in `apps/backend/app/modules/` must never directly query internal tables of other modules. Inter-module communication must use public service methods or domain events.
+- **Reference:** [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md) and [`docs/product/MODULE_CATALOG.md`](file:///d:/scratch/Social_Media_Tool/docs/product/MODULE_CATALOG.md).
+
+---
+
+## 5. Technology Stack Standards
+
+| Architectural Layer | Standard Technology | Version / Rule |
+| :--- | :--- | :--- |
+| **Backend API Framework** | Python + FastAPI | Python 3.12 managed via `uv`. Pydantic v2 for validation. |
+| **Database Engine** | PostgreSQL 16 | Row-Level Security (RLS) enabled + `pgvector` extension. |
+| **ORM & Migrations** | SQLAlchemy 2.0 + Alembic | Full async engine (`asyncpg`). Typed declarative models (`Mapped[...]`). |
+| **Connection Pooling** | PgBouncer | Transaction pooling mode to prevent connection exhaustion. |
+| **Task Queue & Cache** | Celery + Redis | Redis 7.2 broker. Isolated worker queues (`publishing`, `ai_gen`, `sync`). |
+| **Web Applications** | Next.js 15 + React 19 | TypeScript strict mode, App Router (`src/app/`), Tailwind CSS v4. |
+| **Mobile Client** | React Native + Expo | Expo SDK 52+, Expo Router, NativeWind (Tailwind parity). |
+| **JS/TS Monorepo** | pnpm 11+ & Turborepo | Isolated dependency trees, intelligent build artifact caching. |
+
+---
+
+## 6. Repository Structure
+
 ```text
-/
+Social_Media_Tool/
 ├── .agents/                 # AI Agent Skills, Rules, Hooks, and MCP configs
+│   ├── rules/               # Hierarchical project rules
+│   ├── skills/              # Open Agent Skills (project-orchestrator, guidelines)
+│   ├── hooks/               # Lifecycle execution hooks (hooks.json)
+│   └── mcp/                 # Model Context Protocol configs (mcp_config.json)
 ├── AGENTS.md                # This master charter
-├── GEMINI.md                # Gemini CLI & Antigravity IDE configuration
+├── GEMINI.md                # Gemini CLI & Antigravity entry point
 ├── apps/
-│   ├── mobile/              # React Native + Expo (Android & iOS)
-│   ├── web-admin/           # Next.js 15 + React 19 + TypeScript (Enterprise Admin Portal)
-│   ├── web-customer/        # Next.js 15 + React 19 + TypeScript (Customer & Agency Portal)
-│   └── backend/             # Python + FastAPI + SQLAlchemy 2.0 + Celery
+│   ├── backend/             # Python + FastAPI + SQLAlchemy 2.0 + Celery
+│   ├── web-admin/           # Next.js 15 (Platform Administration Console)
+│   ├── web-customer/        # Next.js 15 (Customer & Agency Portal)
+│   └── mobile/              # React Native Expo SDK 52 (iOS & Android)
 ├── packages/
-│   ├── ui/                  # Shared UI components & design system (Tailwind + Radix)
+│   ├── ui/                  # Shared UI components & design system (Tailwind + shadcn)
 │   ├── ts-types/            # Shared TypeScript DTOs generated from FastAPI OpenAPI
 │   └── config/              # Shared ESLint, Prettier, and TypeScript configurations
 ├── infrastructure/
-│   ├── docker/              # Docker Compose (PostgreSQL 16, Redis 7, MinIO, Workers)
+│   ├── docker/              # Docker Compose (PostgreSQL 16, Redis 7, PgBouncer, MinIO)
 │   └── scripts/             # Local dev setup and database seed scripts
-└── docs/                    # Architecture Decision Records (ADRs) & documentation
+└── docs/                    # 40 Architectural specifications, ADRs, and ARB reviews
+    ├── product/             # PRD, Vision, Business Model, Personas, Journeys
+    ├── architecture/        # SAD, Tenancy, App Architecture, API, Integrations, ADRs
+    ├── database/            # Database Design, Data Dictionary, Data Retention
+    ├── ai/                  # Orchestration, Providers, FinOps, Content Generation
+    ├── integrations/        # GBP, Meta, LinkedIn, X, WhatsApp, Ads, Analytics
+    ├── security/            # Security Architecture, AuthN/AuthZ, Security Review
+    ├── compliance/          # Compliance Register, Privacy, Compliance Review
+    ├── testing/             # Testing Strategy & Quality Gates
+    ├── deployment/          # Deployment Architecture, Environment Matrix
+    └── project-management/  # Roadmap, Implementation Status, Risks, Demo Plan
 ```
 
-### 2.3 Strict Multi-Tenancy (Option C)
-- **Hierarchy:** `Tenant` (Enterprise or Agency) ➔ `Organization` ➔ `Business / Brand` ➔ `Location` ➔ `Channel Accounts`.
-- **Row-Level Security (RLS):** All tenant-scoped tables must feature a `tenant_id` column indexed with b-tree and protected by PostgreSQL Row-Level Security.
-- **Session Scoping:** The backend FastAPI middleware extracts the tenant context and sets `app.current_tenant_id` in PostgreSQL for every transaction.
-- **Environment Modes:**
-  1. *Internal Enterprise:* Locked single-tenant enterprise mode with department RBAC.
-  2. *Commercial SaaS:* Multi-tenant shared infrastructure with usage metering.
-  3. *Demo / Sandbox:* Deterministic mock adapters; zero external API charges or live social media side effects.
+---
+
+## 7. Documentation Hierarchy & Precedence
+
+When resolving requirements or architectural patterns, adhere to this strict precedence hierarchy:
+
+```text
+1. Active Session User Directives (Highest Authority)
+   └── 2. Master AI Engineering Charter (AGENTS.md)
+       └── 3. Architecture Review Board Findings (docs/architecture/RECOMMENDATIONS.md)
+           └── 4. System Architecture Document (docs/architecture/SAD.md)
+               └── 5. Product Requirements Document (docs/product/PRD.md)
+                   └── 6. Domain Specifications (docs/*/*.md)
+```
 
 ---
 
-## 3. Technology Stack Standards
+## 8. Development Methodology & Governance Lifecycle
 
-| Layer | Standard Technology | Version / Rule |
-| :--- | :--- | :--- |
-| **Backend API** | Python + FastAPI | Python 3.12 managed via `uv`. Pydantic v2 for validation. |
-| **Database & ORM** | PostgreSQL 16 + SQLAlchemy 2.0 | Async engine (`asyncpg`). Explicit relationships and type hints. |
-| **Migrations** | Alembic | All schema mutations must have up/down revisions. Zero data loss. |
-| **Task Queue & Broker** | Celery + Redis | Isolated queues (`publishing`, `ai_gen`, `sync`). Celery Beat for cron. |
-| **Admin Web App** | Next.js 15 (App Router) + TypeScript | React 19, Server Components where applicable, Tailwind CSS. |
-| **Customer Web App** | Next.js 15 (App Router) + TypeScript | React 19, client-side optimistic UI, TanStack Query, Zustand. |
-| **Mobile App** | React Native + Expo | Expo SDK 52+, Expo Router, NativeWind (Tailwind). |
-| **JS/TS Monorepo** | pnpm + Turborepo | `pnpm 11+`. Isolated dependencies, intelligent build caching. |
+Every task must progress systematically through the explicit state machine:
 
----
+```text
+[INSPECTING] ➔ [DIAGNOSING] ➔ [PLANNING] ➔ [AWAITING_CONFIRMATION] (STOP) ➔ [IMPLEMENTING] ➔ [TESTING] ➔ [VALIDATING] ➔ [COMPLETED]
+```
 
-## 4. Universal Agent Safety & Data Loss Prevention
-
-1. **Database Destructive Actions Prohibited**:
-   - Never execute `DROP TABLE`, `TRUNCATE`, or unconstrained `DELETE` without explicit multi-step authorization.
-   - Always run pre-flight checks on existing records before column type migrations.
-2. **Secrets Protection**:
-   - Never commit or print raw API tokens, OAuth secrets, private keys, or passwords.
-   - Store OAuth credentials encrypted at rest using AES-256-GCM.
-3. **External Social Media Side Effects**:
-   - In Sandbox/Demo mode, social media posting adapters MUST NOT hit live external APIs.
-   - External provider interactions must implement circuit breakers, token bucket rate limiters, and exponential backoff retry policies.
+1. **Diagnosis:** Inspect existing files, configuration, schemas, and dependencies.
+2. **Plan:** Formulate an explicit, step-by-step milestone plan detailing files to create/modify, schema changes, and test commands.
+3. **Stop & Await Confirmation:** Present the plan to the user. **Do not write code until the user explicitly confirms.**
+4. **Implementation:** Follow the confirmed plan incrementally without introducing speculative abstractions.
+5. **Testing & Validation:** Execute unit tests, integration tests, type checks, and linting. Report verifiable test output.
 
 ---
 
-## 5. Cross-Agent Portability Guide
+## 9. Coding Standards
 
-If executing under:
-- **Google Antigravity IDE:** Custom skills in `.agents/skills/` are discovered automatically. Hierarchical rules in `.agents/rules/` are loaded progressively.
-- **Gemini CLI:** Follows rules linked in `GEMINI.md`. Run commands via CLI tools.
-- **OpenAI Codex / CLI:** Follows the instructions in `AGENTS.md`. Agent Skills in `.agents/skills/*/SKILL.md` can be read as standard markdown runbooks.
-- **Claude Code / Cursor:** Respects `.agents/rules/*.md` and root architectural guidelines.
+### 9.1 Python & FastAPI Backend
+- **Type Annotations:** 100% type hints on all function signatures and return types. Use `typing` / Python 3.12 native union syntax (`X | None`).
+- **Validation:** Use Pydantic v2 `BaseModel` with strict typing for all API DTOs.
+- **SQLAlchemy 2.0:** Use `Mapped[...]` and `mapped_column(...)` declarative mapping syntax.
+- **Async Execution:** Use asynchronous database sessions (`AsyncSession`). Never execute blocking synchronous I/O or sleep calls inside async route handlers; delegate to Celery or `asyncio.to_thread`.
+- **Linting & Formatting:** Enforce `ruff check` and `ruff format`.
+
+### 9.2 TypeScript, Next.js & React
+- **Strict Typing:** TypeScript strict mode enabled (`"strict": true`). Prohibit `any`; use `unknown` with type narrowing.
+- **Server Components:** Default to React Server Components (RSC) for data fetching. Use `'use client'` only for interactive client state.
+- **State Management:** Use TanStack Query (`@tanstack/react-query`) for remote server state; use Zustand for local UI state.
+- **Design System:** Use Tailwind CSS with headless shadcn/ui (Radix primitives). Support light and dark modes with WCAG AA contrast.
+
+### 9.3 Mobile (React Native + Expo)
+- **Routing:** Use Expo Router file-based navigation in `apps/mobile/app/`.
+- **Styling:** Use NativeWind for Tailwind styling parity with web portals.
+- **Media Uploads:** Never stream large media files through FastAPI; request pre-signed S3 URLs (`POST /api/v1/media/presign-upload`) and upload directly to S3.
+
+---
+
+## 10. Database Standards & Migration Safety
+
+1. **Alembic Expand-and-Contract Migrations:** All schema changes must have verified `upgrade()` and `downgrade()` methods. Never alter column types or drop tables in a single destructive step.
+2. **Zero Accidental Data Loss:** Permanent prohibition against unconstrained `DELETE`, `DROP TABLE`, or `TRUNCATE`.
+3. **Foreign Keys & B-Tree Indexes:** Every foreign key must have an accompanying b-tree index. Composite indexes on `(tenant_id, created_at DESC)` are mandatory on all tenant tables.
+4. **Connection Pool Reset Hook:** Because asyncpg connections are pooled, all connection checkout/checkin lifecycles must execute `DISCARD ALL` or `RESET ALL` to eliminate dirty session variables.
+5. **Intermediate Pooling:** PgBouncer must be deployed between application pods and PostgreSQL in `transaction` mode.
+
+---
+
+## 11. API & Contract Standards
+
+1. **RESTful Resource URIs:** Versioned endpoints under `/api/v1/`. Resource nouns in kebab-case plural (`/api/v1/publishing/posts`).
+2. **Response Envelopes:** All responses return a standard envelope (`{ success: true, data: {...}, meta: {...} }`). Errors follow RFC 7807 (`{ success: false, error: { code, message, details } }`).
+3. **Idempotency Keys:** All mutating endpoints (`POST /api/v1/publishing/posts`) require an `Idempotency-Key: <UUID>` header.
+4. **Rate Limiting:** Enforced via Redis Token Bucket algorithm. Default: 120 req/min for authenticated endpoints; 5 req/min for public auth endpoints.
+
+---
+
+## 12. Multi-Tenancy & Tenant Isolation Requirements
+
+1. **PostgreSQL Row-Level Security (RLS):** All tenant tables must have `tenant_id: UUID` and RLS enabled:
+   ```sql
+   ALTER TABLE <table_name> ENABLE ROW LEVEL SECURITY;
+   ALTER TABLE <table_name> FORCE ROW LEVEL SECURITY;
+   CREATE POLICY tenant_isolation_policy ON <table_name>
+       FOR ALL USING (tenant_id = current_setting('app.current_tenant_id', true)::uuid);
+   ```
+2. **Middleware Context Injection:** FastAPI middleware extracts `tenant_id` from the verified JWT and executes `SET LOCAL app.current_tenant_id = :tenant_id` on the transaction.
+3. **Enterprise Dedicated Routing:** For large enterprise tenants, the connection router must dynamically resolve the tenant connection string to a dedicated physical schema or database instance.
+
+---
+
+## 13. Security & Cryptographic Requirements
+
+1. **OAuth Token Encryption:** All third-party access and refresh tokens (GBP, Meta, LinkedIn, X, WhatsApp) must be encrypted at rest using **AES-256-GCM**.
+   - A unique 12-byte (96-bit) Initialization Vector (IV) must be generated for **every encryption call** (`os.urandom(12)`).
+   - Ciphertext must be stored as `iv_bytes + ciphertext + auth_tag`. Static or reused IVs are strictly prohibited.
+2. **SSRF Hardening:** All link scraping utilities must resolve DNS and reject private, loopback, and link-local IP addresses (RFC 1918/3927, `169.254.169.254`).
+3. **Webhook Replay Prevention:** Incoming webhooks must validate HMAC signatures and reject payloads with timestamps older than 5 minutes.
+4. **Authentication:** Passwords hashed with Argon2id. Client session tokens stored in `HttpOnly`, `Secure`, `SameSite=Strict` cookies.
+
+---
+
+## 14. Third-Party Integration Standards
+
+1. **Unified Channel Adapter Port:** All social networks must implement the `ChannelAdapterPort` interface (`docs/architecture/INTEGRATION_ARCHITECTURE.md`).
+2. **Google Business Profile:** Use Google Cloud Pub/Sub for review notifications. Local posts require verified locations; use `SandboxMockAdapter` for development.
+3. **Meta (Facebook & Instagram):** Instagram video/carousel containers require asynchronous status polling (`status_code == 'FINISHED'`) before executing `media_publish`. Respect the 50 post/24hr ceiling.
+4. **X (Twitter):** Bring-Your-Own-Key (BYOK) model for standard SaaS tiers to protect unit economics from \$5,000/mo API charges.
+5. **WhatsApp Business:** Outbound marketing broadcasts require pre-approved Meta templates and a verified prepaid balance in the tenant wallet.
+
+---
+
+## 15. AI Development & FinOps Standards
+
+1. **Two-Phase FinOps Token Settlement:**
+   - *Phase 1 (Reserve):* Reserve estimated token budget in Redis prior to model dispatch.
+   - *Phase 2 (Settle):* Update Redis and PostgreSQL ledgers using exact `usage.prompt_tokens` and `usage.completion_tokens` returned in the provider's HTTP payload.
+2. **Multi-Model Fallback Hierarchy:** Gemini 1.5 Pro ➔ OpenAI GPT-4o ➔ Claude 3.5 Sonnet.
+3. **EU AI Act C2PA Watermarking:** All generated images and videos must have cryptographic C2PA provenance metadata injected prior to publishing.
+4. **Human-in-the-Loop Gate:** AI review replies for reviews under 3 stars require manual operator approval before dispatching.
+
+---
+
+## 16. Git & Version Control Standards
+
+1. **Conventional Commits:** All commit messages must follow the format:
+   - `feat: <description>`
+   - `fix: <description>`
+   - `docs: <description>`
+   - `refactor: <description>`
+   - `test: <description>`
+   - `chore: <description>`
+2. **Clean Working Tree:** Never leave untracked scratch files or commented-out dead code.
+3. **Branch Protection:** Main branch (`main`) is protected. Direct force pushes (`git push -f`) are prohibited.
+
+---
+
+## 17. Documentation Maintenance Protocol
+
+1. **Continuous Documentation Sync:** When introducing new endpoints, schemas, or architectural components, update the corresponding file in `docs/` in the same pull request.
+2. **Track Implementation Progress:** Update `docs/project-management/IMPLEMENTATION_STATUS.md` upon completing any milestone.
+3. **Record Architectural Decisions:** Record significant technical decisions in `docs/architecture/ARCHITECTURE_DECISIONS.md`.
+
+---
+
+## 18. Definition of Done (DoD)
+
+A task, feature, or milestone is **ONLY** complete when all criteria are satisfied:
+
+- [ ] **Architecture Aligned:** Implementation complies with `AGENTS.md` and `docs/architecture/SAD.md`.
+- [ ] **Code Clean & Typed:** 100% type coverage with zero linter errors (`ruff check`, `pnpm lint`, `pnpm type-check`).
+- [ ] **Multi-Tenancy Enforced:** RLS policy active and verified on all tenant-scoped database entities.
+- [ ] **Security Verified:** Zero raw secrets; AES-256-GCM encryption with unique IVs; SSRF defenses active.
+- [ ] **Automated Tests Passing:** Unit and integration tests written and passing (`pytest`, `vitest`). Real terminal execution output reported.
+- [ ] **Documentation Synchronized:** Relevant `docs/` files and `IMPLEMENTATION_STATUS.md` updated.
+- [ ] **Git Committed:** Changes committed with clean Conventional Commit messages on a clean working tree.
