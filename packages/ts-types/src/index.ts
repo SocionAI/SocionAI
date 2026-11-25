@@ -624,3 +624,155 @@ export interface MetaInsightSnapshot {
   captured_at: string;
   api_availability_note?: string | null;
 }
+
+// ── LinkedIn Professional & Organization Integration Types ───────────────────
+
+export interface LinkedInStatusSummary {
+  connected: boolean;
+  connections_count: number;
+  member_profiles_count: number;
+  organizations_count: number;
+  active_mappings_count: number;
+  posts_count: number;
+  comments_count: number;
+  analytics_snapshots_count: number;
+  sandbox_mode: boolean;
+  api_version: string;
+  default_sync_interval_seconds: number;
+  app_review_notice: string;
+}
+
+export interface LinkedInMemberProfile {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  external_account_id?: string | null;
+  person_urn: string;
+  member_sub: string;
+  full_name: string;
+  headline?: string | null;
+  vanity_name?: string | null;
+  email?: string | null;
+  profile_image_url?: string | null;
+  granted_scopes_json: string[];
+  can_publish_member_posts: boolean;
+  can_read_member_analytics: boolean;
+  last_synced_at?: string | null;
+  last_discovered_at: string;
+}
+
+export interface LinkedInOrganization {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  external_account_id?: string | null;
+  organization_urn: string;
+  linkedin_org_id: string;
+  localized_name: string;
+  vanity_name?: string | null;
+  website_url?: string | null;
+  logo_url?: string | null;
+  acl_roles_json: string[];
+  acl_state: string;
+  can_publish_org_posts: boolean;
+  can_moderate_org_comments: boolean;
+  can_read_org_analytics: boolean;
+  followers_count?: number | null;
+  sync_interval_seconds: number;
+  webhook_subscribed: boolean;
+  api_tier: string;
+  last_synced_at?: string | null;
+  last_discovered_at: string;
+}
+
+export interface LinkedInBusinessMapping {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  target_type: string;
+  linkedin_organization_db_id?: string | null;
+  linkedin_member_profile_db_id?: string | null;
+  integration_mapping_id?: string | null;
+  is_active: boolean;
+  is_default_for_publishing: boolean;
+  created_at: string;
+}
+
+export interface LinkedInPost {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  target_type: string;
+  author_urn: string;
+  linkedin_organization_db_id?: string | null;
+  linkedin_member_profile_db_id?: string | null;
+  content_format: string;
+  commentary: string;
+  visibility: string;
+  article_url?: string | null;
+  article_title?: string | null;
+  article_description?: string | null;
+  media_items_json: Array<Record<string, unknown>>;
+  poll_options_json: Record<string, unknown>;
+  uploaded_asset_urns_json: string[];
+  workflow_status: string;
+  scheduled_for?: string | null;
+  external_post_urn?: string | null;
+  permalink?: string | null;
+  retry_count: number;
+  error_code?: string | null;
+  sanitized_error?: string | null;
+  approved_by_user_id?: string | null;
+  approved_at?: string | null;
+  published_at?: string | null;
+  created_at: string;
+}
+
+export interface LinkedInComment {
+  id: string;
+  organization_id: string;
+  linkedin_organization_db_id?: string | null;
+  linkedin_post_db_id?: string | null;
+  target_post_urn: string;
+  external_comment_urn: string;
+  parent_comment_urn?: string | null;
+  actor_urn?: string | null;
+  author_name: string;
+  message_text: string;
+  likes_count: number;
+  reactions_summary_json: Record<string, unknown>;
+  moderation_status: string;
+  replied_text?: string | null;
+  replied_at?: string | null;
+  replied_by_user_id?: string | null;
+  comment_created_at: string;
+}
+
+export interface LinkedInAnalyticsSnapshot {
+  id: string;
+  organization_id: string;
+  target_type: string;
+  linkedin_organization_db_id?: string | null;
+  linkedin_member_profile_db_id?: string | null;
+  target_urn: string;
+  post_urn?: string | null;
+  metric_scope: string;
+  period_type: string;
+  period_start: string;
+  period_end: string;
+  impressions: number;
+  unique_impressions: number;
+  clicks: number;
+  likes: number;
+  comments_count: number;
+  shares: number;
+  engagement_rate: number;
+  followers_total: number;
+  followers_gained: number;
+  page_views: number;
+  unique_visitors: number;
+  demographics_json: Record<string, unknown>;
+  captured_at: string;
+}

@@ -290,6 +290,9 @@ async def seed_default_integration_catalogue(db: AsyncSession) -> list[Integrati
             provider.name = spec.name
             provider.category = spec.category
             provider.api_version = spec.api_version
+            provider.webhook_supported = spec.webhook_supported
+            provider.webhook_mode = spec.webhook_mode
+            provider.rate_limit_config = dict(spec.rate_limit_config)
             provider.supported_capabilities_summary = supported_summary
             provider.default_sync_interval_seconds = spec.default_sync_interval_seconds
             provider.sync_policy_notes = spec.sync_policy_notes
@@ -1841,6 +1844,12 @@ async def ingest_provider_webhook(
                 entries = unverified_json["entry"]
                 if entries and isinstance(entries[0], dict) and entries[0].get("id"):
                     route_candidate = str(entries[0]["id"])
+            if not route_candidate and isinstance(unverified_json.get("organizationUrn"), str):
+                route_candidate = unverified_json["organizationUrn"]
+            if not route_candidate and isinstance(unverified_json.get("notifications"), list):
+                notifs = unverified_json["notifications"]
+                if notifs and isinstance(notifs[0], dict) and notifs[0].get("organizationalEntity"):
+                    route_candidate = str(notifs[0]["organizationalEntity"])
             if not route_candidate and isinstance(unverified_json.get("message"), dict):
                 raw_data = unverified_json["message"].get("data")
                 if isinstance(raw_data, str) and raw_data:
@@ -1862,6 +1871,8 @@ async def ingest_provider_webhook(
             ProviderKey.INSTAGRAM.value,
         ):
             signing_secret = os.environ.get("META_APP_SECRET") or ""
+        elif provider.provider_key == ProviderKey.LINKEDIN.value:
+            signing_secret = os.environ.get("LINKEDIN_CLIENT_SECRET") or ""
     if route_candidate:
         routing = (
             await db.execute(

@@ -365,6 +365,34 @@
 - **Frontend Monorepo (`pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`):** 4/4 packages linted & type-checked cleanly; Vitest `9` tests passing (`@damco/ui` `5`, `web-admin` `1`, `web-customer` `3`); Next.js production builds clean (`web-admin`, `web-customer`).
 - **Live Full-Stack E2E (`.\enterprise.ps1 -Action e2e`):** Backend Real-Service E2E (`7/7` passed across live PostgreSQL 16 with `38` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI) + Playwright Chromium E2E (`4/4` specs across `admin-portal.spec.ts` and `customer-portal.spec.ts` including `10c-customer-meta-social.png` with `0` console/page errors).
 
+---
+
+## 11. Milestone 11 Deliverables & Verification Summary (Prompt 20)
+
+### 11.1 Verified LinkedIn Professional & Organization Architecture
+- **API Version & Protocol Compliance (`apps/backend/app/modules/integrations/linkedin/client.py`, `adapter.py`, `catalogue_data.py`):**
+  - Updated LinkedIn API target from sunset `202411` to **`202611`** (`Settings.LINKEDIN_API_VERSION` configurable), enforcing mandatory `LinkedIn-Version` (`YYYYMM`) and `X-Restli-Protocol-Version: 2.0.0` headers on all `/rest/*` calls and replacing deprecated `/v2/ugcPosts`, `/v2/shares`, `/v2/assets`, and `r_liteprofile`.
+  - Supports separated product profiles (`COMMUNITY_MANAGEMENT` for Company Pages vs `MEMBER_SHARE_OIDC` for OpenID Connect `/v2/userinfo` + Share on LinkedIn), 60-day access tokens, conditional partner 365-day refresh tokens, and clean `REAUTHORIZATION_REQUIRED` flagging when self-serve tokens expire without refresh grants.
+  - Preserves conservative **900s (15-minute)** default synchronization interval to protect LinkedIn's strict 24h midnight-UTC rate limits, with Organization Social Action Notifications HMAC webhooks (`GET ?challengeCode=<uuid>` JSON response & `POST X-LI-Signature` verified over `hmacsha256=` + raw body bytes).
+- **Database Schema & RLS (`apps/backend/alembic/versions/20261125_0010_linkedin_integration_schema.py`):**
+  - Added 7 tenant-isolated tables: `linkedin_member_profiles`, `linkedin_organizations`, `linkedin_business_mappings`, `linkedin_posts`, `linkedin_comments`, `linkedin_analytics_snapshots`, and `linkedin_sync_logs` — all enforcing `organization_id`, composite `(organization_id, created_at DESC)` B-Tree indexes, and PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY` (`45` verified RLS tables total).
+- **Multi-Format Publishing, Manual Moderation, Gated Analytics & Workers (`validators.py`, `service.py`, `router.py`, `tasks.py`):**
+  - Supports `TEXT` (`<= 3,000` chars), `ARTICLE`, `IMAGE` (`<= 5 MB`), `MULTI_IMAGE` (`2–20` items), `VIDEO` (`MP4`, `75 KB – 500 MB`), `DOCUMENT` (`PDF/PPT/DOC`, `<= 100 MB` / `<= 300` pages), and `POLL` (`2–4` options) via S3 SigV4 presigned URLs, 3-step `/rest/images`, `/rest/videos`, `/rest/documents` uploads, and `/rest/posts`, plus DAMCO Celery Beat scheduled dispatch (`publishing` queue, 60s interval) with idempotency keys and ACL role enforcement (`ADMINISTRATOR` / `CONTENT_ADMIN`).
+  - Explicitly rejects unsupported operations: native LinkedIn `scheduled_at` parameter, private InMail messaging, unverified/non-admin org publishing, SSRF URLs, automatic AI comment replies, and member analytics without restricted `r_member_postAnalytics`.
+- **Customer Portal UI & Types (`apps/web-customer/src/components/LinkedInSocialPanel.tsx`, `@damco/ts-types`):**
+  - Added `LinkedInSocialPanel` under the **"LinkedIn"** tab (`apps/web-customer/src/app/page.tsx`) with OAuth profile connect, Member & Organization Page ACL discovery cards, Business/Branch mapping, Multi-Format Composer, Manual Comments Moderation, and Share/Follower/Page Analytics cards. (`apps/mobile/` remains absent from the monorepo and is deferred until mobile project initialization.)
+
+### 11.2 Documentation Synchronized
+- `docs/integrations/LINKEDIN.md` & `docs/integrations/linkedin/{overview,app-setup-and-review,authentication,organizations-and-members,publishing,media-uploads,comments-and-engagement,analytics,webhooks,api-limitations}.md`
+- `docs/integrations/provider-capability-matrix.md`
+- `docs/database/DATABASE_DESIGN.md` & `docs/database/DATA_DICTIONARY.md`
+- `docs/architecture/API_ARCHITECTURE.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 11.3 Verified Verification & Live E2E Metrics
+- **Lint & Spell Hygiene:** Verified `cspell` (`0` unknown issues), `ruff check`, and `ruff format --check` across all Python backend files; TypeScript `pnpm type-check` and `pnpm lint` clean across all workspace packages; Vitest component suite passing across `@damco/ui`, `web-admin`, and `web-customer` (`LinkedInSocialPanel` covered).
+- **Database Migration & Live E2E:** Alembic verified through `upgrade head` (`20261125_0010`), `downgrade -1` (`20261125_0009`), and `upgrade head` (`20261125_0010`) on live PostgreSQL 16; Backend Real-Service E2E (`8/8` passed across live PostgreSQL 16 with `45` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI) and Playwright Chromium E2E (`admin-portal.spec.ts` + `customer-portal.spec.ts` generating `14` evidence screenshots including `10d-customer-linkedin.png`).
+
 
 
 

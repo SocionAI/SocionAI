@@ -46,6 +46,7 @@ erDiagram
 ### 2.3 Channel & Credential Vault Cluster
 1. `channel_accounts`: Registered third-party account metadata (provider, account ID, display name).
 2. `channel_credentials`: Encrypted OAuth tokens (AES-256-GCM cipher, IV, auth tag, expiry).
+   - **GBP (`20261125_0008`), Meta (`20261125_0009`), & LinkedIn (`20261125_0010`):** Provider domain clusters enforcing PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY` on `organization_id` and composite `(organization_id, created_at DESC)` B-Tree indexes.
 
 ### 2.4 Publishing & Content Operations Cluster
 1. `publishing_posts`: Master post record (body copy, status, scheduled timestamp, author).

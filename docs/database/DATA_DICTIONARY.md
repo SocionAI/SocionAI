@@ -110,3 +110,17 @@
 | `meta_social_comments` | Yes (`ENABLE + FORCE`) | Normalized Facebook & Instagram comment moderation inbox tracking manual replies, `is_hidden`, and remote deletion state. |
 | `meta_insight_snapshots` | Yes (`ENABLE + FORCE`) | Time-bucketed verified Insights snapshots (`views`, `reach`, `page_follows`, `page_views_total`, `page_post_engagements`). |
 | `meta_sync_logs` | Yes (`ENABLE + FORCE`) | Audit and execution telemetry for Meta asset discovery, posts, comments, insights, and webhook ingestion. |
+
+---
+
+## 6. LinkedIn Professional & Organization Tables (`20261125_0010`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `linkedin_member_profiles` | Yes (`ENABLE + FORCE`) | Discovered LinkedIn OIDC member identities (`person_urn`, granted scopes, member sharing & analytics flags). |
+| `linkedin_organizations` | Yes (`ENABLE + FORCE`) | Discovered Company Pages via `/rest/organizationAcls` with ACL role/state flags, follower totals, and quota sync intervals. |
+| `linkedin_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking LinkedIn Organization Pages or Member Profiles to DAMCO Businesses & Branches. |
+| `linkedin_posts` | Yes (`ENABLE + FORCE`) | Multi-format `/rest/posts` payloads (`TEXT`, `ARTICLE`, `IMAGE`, `MULTI_IMAGE`, `VIDEO`, `DOCUMENT`, `POLL`), uploaded asset URNs, DAMCO Celery scheduling, and idempotency keys. |
+| `linkedin_comments` | Yes (`ENABLE + FORCE`) | Synced `/rest/socialActions/{urn}/comments`, reaction summaries, and manual operator moderation audit state. |
+| `linkedin_analytics_snapshots` | Yes (`ENABLE + FORCE`) | Time-bound and rolling 12-month org share/follower/page metrics plus gated `r_member_postAnalytics` snapshots. |
+| `linkedin_sync_logs` | Yes (`ENABLE + FORCE`) | Sync and webhook telemetry ledger recording processed item counts, rate-limit `429` windows, and sanitized errors. |

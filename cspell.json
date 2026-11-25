@@ -247,6 +247,20 @@
                   "synclog",
                   "unreplied",
                   "updatemask",
-                  "upserts"
+                  "upserts",
+                  "hmacsha",
+                  "liteprofile",
+                  "msword",
+                  "notif",
+                  "notifs",
+                  "officedocument",
+                  "openxmlformats",
+                  "presentationml",
+                  "presigning",
+                  "reshare",
+                  "restli",
+                  "uploaders",
+                  "userinfo",
+                  "wordprocessingml"
               ]
 }

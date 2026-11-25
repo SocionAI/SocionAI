@@ -18,6 +18,7 @@ from app.modules.business.router import router as business_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.integrations.gbp.router import router as gbp_router
+from app.modules.integrations.linkedin.router import router as linkedin_router
 from app.modules.integrations.meta.router import router as meta_router
 from app.modules.integrations.router import router as integrations_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
@@ -91,6 +92,7 @@ def create_application() -> FastAPI:
     app.include_router(integrations_router, prefix=settings.API_V1_PREFIX)
     app.include_router(gbp_router, prefix=settings.API_V1_PREFIX)
     app.include_router(meta_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(linkedin_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

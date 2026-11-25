@@ -7,11 +7,12 @@ import { BillingUsagePanel } from "@/components/BillingUsagePanel";
 import { BusinessesPanel } from "@/components/BusinessesPanel";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
 import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
+import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
 import { MetaSocialPanel } from "@/components/MetaSocialPanel";
 import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
-type CustomerTab = "workspace" | "businesses" | "gbp" | "meta" | "billing";
+type CustomerTab = "workspace" | "businesses" | "gbp" | "meta" | "linkedin" | "billing";
 
 export default function CustomerPortalPage(): React.ReactElement {
   const {
@@ -62,6 +63,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "businesses", label: "Businesses & Brand" },
     { id: "gbp", label: "Google Business" },
     { id: "meta", label: "Meta Social" },
+    { id: "linkedin", label: "LinkedIn" },
     { id: "billing", label: "Subscription & Billing" },
   ];
 
@@ -132,6 +134,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         )}
         {activeTab === "gbp" && <GoogleBusinessPanel />}
         {activeTab === "meta" && <MetaSocialPanel />}
+        {activeTab === "linkedin" && <LinkedInSocialPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}
       </main>
     </div>

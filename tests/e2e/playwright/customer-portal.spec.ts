@@ -183,6 +183,15 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     });
     await saveEvidenceScreenshot(page, "10c-customer-meta-social.png");
 
+    // ── Step 4d: LinkedIn Professional & Organization Connect Check ────────
+    await page.click('[data-testid="customer-nav-linkedin"]');
+    await expect(page.getByTestId("linkedin-social-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="linkedin-connect-btn"]');
+    await expect(page.getByText("DAMCO Solutions Enterprise", { exact: true }).first()).toBeVisible(
+      { timeout: 15_000 }
+    );
+    await saveEvidenceScreenshot(page, "10d-customer-linkedin.png");
+
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');
     await page.click('[data-testid="cancel-sub-btn"]');

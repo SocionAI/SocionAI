@@ -87,3 +87,18 @@ flowchart TD
 - **Standard User Tiers:** 120 requests / minute.
 - **Public Auth Endpoints (`/auth/login`):** 5 requests / minute per IP (brute-force defense).
 - Exceeded limits return HTTP status code `429 Too Many Requests` with a `Retry-After: <seconds>` header.
+
+---
+
+## 5. LinkedIn Integration Endpoint Surface (`/api/v1/integrations/linkedin/*`)
+
+Mounted inside the modular monolith API router (`apps/backend/app/modules/integrations/linkedin/router.py`), enforcing Prompt 14/16 RBAC, Prompt 17 OAuth/Vault/Webhook reuse, and Prompt 11 `StandardResponseEnvelope`:
+
+- `GET /status`, `GET /capabilities`
+- `POST /oauth/authorize`, `POST /oauth/callback`
+- `POST /discover`, `GET /members`, `GET /organizations`
+- `GET /mappings`, `POST /mappings`, `DELETE /mappings/{mapping_id}`
+- `POST /media/presign-upload`, `GET /posts`, `POST /posts`, `PATCH /posts/{post_id}`, `POST /posts/{post_id}/schedule`, `POST /posts/{post_id}/publish`, `DELETE /posts/{post_id}`
+- `POST /comments/sync`, `GET /comments`, `POST /comments/{comment_id}/reply`, `DELETE /comments/{comment_id}`
+- `POST /analytics/sync`, `GET /analytics/snapshots`, `POST /sync`, `GET /sync-logs`
+- `GET /webhooks` (LinkedIn `challengeCode` HMAC JSON handshake) & `POST /webhooks` (`X-LI-Signature` verified ingestion)

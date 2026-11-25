@@ -105,6 +105,11 @@ class Settings(BaseSettings):
     META_SANDBOX_SCENARIO: str = "healthy"
     META_API_RPH: int = 200
 
+    # LinkedIn Professional & Organization Integration Settings
+    LINKEDIN_API_VERSION: str = "202611"
+    LINKEDIN_SANDBOX_SCENARIO: str = "healthy"
+    LINKEDIN_API_RPD: int = 1000
+
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:3001", "http://localhost:8081"]
