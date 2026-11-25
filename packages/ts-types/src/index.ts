@@ -467,3 +467,160 @@ export interface GBPStatusSummary {
   }>;
   api_limitations: string[];
 }
+
+export interface MetaStatusSummary {
+  connected: boolean;
+  connections_count: number;
+  facebook_pages_count: number;
+  instagram_accounts_count: number;
+  active_mappings_count: number;
+  posts_count: number;
+  comments_count: number;
+  insight_snapshots_count: number;
+  sandbox_mode: boolean;
+  graph_api_version: string;
+  app_review_notice: string;
+}
+
+export interface MetaFacebookPage {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  external_account_id?: string | null;
+  page_id: string;
+  page_name: string;
+  category?: string | null;
+  about?: string | null;
+  website?: string | null;
+  tasks_json: string[];
+  has_create_content_task: boolean;
+  has_manage_task: boolean;
+  has_moderate_task: boolean;
+  has_linked_instagram: boolean;
+  linked_ig_user_id?: string | null;
+  webhook_subscribed: boolean;
+  webhook_fields_json: string[];
+  profile_image_url?: string | null;
+  followers_count?: number | null;
+  last_synced_at?: string | null;
+  last_discovered_at: string;
+}
+
+export interface MetaInstagramAccount {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  external_account_id?: string | null;
+  linked_facebook_page_db_id?: string | null;
+  ig_user_id: string;
+  username: string;
+  name?: string | null;
+  account_type: string;
+  auth_flow_type: string;
+  linked_facebook_page_id?: string | null;
+  profile_image_url?: string | null;
+  biography?: string | null;
+  followers_count: number;
+  follows_count: number;
+  media_count: number;
+  daily_publish_quota_total: number;
+  daily_publish_quota_used: number;
+  webhook_subscribed: boolean;
+  last_synced_at?: string | null;
+  last_discovered_at: string;
+}
+
+export interface MetaBusinessMapping {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  platform: string;
+  facebook_page_db_id?: string | null;
+  instagram_account_db_id?: string | null;
+  external_account_id?: string | null;
+  integration_mapping_id?: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface MetaSocialPostTarget {
+  id: string;
+  target_platform: string;
+  facebook_page_db_id?: string | null;
+  instagram_account_db_id?: string | null;
+  destination_media_type: string;
+  workflow_status: string;
+  ig_container_id?: string | null;
+  ig_child_container_ids_json: string[];
+  ig_container_status: string;
+  external_post_id?: string | null;
+  permalink?: string | null;
+  retry_count: number;
+  error_code?: string | null;
+  sanitized_error?: string | null;
+  published_at?: string | null;
+}
+
+export interface MetaSocialPost {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  campaign_label?: string | null;
+  title?: string | null;
+  caption: string;
+  link_url?: string | null;
+  media_items_json: Array<Record<string, unknown>>;
+  targeting_platforms_json: string[];
+  workflow_status: string;
+  scheduled_for?: string | null;
+  approved_by_user_id?: string | null;
+  approved_at?: string | null;
+  published_at?: string | null;
+  sanitized_error?: string | null;
+  created_at: string;
+  targets: MetaSocialPostTarget[];
+}
+
+export interface MetaComment {
+  id: string;
+  organization_id: string;
+  platform: string;
+  facebook_page_db_id?: string | null;
+  instagram_account_db_id?: string | null;
+  business_id?: string | null;
+  location_id?: string | null;
+  external_comment_id: string;
+  external_post_id: string;
+  parent_comment_id?: string | null;
+  author_name?: string | null;
+  author_username?: string | null;
+  message: string;
+  is_hidden: boolean;
+  is_deleted_remote: boolean;
+  reply_status: string;
+  replied_message?: string | null;
+  replied_at?: string | null;
+  moderated_at?: string | null;
+  commented_at?: string | null;
+}
+
+export interface MetaInsightSnapshot {
+  id: string;
+  organization_id: string;
+  platform: string;
+  facebook_page_db_id?: string | null;
+  instagram_account_db_id?: string | null;
+  business_id?: string | null;
+  subject_type: string;
+  external_subject_id: string;
+  metric_name: string;
+  metric_period: string;
+  snapshot_date_key: string;
+  metric_value: number;
+  breakdowns_json: Record<string, unknown>;
+  metric_end_time?: string | null;
+  captured_at: string;
+  api_availability_note?: string | null;
+}

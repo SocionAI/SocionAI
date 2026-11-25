@@ -366,6 +366,17 @@ async def seed_default_integration_catalogue(db: AsyncSession) -> list[Integrati
                     is_active=True,
                 )
             )
+        else:
+            oauth_cfg.authorize_url = spec.authorize_url
+            oauth_cfg.token_url = spec.token_url
+            oauth_cfg.revoke_url = spec.revoke_url
+            oauth_cfg.discovery_endpoint = spec.discovery_endpoint
+            oauth_cfg.default_scopes = list(spec.required_scopes)
+            oauth_cfg.optional_scopes = list(spec.optional_scopes)
+            oauth_cfg.supports_pkce = spec.supports_pkce
+            oauth_cfg.supports_refresh_token = spec.supports_refresh_token
+            oauth_cfg.uses_nonce = spec.uses_nonce
+            oauth_cfg.extra_authorize_params = dict(spec.extra_authorize_params)
         results.append(provider)
 
     await db.commit()
@@ -378,7 +389,9 @@ async def resolve_provider(
     *,
     with_capabilities: bool = False,
 ) -> IntegrationProvider:
-    """Resolves a provider by UUID or canonical provider_key slug."""
+    """Resolves a provider by UUID, canonical provider_key slug, or verified alias (e.g. meta_facebook)."""
+    from app.modules.integrations.catalogue_data import normalize_provider_key
+
     stmt = select(IntegrationProvider)
     if with_capabilities:
         stmt = stmt.options(selectinload(IntegrationProvider.capabilities))
@@ -387,7 +400,8 @@ async def resolve_provider(
         parsed_uuid = uuid.UUID(provider_id_or_key)
         stmt = stmt.where(IntegrationProvider.id == parsed_uuid)
     except ValueError:
-        stmt = stmt.where(IntegrationProvider.provider_key == provider_id_or_key.lower().strip())
+        normalized_key = normalize_provider_key(provider_id_or_key)
+        stmt = stmt.where(IntegrationProvider.provider_key == normalized_key)
 
     provider = (await db.execute(stmt)).scalar_one_or_none()
     if not provider:
@@ -1823,6 +1837,10 @@ async def ingest_provider_webhook(
                 or unverified_json.get("account_id")
                 or unverified_json.get("subscription")
             )
+            if not route_candidate and isinstance(unverified_json.get("entry"), list):
+                entries = unverified_json["entry"]
+                if entries and isinstance(entries[0], dict) and entries[0].get("id"):
+                    route_candidate = str(entries[0]["id"])
             if not route_candidate and isinstance(unverified_json.get("message"), dict):
                 raw_data = unverified_json["message"].get("data")
                 if isinstance(raw_data, str) and raw_data:
@@ -1835,9 +1853,15 @@ async def ingest_provider_webhook(
         unverified_json = None
 
     routing: WebhookRoutingIndex | None = None
-    signing_secret = os.environ.get(f"{provider.provider_key.upper()}_WEBHOOK_SECRET") or (
-        "mock_webhook_signing_secret" if settings.ENABLE_SANDBOX_MODE else ""
-    )
+    signing_secret = os.environ.get(f"{provider.provider_key.upper()}_WEBHOOK_SECRET") or ""
+    if not signing_secret:
+        if settings.ENABLE_SANDBOX_MODE:
+            signing_secret = "mock_webhook_signing_secret"
+        elif provider.provider_key in (
+            ProviderKey.FACEBOOK.value,
+            ProviderKey.INSTAGRAM.value,
+        ):
+            signing_secret = os.environ.get("META_APP_SECRET") or ""
     if route_candidate:
         routing = (
             await db.execute(
@@ -2031,6 +2055,19 @@ async def process_webhook_event(
             from app.modules.integrations.gbp.service import handle_gbp_webhook_event
 
             await handle_gbp_webhook_event(
+                db,
+                organization_id=organization_id,
+                connection_id=event.connection_id,
+                event_type=event.event_type,
+                payload=event.payload_json or {},
+            )
+        elif provider_row is not None and provider_row.provider_key in (
+            ProviderKey.FACEBOOK.value,
+            ProviderKey.INSTAGRAM.value,
+        ):
+            from app.modules.integrations.meta.service import handle_meta_webhook_event
+
+            await handle_meta_webhook_event(
                 db,
                 organization_id=organization_id,
                 connection_id=event.connection_id,
@@ -2384,6 +2421,11 @@ async def rotate_org_vault_keys(
         db,
         organization_id=tenant_context.organization.id,
         actor_user_id=tenant_context.user.id,
+        force=force,
+    )
+    rotated += await vault.rotate_meta_page_tokens(
+        db,
+        organization_id=tenant_context.organization.id,
         force=force,
     )
     await db.commit()

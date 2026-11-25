@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
+import { MetaSocialPanel } from "@/components/MetaSocialPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
 vi.mock("@damco/ui", async (importOriginal) => {
@@ -150,6 +151,58 @@ describe("Customer Portal Session Store & GBP Panel", () => {
     expect(container.textContent).toContain("Google Business Profile Command Center");
     expect(container.textContent).toContain("DAMCO Midtown Flagship");
     expect(container.textContent).toContain("Q&A API was discontinued Nov 3, 2025");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("renders MetaSocialPanel with Facebook/Instagram overview and composer controls", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    useCustomerSessionStore.getState().setSession({
+      accessToken: "cust-jwt",
+      refreshToken: "cust-refresh",
+      user: {
+        id: "u-cust",
+        email: "owner@acme.com",
+        full_name: "Acme Owner",
+        is_active: true,
+        is_verified: true,
+        is_platform_admin: false,
+      },
+      organizations: [
+        {
+          organization_id: "org-alpha",
+          organization_name: "Alpha Retail",
+          org_type: "STANDARD",
+          role: "OWNER",
+          status: "ACTIVE",
+        },
+      ],
+      activeOrgId: "org-alpha",
+    });
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <MetaSocialPanel />
+        </QueryClientProvider>
+      );
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(container.textContent).toContain("Meta (Facebook Pages & Instagram Professional)");
+    expect(container.textContent).toContain("Meta Social Post Composer");
+    expect(container.textContent).toContain("Comments Moderation (Manual Only)");
 
     await act(async () => {
       root.unmount();

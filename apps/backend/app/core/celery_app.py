@@ -16,6 +16,7 @@ celery_app = Celery(
         "app.modules.sample_jobs.tasks",
         "app.modules.integrations.tasks",
         "app.modules.integrations.gbp.tasks",
+        "app.modules.integrations.meta.tasks",
     ],
 )
 
@@ -40,6 +41,11 @@ celery_app.conf.update(
             "queue": "publishing"
         },
         "app.modules.integrations.gbp.tasks.run_gbp_connection_*": {"queue": "sync"},
+        "app.modules.integrations.meta.tasks.dispatch_*": {"queue": "publishing"},
+        "app.modules.integrations.meta.tasks.run_meta_scheduled_posts_sweep_task": {
+            "queue": "publishing"
+        },
+        "app.modules.integrations.meta.tasks.run_meta_connection_*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
@@ -47,6 +53,10 @@ celery_app.conf.update(
     beat_schedule={
         "gbp-scheduled-posts-dispatch": {
             "task": "app.modules.integrations.gbp.tasks.run_gbp_scheduled_posts_sweep_task",
+            "schedule": 60.0,
+        },
+        "meta-scheduled-posts-dispatch": {
+            "task": "app.modules.integrations.meta.tasks.run_meta_scheduled_posts_sweep_task",
             "schedule": 60.0,
         },
     },

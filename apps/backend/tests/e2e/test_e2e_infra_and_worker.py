@@ -162,6 +162,14 @@ async def test_postgresql_rls_policies_active_in_live_db(evidence: EvidenceRecor
         "google_business_posts",
         "google_business_media",
         "google_business_sync_logs",
+        "meta_facebook_pages",
+        "meta_instagram_accounts",
+        "meta_business_mappings",
+        "meta_social_posts",
+        "meta_social_post_targets",
+        "meta_social_comments",
+        "meta_insight_snapshots",
+        "meta_sync_logs",
     ]
     e2e_engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
     try:

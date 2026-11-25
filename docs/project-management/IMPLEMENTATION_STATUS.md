@@ -335,6 +335,37 @@
 - **Quality Gate (`.\enterprise.ps1 -Action test`):** Ruff check/format (`134` backend files) clean; Backend Pytest unit/integration suite (`184` tests passing, `0` failures, `0` skipped); `turbo run lint` & `turbo run type-check` (`4/4` packages); Vitest customer component suite (`2/2` passing); `cspell` (`302` files, `0` issues).
 - **Live Full-Stack E2E (`.\enterprise.ps1 -Action e2e`):** Backend Real-Service E2E (`6/6` passed across live PostgreSQL 16 with `30` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI — `101` HTTP traces, `5` infra checks, `8` isolation checks) + Playwright Chromium E2E (`4/4` specs across `admin-portal.spec.ts` and `customer-portal.spec.ts` with `0` console/page errors and `12` screenshots including `10b-customer-google-business.png`).
 
+---
+
+## 10. Milestone 10 Deliverables & Verification Summary (Prompt 19)
+
+### 10.1 Verified Meta (Facebook Pages & Instagram Professional) Architecture
+- **Graph API Target & Capabilities (`apps/backend/app/modules/integrations/meta/client.py`, `adapter.py`, `catalogue_data.py`):**
+  - Graph API `v27.0` (`META_GRAPH_API_VERSION` configurable; incorporates v22.0+ metric consolidation effective April 21, 2025 replacing `impressions`/`plays`/`page_fans` with `views`, `page_follows`, `page_views_total`, `page_post_engagements`, `page_media_view`).
+  - Canonical keys `facebook` & `instagram` plus registered alias resolution (`meta_facebook`, `meta_instagram`) inside `resolve_provider()`, `PROVIDER_SEEDS_BY_KEY`, and `get_integration_adapter()`.
+  - Supports both **Facebook Login for Business** (`fb_exchange_token` ~60-day long-lived tokens + per-Page Access Tokens vaulted with AES-256-GCM AAD `org:{org_id}|conn:{conn_id}|page:{page_id}`) and **Instagram Login** (`ig_exchange_token` / `ig_refresh_token` for `instagram_business_*` scopes), explicitly rejecting `PERSONAL` Instagram accounts (`BUSINESS` / `MEDIA_CREATOR` required).
+  - Explicitly enforces and surfaces unsupported API constraints: personal Facebook profile posting deprecated since 2018, Instagram caption edits after publish (`422`), Instagram Story interactive link stickers, `CAROUSEL` API cap of 10 items, and strict exclusion of AI generation, auto-replies, and WhatsApp messaging.
+- **Database Schema & RLS (`apps/backend/alembic/versions/20261125_0009_meta_integration_schema.py`):**
+  - Added 8 tenant-isolated tables: `meta_facebook_pages`, `meta_instagram_accounts`, `meta_business_mappings`, `meta_social_posts`, `meta_social_post_targets`, `meta_social_comments`, `meta_insight_snapshots`, and `meta_sync_logs` — all enforcing `organization_id` and PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY`.
+- **Publishing, Comments Moderation, Insights, Webhooks & Celery Workers (`service.py`, `validators.py`, `tasks.py`, `router.py`):**
+  - Single-platform and unified cross-platform publishing workflow (`DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `SCHEDULED`, `PUBLISHING`, `PUBLISHED`, `FAILED`, `CANCELLED`), Instagram 3-step async container lifecycle (`media` -> `status_code=FINISHED` -> `media_publish`), `content_publishing_limit` quota checks (`code=9, error_subcode=2207042`), SSRF URL defense (`validate_external_url_sync`), `Idempotency-Key` deduplication, isolated target retry, and Celery Beat scheduled dispatch (`publishing` queue, 60s).
+  - Manual-only comment moderation (`comments:view`, `comments:moderate`: reply, hide/unhide, delete), verified Insights sync, and Meta Webhook (`hub.challenge` + `X-Hub-Signature-256`) ingestion on the Celery `sync` queue.
+- **Customer Portal UI & Types (`apps/web-customer/src/components/MetaSocialPanel.tsx`, `@damco/ts-types`):**
+  - Added `MetaSocialPanel` under the **"Meta Social"** tab (`apps/web-customer/src/app/page.tsx`) with Facebook/Instagram auth flow connect, Page/IG discovery & business mapping cards, cross-platform post composer, manual comments moderation, and Insights cards. (`apps/mobile/` scaffold is not yet created in the monorepo and remains deferred.)
+
+### 10.2 Documentation Synchronized
+- `docs/integrations/META.md` & `docs/integrations/meta/{overview,app-setup-and-review,authentication,facebook-pages,instagram-accounts,publishing,comments-and-moderation,insights,webhooks,api-limitations}.md`
+- `docs/integrations/provider-capability-matrix.md`
+- `docs/database/DATA_DICTIONARY.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 10.3 Verified Final Quality & E2E Metrics
+- **Unit/Integration Suite (`pytest apps/backend/tests -m "not e2e"`):** `193` tests passing (`0` failures, `0` skipped, `0` warnings).
+- **Linter & Formatter (`ruff check`, `ruff format`):** `142` backend files compliant (`0` errors).
+- **Frontend Monorepo (`pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`):** 4/4 packages linted & type-checked cleanly; Vitest `9` tests passing (`@damco/ui` `5`, `web-admin` `1`, `web-customer` `3`); Next.js production builds clean (`web-admin`, `web-customer`).
+- **Live Full-Stack E2E (`.\enterprise.ps1 -Action e2e`):** Backend Real-Service E2E (`7/7` passed across live PostgreSQL 16 with `38` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI) + Playwright Chromium E2E (`4/4` specs across `admin-portal.spec.ts` and `customer-portal.spec.ts` including `10c-customer-meta-social.png` with `0` console/page errors).
+
+
 
 
 

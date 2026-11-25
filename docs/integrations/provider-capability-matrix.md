@@ -18,8 +18,8 @@
 | Provider Key | Category | API Version | Auth Flow | PKCE | Refresh | Webhooks | Default Sync Interval | Policy Notes |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
 | `google_business_profile` | `BUSINESS_LISTING` | `v1` | `OAUTH2_PKCE` | Yes | Yes | `GOOGLE_PUBSUB_OIDC` | `300s` (5 min) | Google GBP API approval required; unverified locations rejected on post/reply. |
-| `facebook` | `SOCIAL_MEDIA` | `v21.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Meta App Review required; Managed Pages only (personal profiles unsupported). |
-| `instagram` | `SOCIAL_MEDIA` | `v21.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Business/Creator linked to FB Page; 50 posts / 24h Meta ceiling. |
+| `facebook` (`meta_facebook`) | `SOCIAL_MEDIA` | `v27.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Meta App Review & Business Verification required; New Pages Experience & Page Access Tokens only (personal profiles unsupported). |
+| `instagram` (`meta_instagram`) | `SOCIAL_MEDIA` | `v27.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Professional (`BUSINESS`/`MEDIA_CREATOR`) only; 3-step async containers; 50–100 posts/24h; max 10 carousel items in API; `views` metric. |
 | `linkedin` | `SOCIAL_MEDIA` | `202411` | `OAUTH2_CONFIDENTIAL` | No | Yes | `POLLING_ONLY` | `900s` (15 min) | LinkedIn MDP approval required; no native scheduling (`scheduled_at`) or private InMail API. |
 | `x` | `SOCIAL_MEDIA` | `v2` | `OAUTH2_BYOK_OPTIONAL` | Yes | Yes | `POLLING_ONLY` | `1800s` (30 min) | Starter tiers require tenant BYOK or Enterprise tier add-on; mentions restricted on Free tier. |
 | `youtube` | `VIDEO_AND_SOCIAL` | `v3` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `900s` (15 min) | Google OAuth verification required; 10,000 daily API unit budget. |

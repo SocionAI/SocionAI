@@ -174,6 +174,15 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await expect(page.locator("text=DAMCO Flagship Storefront")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "10b-customer-google-business.png");
 
+    // ── Step 4c: Meta Social (Facebook Pages & Instagram) Connect Check ───
+    await page.click('[data-testid="customer-nav-meta"]');
+    await expect(page.getByTestId("meta-social-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="meta-connect-btn"]');
+    await expect(page.getByText("DAMCO Growth Studio Flagship", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10c-customer-meta-social.png");
+
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');
     await page.click('[data-testid="cancel-sub-btn"]');

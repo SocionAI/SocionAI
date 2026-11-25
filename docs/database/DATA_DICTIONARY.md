@@ -102,3 +102,11 @@
 | `google_business_posts` | Yes (`ENABLE + FORCE`) | Local posts (`STANDARD`, `EVENT`, `OFFER`, `ALERT`), Celery schedule timestamps, publish state, and idempotency keys. |
 | `google_business_media` | Yes (`ENABLE + FORCE`) | Verified SSRF-safe media URLs, optional Silo object keys, category associations, and Google media refs. |
 | `google_business_sync_logs` | Yes (`ENABLE + FORCE`) | Per-location GBP discovery, diff import/push, review sync, post dispatch, and Pub/Sub webhook logs. |
+| `meta_facebook_pages` | Yes (`ENABLE + FORCE`) | Discovered managed Facebook Pages with AES-256-GCM vaulted `page_access_token_encrypted`, Page tasks (`CREATE_CONTENT`, `MANAGE`, `MODERATE`), and linked IG IDs. |
+| `meta_instagram_accounts` | Yes (`ENABLE + FORCE`) | Discovered Instagram Professional (`BUSINESS`/`MEDIA_CREATOR`) accounts, auth flow type, followers, and 24h `content_publishing_limit` quota tracking. |
+| `meta_business_mappings` | Yes (`ENABLE + FORCE`) | Multi-tenant mapping linking Meta Pages / IG accounts to DAMCO Business/Branch hierarchies via deterministic `mapping_fingerprint`. |
+| `meta_social_posts` | Yes (`ENABLE + FORCE`) | Unified single-platform or cross-platform social post intents with workflow states (`DRAFT`..`PUBLISHED`), scheduling, and org `idempotency_key`. |
+| `meta_social_post_targets` | Yes (`ENABLE + FORCE`) | Per-destination FB Page or IG Container publishing state (`ig_container_id`, `ig_container_status`), external post ID, and isolated partial retries. |
+| `meta_social_comments` | Yes (`ENABLE + FORCE`) | Normalized Facebook & Instagram comment moderation inbox tracking manual replies, `is_hidden`, and remote deletion state. |
+| `meta_insight_snapshots` | Yes (`ENABLE + FORCE`) | Time-bucketed verified Insights snapshots (`views`, `reach`, `page_follows`, `page_views_total`, `page_post_engagements`). |
+| `meta_sync_logs` | Yes (`ENABLE + FORCE`) | Audit and execution telemetry for Meta asset discovery, posts, comments, insights, and webhook ingestion. |

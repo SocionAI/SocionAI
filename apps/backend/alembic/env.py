@@ -16,6 +16,7 @@ import app.modules.billing.models  # noqa: F401
 import app.modules.business.models  # noqa: F401
 import app.modules.identity.models  # noqa: F401
 import app.modules.integrations.gbp.models  # noqa: F401
+import app.modules.integrations.meta.models  # noqa: F401
 import app.modules.integrations.models  # noqa: F401
 import app.modules.tenancy.models  # noqa: F401
 from app.common.models import Base

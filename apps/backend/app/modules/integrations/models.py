@@ -35,6 +35,8 @@ class ProviderKey(str, enum.Enum):
     GOOGLE_BUSINESS_PROFILE = "google_business_profile"
     FACEBOOK = "facebook"
     INSTAGRAM = "instagram"
+    META_FACEBOOK = "meta_facebook"
+    META_INSTAGRAM = "meta_instagram"
     LINKEDIN = "linkedin"
     X = "x"
     YOUTUBE = "youtube"

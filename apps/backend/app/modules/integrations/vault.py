@@ -513,3 +513,46 @@ class TokenVaultService:
         )
         await db.flush()
         return rotated_count
+
+    async def rotate_meta_page_tokens(
+        self,
+        db: AsyncSession,
+        *,
+        organization_id: uuid.UUID,
+        force: bool = False,
+    ) -> int:
+        """Re-encrypts vaulted Meta Page Access Tokens using the active KMS key version."""
+        from app.modules.integrations.meta.models import MetaFacebookPage
+
+        target_version, _ = self._kms.get_active_key()
+        page_rows = list(
+            (
+                await db.execute(
+                    select(MetaFacebookPage).where(
+                        MetaFacebookPage.organization_id == organization_id,
+                        MetaFacebookPage.page_access_token_encrypted.is_not(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        rotated = 0
+        for page in page_rows:
+            if not force and page.token_key_version == target_version:
+                continue
+            if page.page_access_token_encrypted:
+                page_aad = (
+                    f"org:{organization_id}|conn:{page.connection_id}|page:{page.page_id}"
+                ).encode("utf-8")
+                plain_page_token, _ = self.decrypt_secret(
+                    page.page_access_token_encrypted, aad=page_aad
+                )
+                page.page_access_token_encrypted, _ = self.encrypt_secret(
+                    plain_page_token, aad=page_aad
+                )
+                page.token_key_version = target_version
+                rotated += 1
+        if rotated:
+            await db.flush()
+        return rotated

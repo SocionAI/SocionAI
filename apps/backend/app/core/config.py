@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     GOOGLE_GBP_API_QPM: int = 300
     GOOGLE_GBP_SANDBOX_SCENARIO: str = "healthy"
 
+    # Meta (Facebook & Instagram) Business Integration Settings
+    META_GRAPH_API_VERSION: str = "v27.0"
+    META_SANDBOX_SCENARIO: str = "healthy"
+    META_API_RPH: int = 200
+
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:3001", "http://localhost:8081"]

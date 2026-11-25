@@ -112,3 +112,48 @@ async def put_and_get_object(
         get_headers = build_s3_headers("GET", path)
         get_resp = await client.get(f"{base}{path}", headers=get_headers)
         return get_resp.status_code, get_resp.content
+
+
+def build_presigned_media_url(
+    key: str,
+    *,
+    expires_in_seconds: int = 3600,
+    bucket: str | None = None,
+    method: str = "GET",
+) -> str:
+    """
+    Generates an AWS SigV4 pre-signed S3/MinIO URL so external platforms (e.g., Meta containers)
+    can fetch uploaded media objects cleanly without exposing credentials or streaming through API pods.
+    """
+    from urllib.parse import quote, urlencode
+
+    target_bucket = bucket or settings.S3_BUCKET_NAME
+    base = settings.S3_ENDPOINT_URL.rstrip("/")
+    parsed = urlparse(base)
+    host = parsed.netloc
+    object_path = f"/{target_bucket}/{key.lstrip('/')}"
+
+    now = datetime.now(timezone.utc)
+    amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = now.strftime("%Y%m%d")
+    credential_scope = f"{date_stamp}/{settings.S3_REGION}/s3/aws4_request"
+    query_params = {
+        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+        "X-Amz-Credential": f"{settings.S3_ACCESS_KEY}/{credential_scope}",
+        "X-Amz-Date": amz_date,
+        "X-Amz-Expires": str(max(60, min(604800, expires_in_seconds))),
+        "X-Amz-SignedHeaders": "host",
+    }
+    canonical_query = urlencode(sorted(query_params.items()), quote_via=quote)
+    canonical_headers = f"host:{host}\n"
+    canonical_request = (
+        f"{method.upper()}\n{object_path}\n{canonical_query}\n"
+        f"{canonical_headers}\nhost\nUNSIGNED-PAYLOAD"
+    )
+    string_to_sign = (
+        f"AWS4-HMAC-SHA256\n{amz_date}\n{credential_scope}\n"
+        f"{hashlib.sha256(canonical_request.encode('utf-8')).hexdigest()}"
+    )
+    signing_key = _get_signature_key(settings.S3_SECRET_KEY, date_stamp, settings.S3_REGION, "s3")
+    signature = hmac.new(signing_key, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{base}{object_path}?{canonical_query}&X-Amz-Signature={signature}"

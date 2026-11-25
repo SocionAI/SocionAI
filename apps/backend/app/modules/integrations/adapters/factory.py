@@ -8,6 +8,7 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.modules.integrations.adapters.mock import SandboxMockIntegrationAdapter
 from app.modules.integrations.gbp.adapter import GoogleBusinessProfileAdapter
+from app.modules.integrations.meta.adapter import MetaChannelAdapter
 from app.modules.integrations.models import ProviderKey
 from app.modules.integrations.ports.base import IntegrationProviderAdapterPort
 
@@ -35,6 +36,14 @@ def get_integration_adapter(
 
     if provider_key == ProviderKey.GOOGLE_BUSINESS_PROFILE.value:
         return GoogleBusinessProfileAdapter(sandbox_mode=is_sandbox)
+
+    if provider_key in (
+        ProviderKey.FACEBOOK.value,
+        ProviderKey.INSTAGRAM.value,
+        ProviderKey.META_FACEBOOK.value,
+        ProviderKey.META_INSTAGRAM.value,
+    ):
+        return MetaChannelAdapter(sandbox_mode=is_sandbox)
 
     if is_sandbox:
         return SandboxMockIntegrationAdapter()
