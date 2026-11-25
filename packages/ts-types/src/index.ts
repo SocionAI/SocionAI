@@ -343,3 +343,127 @@ export interface JobStatusResult {
   ready: boolean;
   result?: Record<string, unknown> | null;
 }
+
+export interface GBPLocationMapping {
+  id: string;
+  organization_id: string;
+  gbp_location_id: string;
+  business_id: string;
+  location_id?: string | null;
+  sync_direction: string;
+  conflict_policy: string;
+  auto_sync_enabled: boolean;
+  is_active: boolean;
+}
+
+export interface GBPLocation {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  gbp_account_id: string;
+  google_location_name: string;
+  google_v4_location_path?: string | null;
+  place_id?: string | null;
+  store_code?: string | null;
+  title: string;
+  primary_phone?: string | null;
+  website_uri?: string | null;
+  profile_description?: string | null;
+  verification_status: string;
+  voice_of_merchant_state: string;
+  is_verified: boolean;
+  is_suspended: boolean;
+  can_modify_info: boolean;
+  can_reply_reviews: boolean;
+  can_publish_posts: boolean;
+  has_pending_edits: boolean;
+  last_synced_at?: string | null;
+  active_mapping?: GBPLocationMapping | null;
+}
+
+export interface GBPFieldDiffItem {
+  field_key: string;
+  label: string;
+  damco_value: unknown;
+  gbp_value: unknown;
+  has_conflict: boolean;
+  is_writable_to_google: boolean;
+  restriction_note?: string | null;
+}
+
+export interface GBPLocationDiff {
+  gbp_location_id: string;
+  business_id: string;
+  location_id?: string | null;
+  is_verified: boolean;
+  can_modify_info: boolean;
+  diffs: GBPFieldDiffItem[];
+  conflict_count: number;
+  checked_at: string;
+}
+
+export interface GBPReview {
+  id: string;
+  gbp_location_id: string;
+  review_id: string;
+  reviewer_display_name?: string | null;
+  is_anonymous: boolean;
+  star_rating: string;
+  numeric_rating: number;
+  comment?: string | null;
+  review_created_at?: string | null;
+  reply_comment?: string | null;
+  reply_updated_at?: string | null;
+  has_reply: boolean;
+  reply_status: string;
+}
+
+export interface GBPPost {
+  id: string;
+  gbp_location_id: string;
+  local_post_name?: string | null;
+  topic_type: string;
+  summary?: string | null;
+  call_to_action?: Record<string, unknown> | null;
+  scheduled_for?: string | null;
+  published_at?: string | null;
+  search_url?: string | null;
+  state?: string | null;
+  status: string;
+  failure_message?: string | null;
+  created_at: string;
+}
+
+export interface GBPSyncLog {
+  id: string;
+  connection_id: string;
+  gbp_location_id?: string | null;
+  sync_type: string;
+  status: string;
+  items_discovered: number;
+  items_updated: number;
+  conflicts_detected: number;
+  error_code?: string | null;
+  sanitized_error?: string | null;
+  created_at: string;
+}
+
+export interface GBPStatusSummary {
+  provider_key: string;
+  sandbox_mode_active: boolean;
+  approved_qpm_limit: number;
+  connected_accounts_count: number;
+  discovered_locations_count: number;
+  verified_locations_count: number;
+  mapped_locations_count: number;
+  unreplied_reviews_count: number;
+  scheduled_posts_count: number;
+  connections: Array<{
+    id: string;
+    display_name: string;
+    status: string;
+    business_id?: string | null;
+    last_sync_success_at?: string | null;
+  }>;
+  api_limitations: string[];
+}

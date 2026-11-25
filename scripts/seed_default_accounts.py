@@ -44,6 +44,7 @@ from app.modules.billing.models import (
 )
 from app.modules.business.services import seed_default_taxonomy
 from app.modules.identity.models import User
+from app.modules.integrations.services import seed_default_integration_catalogue
 from app.modules.tenancy.models import (
     AgencyProfile,
     MemberRole,
@@ -218,11 +219,55 @@ async def _ensure_membership(
 
 async def _seed_billing_and_taxonomy(db) -> None:
     await seed_default_taxonomy(db)
+    await seed_default_integration_catalogue(db)
 
     catalogue_items = [
         ("business.count", "Active Business Profiles", "PLATFORM", "businesses"),
         ("branch.count", "Branch Locations", "PLATFORM", "branches"),
         ("ai.copy.generate", "AI Copy Generations", "AI", "generations"),
+        (
+            "integration.connections.max",
+            "External Platform Connections",
+            "INTEGRATIONS",
+            "connections",
+        ),
+        (
+            "integration.social_accounts.max",
+            "Connected Social Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+        (
+            "integration.business_profiles.max",
+            "Connected Business Profiles",
+            "INTEGRATIONS",
+            "profiles",
+        ),
+        (
+            "integration.ads_accounts.max",
+            "Connected Advertising Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+        (
+            "integration.analytics_properties.max",
+            "Connected Analytics Properties",
+            "INTEGRATIONS",
+            "properties",
+        ),
+        ("gbp.sync", "Google Business Profile Sync", "INTEGRATIONS", "sync_jobs"),
+        (
+            "gbp.reviews.reply",
+            "Google Business Profile Review Replies",
+            "REPUTATION",
+            "replies",
+        ),
+        (
+            "gbp.posts.publish",
+            "Google Business Profile Local Posts",
+            "PUBLISHING",
+            "posts",
+        ),
     ]
     for f_key, f_name, f_cat, f_unit in catalogue_items:
         exists = (
@@ -294,11 +339,49 @@ async def _seed_billing_and_taxonomy(db) -> None:
             )
             db.add(plan)
             await db.flush()
-            for fk, allowance in (
-                ("business.count", p["biz"]),
-                ("branch.count", p["branch"]),
-                ("ai.copy.generate", p["ai"]),
-            ):
+        for fk, allowance in (
+            ("business.count", p["biz"]),
+            ("branch.count", p["branch"]),
+            ("ai.copy.generate", p["ai"]),
+            (
+                "integration.connections.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 50,
+            ),
+            (
+                "integration.social_accounts.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 50,
+            ),
+            (
+                "integration.business_profiles.max",
+                5 if p["plan_type"] == PlanType.STANDARD.value else 25,
+            ),
+            (
+                "integration.ads_accounts.max",
+                2 if p["plan_type"] == PlanType.STANDARD.value else 15,
+            ),
+            (
+                "integration.analytics_properties.max",
+                2 if p["plan_type"] == PlanType.STANDARD.value else 15,
+            ),
+            ("gbp.sync", 500 if p["plan_type"] == PlanType.STANDARD.value else 5000),
+            (
+                "gbp.reviews.reply",
+                250 if p["plan_type"] == PlanType.STANDARD.value else 2500,
+            ),
+            (
+                "gbp.posts.publish",
+                100 if p["plan_type"] == PlanType.STANDARD.value else 1000,
+            ),
+        ):
+            existing_pf = (
+                await db.execute(
+                    select(PlanFeature).where(
+                        PlanFeature.plan_id == plan.id,
+                        PlanFeature.feature_key == fk,
+                    )
+                )
+            ).scalar_one_or_none()
+            if not existing_pf:
                 db.add(
                     PlanFeature(
                         id=uuid.uuid4(),

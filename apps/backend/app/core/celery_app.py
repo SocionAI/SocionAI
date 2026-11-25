@@ -12,7 +12,11 @@ celery_app = Celery(
     "marketing_platform_worker",
     broker=settings.CELERY_BROKER_URL,
     backend=settings.CELERY_RESULT_BACKEND,
-    include=["app.modules.sample_jobs.tasks"],
+    include=[
+        "app.modules.sample_jobs.tasks",
+        "app.modules.integrations.tasks",
+        "app.modules.integrations.gbp.tasks",
+    ],
 )
 
 # Celery Configuration Optimization
@@ -30,8 +34,20 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     task_routes={
         "app.modules.sample_jobs.tasks.*": {"queue": "default"},
+        "app.modules.integrations.tasks.*": {"queue": "sync"},
+        "app.modules.integrations.gbp.tasks.dispatch_*": {"queue": "publishing"},
+        "app.modules.integrations.gbp.tasks.run_gbp_scheduled_posts_sweep_task": {
+            "queue": "publishing"
+        },
+        "app.modules.integrations.gbp.tasks.run_gbp_connection_*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
+    },
+    beat_schedule={
+        "gbp-scheduled-posts-dispatch": {
+            "task": "app.modules.integrations.gbp.tasks.run_gbp_scheduled_posts_sweep_task",
+            "schedule": 60.0,
+        },
     },
 )

@@ -17,9 +17,9 @@
 | **Milestone 4** | Multi-Tenant SaaS Architecture, Organizations, Agencies, Teams & Memberships (Prompt 14) | ✅ **COMPLETED** | Nov 25, 2026 |
 | **Milestone 5** | SaaS Subscriptions, Plans, Entitlement Engine, Invoices & Usage Metering (Prompt 15) | ✅ **COMPLETED** | Nov 25, 2026 |
 | **Milestone 6** | Business Profile, Multi-Location Branches, Operating Hours, Catalogue, Brand & Verification (Prompt 16) | ✅ **COMPLETED** | Nov 25, 2026 |
-| **Milestone 7** | Celery Worker Queues, Redis Broker & Asynchronous Task Processing | ⏳ **PENDING** | Scheduled |
-| **Milestone 8** | Social Channel Adapters & Deterministic Sandbox Engine | ⏳ **PENDING** | Scheduled |
-| **Milestone 9** | Next.js 15 Web Portals (Admin & Customer/Agency) & Design System | ⏳ **PENDING** | Scheduled |
+| **Milestone 7** | Frontend Web Portals, Full-Stack E2E Suites & CI Quality Gates | ✅ **COMPLETED** | Nov 25, 2026 |
+| **Milestone 8** | External Platform Integration Framework, OAuth 2.0 Vault, Account Mapping, Webhooks & Sync (Prompt 17) | ✅ **COMPLETED** | Nov 25, 2026 |
+| **Milestone 9** | Live Social Channel Adapters, Publishing Workflows & AI Content Generation | ⏳ **PENDING** | Scheduled |
 
 ---
 
@@ -172,7 +172,7 @@
   - Authored Alembic revisions `20261125_0004_business_profile_branch_schema.py` and `20261125_0006_business_audit_and_rls.py` (head `20261125_0006`).
 
 ### 6.2 Test & Quality Gate Metrics
-- **Pytest Suite:** 157 automated tests passing (100% pass rate across 25 test modules, including all 20 Prompt 16 verification scenarios).
+- **Pytest Suite:** 158 automated unit/integration tests and 5 live backend E2E tests passing (including all 20 Prompt 16 verification scenarios).
 - **Linter (`ruff check apps/backend`):** All checks passed (0 errors).
 - **Formatter (`ruff format --check apps/backend`):** All files compliant.
 - **cSpell (`npx cspell lint`):** Zero spelling issues across backend Python and Markdown documentation.
@@ -273,4 +273,68 @@
   - `.\enterprise.ps1 -Action test`: Ruff lint/format clean, `158` backend Pytest tests passed (`0` failures), `turbo run lint` (4/4), `turbo run type-check` (4/4), `turbo run test` clean, `cspell lint` (`247` files, `0` issues).
   - `.\enterprise.ps1 -Action e2e`: Backend Real-Service E2E (`5/5` passed — `64` HTTP traces, `5` infra checks, `6` isolation checks) + Playwright Browser E2E (`4/4` specs passed with `0` runtime errors and `11` embedded screenshots) -> `reports/e2e/e2e_report.html`.
   - Documentation added: `docs/testing/E2E_TESTING_GUIDE.md`.
+
+---
+
+## 8. Milestone 8 Deliverables & Verification Summary (Prompt 17)
+
+### 8.1 Requirement Traceability
+- **`REQ-INT-001` (10-Provider Registry & Verified Capability Matrix):** Implemented `IntegrationProvider`, `ProviderCapability`, `ProviderOAuthConfig`, and idempotent seeding for Google Business Profile, Facebook, Instagram, LinkedIn, X, YouTube, Pinterest, WhatsApp Business Platform, Google Ads, and Google Analytics, accurately distinguishing supported vs unsupported API capabilities.
+- **`REQ-INT-002` (OAuth 2.0 + PKCE Security & Connection Lifecycle):** Implemented single-use expiring `OAuthAuthorizationSession` (hashed `state`/`nonce`, AES-GCM encrypted PKCE `code_verifier`, allow-listed `redirect_uri`, CSRF/replay/cancellation guards) and non-destructive `IntegrationConnection` lifecycle (`PENDING`, `CONNECTED`, `EXPIRED`, `REAUTHORIZATION_REQUIRED`, `DISCONNECTED`, `ERROR`, `SUSPENDED`).
+- **`REQ-INT-003` (AES-256-GCM Token Vault & Key Rotation):** Implemented `TokenVaultService` and `KeyManagementProvider` (`LocalEnvKeyManagementProvider`) using per-call `os.urandom(12)` IVs, tenant/connection AAD binding, multi-version key rotation (`rotate_encryption_key`), upstream revocation, and recursive secret redaction (`redact_sensitive_fields`).
+- **`REQ-INT-004` (External Account Discovery, Business/Branch Mapping & Quotas):** Implemented `ExternalAccount`, `BusinessIntegrationMapping` with duplicate prevention, agency `restricted_business_ids` & branch RBAC enforcement, and concurrency-safe Prompt 15 entitlement checks (`integration.connections.max` & category quotas).
+- **`REQ-INT-005` (SSRF Guard, Signed Webhooks, Sync Workers & Resilience):** Implemented `app/core/ssrf.py`, `WebhookRoutingIndex` + `WebhookSubscription` + `WebhookEvent` (HMAC-SHA256 verification, 5-min replay defense, Redis/DB deduplication, dead-letter transitions), `SyncJob` + `SyncCheckpoint` (provider-policy sync intervals on Celery `"sync"` queue), and `ProviderRateLimitState` (per-tenant bucket isolation, `Retry-After` jitter backoff, circuit breakers, no-retry on permanent 401/403).
+- **`REQ-INT-006` (Alembic Migration & PostgreSQL RLS):** Added `20261125_0007_integration_framework_schema.py` enabling and forcing `app.current_organization_id` RLS on all 12 tenant-owned integration tables.
+
+### 8.2 Documentation Synchronized
+- `docs/integrations/integration-architecture.md`
+- `docs/integrations/provider-capability-matrix.md`
+- `docs/integrations/oauth-architecture.md`
+- `docs/integrations/token-vault.md`
+- `docs/integrations/webhook-framework.md`
+- `docs/integrations/synchronization-framework.md`
+- `docs/integrations/rate-limits-and-resilience.md`
+- `docs/integrations/provider-configuration.md`
+- `docs/security/integration-security.md`
+- `docs/adr/0002-integration-framework-module.md`
+- `docs/architecture/ARCHITECTURE_DECISIONS.md`
+- `docs/database/DATA_DICTIONARY.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 8.3 Test & Quality Gate Metrics
+- **Pytest Unit/Integration Suite:** `174` tests passing (`0` failures, `0` skipped), including full mock-provider, Token Vault, OAuth PKCE/replay, cross-tenant/agency/branch isolation, webhook replay/dedup, SSRF, and sync resilience coverage.
+- **Live Backend E2E Suite:** `5` tests passing (`0` failures) across live PostgreSQL 16 (23 RLS tables verified enabled + forced), Redis 7.2, Silo S3, Celery worker (`run_integration_sync_task` & `process_webhook_event_task` registered on `sync`), and FastAPI (`22` endpoints under `/api/v1/integrations/*` verified in OpenAPI).
+- **Linter & Formatter:** `ruff check apps/backend` clean; `ruff format --check apps/backend` (`114` files compliant).
+- **cSpell (`npx cspell lint`):** `197` backend and Markdown files checked with `0` spelling issues.
+
+---
+
+## 9. Milestone 9 Deliverables & Verification Summary (Prompt 18)
+
+### 9.1 Verified Google Business Profile Scope & Architecture
+- **Federated `v1` + Required Legacy `v4` Client (`apps/backend/app/modules/integrations/gbp/client.py`):**
+  - Account Management API v1 (`mybusinessaccountmanagement.googleapis.com/v1`), Business Information API v1 (`mybusinessbusinessinformation.googleapis.com/v1` with explicit `readMask`/`updateMask` and `validateOnly`), Notifications API v1 (`mybusinessnotifications.googleapis.com/v1`), and My Business API v4 (`mybusiness.googleapis.com/v4` for Reviews, Review Replies, Local Posts, and Media).
+  - Normalized error mapping for `0 QPM` (`QUOTA_EXCEEDED_0_QPM`), Workspace admin restrictions (`WORKSPACE_ADMIN_DISABLED`), `OAUTH_REVOKED`, `LOCATION_NOT_VERIFIED`, `INVALID_UPDATE_MASK`, `GBP_REGULAR_HOURS_REQUIRED`, and `UNSUPPORTED_OPERATION`.
+  - **Enforced Deprecations & Limitations:** Explicitly rejects discontinued Q&A calls and `NEW_QUESTION`/`NEW_ANSWER` Pub/Sub types (discontinued November 3, 2025), customer review deletion (`400 UNSUPPORTED_OPERATION`), Product post creation via `localPosts`, and edits/replies on unverified locations.
+- **Channel Adapter, Diff/Sync Engine & Service Layer (`adapter.py`, `sync_engine.py`, `service.py`):**
+  - Reuses Prompt 17 OAuth 2.0 + PKCE, AES-256-GCM `TokenVaultService` (with automatic near-expiry and `401` token refresh recovery), `WebhookRoutingIndex` + `WebhookEvent` Pub/Sub push verification/deduplication, `ProviderRateLimitState`, and `IntegrationAuditLog`.
+  - Reuses Prompt 16 `Business`, `BusinessLocation`, `BusinessOperatingHours`, and `BusinessSpecialHours` with field-level diff inspection and selective bidirectional `import_to_damco` / `push_to_google` sync.
+  - Supports customer review inbox/filtering + manual reply create/update/delete (no AI auto-reply), local post draft/schedule/publish/update/delete (`STANDARD`, `EVENT`, `OFFER`, `ALERT`), and SSRF-validated media management.
+- **Database Schema & RLS (`20261125_0008_google_business_profile_schema.py`):**
+  - Added `google_business_accounts`, `google_business_locations`, `google_business_location_mappings`, `google_business_reviews`, `google_business_posts`, `google_business_media`, and `google_business_sync_logs` — all enforcing `organization_id` and PostgreSQL `ENABLE` + `FORCE ROW LEVEL SECURITY`.
+- **Celery Workers & Customer Portal UI:**
+  - Added Celery Beat sweep (`run_gbp_scheduled_posts_sweep_task` on `publishing`, 60s interval) + tenant-scoped post dispatch and review sync tasks (`sync`), plus the `GoogleBusinessPanel` tab (`apps/web-customer/src/components/GoogleBusinessPanel.tsx`) and `@damco/ts-types` contracts.
+
+### 9.2 Documentation Synchronized
+- `docs/integrations/GOOGLE_BUSINESS_PROFILE.md`
+- `docs/integrations/google-business-profile/{overview,setup,oauth,accounts-and-locations,business-information,reviews,posts,synchronization,api-limitations}.md`
+- `docs/database/DATA_DICTIONARY.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 9.3 Verified Test & Quality Gate Metrics
+- **Quality Gate (`.\enterprise.ps1 -Action test`):** Ruff check/format (`134` backend files) clean; Backend Pytest unit/integration suite (`184` tests passing, `0` failures, `0` skipped); `turbo run lint` & `turbo run type-check` (`4/4` packages); Vitest customer component suite (`2/2` passing); `cspell` (`302` files, `0` issues).
+- **Live Full-Stack E2E (`.\enterprise.ps1 -Action e2e`):** Backend Real-Service E2E (`6/6` passed across live PostgreSQL 16 with `30` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI — `101` HTTP traces, `5` infra checks, `8` isolation checks) + Playwright Chromium E2E (`4/4` specs across `admin-portal.spec.ts` and `customer-portal.spec.ts` with `0` console/page errors and `12` screenshots including `10b-customer-google-business.png`).
+
+
+
 

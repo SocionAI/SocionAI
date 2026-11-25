@@ -13,9 +13,91 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from app.core.config import get_settings
 
 settings = get_settings()
+
+
+def derive_aes_256_key(raw_key: str) -> bytes:
+    """
+    Normalizes an encoded or passphrase-based AES key string into an exact 32-byte (256-bit) key.
+    Uses raw decoded bytes when Base64 decodes cleanly to 32 bytes; otherwise derives via SHA-256.
+    """
+    if not raw_key or not raw_key.strip():
+        raise ValueError("Encryption key material must not be empty.")
+    stripped = raw_key.strip()
+    try:
+        decoded = base64.b64decode(stripped, validate=True)
+        if len(decoded) == 32:
+            return decoded
+    except Exception:
+        pass
+    if len(stripped.encode("utf-8")) == 32:
+        return stripped.encode("utf-8")
+    return hashlib.sha256(stripped.encode("utf-8")).digest()
+
+
+def encrypt_aes_256_gcm(
+    plaintext: str,
+    key: bytes,
+    *,
+    key_version: str = "v1",
+    aad: bytes | None = None,
+) -> str:
+    """
+    Encrypts sensitive plaintext using AES-256-GCM with a unique 12-byte CSPRNG IV per call.
+    Envelope layout: '<key_version>:<base64url(iv_12B + ciphertext + auth_tag_16B)>'.
+    """
+    if len(key) != 32:
+        raise ValueError("AES-256-GCM requires an exact 32-byte key.")
+    iv = os.urandom(12)
+    aesgcm = AESGCM(key)
+    ciphertext_and_tag = aesgcm.encrypt(iv, plaintext.encode("utf-8"), aad)
+    blob = iv + ciphertext_and_tag
+    return f"{key_version}:{_b64url_encode(blob)}"
+
+
+def decrypt_aes_256_gcm(
+    encrypted_envelope: str,
+    keys_by_version: dict[str, bytes],
+    *,
+    aad: bytes | None = None,
+) -> tuple[str, str]:
+    """
+    Decrypts an AES-256-GCM encrypted envelope, verifying the GCM authentication tag and AAD.
+    Returns (plaintext, key_version).
+    """
+    if ":" not in encrypted_envelope:
+        raise ValueError("Malformed encrypted token envelope format.")
+    key_version, encoded_blob = encrypted_envelope.split(":", 1)
+    key = keys_by_version.get(key_version)
+    if key is None:
+        raise KeyError(f"Encryption key version '{key_version}' is not loaded in active key ring.")
+    if len(key) != 32:
+        raise ValueError("AES-256-GCM requires an exact 32-byte key.")
+    blob = _b64url_decode(encoded_blob)
+    if len(blob) < 28:  # 12B IV + >=0B ciphertext + 16B GCM auth tag
+        raise ValueError("Corrupted encrypted envelope: insufficient length.")
+    iv = blob[:12]
+    ciphertext_and_tag = blob[12:]
+    plaintext_bytes = AESGCM(key).decrypt(iv, ciphertext_and_tag, aad)
+    return plaintext_bytes.decode("utf-8"), key_version
+
+
+def generate_pkce_pair() -> tuple[str, str]:
+    """Generates RFC 7636 S256 PKCE (code_verifier, code_challenge)."""
+    verifier = _b64url_encode(os.urandom(32))
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    challenge = _b64url_encode(digest)
+    return verifier, challenge
+
+
+def generate_oauth_token() -> tuple[str, str]:
+    """Generates a cryptographically random state/nonce token and its SHA-256 digest."""
+    raw = secrets.token_urlsafe(32)
+    return raw, hash_token(raw)
 
 
 def hash_password(password: str) -> str:

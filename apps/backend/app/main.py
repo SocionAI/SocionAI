@@ -17,6 +17,8 @@ from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
+from app.modules.integrations.gbp.router import router as gbp_router
+from app.modules.integrations.router import router as integrations_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
 from app.modules.tenancy.router import router as tenancy_router
 
@@ -85,6 +87,8 @@ def create_application() -> FastAPI:
     app.include_router(tenancy_router, prefix=settings.API_V1_PREFIX)
     app.include_router(billing_router, prefix=settings.API_V1_PREFIX)
     app.include_router(business_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(integrations_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(gbp_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

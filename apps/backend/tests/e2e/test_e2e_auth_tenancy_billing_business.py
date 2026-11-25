@@ -153,7 +153,54 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     admin_token = admin_session["access_token"]
     admin_org_id = admin_session["default_organization_id"]
 
-    # 2. Platform Admin creates Feature Catalogue, Subscription Plan & Coupon + seeds Taxonomy
+    # 2. Platform Admin creates Feature Catalogue, Subscription Plan & Coupon + seeds Taxonomy & Providers
+    for feature_key, feature_name, feature_category, default_unit in (
+        (
+            "integration.connections.max",
+            "External Platform Connections",
+            "INTEGRATIONS",
+            "connections",
+        ),
+        (
+            "integration.business_profiles.max",
+            "Connected Business Profiles",
+            "INTEGRATIONS",
+            "profiles",
+        ),
+        (
+            "integration.social_accounts.max",
+            "Connected Social Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+    ):
+        api_client.request(
+            "POST",
+            "/api/v1/admin/feature-catalogue",
+            test_name=tname,
+            summary=f"Ensure integration feature {feature_key} exists in catalogue",
+            token=admin_token,
+            org_id=admin_org_id,
+            json_body={
+                "feature_key": feature_key,
+                "name": feature_name,
+                "description": feature_name,
+                "category": feature_category,
+                "default_unit": default_unit,
+            },
+        )
+
+    seed_int_resp = api_client.request(
+        "POST",
+        "/api/v1/integrations/providers/seed",
+        test_name=tname,
+        summary="Platform Admin seeds 10 external integration providers",
+        token=admin_token,
+        org_id=admin_org_id,
+    )
+    assert seed_int_resp.status_code == 200
+    assert seed_int_resp.json()["data"]["seeded_count"] == 10
+
     feat_key = f"e2e.ai.copy.{run_id}"
     feat_resp = api_client.request(
         "POST",
@@ -211,6 +258,27 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
                     "feature_key": "ai.copy.generate",
                     "is_enabled": True,
                     "allowance": 100,
+                    "period": "MONTHLY",
+                    "is_unlimited": False,
+                },
+                {
+                    "feature_key": "integration.connections.max",
+                    "is_enabled": True,
+                    "allowance": 10,
+                    "period": "MONTHLY",
+                    "is_unlimited": False,
+                },
+                {
+                    "feature_key": "integration.business_profiles.max",
+                    "is_enabled": True,
+                    "allowance": 5,
+                    "period": "MONTHLY",
+                    "is_unlimited": False,
+                },
+                {
+                    "feature_key": "integration.social_accounts.max",
+                    "is_enabled": True,
+                    "allowance": 10,
                     "period": "MONTHLY",
                     "is_unlimited": False,
                 },
@@ -911,6 +979,171 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
     assert non_admin_denied.status_code == 403
     evidence.record_isolation(
         "Regular Tenant -> GET /admin/organizations", 403, non_admin_denied.status_code, True
+    )
+
+    # 11. Prompt 17 External Integration Framework, OAuth PKCE, Vault, Discovery, Mapping, Sync & Webhook E2E
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    providers_resp = api_client.request(
+        "GET",
+        "/api/v1/integrations/providers",
+        test_name=tname,
+        summary="List all 10 seeded external integration providers",
+    )
+    assert providers_resp.status_code == 200
+    assert providers_resp.json()["meta"]["total"] == 10
+
+    gbp_caps_resp = api_client.request(
+        "GET",
+        "/api/v1/integrations/providers/google_business_profile/capabilities",
+        test_name=tname,
+        summary="Verify GBP capability matrix marks unsupported review deletion accurately",
+    )
+    assert gbp_caps_resp.status_code == 200
+    cap_by_key = {c["capability_key"]: c for c in gbp_caps_resp.json()["data"]}
+    assert cap_by_key["reviews.delete"]["is_supported"] is False
+
+    # Initiate OAuth PKCE S256 for Facebook under Tenant A business
+    oauth_init = api_client.request(
+        "POST",
+        "/api/v1/integrations/providers/facebook/authorize",
+        test_name=tname,
+        summary="Tenant A initiates PKCE OAuth flow for Facebook",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={
+            "redirect_uri": "http://localhost:3001/integrations/callback",
+            "business_id": biz_a_id,
+            "display_label": "Alpha Retail FB E2E",
+        },
+    )
+    assert oauth_init.status_code == 201
+    oauth_state = oauth_init.json()["data"]["state"]
+    assert oauth_init.json()["data"]["pkce_enabled"] is True
+
+    # Exchange code in callback
+    cb_resp = api_client.request(
+        "GET",
+        f"/api/v1/integrations/oauth/callback/facebook?state={oauth_state}&code=e2e_mock_code_{run_id}",
+        test_name=tname,
+        summary="Complete OAuth callback, encrypt tokens in vault & auto-discover accounts",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert cb_resp.status_code == 200
+    assert "mock_access_" not in cb_resp.text
+    assert "mock_refresh_" not in cb_resp.text
+    conn_a_id = cb_resp.json()["data"]["connection"]["id"]
+
+    # Replay of consumed state must fail
+    replay_cb = api_client.request(
+        "GET",
+        f"/api/v1/integrations/oauth/callback/facebook?state={oauth_state}&code=e2e_replay",
+        test_name=tname,
+        summary="Security: Replayed OAuth state rejected",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert replay_cb.status_code == 400
+    assert replay_cb.json()["error"]["code"] == "REPLAYED_OAUTH_STATE"
+
+    # Discover accounts & map first account to Tenant A Business
+    acct_list = api_client.request(
+        "GET",
+        f"/api/v1/integrations/connections/{conn_a_id}/accounts",
+        test_name=tname,
+        summary="List discovered Facebook Pages for connection",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert acct_list.status_code == 200
+    discovered_acct = acct_list.json()["data"][0]
+    ext_acct_id = discovered_acct["id"]
+    ext_route_key = discovered_acct["provider_account_id"]
+
+    map_resp = api_client.request(
+        "POST",
+        f"/api/v1/integrations/connections/{conn_a_id}/accounts/{ext_acct_id}/map",
+        test_name=tname,
+        summary="Map discovered Facebook Page to Tenant A Business",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"business_id": biz_a_id},
+    )
+    assert map_resp.status_code == 201
+
+    # Trigger inline sync & check health
+    sync_resp = api_client.request(
+        "POST",
+        f"/api/v1/integrations/connections/{conn_a_id}/sync",
+        test_name=tname,
+        summary="Execute incremental integration sync job with checkpoint",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"sync_mode": "MANUAL", "resource_type": "pages", "execute_inline": True},
+    )
+    assert sync_resp.status_code == 202
+    assert sync_resp.json()["data"]["status"] == "SUCCEEDED"
+
+    hc_resp = api_client.request(
+        "POST",
+        f"/api/v1/integrations/connections/{conn_a_id}/health-check",
+        test_name=tname,
+        summary="Run connection health check against Token Vault",
+        token=token_a,
+        org_id=org_a_id,
+    )
+    assert hc_resp.status_code == 200
+    assert hc_resp.json()["data"]["healthy"] is True
+
+    # Key rotation test
+    rot_resp = api_client.request(
+        "POST",
+        "/api/v1/integrations/vault/rotate-key",
+        test_name=tname,
+        summary="Rotate Token Vault encryption key with fresh AES-256-GCM IVs",
+        token=token_a,
+        org_id=org_a_id,
+        json_body={"force": True},
+    )
+    assert rot_resp.status_code == 200
+    assert rot_resp.json()["data"]["rotated_credentials_count"] >= 1
+
+    # Signed inbound webhook (HMAC-SHA256)
+    wh_body = json.dumps(
+        {
+            "event_id": f"e2e_wh_{run_id}",
+            "event_type": "page.comment",
+            "account_id": ext_route_key,
+            "timestamp": int(time.time()),
+        }
+    ).encode("utf-8")
+    wh_sig = (
+        "sha256=" + hmac.new(b"mock_webhook_signing_secret", wh_body, hashlib.sha256).hexdigest()
+    )
+    wh_resp = api_client._client.post(
+        "/api/v1/integrations/webhooks/facebook",
+        content=wh_body,
+        headers={"X-Hub-Signature-256": wh_sig, "Content-Type": "application/json"},
+    )
+    assert wh_resp.status_code == 200
+    assert wh_resp.json()["data"]["status"] == "accepted"
+
+    # Cross-tenant isolation: Tenant B cannot access Tenant A's integration connection
+    cross_conn = api_client.request(
+        "GET",
+        f"/api/v1/integrations/connections/{conn_a_id}",
+        test_name=tname,
+        summary="Isolation: Tenant B attempts reading Tenant A integration connection",
+        token=token_b,
+        org_id=org_b_id,
+    )
+    assert cross_conn.status_code == 404
+    evidence.record_isolation(
+        "Tenant B -> GET Tenant A IntegrationConnection", 404, cross_conn.status_code, True
     )
 
     logout_resp = api_client.request(

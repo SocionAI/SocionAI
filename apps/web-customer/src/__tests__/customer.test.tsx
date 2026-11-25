@@ -1,7 +1,64 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
-describe("Customer Portal Session Store", () => {
+vi.mock("@damco/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@damco/ui")>();
+  return {
+    ...actual,
+    apiRequest: vi.fn(async (path: string) => {
+      if (path.includes("/google-business-profile/status")) {
+        return {
+          success: true,
+          data: {
+            provider_key: "google_business_profile",
+            sandbox_mode_active: true,
+            approved_qpm_limit: 300,
+            connected_accounts_count: 1,
+            discovered_locations_count: 1,
+            verified_locations_count: 1,
+            mapped_locations_count: 0,
+            unreplied_reviews_count: 1,
+            scheduled_posts_count: 0,
+            connections: [],
+            api_limitations: [],
+          },
+        };
+      }
+      if (path.includes("/google-business-profile/locations")) {
+        return {
+          success: true,
+          data: [
+            {
+              id: "gbp-loc-1",
+              organization_id: "org-alpha",
+              connection_id: "conn-1",
+              gbp_account_id: "acct-1",
+              google_location_name: "locations/gbp-hq-1",
+              title: "DAMCO Midtown Flagship",
+              primary_phone: "+1-212-555-0140",
+              verification_status: "VERIFIED",
+              voice_of_merchant_state: "COMPLIANT",
+              is_verified: true,
+              is_suspended: false,
+              can_modify_info: true,
+              can_reply_reviews: true,
+              can_publish_posts: true,
+              has_pending_edits: false,
+              active_mapping: null,
+            },
+          ],
+        };
+      }
+      return { success: true, data: [] };
+    }),
+  };
+});
+
+describe("Customer Portal Session Store & GBP Panel", () => {
   beforeEach(() => {
     if (typeof window !== "undefined") {
       window.localStorage.clear();
@@ -46,5 +103,57 @@ describe("Customer Portal Session Store", () => {
 
     useCustomerSessionStore.getState().clearSession();
     expect(useCustomerSessionStore.getState().organizations).toHaveLength(0);
+  });
+
+  it("renders GoogleBusinessPanel with DAMCO command center and verified locations", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    useCustomerSessionStore.getState().setSession({
+      accessToken: "cust-jwt",
+      refreshToken: "cust-refresh",
+      user: {
+        id: "u-cust",
+        email: "owner@acme.com",
+        full_name: "Acme Owner",
+        is_active: true,
+        is_verified: true,
+        is_platform_admin: false,
+      },
+      organizations: [
+        {
+          organization_id: "org-alpha",
+          organization_name: "Alpha Retail",
+          org_type: "STANDARD",
+          role: "OWNER",
+          status: "ACTIVE",
+        },
+      ],
+      activeOrgId: "org-alpha",
+    });
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <GoogleBusinessPanel />
+        </QueryClientProvider>
+      );
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(container.textContent).toContain("Google Business Profile Command Center");
+    expect(container.textContent).toContain("DAMCO Midtown Flagship");
+    expect(container.textContent).toContain("Q&A API was discontinued Nov 3, 2025");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
   });
 });

@@ -34,10 +34,12 @@ class Permission(str, Enum):
     # Audit
     AUDIT_READ = "audit:read"
 
-    # Scoped Channel & Content Permissions (Publishing, Analytics)
+    # Scoped Channel & Content Permissions (Publishing, Analytics, Reviews)
     POSTS_VIEW = "posts:view"
     POSTS_PUBLISH = "posts:publish"
     ANALYTICS_VIEW = "analytics:view"
+    REVIEWS_VIEW = "reviews:view"
+    REVIEWS_REPLY = "reviews:reply"
 
     # Commercial Billing, Subscriptions & Invoicing
     BILLING_VIEW = "billing:view"
@@ -64,6 +66,14 @@ class Permission(str, Enum):
     VERIFICATION_SUBMIT = "verification:submit"
     VERIFICATION_REVIEW = "verification:review"
 
+    # External Platform Integrations & OAuth Connections (Prompt 17)
+    INTEGRATIONS_VIEW = "integrations:view"
+    INTEGRATIONS_CONNECT = "integrations:connect"
+    INTEGRATIONS_MANAGE = "integrations:manage"
+    INTEGRATIONS_SYNC = "integrations:sync"
+    WEBHOOKS_MANAGE = "webhooks:manage"
+    INTEGRATIONS_PROVIDERS_MANAGE = "integrations:providers_manage"
+
 
 # Scoped role permission mappings
 ROLE_PERMISSIONS: dict[str, set[str]] = {
@@ -86,6 +96,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
         Permission.BILLING_VIEW.value,
         Permission.BILLING_MANAGE.value,
         Permission.PLANS_MANAGE.value,
@@ -107,6 +119,11 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_MANAGE.value,
         Permission.VERIFICATION_SUBMIT.value,
         Permission.VERIFICATION_REVIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_MANAGE.value,
+        Permission.INTEGRATIONS_SYNC.value,
+        Permission.WEBHOOKS_MANAGE.value,
     },
     "ADMIN": {
         Permission.ORG_VIEW.value,
@@ -123,6 +140,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
         Permission.BILLING_VIEW.value,
         Permission.BILLING_MANAGE.value,
         Permission.PLANS_MANAGE.value,
@@ -144,6 +163,12 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_MANAGE.value,
         Permission.VERIFICATION_SUBMIT.value,
         Permission.VERIFICATION_REVIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_MANAGE.value,
+        Permission.INTEGRATIONS_SYNC.value,
+        Permission.WEBHOOKS_MANAGE.value,
+        Permission.INTEGRATIONS_PROVIDERS_MANAGE.value,
     },
     "MEMBER": {
         Permission.ORG_VIEW.value,
@@ -152,31 +177,39 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
         Permission.BILLING_VIEW.value,
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_SYNC.value,
     },
     "COLLABORATOR": {
         Permission.ORG_VIEW.value,
         Permission.TEAMS_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.REVIEWS_VIEW.value,
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
     },
     "VIEWER": {
         Permission.ORG_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
         Permission.BILLING_VIEW.value,
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
     },
 }
 
@@ -209,6 +242,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_MANAGE.value,
+        Permission.INTEGRATIONS_SYNC.value,
+        Permission.WEBHOOKS_MANAGE.value,
     },
     "BUSINESS_ADMIN": {
         Permission.BUSINESS_VIEW.value,
@@ -228,6 +268,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_MANAGE.value,
+        Permission.INTEGRATIONS_SYNC.value,
+        Permission.WEBHOOKS_MANAGE.value,
     },
     "BUSINESS_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -244,6 +291,12 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_MANAGE.value,
+        Permission.INTEGRATIONS_SYNC.value,
     },
     "BRANCH_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -256,6 +309,10 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_SYNC.value,
     },
     "MARKETING_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -267,6 +324,11 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.REVIEWS_REPLY.value,
+        Permission.INTEGRATIONS_VIEW.value,
+        Permission.INTEGRATIONS_CONNECT.value,
+        Permission.INTEGRATIONS_SYNC.value,
     },
     "CONTENT_CREATOR": {
         Permission.BUSINESS_VIEW.value,
@@ -275,6 +337,8 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
     },
     "ANALYST": {
         Permission.BUSINESS_VIEW.value,
@@ -282,12 +346,16 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
         Permission.ANALYTICS_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
     },
     "VIEWER": {
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.REVIEWS_VIEW.value,
+        Permission.INTEGRATIONS_VIEW.value,
     },
 }
 

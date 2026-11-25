@@ -112,8 +112,10 @@ class TrackedClient:
         org_id: str | None = None,
         idempotency_key: str | None = None,
         json_body: dict[str, Any] | None = None,
+        content_bytes: bytes | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> httpx.Response:
-        headers: dict[str, str] = {}
+        headers: dict[str, str] = dict(extra_headers or {})
         if token:
             headers["Authorization"] = f"Bearer {token}"
         if org_id:
@@ -122,7 +124,10 @@ class TrackedClient:
             headers["Idempotency-Key"] = idempotency_key
 
         t0 = time.perf_counter()
-        resp = self._client.request(method, path, headers=headers, json=json_body)
+        if content_bytes is not None:
+            resp = self._client.request(method, path, headers=headers, content=content_bytes)
+        else:
+            resp = self._client.request(method, path, headers=headers, json=json_body)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         self._recorder.record_api(
             test_name=test_name,

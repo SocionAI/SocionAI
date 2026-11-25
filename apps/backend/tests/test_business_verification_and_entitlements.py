@@ -332,7 +332,7 @@ def test_business_audit_logs_endpoint(client: TestClient) -> None:
 
 
 def test_database_migration_integrity() -> None:
-    """Verifies Alembic migration chain leads cleanly to 20261125_0006."""
+    """Verifies Alembic migration chain leads cleanly to latest head."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
@@ -340,7 +340,9 @@ def test_database_migration_integrity() -> None:
     script = ScriptDirectory.from_config(config)
     head_revision = script.get_current_head()
     revisions = [rev.revision for rev in script.walk_revisions()]
-    assert head_revision == "20261125_0006"
+    assert head_revision == "20261125_0008"
     assert "20261125_0004" in revisions
     assert "20261125_0005" in revisions
     assert "20261125_0006" in revisions
+    assert "20261125_0007" in revisions
+    assert "20261125_0008" in revisions

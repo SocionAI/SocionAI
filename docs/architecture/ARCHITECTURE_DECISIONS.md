@@ -15,6 +15,7 @@
 | **ADR-0004** | Celery + Redis for Background Processing | **Accepted** | 2026-11-24 | Isolate long-running publishing, AI generation, and review sync into prioritized Celery worker queues. |
 | **ADR-0005** | Next.js 15 App Router & React Native Expo | **Accepted** | 2026-11-24 | Unify web applications on Next.js 15 (React 19) and mobile on Expo SDK 52 with shared Tailwind design tokens. |
 | **ADR-0006** | AES-256-GCM Encryption for OAuth Secrets | **Accepted** | 2026-11-24 | Protect all external third-party access and refresh tokens using authenticated symmetric encryption at rest. |
+| **ADR-0007** | External Platform Integration Module (`integrations`) | **Accepted** | 2026-11-25 | Encapsulate OAuth, vault encryption, discovery, webhooks, and sync behind `IntegrationProviderAdapterPort` in `app/modules/integrations/` ([ADR-0002](../adr/0002-integration-framework-module.md)). |
 
 ---
 

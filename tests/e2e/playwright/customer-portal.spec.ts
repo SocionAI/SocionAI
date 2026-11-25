@@ -167,6 +167,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     });
     await saveEvidenceScreenshot(page, "10-customer-business-brand.png");
 
+    // ── Step 4b: Google Business Profile Connect & Discover Check ─────────
+    await page.click('[data-testid="customer-nav-gbp"]');
+    await expect(page.getByTestId("gbp-command-center")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="gbp-connect-btn"]');
+    await expect(page.locator("text=DAMCO Flagship Storefront")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10b-customer-google-business.png");
+
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');
     await page.click('[data-testid="cancel-sub-btn"]');

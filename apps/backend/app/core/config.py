@@ -66,8 +66,39 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # AES-256-GCM token encryption key (32 bytes base64 encoded)
+    # AES-256-GCM token encryption key (32 bytes base64 encoded) and KMS/Rotation settings
     AES_SECRET_KEY: str = "ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk="
+    AES_KEY_VERSION: str = "v1"
+    AES_ROTATION_KEYS: dict[str, str] = Field(default_factory=dict)
+    INTEGRATION_KMS_PROVIDER: Literal["local_env", "aws_kms", "gcp_kms"] = "local_env"
+
+    # ── Integration & OAuth Security Settings ─────────────────────────────────
+    OAUTH_STATE_TTL_SECONDS: int = 600
+    WEBHOOK_REPLAY_WINDOW_SECONDS: int = 300
+    DEFAULT_INTEGRATION_SYNC_INTERVAL_SECONDS: int = 300
+    OAUTH_ALLOWED_REDIRECT_URIS: list[str] = Field(
+        default=[
+            "http://localhost:3000/integrations/callback",
+            "http://localhost:3001/integrations/callback",
+            "http://localhost:8000/api/v1/integrations/oauth/callback",
+        ]
+    )
+
+    # Non-secret OAuth Client/App Public Identifiers (secrets remain in env/KMS only)
+    GOOGLE_CLIENT_ID: str = ""
+    META_APP_ID: str = ""
+    LINKEDIN_CLIENT_ID: str = ""
+    X_CLIENT_ID: str = ""
+    YOUTUBE_CLIENT_ID: str = ""
+    PINTEREST_APP_ID: str = ""
+    WHATSAPP_APP_ID: str = ""
+
+    # Google Business Profile (GBP) Integration Settings
+    GOOGLE_GBP_PUBSUB_AUDIENCE: str = (
+        "https://localhost:8000/api/v1/integrations/webhooks/google_business_profile"
+    )
+    GOOGLE_GBP_API_QPM: int = 300
+    GOOGLE_GBP_SANDBOX_SCENARIO: str = "healthy"
 
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
@@ -92,6 +123,23 @@ class Settings(BaseSettings):
             return json.loads(v)
         return v
 
+    @field_validator("OAUTH_ALLOWED_REDIRECT_URIS", mode="before")
+    @classmethod
+    def assemble_oauth_redirect_uris(cls, v: str | list[str]) -> list[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, str) and v.startswith("["):
+            return json.loads(v)
+        return v
+
+    @field_validator("AES_ROTATION_KEYS", mode="before")
+    @classmethod
+    def assemble_rotation_keys(cls, v: str | dict[str, str]) -> dict[str, str]:
+        if isinstance(v, str):
+            raw = v.strip()
+            return json.loads(raw) if raw else {}
+        return v
+
     @model_validator(mode="after")
     def validate_production_configuration(self) -> "Settings":
         """Fails fast when mandatory production settings are missing or insecure."""
@@ -105,6 +153,10 @@ class Settings(BaseSettings):
             if self.AES_SECRET_KEY == "ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=":
                 raise ValueError(
                     "Production AES_SECRET_KEY must not use the default development key"
+                )
+            if any("*" in uri for uri in self.OAUTH_ALLOWED_REDIRECT_URIS):
+                raise ValueError(
+                    "Production OAUTH_ALLOWED_REDIRECT_URIS must not contain wildcards"
                 )
             if self.POSTGRES_PASSWORD == "dev_postgres_secret":
                 raise ValueError(

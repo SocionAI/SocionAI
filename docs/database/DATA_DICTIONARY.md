@@ -65,3 +65,40 @@
 | `review_text` | `TEXT` | `NULLABLE` | Customer review commentary. |
 | `sentiment_score` | `NUMERIC(3,2)` | `NULLABLE` | Calculated sentiment (-1.0 to +1.0). |
 | `reply_status` | `VARCHAR(50)` | `NOT NULL, DEFAULT 'PENDING'`| Status: `PENDING`, `DRAFTED`, `REPLIED`, `IGNORED`. |
+
+---
+
+## 4. External Platform Integration Tables (`20261125_0007`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `integration_providers` | Global | 10-provider catalogue metadata, API versions, auth flows, sync interval policy (zero secrets). |
+| `provider_capabilities` | Global | Per-provider capability contract distinguishing supported vs unsupported features. |
+| `provider_oauth_configs` | Global | Environment OAuth endpoints and secret env-var references (zero secrets stored). |
+| `webhook_routing_index` | Global Lookup | Non-secret `(provider_key, route_key)` -> `organization_id` resolver for signed webhook ingress. |
+| `oauth_authorization_sessions` | Yes (`ENABLE + FORCE`) | Single-use hashed `state`, `nonce_hash`, AES-GCM encrypted PKCE `code_verifier`, short TTL. |
+| `integration_connections` | Yes (`ENABLE + FORCE`) | Connection lifecycle, health check state, sync timestamps, and business/branch scope. |
+| `integration_credentials` | Yes (`ENABLE + FORCE`) | Versioned AES-256-GCM ciphertext (`encrypted_access_token`, `encrypted_refresh_token`), `kms_key_ref`, rotation tracking. |
+| `granted_scopes` | Yes (`ENABLE + FORCE`) | Explicit OAuth scopes authorized per connection. |
+| `external_accounts` | Yes (`ENABLE + FORCE`) | Discovered external pages, locations, channels, ads accounts, WABAs, and GA4 properties. |
+| `business_integration_mappings` | Yes (`ENABLE + FORCE`) | Active unique mapping from `ExternalAccount` to `Business` and optional `BusinessLocation`. |
+| `webhook_subscriptions` | Yes (`ENABLE + FORCE`) | Registered tenant webhook endpoints (SSRF-validated) and encrypted signing secrets. |
+| `webhook_events` | Yes (`ENABLE + FORCE`) | Deduplicated inbound webhook event ledger with retry count and `DEAD_LETTER` state. |
+| `sync_jobs` | Yes (`ENABLE + FORCE`) | Asynchronous incremental/manual/webhook sync execution ledger. |
+| `sync_checkpoints` | Yes (`ENABLE + FORCE`) | Cursor pagination checkpoints per connection and resource type. |
+| `provider_rate_limit_states` | Yes (`ENABLE + FORCE`) | Per-tenant/connection rate-limit counters, `Retry-After` backoff, and circuit-breaker state. |
+| `integration_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable redacted security and lifecycle audit trail. |
+
+---
+
+## 5. Google Business Profile (GBP) Tables (`20261125_0008`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `google_business_accounts` | Yes (`ENABLE + FORCE`) | Discovered GBP account groups (`PERSONAL`, `LOCATION_GROUP`) and roles linked to `integration_connections`. |
+| `google_business_locations` | Yes (`ENABLE + FORCE`) | Normalized storefront snapshot, hours, categories, verification/VoiceOfMerchant flags, and `google_v4_location_path`. |
+| `google_business_location_mappings` | Yes (`ENABLE + FORCE`) | Active unique mapping from `google_business_locations` to `businesses` / `business_locations` and `business_integration_mappings`. |
+| `google_business_reviews` | Yes (`ENABLE + FORCE`) | Synced v4 customer reviews (`numeric_rating` CHECK 1..5), owner reply text/status, and timestamps. |
+| `google_business_posts` | Yes (`ENABLE + FORCE`) | Local posts (`STANDARD`, `EVENT`, `OFFER`, `ALERT`), Celery schedule timestamps, publish state, and idempotency keys. |
+| `google_business_media` | Yes (`ENABLE + FORCE`) | Verified SSRF-safe media URLs, optional Silo object keys, category associations, and Google media refs. |
+| `google_business_sync_logs` | Yes (`ENABLE + FORCE`) | Per-location GBP discovery, diff import/push, review sync, post dispatch, and Pub/Sub webhook logs. |

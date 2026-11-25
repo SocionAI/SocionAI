@@ -39,3 +39,16 @@ Google splits Business Profile management across distinct REST APIs under Google
 - ❌ **No Review Deletion:** The API cannot delete negative customer reviews; it can only flag them for policy violation.
 - ❌ **Unverified Location Blocking:** Posts sent to unverified or suspended Google locations fail with HTTP 400 `LOCATION_NOT_VERIFIED`.
 - ❌ **Post Expiration:** Standard Google posts do not remain permanent; they age out of prominence on Google Maps after 6 months.
+- ❌ **Discontinued API:** Google My Business **Q&A API** and `NEW_QUESTION` / `NEW_ANSWER` notifications were discontinued on **November 3, 2025**.
+
+## Implementation Guides (Prompt 18)
+
+- [Overview](./google-business-profile/overview.md)
+- [Google Cloud Setup & Access Approval](./google-business-profile/setup.md)
+- [OAuth 2.0, Scopes & Token Lifecycle](./google-business-profile/oauth.md)
+- [Accounts, Locations & Mapping Model](./google-business-profile/accounts-and-locations.md)
+- [Business Information Sync & Conflict Detection](./google-business-profile/business-information.md)
+- [Reviews & Owner Reply Management](./google-business-profile/reviews.md)
+- [Local Posts, Media & Celery Scheduler](./google-business-profile/posts.md)
+- [Synchronization, Pub/Sub Webhooks & Workers](./google-business-profile/synchronization.md)
+- [API Limitations & Deprecations](./google-business-profile/api-limitations.md)

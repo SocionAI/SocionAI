@@ -111,6 +111,22 @@ export async function ensurePublicPlanAndCoupon(
   const planCode = `E2E_CUST_${stamp}`;
   const couponCode = `CUST25_${stamp}`;
 
+  await request.post(`${API_URL}/api/v1/integrations/providers/seed`, {
+    headers: { Authorization: `Bearer ${token}`, "X-Organization-ID": orgId },
+  });
+  for (const [fKey, fName, fCat, fUnit] of [
+    ["integration.connections.max", "External Platform Connections", "INTEGRATIONS", "connections"],
+    ["integration.business_profiles.max", "Connected Business Profiles", "INTEGRATIONS", "profiles"],
+    ["gbp.sync", "Google Business Profile Sync", "INTEGRATIONS", "sync_jobs"],
+    ["gbp.reviews.reply", "Google Business Profile Review Replies", "REPUTATION", "replies"],
+    ["gbp.posts.publish", "Google Business Profile Local Posts", "PUBLISHING", "posts"],
+  ]) {
+    await request.post(`${API_URL}/api/v1/admin/feature-catalogue`, {
+      headers: { Authorization: `Bearer ${token}`, "X-Organization-ID": orgId },
+      data: { feature_key: fKey, name: fName, description: fName, category: fCat, default_unit: fUnit },
+    });
+  }
+
   const planRes = await request.post(`${API_URL}/api/v1/admin/plans`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -147,6 +163,41 @@ export async function ensurePublicPlanAndCoupon(
           feature_key: "ai.copy.generate",
           is_enabled: true,
           allowance: 250,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "integration.connections.max",
+          is_enabled: true,
+          allowance: 10,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "integration.business_profiles.max",
+          is_enabled: true,
+          allowance: 10,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "gbp.sync",
+          is_enabled: true,
+          allowance: 500,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "gbp.reviews.reply",
+          is_enabled: true,
+          allowance: 250,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "gbp.posts.publish",
+          is_enabled: true,
+          allowance: 100,
           period: "MONTHLY",
           is_unlimited: false,
         },
