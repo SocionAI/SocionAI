@@ -102,3 +102,21 @@ Mounted inside the modular monolith API router (`apps/backend/app/modules/integr
 - `POST /comments/sync`, `GET /comments`, `POST /comments/{comment_id}/reply`, `DELETE /comments/{comment_id}`
 - `POST /analytics/sync`, `GET /analytics/snapshots`, `POST /sync`, `GET /sync-logs`
 - `GET /webhooks` (LinkedIn `challengeCode` HMAC JSON handshake) & `POST /webhooks` (`X-LI-Signature` verified ingestion)
+
+---
+
+## 6. X (Twitter) API v2 Integration Endpoint Surface (`/api/v1/integrations/x/*`)
+
+Mounted inside the modular monolith API router (`apps/backend/app/modules/integrations/x/router.py`), enforcing Prompt 14/16 RBAC, Prompt 17 OAuth 2.0 PKCE + AES-GCM BYOK Vault reuse, and Prompt 11 `StandardResponseEnvelope`:
+
+- `GET /status`, `GET /capabilities`
+- `POST /oauth/authorize`, `POST /oauth/callback`, `PUT /connections/{connection_id}/byok`
+- `POST /accounts/discover`, `GET /accounts`, `PATCH /accounts/{x_account_db_id}/sync-policy`
+- `GET /mappings`, `POST /mappings`, `DELETE /mappings/{mapping_id}`
+- `POST /media/presign-upload`, `POST /media/register`
+- `GET /posts`, `POST /posts`, `PATCH /posts/{post_id}`, `POST /posts/{post_id}/schedule`, `POST /posts/{post_id}/publish`, `POST /posts/{post_id}/retry`, `DELETE /posts/{post_id}`
+- `POST /mentions/sync`, `GET /mentions`, `GET /conversations/{conversation_id}`, `POST /mentions/{mention_id}/reply`
+- `POST`/`DELETE /tweets/{tweet_id}/like`, `POST`/`DELETE /tweets/{tweet_id}/repost`
+- `POST /search/recent`, `POST /search/monitors`, `GET /search/monitors`, `POST /search/monitors/{monitor_id}/run`, `DELETE /search/monitors/{monitor_id}`
+- `POST /analytics/sync`, `GET /analytics`, `GET /sync-logs`
+- `GET /webhooks` (`crc_token` Base64 HMAC-SHA256 `response_token`) & `POST /webhooks` (`X-Twitter-Webhooks-Signature` verified ingestion)

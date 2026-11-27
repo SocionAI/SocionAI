@@ -261,6 +261,13 @@
                   "restli",
                   "uploaders",
                   "userinfo",
-                  "wordprocessingml"
+                  "wordprocessingml",
+                  "checkpointed",
+                  "ciphertexts",
+                  "repost",
+                  "reposted",
+                  "reposts",
+                  "tdata",
+                  "unrepost"
               ]
 }

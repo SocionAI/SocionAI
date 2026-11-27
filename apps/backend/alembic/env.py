@@ -19,6 +19,7 @@ import app.modules.integrations.gbp.models  # noqa: F401
 import app.modules.integrations.linkedin.models  # noqa: F401
 import app.modules.integrations.meta.models  # noqa: F401
 import app.modules.integrations.models  # noqa: F401
+import app.modules.integrations.x.models  # noqa: F401
 import app.modules.tenancy.models  # noqa: F401
 from app.common.models import Base
 from app.core.config import get_settings

@@ -340,6 +340,8 @@ class OAuthAuthorizationSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    byok_client_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    byok_client_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     sanitized_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
@@ -407,6 +409,9 @@ class IntegrationConnection(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDelet
     reauthorization_required_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    credential_source: Mapped[str] = mapped_column(String(30), default="PLATFORM", nullable=False)
+    byok_client_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    byok_client_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
     provider: Mapped[IntegrationProvider] = relationship("IntegrationProvider", lazy="selectin")

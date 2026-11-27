@@ -69,3 +69,4 @@ erDiagram
 1. **Mandatory Tenant B-Tree Indexes:** Every tenant-scoped table has a composite index on `(tenant_id, created_at DESC)`.
 2. **Channel Lookup Optimization:** B-Tree unique index on `(location_id, channel_provider, external_account_id)`.
 3. **Partitioning Strategy for Event Tables:** `publishing_logs` and `analytics_metric_snapshots` are partitioned by month (`PARTITION BY RANGE (created_at)`), enabling instant data retention pruning.
+4. **External Integration Domain Schemas (`20261125_0008` – `20261125_0011`):** Provider modules (`gbp/`, `meta/`, `linkedin/`, `x/`) enforce `ENABLE + FORCE ROW LEVEL SECURITY` via `app.current_organization_id` and store BYOK/OAuth secrets solely as AES-256-GCM ciphertexts with unique 12-byte IVs.

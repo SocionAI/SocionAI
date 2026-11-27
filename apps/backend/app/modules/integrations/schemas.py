@@ -73,6 +73,7 @@ class OAuthAuthorizeRequestDTO(BaseModel):
     scopes: list[str] | None = None
     display_label: str | None = Field(default=None, max_length=200)
     byok_client_id: str | None = Field(default=None, max_length=255)
+    byok_client_secret: str | None = Field(default=None, max_length=512)
 
 
 class OAuthAuthorizeResponseDTO(BaseModel):
@@ -115,6 +116,8 @@ class IntegrationConnectionResponseDTO(BaseModel):
     sanitized_last_error: str | None = None
     disconnected_at: datetime | None = None
     reauthorization_required_at: datetime | None = None
+    credential_source: str = "PLATFORM"
+    byok_client_id: str | None = None
     metadata_json: dict[str, Any] = Field(default_factory=dict)
     granted_scopes: list[GrantedScopeDTO] = Field(default_factory=list)
     created_at: datetime | None = None
@@ -124,6 +127,11 @@ class IntegrationConnectionResponseDTO(BaseModel):
     @classmethod
     def coerce_null_dict(cls, v: Any) -> dict[str, Any]:
         return {} if v is None else v
+
+    @field_validator("credential_source", mode="before")
+    @classmethod
+    def coerce_credential_source(cls, v: Any) -> str:
+        return "PLATFORM" if not v else str(v)
 
 
 class OAuthCallbackResultDTO(BaseModel):

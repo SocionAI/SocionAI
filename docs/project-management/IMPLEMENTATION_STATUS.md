@@ -393,6 +393,34 @@
 - **Lint & Spell Hygiene:** Verified `cspell` (`0` unknown issues), `ruff check`, and `ruff format --check` across all Python backend files; TypeScript `pnpm type-check` and `pnpm lint` clean across all workspace packages; Vitest component suite passing across `@damco/ui`, `web-admin`, and `web-customer` (`LinkedInSocialPanel` covered).
 - **Database Migration & Live E2E:** Alembic verified through `upgrade head` (`20261125_0010`), `downgrade -1` (`20261125_0009`), and `upgrade head` (`20261125_0010`) on live PostgreSQL 16; Backend Real-Service E2E (`8/8` passed across live PostgreSQL 16 with `45` verified RLS tables, Redis 7.2, Silo S3, Celery, and FastAPI) and Playwright Chromium E2E (`admin-portal.spec.ts` + `customer-portal.spec.ts` generating `14` evidence screenshots including `10d-customer-linkedin.png`).
 
+---
+
+## 12. Milestone 12 Deliverables & Verification Summary (Prompt 21)
+
+### 12.1 Verified X (Twitter) API v2 Architecture
+- **Official Endpoints & Scopes (`apps/backend/app/modules/integrations/x/client.py`, `adapter.py`, `catalogue_data.py`):**
+  - Migrated X provider specification to official `https://x.com/i/oauth2/authorize` and `https://api.x.com/2/*` routes (`/2/oauth2/token`, `/2/oauth2/revoke`, `/2/users/me`, `/2/tweets`, `/2/users/:id/mentions`, `/2/users/:id/tweets`, `/2/tweets/search/recent`, `/2/users/:id/likes`, `/2/users/:id/retweets`), replacing deprecated v1.1 `upload.twitter.com/1.1/media/upload.json` exclusively with native API v2 chunked uploads (`/2/media/upload/{initialize,append,finalize}` + `STATUS` polling) requiring `media.write` + `tweet.write`.
+  - Upgraded Prompt 17 OAuth & Connection Vault to persist and encrypt **Tenant Bring-Your-Own-Key (BYOK)** `byok_client_id` and AES-256-GCM encrypted `byok_client_secret` across authorize, callback, 2-hour token refresh, reconnect, revoke, and connection rotation (`PUT /connections/{id}/byok`), with Starter-tier enforcement (`X-QUOTA-001`).
+  - Enforces adaptive **1800s (30-minute)** default polling cadence to protect X Pay-Per-Use credits (permitting `>=300s` only for Pro/Enterprise or active BYOK accounts), plus verified CRC `crc_token` (`sha256=<base64>`) & `X-Twitter-Webhooks-Signature` HMAC-SHA256 webhooks routed through Prompt 17 `WebhookRoutingIndex` & `WebhookEvent`.
+  - Explicitly enforces and blocks unsupported/deprecated capabilities (`422 UNSUPPORTED_PROVIDER_OPERATION`): v1.1 media/profile mutations (`account.update_profile`), editing published tweets (`posts.edit`), >7-day full-archive search on standard plans (`search.historical_unrestricted`), and automated likes/reposts/auto-replies.
+- **Database Schema & RLS (`apps/backend/alembic/versions/20261125_0011_x_integration_schema.py`):**
+  - Added additive nullable BYOK columns on `oauth_authorization_sessions` & `integration_connections`, plus 9 tenant-isolated tables: `x_accounts`, `x_business_mappings`, `x_posts`, `x_media_assets`, `x_post_threads`, `x_mentions_and_replies`, `x_analytics_snapshots`, `x_search_monitors`, and `x_sync_logs` — all enforcing `organization_id`, composite `(organization_id, created_at DESC)` B-tree indexes, and PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY` (`54` verified RLS tables total).
+- **Publishing, Sequential Threads, Mentions, Search & Analytics (`validators.py`, `service.py`, `router.py`, `tasks.py`):**
+  - Supports `SINGLE`, `MEDIA`, `REPLY`, `QUOTE`, and sequential `THREAD` campaigns (`<=280` standard vs `<=25,000` Premium weighted chars, t.co 23-char URLs), checkpointed `PARTIALLY_FAILED` thread retry recovery without duplicating tweets, S3 presigned + SSRF-safe media registration, manual-only mention replies & manual like/repost toggles, daily-budgeted 7-day search monitors, and 30-day author `non_public_metrics`/`organic_metrics` snapshot preservation via Celery `publishing` (60s) & `sync` (300s adaptive) Beat sweeps.
+- **Customer Portal UI & Types (`apps/web-customer/src/components/XSocialPanel.tsx`, `@damco/ts-types`):**
+  - Added `XSocialPanel` under the **"X (Twitter)"** tab (`apps/web-customer/src/app/page.tsx`) with OAuth 2.0 PKCE + masked BYOK credentials, account discovery & Business/Branch mapping, multi-format/thread composer, mentions inbox with manual likes/reposts/replies, 7-day search monitors, and 30-day analytics cards. (`apps/mobile/` remains absent from the monorepo and is deferred until mobile project initialization.)
+
+### 12.2 Documentation Synchronized
+- `docs/integrations/X_PLATFORM.md` & `docs/integrations/x/{overview,app-setup-and-byok,authentication,accounts-and-mapping,publishing-and-threads,media-uploads,mentions-and-engagement,search-and-analytics,webhooks-and-sync,api-limitations}.md`
+- `docs/integrations/provider-capability-matrix.md`
+- `docs/database/DATABASE_DESIGN.md` & `docs/database/DATA_DICTIONARY.md`
+- `docs/architecture/API_ARCHITECTURE.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 12.3 Verified Quality & Live E2E Metrics
+- **Lint, Spell & Unit/Component Gates (`.\enterprise.ps1 -Action test`):** `cSpell` (`377` files checked, `0` issues); `ruff check` & `ruff format --check` (`170` backend files clean); Backend Pytest unit/integration suite (`217` passed, `0` failures, `0` skipped in `11.09s`); `pnpm lint` & `pnpm type-check` (`4/4` packages clean); Vitest (`11` passing: `@damco/ui` `5`, `web-admin` `1`, `web-customer` `5` including `XSocialPanel`); Next.js production builds (`web-admin`, `web-customer`).
+- **Database Migration & Live E2E (`.\enterprise.ps1 -Action e2e`):** Alembic verified through `upgrade head` (`20261125_0011`), `downgrade 20261125_0010`, and `upgrade head` (`20261125_0011`) on live PostgreSQL 16; Backend Real-Service E2E (`9/9` passed in `14.62s` across PostgreSQL 16 with `54` verified RLS-forced tables, Redis 7.2, Silo S3, Celery, and FastAPI — `172` API traces, `5` infra checks, `11` isolation checks); Playwright Chromium E2E (`4/4` passed in `31.92s`, `0` skipped/flaky, generating `15` screenshots including `10e-customer-x-twitter.png`).
+
 
 
 

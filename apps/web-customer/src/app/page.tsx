@@ -10,9 +10,10 @@ import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
 import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
 import { MetaSocialPanel } from "@/components/MetaSocialPanel";
 import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
+import { XSocialPanel } from "@/components/XSocialPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
-type CustomerTab = "workspace" | "businesses" | "gbp" | "meta" | "linkedin" | "billing";
+type CustomerTab = "workspace" | "businesses" | "gbp" | "meta" | "linkedin" | "x" | "billing";
 
 export default function CustomerPortalPage(): React.ReactElement {
   const {
@@ -64,6 +65,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "gbp", label: "Google Business" },
     { id: "meta", label: "Meta Social" },
     { id: "linkedin", label: "LinkedIn" },
+    { id: "x", label: "X (Twitter)" },
     { id: "billing", label: "Subscription & Billing" },
   ];
 
@@ -135,6 +137,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "gbp" && <GoogleBusinessPanel />}
         {activeTab === "meta" && <MetaSocialPanel />}
         {activeTab === "linkedin" && <LinkedInSocialPanel />}
+        {activeTab === "x" && <XSocialPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}
       </main>
     </div>

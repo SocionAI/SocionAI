@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
 import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
 import { MetaSocialPanel } from "@/components/MetaSocialPanel";
+import { XSocialPanel } from "@/components/XSocialPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
 vi.mock("@damco/ui", async (importOriginal) => {
@@ -256,6 +257,59 @@ describe("Customer Portal Session Store & GBP Panel", () => {
     expect(container.textContent).toContain("LinkedIn Professional & Organization Command Center");
     expect(container.textContent).toContain("LinkedIn Post Composer & DAMCO Scheduler");
     expect(container.textContent).toContain("Comments & Manual Moderation");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("renders XSocialPanel with BYOK toggle, 30m sync policy, thread composer, and manual moderation", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    useCustomerSessionStore.getState().setSession({
+      accessToken: "cust-jwt",
+      refreshToken: "cust-refresh",
+      user: {
+        id: "u-cust",
+        email: "owner@acme.com",
+        full_name: "Acme Owner",
+        is_active: true,
+        is_verified: true,
+        is_platform_admin: false,
+      },
+      organizations: [
+        {
+          organization_id: "org-alpha",
+          organization_name: "Alpha Retail",
+          org_type: "STANDARD",
+          role: "OWNER",
+          status: "ACTIVE",
+        },
+      ],
+      activeOrgId: "org-alpha",
+    });
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <XSocialPanel />
+        </QueryClientProvider>
+      );
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(container.textContent).toContain("X (Twitter) API v2 Command Center");
+    expect(container.textContent).toContain("Use Tenant Bring-Your-Own-Key (BYOK)");
+    expect(container.textContent).toContain("Compose X Post / Thread (Native v2 Media Upload)");
+    expect(container.textContent).toContain("Mentions Inbox & Manual Engagement");
 
     await act(async () => {
       root.unmount();

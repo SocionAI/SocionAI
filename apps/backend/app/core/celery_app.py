@@ -18,6 +18,7 @@ celery_app = Celery(
         "app.modules.integrations.gbp.tasks",
         "app.modules.integrations.meta.tasks",
         "app.modules.integrations.linkedin.tasks",
+        "app.modules.integrations.x.tasks",
     ],
 )
 
@@ -52,6 +53,11 @@ celery_app.conf.update(
             "queue": "publishing"
         },
         "app.modules.integrations.linkedin.tasks.run_linkedin_connection_*": {"queue": "sync"},
+        "app.modules.integrations.x.tasks.dispatch_*": {"queue": "publishing"},
+        "app.modules.integrations.x.tasks.run_x_scheduled_posts_sweep_task": {
+            "queue": "publishing"
+        },
+        "app.modules.integrations.x.tasks.run_x_adaptive_sync_*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
@@ -68,6 +74,14 @@ celery_app.conf.update(
         "linkedin-scheduled-posts-dispatch": {
             "task": "app.modules.integrations.linkedin.tasks.run_linkedin_scheduled_posts_sweep_task",
             "schedule": 60.0,
+        },
+        "x-scheduled-posts-dispatch": {
+            "task": "app.modules.integrations.x.tasks.run_x_scheduled_posts_sweep_task",
+            "schedule": 60.0,
+        },
+        "x-adaptive-sync-sweep": {
+            "task": "app.modules.integrations.x.tasks.run_x_adaptive_sync_sweep_task",
+            "schedule": 300.0,
         },
     },
 )

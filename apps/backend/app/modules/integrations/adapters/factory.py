@@ -12,6 +12,7 @@ from app.modules.integrations.linkedin.adapter import LinkedInAdapter
 from app.modules.integrations.meta.adapter import MetaChannelAdapter
 from app.modules.integrations.models import ProviderKey
 from app.modules.integrations.ports.base import IntegrationProviderAdapterPort
+from app.modules.integrations.x.adapter import XAdapter
 
 
 class UnconfiguredLiveProviderAdapterError(RuntimeError):
@@ -48,6 +49,9 @@ def get_integration_adapter(
 
     if provider_key == ProviderKey.LINKEDIN.value:
         return LinkedInAdapter(sandbox_mode=is_sandbox)
+
+    if provider_key == ProviderKey.X.value:
+        return XAdapter(sandbox_mode=is_sandbox)
 
     if is_sandbox:
         return SandboxMockIntegrationAdapter()

@@ -124,3 +124,19 @@
 | `linkedin_comments` | Yes (`ENABLE + FORCE`) | Synced `/rest/socialActions/{urn}/comments`, reaction summaries, and manual operator moderation audit state. |
 | `linkedin_analytics_snapshots` | Yes (`ENABLE + FORCE`) | Time-bound and rolling 12-month org share/follower/page metrics plus gated `r_member_postAnalytics` snapshots. |
 | `linkedin_sync_logs` | Yes (`ENABLE + FORCE`) | Sync and webhook telemetry ledger recording processed item counts, rate-limit `429` windows, and sanitized errors. |
+
+---
+
+## 7. X (Twitter) API v2 Tables (`20261125_0011`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `x_accounts` | Yes (`ENABLE + FORCE`) | Connected X v2 accounts (`x_user_id`, `verified_type`, `is_premium`, `uses_byok`, `api_tier`, `sync_interval_seconds=1800`, follower/post counts, and `since_id` cursors). |
+| `x_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking X accounts to DAMCO Businesses and optional Branches (`business_integration_mappings` link). |
+| `x_media_assets` | Yes (`ENABLE + FORCE`) | Tracks direct S3 uploads, SSRF-safe media URLs, and native `/2/media/upload/{initialize,append,finalize}` state (`tweet_image`, `tweet_gif`, `tweet_video`). |
+| `x_posts` | Yes (`ENABLE + FORCE`) | Single, media, reply, quote & multi-tweet thread campaigns with workflow state (`DRAFT`..`PARTIALLY_FAILED`..`PUBLISHED`..`DELETED`), Celery `scheduled_at`, and `idempotency_key`. |
+| `x_post_threads` | Yes (`ENABLE + FORCE`) | Ordered segments for sequential X threads supporting exact checkpoint resume on partial mid-thread failures. |
+| `x_mentions_and_replies` | Yes (`ENABLE + FORCE`) | Synced mentions & conversation items tracking human-initiated replies and manual like/repost flags. |
+| `x_analytics_snapshots` | Yes (`ENABLE + FORCE`) | Time-series account and post snapshots storing public + 30-day author `non_public_metrics`/`organic_metrics` (`impressions`, link/profile clicks). |
+| `x_search_monitors` | Yes (`ENABLE + FORCE`) | Saved 7-day `/2/tweets/search/recent` monitors enforcing daily FinOps read-budget caps and UTC reset tracking. |
+| `x_sync_logs` | Yes (`ENABLE + FORCE`) | Sync telemetry tracking item counts, API calls, and estimated read units per account. |

@@ -776,3 +776,177 @@ export interface LinkedInAnalyticsSnapshot {
   demographics_json: Record<string, unknown>;
   captured_at: string;
 }
+
+// ── X (Twitter) API v2 Integration Types ──────────────────────────────────────
+
+export interface XStatusSummary {
+  connected: boolean;
+  connections_count: number;
+  accounts_count: number;
+  byok_connections_count: number;
+  active_mappings_count: number;
+  posts_count: number;
+  mentions_count: number;
+  search_monitors_count: number;
+  analytics_snapshots_count: number;
+  sandbox_mode: boolean;
+  api_base_url: string;
+  default_sync_interval_seconds: number;
+  webhooks_enabled: boolean;
+  tier_policy_notice: string;
+}
+
+export interface XByokConfigResult {
+  connection_id: string;
+  credential_source: string;
+  uses_byok: boolean;
+  byok_client_id?: string | null;
+  has_byok_client_secret: boolean;
+  api_tier: string;
+}
+
+export interface XAccount {
+  id: string;
+  organization_id: string;
+  connection_id: string;
+  external_account_id?: string | null;
+  x_user_id: string;
+  username: string;
+  name: string;
+  description?: string | null;
+  profile_image_url?: string | null;
+  verified: boolean;
+  verified_type: string;
+  is_premium: boolean;
+  api_tier: string;
+  uses_byok: boolean;
+  sync_interval_seconds: number;
+  webhooks_enabled: boolean;
+  followers_count: number;
+  following_count: number;
+  tweet_count: number;
+  listed_count: number;
+  granted_scopes_json: string[];
+  last_synced_at?: string | null;
+  next_sync_at?: string | null;
+  last_discovered_at: string;
+}
+
+export interface XBusinessMapping {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  x_account_db_id: string;
+  integration_mapping_id?: string | null;
+  is_active: boolean;
+  is_default_for_publishing: boolean;
+  created_at: string;
+}
+
+export interface XThreadSegment {
+  id: string;
+  segment_index: number;
+  text: string;
+  char_count: number;
+  media_ids_json: string[];
+  in_reply_to_tweet_id?: string | null;
+  external_tweet_id?: string | null;
+  status: string;
+  published_at?: string | null;
+  sanitized_error?: string | null;
+}
+
+export interface XPost {
+  id: string;
+  organization_id: string;
+  business_id: string;
+  location_id?: string | null;
+  x_account_db_id: string;
+  post_type: string;
+  text?: string | null;
+  char_count: number;
+  reply_settings?: string | null;
+  in_reply_to_tweet_id?: string | null;
+  quote_tweet_id?: string | null;
+  media_ids_json: string[];
+  status: string;
+  scheduled_at?: string | null;
+  published_at?: string | null;
+  deleted_upstream_at?: string | null;
+  external_tweet_id?: string | null;
+  conversation_id?: string | null;
+  attempt_count: number;
+  sanitized_error?: string | null;
+  thread_segments: XThreadSegment[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface XMentionItem {
+  id: string;
+  organization_id: string;
+  x_account_db_id: string;
+  external_tweet_id: string;
+  conversation_id?: string | null;
+  in_reply_to_tweet_id?: string | null;
+  item_type: string;
+  author_x_user_id: string;
+  author_username: string;
+  author_name?: string | null;
+  text: string;
+  tweet_created_at?: string | null;
+  moderation_status: string;
+  reply_external_tweet_id?: string | null;
+  reply_text?: string | null;
+  replied_at?: string | null;
+  liked_by_account: boolean;
+  reposted_by_account: boolean;
+  public_metrics_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface XSearchMonitor {
+  id: string;
+  organization_id: string;
+  x_account_db_id: string;
+  business_id?: string | null;
+  label: string;
+  query_string: string;
+  is_active: boolean;
+  since_id?: string | null;
+  max_results_per_run: number;
+  daily_read_budget: number;
+  reads_consumed_today: number;
+  last_executed_at?: string | null;
+  last_results_count: number;
+  recent_results_json: Array<Record<string, unknown>>;
+  created_at: string;
+}
+
+export interface XAnalyticsSnapshot {
+  id: string;
+  organization_id: string;
+  x_account_db_id: string;
+  x_post_db_id?: string | null;
+  snapshot_scope: string;
+  external_tweet_id?: string | null;
+  period_start: string;
+  period_end: string;
+  followers_count: number;
+  following_count: number;
+  tweet_count: number;
+  listed_count: number;
+  impressions: number;
+  likes: number;
+  replies: number;
+  reposts: number;
+  quotes: number;
+  bookmarks: number;
+  url_link_clicks: number;
+  user_profile_clicks: number;
+  includes_non_public_metrics: boolean;
+  non_public_window_expired: boolean;
+  metrics_json: Record<string, unknown>;
+  created_at: string;
+}

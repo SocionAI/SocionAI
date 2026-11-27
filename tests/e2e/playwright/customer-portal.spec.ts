@@ -192,6 +192,16 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     );
     await saveEvidenceScreenshot(page, "10d-customer-linkedin.png");
 
+    // ── Step 4e: X (Twitter) API v2 PKCE + BYOK Connect Check ───────────────
+    await page.click('[data-testid="customer-nav-x"]');
+    await expect(page.getByTestId("x-social-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="x-byok-toggle"]');
+    await page.fill('[data-testid="x-byok-client-id"]', `e2e_byok_x_cid_${stamp}`);
+    await page.fill('[data-testid="x-byok-client-secret"]', `e2e_byok_x_csec_${stamp}`);
+    await page.click('[data-testid="x-connect-btn"]');
+    await expect(page.locator("text=DAMCO Official").first()).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10e-customer-x-twitter.png");
+
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');
     await page.click('[data-testid="cancel-sub-btn"]');

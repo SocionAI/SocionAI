@@ -110,6 +110,16 @@ class Settings(BaseSettings):
     LINKEDIN_SANDBOX_SCENARIO: str = "healthy"
     LINKEDIN_API_RPD: int = 1000
 
+    # X (Twitter) API v2 Integration Settings
+    X_API_BASE_URL: str = "https://api.x.com/2"
+    X_OAUTH_AUTHORIZE_URL: str = "https://x.com/i/oauth2/authorize"
+    X_WEBHOOKS_ENABLED: bool = False
+    X_WEBHOOK_ENV: str = "prod"
+    X_SANDBOX_SCENARIO: str = "healthy"
+    X_DEFAULT_SYNC_INTERVAL_SECONDS: int = 1800
+    X_ENTERPRISE_MIN_SYNC_INTERVAL_SECONDS: int = 300
+    X_DAILY_READ_QUOTA_DEFAULT: int = 5000
+
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:3001", "http://localhost:8081"]

@@ -43,6 +43,7 @@ from app.modules.business.services import authorize_business_access
 from app.modules.integrations.adapters.factory import get_integration_adapter
 from app.modules.integrations.catalogue_data import INITIAL_PROVIDER_CATALOGUE
 from app.modules.integrations.models import (
+    AuthMechanism,
     BusinessIntegrationMapping,
     ConnectionLifecycleStatus,
     ExternalAccount,
@@ -158,6 +159,38 @@ def _resolve_oauth_client_pair(oauth_cfg: ProviderOAuthConfig) -> tuple[str, str
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     return client_id, client_secret
+
+
+def resolve_connection_oauth_client_pair(
+    oauth_cfg: ProviderOAuthConfig,
+    *,
+    connection: IntegrationConnection | None = None,
+    oauth_session: OAuthAuthorizationSession | None = None,
+) -> tuple[str, str, str]:
+    """Resolves (client_id, client_secret, credential_source), preferring tenant BYOK credentials."""
+    vault = TokenVaultService()
+    if connection is not None and getattr(connection, "byok_client_id", None):
+        byok_id = str(connection.byok_client_id).strip()
+        byok_secret = ""
+        enc_secret = getattr(connection, "byok_client_secret_encrypted", None)
+        if enc_secret:
+            aad = f"org:{connection.organization_id}|conn:{connection.id}|byok".encode("utf-8")
+            byok_secret, _ = vault.decrypt_secret(enc_secret, aad=aad)
+        return byok_id, byok_secret, "BYOK"
+
+    if oauth_session is not None and getattr(oauth_session, "byok_client_id", None):
+        byok_id = str(oauth_session.byok_client_id).strip()
+        byok_secret = ""
+        enc_secret = getattr(oauth_session, "byok_client_secret_encrypted", None)
+        if enc_secret:
+            aad = (f"org:{oauth_session.organization_id}|oauth:{oauth_session.id}|byok").encode(
+                "utf-8"
+            )
+            byok_secret, _ = vault.decrypt_secret(enc_secret, aad=aad)
+        return byok_id, byok_secret, "BYOK"
+
+    cid, csec = _resolve_oauth_client_pair(oauth_cfg)
+    return cid, csec, "PLATFORM"
 
 
 def _validate_oauth_redirect_uri(redirect_uri: str, provider_key: str) -> str:
@@ -289,6 +322,9 @@ async def seed_default_integration_catalogue(db: AsyncSession) -> list[Integrati
         else:
             provider.name = spec.name
             provider.category = spec.category
+            provider.description = spec.description
+            provider.required_scopes = list(spec.required_scopes)
+            provider.optional_scopes = list(spec.optional_scopes)
             provider.api_version = spec.api_version
             provider.webhook_supported = spec.webhook_supported
             provider.webhook_mode = spec.webhook_mode
@@ -612,6 +648,14 @@ async def initiate_oauth_authorization(
         aad = f"org:{org_id}|oauth:{session_id}".encode("utf-8")
         enc_verifier, _ = vault.encrypt_secret(code_verifier, aad=aad)
 
+    byok_client_id = dto.byok_client_id.strip() if dto.byok_client_id else None
+    byok_secret_enc: str | None = None
+    if dto.byok_client_secret and not byok_client_id:
+        raise ValidationException("byok_client_id is required when supplying byok_client_secret.")
+    if dto.byok_client_secret:
+        byok_aad = f"org:{org_id}|oauth:{session_id}|byok".encode("utf-8")
+        byok_secret_enc, _ = vault.encrypt_secret(dto.byok_client_secret.strip(), aad=byok_aad)
+
     scopes = list(dict.fromkeys(dto.scopes or oauth_cfg.default_scopes or provider.required_scopes))
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(seconds=settings.OAUTH_STATE_TTL_SECONDS)
@@ -632,12 +676,14 @@ async def initiate_oauth_authorization(
         flow_type=flow_type,
         status=OAuthSessionStatus.PENDING.value,
         expires_at=expires_at,
+        byok_client_id=byok_client_id,
+        byok_client_secret_encrypted=byok_secret_enc,
     )
     db.add(oauth_session)
 
-    client_id, _ = _resolve_oauth_client_pair(oauth_cfg)
-    if dto.byok_client_id:
-        client_id = dto.byok_client_id.strip()
+    client_id, _, cred_source = resolve_connection_oauth_client_pair(
+        oauth_cfg, oauth_session=oauth_session
+    )
 
     adapter = get_integration_adapter(provider.provider_key)
     auth_url = adapter.get_authorization_url(
@@ -806,7 +852,9 @@ async def handle_oauth_callback(
         code_verifier, _ = vault.decrypt_secret(oauth_session.code_verifier_encrypted, aad=aad)
 
     oauth_cfg = await _resolve_oauth_config(db, provider.id)
-    client_id, client_secret = _resolve_oauth_client_pair(oauth_cfg)
+    client_id, client_secret, cred_source = resolve_connection_oauth_client_pair(
+        oauth_cfg, oauth_session=oauth_session
+    )
     adapter = get_integration_adapter(provider.provider_key)
 
     try:
@@ -853,6 +901,15 @@ async def handle_oauth_callback(
             )
         ).scalar_one_or_none()
 
+    conn_byok_secret_enc: str | None = None
+    if oauth_session.byok_client_id and oauth_session.byok_client_secret_encrypted:
+        oauth_aad = f"org:{org_id}|oauth:{oauth_session.id}|byok".encode("utf-8")
+        plain_byok_secret, _ = vault.decrypt_secret(
+            oauth_session.byok_client_secret_encrypted, aad=oauth_aad
+        )
+    else:
+        plain_byok_secret = None
+
     if conn is None:
         # Lock org & enforce active connection limit concurrency-safely before creating row
         await db.execute(select(Organization).where(Organization.id == org_id).with_for_update())
@@ -880,8 +937,13 @@ async def handle_oauth_callback(
             if provider.default_sync_interval_seconds
             else None
         )
+        conn_id = uuid.uuid4()
+        if plain_byok_secret is not None:
+            conn_aad = f"org:{org_id}|conn:{conn_id}|byok".encode("utf-8")
+            conn_byok_secret_enc, _ = vault.encrypt_secret(plain_byok_secret, aad=conn_aad)
+
         conn = IntegrationConnection(
-            id=uuid.uuid4(),
+            id=conn_id,
             organization_id=org_id,
             business_id=oauth_session.business_id,
             location_id=oauth_session.location_id,
@@ -892,7 +954,10 @@ async def handle_oauth_callback(
             health_status=HealthCheckStatus.HEALTHY.value,
             sync_interval_seconds=provider.default_sync_interval_seconds,
             next_sync_at=next_sync,
-            metadata_json={"oauth_flow": oauth_session.flow_type},
+            credential_source=cred_source,
+            byok_client_id=oauth_session.byok_client_id,
+            byok_client_secret_encrypted=conn_byok_secret_enc,
+            metadata_json={"oauth_flow": oauth_session.flow_type, "credential_source": cred_source},
         )
         db.add(conn)
         await db.flush()
@@ -903,6 +968,14 @@ async def handle_oauth_callback(
         conn.disconnected_at = None
         conn.sanitized_last_error = None
         conn.connected_by_user_id = tenant_context.user.id
+        if oauth_session.byok_client_id:
+            conn.credential_source = "BYOK"
+            conn.byok_client_id = oauth_session.byok_client_id
+            if plain_byok_secret is not None:
+                conn_aad = f"org:{org_id}|conn:{conn.id}|byok".encode("utf-8")
+                conn.byok_client_secret_encrypted, _ = vault.encrypt_secret(
+                    plain_byok_secret, aad=conn_aad
+                )
         await db.flush()
 
     await vault.store_credentials(
@@ -1099,7 +1172,9 @@ async def reconnect_connection(
         )
         cred = (await db.execute(cred_stmt)).scalar_one_or_none()
         if cred and cred.encrypted_refresh_token and cred.revoked_at is None:
-            client_id, client_secret = _resolve_oauth_client_pair(oauth_cfg)
+            client_id, client_secret, _ = resolve_connection_oauth_client_pair(
+                oauth_cfg, connection=conn
+            )
             vault = TokenVaultService()
             await vault.refresh_credentials(
                 db,
@@ -1155,7 +1230,9 @@ async def disconnect_connection(
     now = datetime.now(timezone.utc)
 
     if dto.revoke_upstream_token:
-        client_id, client_secret = _resolve_oauth_client_pair(oauth_cfg)
+        client_id, client_secret, _ = resolve_connection_oauth_client_pair(
+            oauth_cfg, connection=conn
+        )
         vault = TokenVaultService()
         await vault.revoke_credentials(
             db,
@@ -1314,7 +1391,9 @@ async def run_connection_health_check(
         and bundle.refresh_token
     ):
         oauth_cfg = await _resolve_oauth_config(db, provider.id)
-        client_id, client_secret = _resolve_oauth_client_pair(oauth_cfg)
+        client_id, client_secret, _ = resolve_connection_oauth_client_pair(
+            oauth_cfg, connection=conn
+        )
         try:
             await vault.refresh_credentials(
                 db,
@@ -1840,6 +1919,8 @@ async def ingest_provider_webhook(
                 or unverified_json.get("account_id")
                 or unverified_json.get("subscription")
             )
+            if not route_candidate and isinstance(unverified_json.get("for_user_id"), str | int):
+                route_candidate = str(unverified_json["for_user_id"])
             if not route_candidate and isinstance(unverified_json.get("entry"), list):
                 entries = unverified_json["entry"]
                 if entries and isinstance(entries[0], dict) and entries[0].get("id"):
@@ -1873,6 +1954,14 @@ async def ingest_provider_webhook(
             signing_secret = os.environ.get("META_APP_SECRET") or ""
         elif provider.provider_key == ProviderKey.LINKEDIN.value:
             signing_secret = os.environ.get("LINKEDIN_CLIENT_SECRET") or ""
+        elif provider.provider_key == ProviderKey.X.value:
+            signing_secret = (
+                os.environ.get("X_API_SECRET")
+                or os.environ.get("X_CLIENT_SECRET")
+                or "mock_x_client_secret"
+                if settings.ENABLE_SANDBOX_MODE
+                else (os.environ.get("X_API_SECRET") or os.environ.get("X_CLIENT_SECRET") or "")
+            )
     if route_candidate:
         routing = (
             await db.execute(
@@ -1903,6 +1992,23 @@ async def ingest_provider_webhook(
                 signing_secret, _ = TokenVaultService().decrypt_secret(
                     sub_row.signing_secret_encrypted, aad=aad
                 )
+            elif provider.auth_mechanism == AuthMechanism.OAUTH2_BYOK_OPTIONAL.value:
+                conn_row = (
+                    await db.execute(
+                        select(IntegrationConnection).where(
+                            IntegrationConnection.id == routing.connection_id,
+                            IntegrationConnection.organization_id == routing.organization_id,
+                            IntegrationConnection.is_deleted.is_(False),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if conn_row and getattr(conn_row, "byok_client_secret_encrypted", None):
+                    byok_aad = (
+                        f"org:{routing.organization_id}|conn:{routing.connection_id}|byok"
+                    ).encode("utf-8")
+                    signing_secret, _ = TokenVaultService().decrypt_secret(
+                        conn_row.byok_client_secret_encrypted, aad=byok_aad
+                    )
 
     if not signing_secret:
         raise BasePlatformException(
