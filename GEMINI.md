@@ -47,6 +47,7 @@ Gemini must adhere to the modular project rules and open agent skills located in
 - `security-review`: OWASP audits, cryptographic IV checks, and SSRF defense.
 - `code-review`: Architecture consistency, code quality, performance, and test verification.
 - `documentation-management`: PRD/SAD sync, API docs, database dictionary, and status tracking.
+- `release-governance`: DEV/QA/PROD environment isolation, Change Impact Analysis, promotion approvals, backups, rollbacks, and CI/CD pipelines.
 
 ---
 
@@ -56,7 +57,8 @@ Gemini must adhere to the modular project rules and open agent skills located in
 2. **Never Bypass Confirmation:** Stop and present the diagnostic plan; never modify code without explicit user confirmation.
 3. **No Hallucinated APIs:** Verify third-party API capabilities in `docs/integrations/` before assuming feature feasibility.
 4. **Respect Tenancy Isolation:** Enforce PostgreSQL Row-Level Security (RLS) on all tenant-scoped entities.
-5. **Console & Spell Check Hygiene:** Before executing test suites or finalizing tasks, eliminate all console noise, warnings, and deprecation alerts, run cspell lint, and register any domain-specific terminology in `cspell.json`.
+5. **Enforce Three-Environment & CI/CD Governance:** Maintain strict DEV/QA/PROD separation, analyze release impact via `platform_ops.analyzer`, and never deploy migrations without verified pre-deploy backups.
+6. **Console & Spell Check Hygiene:** Before executing test suites or finalizing tasks, eliminate all console noise, warnings, and deprecation alerts, run cspell lint, and register any domain-specific terminology in `cspell.json`.
 
 ---
 

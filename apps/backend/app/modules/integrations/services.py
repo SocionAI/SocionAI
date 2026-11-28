@@ -90,6 +90,7 @@ logger = get_logger("damco.integrations.services")
 _CATEGORY_QUOTA_FEATURE_KEYS: dict[str, str] = {
     ProviderCategory.SOCIAL_MEDIA.value: "integration.social_accounts.max",
     ProviderCategory.BUSINESS_LISTING.value: "integration.business_profiles.max",
+    ProviderCategory.VIDEO_AND_SOCIAL.value: "youtube.channels.max",
     ProviderCategory.ADVERTISING.value: "integration.ads_accounts.max",
     ProviderCategory.ANALYTICS.value: "integration.analytics_properties.max",
 }
@@ -141,6 +142,15 @@ def _resolve_oauth_client_pair(oauth_cfg: ProviderOAuthConfig) -> tuple[str, str
         or ""
     ).strip()
     client_secret = (os.environ.get(oauth_cfg.client_secret_env_var) or "").strip()
+
+    # Reuse shared Google OAuth credentials when YouTube-specific vars are omitted
+    if oauth_cfg.client_id_env_var == "YOUTUBE_CLIENT_ID":
+        if not client_id:
+            client_id = (
+                os.environ.get("GOOGLE_CLIENT_ID") or settings.GOOGLE_CLIENT_ID or ""
+            ).strip()
+        if not client_secret:
+            client_secret = (os.environ.get("GOOGLE_CLIENT_SECRET") or "").strip()
 
     if settings.ENABLE_SANDBOX_MODE or settings.ENVIRONMENT in (
         "development",
@@ -990,6 +1000,15 @@ async def handle_oauth_callback(
         refresh_expires_in_seconds=token_bundle.refresh_expires_in_seconds,
         actor_user_id=tenant_context.user.id,
     )
+
+    if isinstance(token_bundle.raw_metadata, dict) and isinstance(
+        token_bundle.raw_metadata.get("google_account"), dict
+    ):
+        existing_meta = dict(conn.metadata_json or {})
+        existing_meta["google_account"] = redact_sensitive_fields(
+            token_bundle.raw_metadata["google_account"]
+        )
+        conn.metadata_json = existing_meta
 
     granted = list(dict.fromkeys(token_bundle.granted_scopes or oauth_session.requested_scopes))
     existing_scope_names = {
@@ -1855,12 +1874,56 @@ async def verify_webhook_challenge(
     hub_mode: str | None,
     hub_verify_token: str | None,
     hub_challenge: str | None,
+    hub_topic: str | None = None,
 ) -> str:
     provider = await resolve_provider(db, provider_id_or_key)
     settings = get_settings()
-    expected_token = os.environ.get("META_WEBHOOK_VERIFY_TOKEN") or (
-        "mock_meta_verify_token" if settings.ENABLE_SANDBOX_MODE else ""
-    )
+
+    if provider.provider_key == ProviderKey.YOUTUBE.value:
+        if hub_mode not in ("subscribe", "unsubscribe") or not hub_challenge or not hub_topic:
+            raise BasePlatformException(
+                message="YouTube WebSub verification requires hub.mode, hub.topic, and hub.challenge.",
+                code="INVALID_WEBHOOK_CHALLENGE",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        from urllib.parse import parse_qs, urlparse
+
+        parsed_topic = urlparse(hub_topic)
+        qs = parse_qs(parsed_topic.query)
+        channel_id = (qs.get("channel_id") or [""])[0].strip()
+        if not channel_id:
+            raise BasePlatformException(
+                message="Invalid YouTube WebSub topic URL (missing channel_id).",
+                code="INVALID_WEBHOOK_CHALLENGE",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        route = (
+            await db.execute(
+                select(WebhookRoutingIndex).where(
+                    WebhookRoutingIndex.provider_key == ProviderKey.YOUTUBE.value,
+                    WebhookRoutingIndex.route_key == channel_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if route is None and not settings.ENABLE_SANDBOX_MODE:
+            raise BasePlatformException(
+                message="Unrecognized YouTube WebSub channel subscription topic.",
+                code="INVALID_WEBHOOK_CHALLENGE",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        logger.info(f"Verified YouTube WebSub challenge for channel_id={channel_id}")
+        return hub_challenge
+
+    if provider.provider_key == ProviderKey.WHATSAPP_BUSINESS.value:
+        expected_token = (
+            os.environ.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN")
+            or os.environ.get("META_WEBHOOK_VERIFY_TOKEN")
+            or ("mock_whatsapp_verify_token" if settings.ENABLE_SANDBOX_MODE else "")
+        )
+    else:
+        expected_token = os.environ.get("META_WEBHOOK_VERIFY_TOKEN") or (
+            "mock_meta_verify_token" if settings.ENABLE_SANDBOX_MODE else ""
+        )
     if (
         hub_mode != "subscribe"
         or not hub_challenge
@@ -1908,9 +1971,21 @@ async def ingest_provider_webhook(
             f"Provider '{provider.provider_key}' does not accept inbound webhooks."
         )
 
-    # Peek routing key safely from raw JSON solely to resolve route_key -> org/secret;
-    # never persist or trust any field prior to cryptographic signature verification.
+    # Peek routing key safely from raw JSON or YouTube WebSub Atom XML solely to resolve
+    # route_key -> org/secret; never persist or trust any field prior to signature check.
     route_candidate: str | None = headers.get("x-webhook-subscription-id")
+    if (
+        not route_candidate
+        and provider.provider_key == ProviderKey.YOUTUBE.value
+        and payload_bytes.lstrip().startswith(b"<")
+    ):
+        try:
+            raw_xml = payload_bytes.decode("utf-8", errors="ignore")
+            m_chan = re.search(r"<yt:channelId>\s*([^<\s]+)\s*</yt:channelId>", raw_xml)
+            if m_chan:
+                route_candidate = m_chan.group(1).strip()
+        except Exception:
+            pass
     try:
         unverified_json = json.loads(payload_bytes.decode("utf-8"))
         if not route_candidate and isinstance(unverified_json, dict):
@@ -1923,8 +1998,15 @@ async def ingest_provider_webhook(
                 route_candidate = str(unverified_json["for_user_id"])
             if not route_candidate and isinstance(unverified_json.get("entry"), list):
                 entries = unverified_json["entry"]
-                if entries and isinstance(entries[0], dict) and entries[0].get("id"):
-                    route_candidate = str(entries[0]["id"])
+                if entries and isinstance(entries[0], dict):
+                    if entries[0].get("id"):
+                        route_candidate = str(entries[0]["id"])
+                    elif isinstance(entries[0].get("changes"), list):
+                        chg = entries[0]["changes"][0] if entries[0]["changes"] else {}
+                        val = chg.get("value") if isinstance(chg, dict) else {}
+                        meta = val.get("metadata") if isinstance(val, dict) else {}
+                        if isinstance(meta, dict) and meta.get("phone_number_id"):
+                            route_candidate = str(meta["phone_number_id"])
             if not route_candidate and isinstance(unverified_json.get("organizationUrn"), str):
                 route_candidate = unverified_json["organizationUrn"]
             if not route_candidate and isinstance(unverified_json.get("notifications"), list):
@@ -1952,6 +2034,12 @@ async def ingest_provider_webhook(
             ProviderKey.INSTAGRAM.value,
         ):
             signing_secret = os.environ.get("META_APP_SECRET") or ""
+        elif provider.provider_key == ProviderKey.WHATSAPP_BUSINESS.value:
+            signing_secret = (
+                os.environ.get("WHATSAPP_APP_SECRET")
+                or os.environ.get("META_APP_SECRET")
+                or ("mock_webhook_signing_secret" if settings.ENABLE_SANDBOX_MODE else "")
+            )
         elif provider.provider_key == ProviderKey.LINKEDIN.value:
             signing_secret = os.environ.get("LINKEDIN_CLIENT_SECRET") or ""
         elif provider.provider_key == ProviderKey.X.value:
@@ -2185,6 +2273,29 @@ async def process_webhook_event(
             from app.modules.integrations.meta.service import handle_meta_webhook_event
 
             await handle_meta_webhook_event(
+                db,
+                organization_id=organization_id,
+                connection_id=event.connection_id,
+                event_type=event.event_type,
+                payload=event.payload_json or {},
+            )
+        elif (
+            provider_row is not None
+            and provider_row.provider_key == ProviderKey.WHATSAPP_BUSINESS.value
+        ):
+            from app.modules.integrations.whatsapp.service import handle_whatsapp_webhook_event
+
+            await handle_whatsapp_webhook_event(
+                db,
+                organization_id=organization_id,
+                connection_id=event.connection_id,
+                event_type=event.event_type,
+                payload=event.payload_json or {},
+            )
+        elif provider_row is not None and provider_row.provider_key == ProviderKey.YOUTUBE.value:
+            from app.modules.integrations.youtube.service import handle_youtube_websub_event
+
+            await handle_youtube_websub_event(
                 db,
                 organization_id=organization_id,
                 connection_id=event.connection_id,
@@ -2574,3 +2685,623 @@ async def list_integration_audit_logs(
         stmt = stmt.where(IntegrationAuditLog.connection_id == connection_id)
     stmt = stmt.order_by(IntegrationAuditLog.created_at.desc()).limit(limit).offset(offset)
     return list((await db.execute(stmt)).scalars().all())
+
+
+async def list_unified_content_calendar(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    business_id: uuid.UUID | None = None,
+    platform: str | None = None,
+    status_filter: str | None = None,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """
+    Aggregates scheduled, drafted, approved, and published content across all connected social
+    platforms (GBP, Meta, LinkedIn, X, YouTube, and Pinterest) under strict tenant & agency isolation.
+    """
+    if not tenant_context.has_permission(Permission.POSTS_VIEW.value):
+        raise PermissionDeniedException(Permission.POSTS_VIEW.value)
+
+    org_id = tenant_context.organization.id
+    if business_id is not None:
+        await _validate_optional_business_and_branch(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            location_id=None,
+            permission=Permission.POSTS_VIEW.value,
+        )
+
+    from app.modules.integrations.gbp.models import (
+        GoogleBusinessLocationMapping,
+        GoogleBusinessPost,
+    )
+    from app.modules.integrations.linkedin.models import LinkedInPost
+    from app.modules.integrations.meta.models import MetaSocialPost
+    from app.modules.integrations.pinterest.models import PinterestPin
+    from app.modules.integrations.x.models import XPost
+    from app.modules.integrations.youtube.models import YouTubeVideo
+
+    items: list[dict[str, Any]] = []
+    platform_norm = platform.lower().strip() if platform else None
+    status_norm = status_filter.upper().strip() if status_filter else None
+
+    def _matches(
+        item_platform: str,
+        item_biz_id: uuid.UUID | None,
+        item_status: str,
+        ref_dt: datetime | None,
+    ) -> bool:
+        if platform_norm and item_platform != platform_norm:
+            return False
+        if business_id is not None and item_biz_id != business_id:
+            return False
+        if (
+            tenant_context.is_agency_delegate
+            and tenant_context.restricted_business_ids
+            and (item_biz_id is None or not tenant_context.allows_business(item_biz_id))
+        ):
+            return False
+        if status_norm and item_status.upper() != status_norm:
+            return False
+        if start_at is not None and ref_dt is not None and ref_dt < start_at:
+            return False
+        if end_at is not None and ref_dt is not None and ref_dt > end_at:
+            return False
+        return True
+
+    # 1. Google Business Profile Posts
+    gbp_rows = (
+        await db.execute(
+            select(GoogleBusinessPost, GoogleBusinessLocationMapping)
+            .outerjoin(
+                GoogleBusinessLocationMapping,
+                (
+                    GoogleBusinessLocationMapping.gbp_location_id
+                    == GoogleBusinessPost.gbp_location_id
+                )
+                & (GoogleBusinessLocationMapping.is_active.is_(True)),
+            )
+            .where(GoogleBusinessPost.organization_id == org_id)
+            .order_by(GoogleBusinessPost.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    for gbp_post, gbp_map in gbp_rows:
+        biz_id = gbp_map.business_id if gbp_map else None
+        loc_id = gbp_map.location_id if gbp_map else None
+        ref_dt = gbp_post.scheduled_for or gbp_post.published_at or gbp_post.created_at
+        if _matches("google_business_profile", biz_id, gbp_post.status, ref_dt):
+            items.append(
+                {
+                    "id": gbp_post.id,
+                    "platform": "Google Business Profile",
+                    "provider_key": "google_business_profile",
+                    "business_id": biz_id,
+                    "location_id": loc_id,
+                    "target_label": gbp_post.topic_type,
+                    "title": (gbp_post.summary or "GBP Local Post")[:120],
+                    "summary": gbp_post.summary,
+                    "post_type": gbp_post.topic_type,
+                    "status": gbp_post.status,
+                    "scheduled_at": gbp_post.scheduled_for,
+                    "published_at": gbp_post.published_at,
+                    "created_at": gbp_post.created_at,
+                    "external_id": gbp_post.remote_post_id,
+                    "permalink": gbp_post.search_url,
+                    "privacy_status": None,
+                }
+            )
+
+    # 2. Meta Social Posts
+    meta_rows = (
+        (
+            await db.execute(
+                select(MetaSocialPost)
+                .where(MetaSocialPost.organization_id == org_id)
+                .order_by(MetaSocialPost.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for m_post in meta_rows:
+        ref_dt = m_post.scheduled_for or m_post.published_at or m_post.created_at
+        if _matches("meta", m_post.business_id, m_post.workflow_status, ref_dt):
+            items.append(
+                {
+                    "id": m_post.id,
+                    "platform": "Meta ("
+                    + ", ".join(m_post.targeting_platforms_json or ["Social"])
+                    + ")",
+                    "provider_key": "meta",
+                    "business_id": m_post.business_id,
+                    "location_id": m_post.location_id,
+                    "target_label": ", ".join(m_post.targeting_platforms_json or []),
+                    "title": (m_post.title or m_post.caption or "Meta Post")[:120],
+                    "summary": m_post.caption,
+                    "post_type": m_post.campaign_label or "SOCIAL",
+                    "status": m_post.workflow_status,
+                    "scheduled_at": m_post.scheduled_for,
+                    "published_at": m_post.published_at,
+                    "created_at": m_post.created_at,
+                    "external_id": None,
+                    "permalink": None,
+                    "privacy_status": None,
+                }
+            )
+
+    # 3. LinkedIn Posts
+    li_rows = (
+        (
+            await db.execute(
+                select(LinkedInPost)
+                .where(LinkedInPost.organization_id == org_id)
+                .order_by(LinkedInPost.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for li_post in li_rows:
+        ref_dt = li_post.scheduled_for or li_post.published_at or li_post.created_at
+        if _matches("linkedin", li_post.business_id, li_post.workflow_status, ref_dt):
+            items.append(
+                {
+                    "id": li_post.id,
+                    "platform": "LinkedIn",
+                    "provider_key": "linkedin",
+                    "business_id": li_post.business_id,
+                    "location_id": li_post.location_id,
+                    "target_label": li_post.target_type,
+                    "title": (li_post.article_title or li_post.commentary or "LinkedIn Post")[:120],
+                    "summary": li_post.commentary,
+                    "post_type": li_post.content_format,
+                    "status": li_post.workflow_status,
+                    "scheduled_at": li_post.scheduled_for,
+                    "published_at": li_post.published_at,
+                    "created_at": li_post.created_at,
+                    "external_id": li_post.external_post_urn,
+                    "permalink": li_post.permalink,
+                    "privacy_status": li_post.visibility,
+                }
+            )
+
+    # 4. X (Twitter) Posts
+    x_rows = (
+        (
+            await db.execute(
+                select(XPost)
+                .where(XPost.organization_id == org_id, XPost.is_deleted.is_(False))
+                .order_by(XPost.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for xp in x_rows:
+        ref_dt = xp.scheduled_at or xp.published_at or xp.created_at
+        if _matches("x", xp.business_id, xp.status, ref_dt):
+            items.append(
+                {
+                    "id": xp.id,
+                    "platform": "X (Twitter)",
+                    "provider_key": "x",
+                    "business_id": xp.business_id,
+                    "location_id": xp.location_id,
+                    "target_label": xp.post_type,
+                    "title": (xp.text or f"X {xp.post_type}")[:120],
+                    "summary": xp.text,
+                    "post_type": xp.post_type,
+                    "status": xp.status,
+                    "scheduled_at": xp.scheduled_at,
+                    "published_at": xp.published_at,
+                    "created_at": xp.created_at,
+                    "external_id": xp.external_tweet_id,
+                    "permalink": (
+                        f"https://x.com/i/web/status/{xp.external_tweet_id}"
+                        if xp.external_tweet_id
+                        else None
+                    ),
+                    "privacy_status": None,
+                }
+            )
+
+    # 5. YouTube Videos & Shorts
+    yt_rows = (
+        (
+            await db.execute(
+                select(YouTubeVideo)
+                .where(YouTubeVideo.organization_id == org_id, YouTubeVideo.is_deleted.is_(False))
+                .order_by(YouTubeVideo.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for ytv in yt_rows:
+        ref_dt = ytv.scheduled_at or ytv.published_at or ytv.created_at
+        if _matches("youtube", ytv.business_id, ytv.lifecycle_status, ref_dt):
+            items.append(
+                {
+                    "id": ytv.id,
+                    "platform": "YouTube",
+                    "provider_key": "youtube",
+                    "business_id": ytv.business_id,
+                    "location_id": ytv.location_id,
+                    "target_label": "Short (auto-classified)"
+                    if ytv.is_short_candidate
+                    else "Video",
+                    "title": ytv.title[:120],
+                    "summary": ytv.description,
+                    "post_type": "SHORT_VIDEO" if ytv.is_short_candidate else "VIDEO",
+                    "status": ytv.lifecycle_status,
+                    "scheduled_at": ytv.scheduled_at,
+                    "published_at": ytv.published_at,
+                    "created_at": ytv.created_at,
+                    "external_id": ytv.youtube_video_id,
+                    "permalink": ytv.watch_url,
+                    "privacy_status": ytv.privacy_status,
+                }
+            )
+
+    # 6. Pinterest Pins
+    pin_rows = (
+        (
+            await db.execute(
+                select(PinterestPin)
+                .where(PinterestPin.organization_id == org_id, PinterestPin.is_deleted.is_(False))
+                .order_by(PinterestPin.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for pin in pin_rows:
+        ref_dt = pin.scheduled_at or pin.published_at or pin.created_at
+        if _matches("pinterest", pin.business_id, pin.lifecycle_status, ref_dt):
+            items.append(
+                {
+                    "id": pin.id,
+                    "platform": "Pinterest",
+                    "provider_key": "pinterest",
+                    "business_id": pin.business_id,
+                    "location_id": pin.location_id,
+                    "target_label": pin.media_source_type,
+                    "title": (pin.title or "Pinterest Pin")[:120],
+                    "summary": pin.description or pin.alt_text,
+                    "post_type": "VIDEO"
+                    if pin.media_source_type == "video_id"
+                    else ("CAROUSEL" if pin.media_source_type == "multiple_image_urls" else "PIN"),
+                    "status": pin.lifecycle_status,
+                    "scheduled_at": pin.scheduled_at,
+                    "published_at": pin.published_at,
+                    "created_at": pin.created_at,
+                    "external_id": pin.pinterest_pin_id,
+                    "permalink": pin.pin_url,
+                    "privacy_status": "TRIAL_CREATOR_ONLY" if pin.is_trial_restricted else "PUBLIC",
+                }
+            )
+
+    # 7. Google Ads Campaigns (linked paid advertising schedule & approval state)
+    from app.modules.integrations.google_ads.models import GoogleAdsCampaign
+
+    gads_rows = (
+        (
+            await db.execute(
+                select(GoogleAdsCampaign)
+                .where(
+                    GoogleAdsCampaign.organization_id == org_id,
+                    GoogleAdsCampaign.is_deleted.is_(False),
+                )
+                .order_by(GoogleAdsCampaign.created_at.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for gcamp in gads_rows:
+        if _matches("google_ads", gcamp.business_id, gcamp.campaign_status, gcamp.created_at):
+            items.append(
+                {
+                    "id": gcamp.id,
+                    "platform": "Google Ads",
+                    "provider_key": "google_ads",
+                    "business_id": gcamp.business_id,
+                    "location_id": gcamp.location_id,
+                    "target_label": gcamp.advertising_channel_type,
+                    "title": gcamp.name[:120],
+                    "summary": f"{gcamp.bidding_strategy_type} ({gcamp.currency_code})",
+                    "post_type": gcamp.advertising_channel_type,
+                    "status": gcamp.campaign_status,
+                    "scheduled_at": gcamp.approved_at,
+                    "published_at": gcamp.spend_confirmed_at,
+                    "created_at": gcamp.created_at,
+                    "external_id": gcamp.external_campaign_id,
+                    "permalink": None,
+                    "privacy_status": gcamp.approval_state,
+                }
+            )
+
+    items.sort(
+        key=lambda item: (
+            item["scheduled_at"]
+            or item["published_at"]
+            or item["created_at"]
+            or datetime.min.replace(tzinfo=timezone.utc)
+        ),
+        reverse=True,
+    )
+    return items[:limit]
+
+
+async def get_connections_overview(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    business_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    """
+    Consolidated cross-provider Social Account & Integration Center view for an organization.
+    Reuses existing IntegrationProvider, IntegrationConnection, ExternalAccount & BusinessIntegrationMapping
+    tables without duplicating credentials or OAuth stores.
+    """
+    if not tenant_context.has_permission(Permission.INTEGRATIONS_VIEW.value):
+        raise PermissionDeniedException(Permission.INTEGRATIONS_VIEW.value)
+    await seed_default_integration_catalogue(db)
+    org_id = tenant_context.organization.id
+    if business_id is not None:
+        await authorize_business_access(
+            db,
+            tenant_context,
+            business_id=business_id,
+            permission=Permission.INTEGRATIONS_VIEW.value,
+        )
+
+    providers = list(
+        (
+            await db.execute(
+                select(IntegrationProvider)
+                .options(selectinload(IntegrationProvider.capabilities))
+                .where(IntegrationProvider.is_active.is_(True))
+                .order_by(IntegrationProvider.category.asc(), IntegrationProvider.name.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    conn_stmt = (
+        select(IntegrationConnection)
+        .options(selectinload(IntegrationConnection.external_accounts))
+        .where(
+            IntegrationConnection.organization_id == org_id,
+            IntegrationConnection.is_deleted.is_(False),
+        )
+        .order_by(IntegrationConnection.created_at.desc())
+    )
+    if business_id is not None:
+        conn_stmt = conn_stmt.where(
+            (IntegrationConnection.business_id == business_id)
+            | (IntegrationConnection.business_id.is_(None))
+        )
+    connections = list((await db.execute(conn_stmt)).scalars().all())
+    conn_ids = [c.id for c in connections]
+
+    mappings_by_account: dict[uuid.UUID, list[dict[str, Any]]] = {}
+    if conn_ids:
+        map_rows = (
+            await db.execute(
+                select(BusinessIntegrationMapping, Business.name, BusinessLocation.name)
+                .join(Business, Business.id == BusinessIntegrationMapping.business_id)
+                .outerjoin(
+                    BusinessLocation,
+                    BusinessLocation.id == BusinessIntegrationMapping.location_id,
+                )
+                .where(
+                    BusinessIntegrationMapping.organization_id == org_id,
+                    BusinessIntegrationMapping.connection_id.in_(conn_ids),
+                    BusinessIntegrationMapping.is_active.is_(True),
+                )
+            )
+        ).all()
+        for mp, biz_name, loc_name in map_rows:
+            mappings_by_account.setdefault(mp.external_account_id, []).append(
+                {
+                    "mapping_id": str(mp.id),
+                    "business_id": str(mp.business_id),
+                    "business_name": biz_name,
+                    "location_id": str(mp.location_id) if mp.location_id else None,
+                    "location_name": loc_name,
+                }
+            )
+
+    conns_by_provider_id: dict[uuid.UUID, list[IntegrationConnection]] = {}
+    for c in connections:
+        conns_by_provider_id.setdefault(c.provider_id, []).append(c)
+
+    now = datetime.now(timezone.utc)
+    expiring_threshold = now + timedelta(days=7)
+    total_connected = 0
+    healthy_count = 0
+    expiring_soon_count = 0
+    error_count = 0
+    provider_cards: list[dict[str, Any]] = []
+
+    for p in providers:
+        p_conns = conns_by_provider_id.get(p.id, [])
+        serialized_conns: list[dict[str, Any]] = []
+        for c in p_conns:
+            is_connected = c.status == ConnectionLifecycleStatus.CONNECTED.value
+            if is_connected:
+                total_connected += 1
+            if c.health_status == HealthCheckStatus.HEALTHY.value and is_connected:
+                healthy_count += 1
+            if c.status in (
+                ConnectionLifecycleStatus.ERROR.value,
+                ConnectionLifecycleStatus.REAUTHORIZATION_REQUIRED.value,
+                ConnectionLifecycleStatus.EXPIRED.value,
+            ):
+                error_count += 1
+            if (
+                c.token_expires_at is not None
+                and c.token_expires_at <= expiring_threshold
+                and is_connected
+            ):
+                expiring_soon_count += 1
+
+            accounts_payload = [
+                {
+                    "id": str(a.id),
+                    "provider_account_id": a.provider_account_id,
+                    "display_name": a.display_name,
+                    "account_name": a.account_name,
+                    "account_type": a.account_type,
+                    "connection_status": a.connection_status,
+                    "granted_scopes": list(a.granted_scopes or []),
+                    "available_capabilities": list(a.available_capabilities or []),
+                    "mappings": mappings_by_account.get(a.id, []),
+                }
+                for a in (c.external_accounts or [])
+            ]
+            serialized_conns.append(
+                {
+                    "id": str(c.id),
+                    "business_id": str(c.business_id) if c.business_id else None,
+                    "location_id": str(c.location_id) if c.location_id else None,
+                    "display_label": c.display_label or p.name,
+                    "status": c.status,
+                    "health_status": c.health_status,
+                    "token_expires_at": c.token_expires_at.isoformat()
+                    if c.token_expires_at
+                    else None,
+                    "last_health_check_at": c.last_health_check_at.isoformat()
+                    if c.last_health_check_at
+                    else None,
+                    "last_sync_success_at": c.last_sync_success_at.isoformat()
+                    if c.last_sync_success_at
+                    else None,
+                    "sanitized_last_error": c.sanitized_last_error,
+                    "credential_source": c.credential_source,
+                    "external_accounts": accounts_payload,
+                }
+            )
+
+        caps = list(p.capabilities or [])
+        provider_cards.append(
+            {
+                "provider_id": str(p.id),
+                "provider_key": p.provider_key,
+                "name": p.name,
+                "category": p.category,
+                "description": p.description,
+                "auth_mechanism": p.auth_mechanism,
+                "api_version": p.api_version,
+                "webhook_supported": p.webhook_supported,
+                "webhook_mode": p.webhook_mode,
+                "supports_pkce": p.supports_pkce,
+                "supported_capabilities": [c.capability_key for c in caps if c.is_supported],
+                "unsupported_capabilities": [c.capability_key for c in caps if not c.is_supported],
+                "connections": serialized_conns,
+            }
+        )
+
+    return {
+        "organization_id": str(org_id),
+        "sandbox_mode": bool(get_settings().ENABLE_SANDBOX_MODE),
+        "summary": {
+            "total_providers": len(providers),
+            "connected_accounts_count": total_connected,
+            "healthy_connections_count": healthy_count,
+            "expiring_soon_count": expiring_soon_count,
+            "attention_required_count": error_count,
+        },
+        "providers": provider_cards,
+    }
+
+
+async def get_admin_integrations_summary(db: AsyncSession) -> dict[str, Any]:
+    """Platform-admin sanitized overview of provider connection health & webhook errors (zero tokens)."""
+    await seed_default_integration_catalogue(db)
+    providers = list(
+        (await db.execute(select(IntegrationProvider).order_by(IntegrationProvider.name.asc())))
+        .scalars()
+        .all()
+    )
+    conn_rows = (
+        await db.execute(
+            select(
+                IntegrationConnection.provider_id,
+                IntegrationConnection.status,
+                IntegrationConnection.health_status,
+                func.count(IntegrationConnection.id),
+            )
+            .where(IntegrationConnection.is_deleted.is_(False))
+            .group_by(
+                IntegrationConnection.provider_id,
+                IntegrationConnection.status,
+                IntegrationConnection.health_status,
+            )
+        )
+    ).all()
+    webhook_failed = int(
+        (
+            await db.execute(
+                select(func.count(WebhookEvent.id)).where(
+                    WebhookEvent.processing_status.in_(
+                        [WebhookEventStatus.FAILED.value, WebhookEventStatus.DEAD_LETTER.value]
+                    )
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
+    stats_by_prov: dict[uuid.UUID, dict[str, int]] = {}
+    total_conns = 0
+    active_conns = 0
+    unhealthy_conns = 0
+    for pid, st, hst, cnt in conn_rows:
+        total_conns += int(cnt)
+        bucket = stats_by_prov.setdefault(pid, {"total": 0, "connected": 0, "attention": 0})
+        bucket["total"] += int(cnt)
+        if st == ConnectionLifecycleStatus.CONNECTED.value:
+            bucket["connected"] += int(cnt)
+            active_conns += int(cnt)
+        if st in (
+            ConnectionLifecycleStatus.ERROR.value,
+            ConnectionLifecycleStatus.EXPIRED.value,
+            ConnectionLifecycleStatus.REAUTHORIZATION_REQUIRED.value,
+        ) or hst in (HealthCheckStatus.UNHEALTHY.value, HealthCheckStatus.DEGRADED.value):
+            bucket["attention"] += int(cnt)
+            unhealthy_conns += int(cnt)
+
+    return {
+        "total_providers": len(providers),
+        "total_connections": total_conns,
+        "connected_connections": active_conns,
+        "attention_connections": unhealthy_conns,
+        "failed_webhook_events": webhook_failed,
+        "providers": [
+            {
+                "provider_key": p.provider_key,
+                "name": p.name,
+                "category": p.category,
+                "webhook_mode": p.webhook_mode,
+                "api_version": p.api_version,
+                "total_connections": stats_by_prov.get(p.id, {}).get("total", 0),
+                "connected_connections": stats_by_prov.get(p.id, {}).get("connected", 0),
+                "attention_connections": stats_by_prov.get(p.id, {}).get("attention", 0),
+            }
+            for p in providers
+        ],
+    }

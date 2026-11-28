@@ -120,3 +120,115 @@ Mounted inside the modular monolith API router (`apps/backend/app/modules/integr
 - `POST /search/recent`, `POST /search/monitors`, `GET /search/monitors`, `POST /search/monitors/{monitor_id}/run`, `DELETE /search/monitors/{monitor_id}`
 - `POST /analytics/sync`, `GET /analytics`, `GET /sync-logs`
 - `GET /webhooks` (`crc_token` Base64 HMAC-SHA256 `response_token`) & `POST /webhooks` (`X-Twitter-Webhooks-Signature` verified ingestion)
+
+### Unified Cross-Platform & YouTube Endpoints (`/api/v1/integrations`)
+
+- `GET /calendar` — Aggregated multi-channel publishing timeline (`PinterestPin`, `YouTubeVideo`, `XPost`, `LinkedInPost`, `MetaSocialPost`, `GoogleBusinessPost`).
+- `POST /youtube/oauth/authorize` & `/youtube/oauth/callback` — Google OAuth 2.0 + PKCE + `select_account` + separated Google OIDC identity.
+- `POST /youtube/media/presign` & `/media/{id}/complete` — S3 pre-signed media ingestion (256 KB aligned).
+- `POST/GET/PATCH/DELETE /youtube/videos` (+ `/submit-approval`, `/approve`, `/schedule`, `/publish-now`, `/retry`, `/cancel`, `/refresh-status`, `/thumbnail`, `/captions`) — Resumable upload, 9-state lifecycle, `confirm=true` delete guard.
+- `POST/GET /youtube/comments*`, `/youtube/playlists*`, `/youtube/analytics*`, `/youtube/sync*`, and `/youtube/unsupported/*` (`422 UNSUPPORTED_PROVIDER_OPERATION`).
+
+## 7. Pinterest API v5 Integration Endpoint Surface (`/api/v1/integrations/pinterest/*`)
+
+Mounted inside the modular monolith API router (`apps/backend/app/modules/integrations/pinterest/router.py`), enforcing Prompt 14/16 RBAC, Prompt 17 OAuth 2.0 PKCE + continuous rotating refresh token vault, and Prompt 11 `StandardResponseEnvelope`:
+
+- `GET /status`, `GET /capabilities`
+- `POST /oauth/authorize` (comma-separated scopes + PKCE), `POST /oauth/callback`
+- `POST /discover`, `GET /accounts`, `GET /accounts/{account_db_id}`, `GET /accounts/{account_db_id}/health`, `POST /accounts/{account_db_id}/disconnect`, `DELETE /accounts/{account_db_id}`
+- `POST/GET/DELETE /mappings*`
+- `POST /boards/sync`, `GET/POST/PATCH /boards*`, `GET /boards/{board_db_id}/pins`
+- `GET /media`, `POST /media/presign`, `POST /media/{media_upload_id}/complete`, `GET /media/{media_upload_id}` (3-step `/v5/media` + S3 without Bearer token; `s3_key` redacted)
+- `POST/GET/PATCH/DELETE /pins*` (+ `/submit`, `/approve`, `/schedule`, `/publish-now`, `/retry`, `/cancel`, `confirm=true` delete guard)
+- `POST /analytics` (Account, Pin & Derived Board Rollup scopes; Business account + 90-day validation), `GET /analytics`
+- `POST /sync`, `GET /sync/logs`, and `POST /unsupported/{operation}` (`422 UNSUPPORTED_PROVIDER_OPERATION` for comments, messaging, organic webhooks, native scheduling, native board analytics)
+
+## 8. WhatsApp Business Platform Cloud API Surface (`/api/v1/integrations/whatsapp/*`)
+
+Mounted under `apps/backend/app/modules/integrations/whatsapp/router.py`, reusing Prompt 17 OAuth/Vault/Webhook infrastructure and strictly separated from Facebook/Instagram Page flows:
+
+- `GET /status`, `GET /capabilities`
+- `POST /oauth/authorize`, `POST /oauth/callback`, `POST /embedded-signup/complete` (Embedded Signup & System User onboarding + `/{waba_id}/subscribed_apps` + ephemeral 6-digit PIN `/{phone_number_id}/register`)
+- `POST /wabas/discover`, `GET /wabas`, `GET /phone-numbers`, `POST /phone-numbers/{phone_db_id}/register`, `PATCH /phone-numbers/{phone_db_id}/profile`, `POST/GET /mappings`
+- `POST /templates/sync`, `GET/POST /templates`, `DELETE /templates/{template_id}` (`confirm=true` guard)
+- `POST/GET /contacts`, `GET /conversations`, `PATCH /conversations/{conversation_id}`, `GET /conversations/{conversation_id}/messages` (24h CSW & 72h CTWA Free Entry Point state, STOP opt-out automation)
+- `POST /media/presign`, `POST /media/{media_asset_id}/complete` (S3 staging + Cloud API `/media` upload with MIME/byte caps and redacted `s3_key`)
+- `POST /messages/send` (`Idempotency-Key`, pre-flight 24h CSW vs APPROVED template guard `131047`, interactive Reply Buttons `<=3` / Lists `<=10 rows`, two-phase wallet reserve/settle)
+- `POST/GET /campaigns`, `POST /campaigns/{campaign_id}/dispatch`, `GET /campaigns/{campaign_id}/recipients` (explicit `OPTED_IN` check + `131049` frequency cap tracking)
+- `GET /wallet`, `POST /wallet/top-up`, `POST /analytics/pricing/query` (`pricing_analytics`)
+- `GET /notifications`, `POST /notifications/{notification_id}/read`, `GET /sync-logs`
+- `GET /webhooks` (`hub.challenge`), `POST /webhooks` (`X-Hub-Signature-256`), and `POST /unsupported-actions` (`422 UNSUPPORTED_PROVIDER_OPERATION`)
+
+## 9. Google Ads API v26 Integration Endpoint Surface (`/api/v1/integrations/google-ads/*`)
+
+Mounted under `apps/backend/app/modules/integrations/google_ads/router.py`, reusing Prompt 17 OAuth 2.0 PKCE + AES-256-GCM TokenVault and enforcing Prompt 14/16 RBAC, Prompt 15 entitlements, and spend-affecting confirmations:
+
+- `GET /status`, `GET /capabilities` (exposes Cloud Project access tier, configured-vs-actual spend disclaimer, optional redacted developer-token config status, no secrets)
+- `POST /oauth/authorize`, `POST /oauth/callback` (`adwords` scope + PKCE `access_type=offline`)
+- `POST /discover`, `GET /accounts`, `GET /accounts/{account_db_id}`, `GET /accounts/{account_db_id}/hierarchy`, `GET /accounts/{account_db_id}/health`, `POST /accounts/{account_db_id}/disconnect`
+- `POST/GET/DELETE /mappings*` (Customer account <-> Business/Branch mapping + optional budget cap)
+- `GET/POST/PATCH /budgets*` (exact micros `CampaignBudget` management with explicit `confirm_spend_action=True` on increases)
+- `GET/POST/PATCH /campaigns*`, `POST /campaigns/{campaign_db_id}/approve`, `POST /campaigns/{campaign_db_id}/activate`, `POST /campaigns/{campaign_db_id}/pause` (channel compatibility, EU political self-declaration, default `PAUSED`, `google_ads:budgets_approve` + explicit confirmation on activation)
+- `GET/POST/PATCH /ad-groups*`, `GET/POST/PATCH /ads*` (RSA/RDA/Video validation, `PENDING_REVIEW` policy tracking, SSRF URL verification)
+- `GET/POST/PATCH/DELETE /keywords*` (Search keywords `EXACT`/`PHRASE`/`BROAD`, negatives, geo/language/device/audience campaign targeting validation)
+- `POST /conversions/sync`, `GET /conversions` (read-only GAQL `conversion_action` discovery)
+- `POST /reports/query`, `GET /reports`, `GET /reports/summary` (Account/Campaign/AdGroup/Ad/Keyword GAQL reporting + period comparison, single-currency integrity + DAMCO cross-channel linkage)
+- `POST /sync`, `GET /sync/checkpoints`, and `POST /unsupported/{operation}` (`422 UNSUPPORTED_PROVIDER_OPERATION`)
+
+## 10. Google Analytics 4 (GA4) Endpoint Surface (`/api/v1/integrations/google-analytics/*`)
+
+Mounted under `apps/backend/app/modules/integrations/google_analytics/router.py`, reusing Prompt 17 OAuth 2.0 PKCE + AES-256-GCM TokenVault and enforcing Prompt 14/16 RBAC & Prompt 15 entitlements (`ga4.*`):
+
+- `GET /status`, `GET /capabilities` (Data & Admin API `v1beta` policy, freshness notice, quota caps, supported/unsupported capabilities)
+- `POST /oauth/authorize`, `POST /oauth/callback` (`analytics.readonly` scope + PKCE), `POST /discover`, `GET /accounts`, `GET /properties`, `GET /properties/{property_db_id}`, `POST /properties/{property_db_id}/disconnect`
+- `POST/GET /mappings` (Business, Branch, Website URL SSRF-checked & App mappings)
+- `GET /properties/{property_db_id}/streams`, `GET /properties/{property_db_id}/admin-metadata`, `POST /properties/{property_db_id}/admin-mutate` (`422`/`403` confirmation & write-scope gate)
+- `POST /reports/standard`, `POST /reports/acquisition`, `POST /reports/engagement`, `POST /reports/conversions`, `POST /reports/ecommerce`, `POST /reports/realtime` (isolated trailing-30m live API)
+- `POST /reports/custom/validate`, `POST /reports/custom/execute`, `POST/GET /reports/definitions` (compatibility verification, Universal Analytics deprecation blocks & saved schedules)
+- `GET /reports/google-ads-attribution`, `GET /cross-platform-summary` (source-preserving attribution comparison & 10-provider DAMCO normalized series)
+- `POST /properties/{property_db_id}/sync`, `GET /freshness`, `GET /records`, `GET /exports/csv` (CSV formula neutralization)
+
+## 8. AI Content Generation & Creative Studio Endpoints (`/api/v1/ai/*`)
+
+- `GET /api/v1/ai/providers`, `PUT /api/v1/ai/providers/{provider_key}` (`ai:providers_manage` OWNER/ADMIN), `POST /api/v1/ai/providers/{provider_key}/test`, `GET /api/v1/ai/admin/overview` (`platform_admin`)
+- `GET/POST/PATCH/DELETE /api/v1/ai/brand-voices`, `GET /api/v1/ai/businesses/{business_id}/brand-context`
+- `GET/POST/PATCH/DELETE /api/v1/ai/prompts`, `GET /api/v1/ai/prompts/{prompt_id}/versions`, `POST /api/v1/ai/prompts/{prompt_id}/rollback`, `POST /api/v1/ai/prompts/{prompt_id}/test`
+- `POST /api/v1/ai/generate/copy` (`Idempotency-Key`, sync & async Celery `ai_gen`), `GET /api/v1/ai/jobs`, `GET /api/v1/ai/jobs/{job_id}`
+- `GET/PATCH/DELETE /api/v1/ai/contents`, `POST /api/v1/ai/contents/{content_id}/refine`, `GET /api/v1/ai/contents/{content_id}/versions`, `POST /api/v1/ai/contents/{content_id}/restore`, `POST /api/v1/ai/contents/{content_id}/duplicate`, `GET/POST/PATCH/DELETE /api/v1/ai/folders`
+- `POST /api/v1/ai/generate/image-prompt`, `POST /api/v1/ai/generate/image` (S3 + C2PA metadata), `POST /api/v1/ai/generate/video` (capability-gated `422`), `GET/DELETE /api/v1/ai/media`, `POST /api/v1/ai/media/{media_id}/save-to-brand-assets`
+- `GET /api/v1/ai/usage`, `GET /api/v1/ai/audit-logs`
+
+## 9. Content Calendar & Omnichannel Publishing Scheduler Endpoints (`/api/v1/publishing/*`)
+
+- `GET /api/v1/publishing/destinations` (discovers publishable connected channels across GBP, Facebook, Instagram, LinkedIn, X, YouTube, Pinterest, and WhatsApp Business with eligibility flags)
+- `POST /api/v1/publishing/media/presign`, `POST /api/v1/publishing/media/{media_asset_id}/complete`, `POST /api/v1/publishing/media/import-ai`, `GET /api/v1/publishing/media` (S3 staging + AI Creative Studio asset import + `publishing.media.mb` settlement)
+- `POST /api/v1/publishing/validate` (pre-flight channel capability, URL SSRF, weighted copy length, Pinterest board, and WhatsApp `APPROVED` template + `OPTED_IN` contact checks)
+- `GET /api/v1/publishing/calendar` (Month / Week / Day / Agenda views with IANA timezone localization, multi-axis filters, and deduplicated merge with legacy channel items)
+- `POST /api/v1/publishing/schedules` (`Idempotency-Key` safe creation across Draft, Scheduled, or Immediate fan-out execution), `GET/PATCH /api/v1/publishing/schedules/{schedule_id}`, `POST /api/v1/publishing/schedules/{schedule_id}/{reschedule|duplicate|cancel|pause|resume}`
+- `POST /api/v1/publishing/targets/{target_id}/{retry|cancel|pause|resume}`, `GET /api/v1/publishing/queue`
+- `GET /api/v1/publishing/history`, `GET /api/v1/publishing/audit-logs`, `GET /api/v1/publishing/notifications`, `POST /api/v1/publishing/notifications/{notification_id|read-all}`
+
+## 10. Unified Social Inbox & Customer Engagement Endpoints (`/api/v1/inbox/*`)
+
+- `GET /api/v1/inbox/capabilities` (verified per-platform interaction matrix, Meta App Review scope flags, 24h messaging window rules, and unsupported operation disclosures)
+- `POST /api/v1/inbox/sync` (reconciles connected channel interactions into normalized `inbox_conversations` & `inbox_items`; refuses `pinterest` with `422`)
+- `GET /api/v1/inbox/conversations`, `GET /api/v1/inbox/conversations/{id}?mark_read=true` (unified multi-channel queue search/filters, timeline, internal notes, assignments, and AI drafts)
+- `POST /api/v1/inbox/conversations/{id}/reply` (`Idempotency-Key` safe human reply dispatch through verified channel connectors or Prompt 29 `INBOX_REPLY` approval queue), `POST /api/v1/inbox/conversations/{id}/items/{item_id}/moderate` (capability-checked hide/delete/like/repost; rejects customer GBP review deletion with `422`)
+- `POST /api/v1/inbox/conversations/{id}/assign`, `PATCH /api/v1/inbox/conversations/{id}`, `POST/PATCH /api/v1/inbox/conversations/{id}/notes` (strictly private internal team collaboration + `@mention` notifications)
+- `POST /api/v1/inbox/conversations/{id}/ai-assist` (draft-only AI reply suggestions, summaries, translations, tone adjustment, and lead/sentiment analysis; zero auto-send)
+- `GET/POST /api/v1/inbox/labels`, `POST/DELETE /api/v1/inbox/conversations/{id}/labels/{label_id}`, `GET/PATCH/POST /api/v1/inbox/contacts*` (conservative verified identity linking), `GET/POST /api/v1/inbox/saved-views`, `GET/POST /api/v1/inbox/saved-replies`
+- `GET/POST /api/v1/inbox/sla-policies`, `POST /api/v1/inbox/sla/scan` (business-hours SLA checks), `GET /api/v1/inbox/reputation/analytics`, `GET /api/v1/inbox/audit-logs`, `GET /api/v1/inbox/audit-logs/export` (CSV export)
+
+## 11. Platform Control Center, Release Governance & Integrations Hub Endpoints
+
+- `GET /api/v1/platform/environment` (public non-secret active tier, version, commit SHA & enabled feature flags for Admin, Customer Web & Mobile banners)
+- `GET /api/v1/platform/dashboard/customer`, `GET /api/v1/platform/dashboard/agency` (Customer operational growth & Agency multi-client portfolio metrics using modular public summaries)
+- `GET /api/v1/integrations/overview`, `GET /api/v1/integrations/admin/overview` (centralized tenant Social Connections Hub & Platform Admin integration fleet overview)
+- `GET /api/v1/platform/admin/overview`, `GET /api/v1/platform/admin/users`, `PATCH /api/v1/platform/admin/users/{user_id}/platform-role`
+- `GET /api/v1/platform/environments`, `PATCH /api/v1/platform/environments/{env_key}` (DEV / QA / PROD metadata & deployment locks)
+- `POST /api/v1/platform/releases/analyze-impact`, `GET/POST /api/v1/platform/releases` (automated Change Impact Analysis & manifest registration)
+- `GET/POST /api/v1/platform/promotions`, `POST /api/v1/platform/promotions/{request_id}/decision` (approval-controlled `DEV -> QA -> PROD` transitions with QA test gate & PROD dual-approval checks)
+- `GET/POST /api/v1/platform/deployments`, `POST /api/v1/platform/rollbacks`, `GET/POST /api/v1/platform/backups` (approval-gated deploy dispatch, verified pre-deploy backup enforcement, and `ROLLBACK-PROD`-guarded rollback)
+- `GET /api/v1/platform/tests`, `POST /api/v1/platform/tests/runs`, `GET /api/v1/platform/monitoring`, `POST /api/v1/platform/monitoring/alerts*`, `GET/PUT /api/v1/platform/feature-flags`, `GET /api/v1/platform/audit-logs`
+- `GET/POST /api/v1/support/tickets`, `GET /api/v1/platform/admin/support-tickets`, `PATCH /api/v1/platform/admin/support-tickets/{organization_id}/{ticket_id}` (RLS-isolated tenant support diagnostics)
+- `PUT /api/v1/ai/admin/providers/{provider_key}`, `PUT /api/v1/ai/admin/models/{model_id}`, `POST /api/v1/ai/admin/providers/{provider_key}/test` (Admin AI provider vault management with zero raw key exposure)

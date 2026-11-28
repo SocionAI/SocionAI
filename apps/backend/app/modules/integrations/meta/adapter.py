@@ -1125,3 +1125,80 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
             page_id=page_id, page_token=page_token, subscribed_fields=fields
         )
         return {"success": bool(res.get("success", True)), "subscribed_fields": fields}
+
+    async def fetch_dm_conversations(
+        self,
+        *,
+        object_id: str,
+        access_token: str,
+        is_instagram: bool,
+    ) -> list[dict[str, Any]]:
+        if self.sandbox_mode:
+            sfx = _suffix(object_id)
+            prefix = "igdm" if is_instagram else "fbdm"
+            return [
+                {
+                    "id": f"{prefix}_conv_{sfx}_1",
+                    "participants": [
+                        {"id": f"{prefix}_cust_{sfx}", "name": "Maya Lin", "username": "maya.lin"}
+                    ],
+                    "messages": [
+                        {
+                            "id": f"{prefix}_msg_{sfx}_1",
+                            "message": (
+                                "Hi! Do you offer same-day appointments at your Austin branch?"
+                            ),
+                            "from": {
+                                "id": f"{prefix}_cust_{sfx}",
+                                "name": "Maya Lin",
+                                "username": "maya.lin",
+                            },
+                            "created_time": (
+                                datetime.now(timezone.utc) - timedelta(hours=1)
+                            ).isoformat(),
+                            "attachments": [],
+                        }
+                    ],
+                }
+            ]
+        raw = await self.client.list_conversations(
+            object_id=object_id,
+            platform_param="instagram" if is_instagram else "messenger",
+            access_token=access_token,
+        )
+        normalized: list[dict[str, Any]] = []
+        for conv in raw:
+            participants = (conv.get("participants") or {}).get("data", [])
+            msgs = (conv.get("messages") or {}).get("data", [])
+            normalized.append(
+                {
+                    "id": str(conv.get("id") or ""),
+                    "participants": participants,
+                    "messages": msgs,
+                }
+            )
+        return normalized
+
+    async def send_dm_message(
+        self,
+        *,
+        sender_object_id: str,
+        recipient_id: str,
+        message_text: str,
+        access_token: str,
+        attachment_url: str | None = None,
+    ) -> dict[str, Any]:
+        if self.sandbox_mode:
+            sfx = _suffix(f"{sender_object_id}:{recipient_id}:{message_text}")
+            return {
+                "recipient_id": recipient_id,
+                "message_id": f"m_{sfx}",
+                "sandbox_mock": True,
+            }
+        return await self.client.send_direct_message(
+            sender_object_id=sender_object_id,
+            recipient_id=recipient_id,
+            message_text=message_text,
+            access_token=access_token,
+            attachment_url=attachment_url,
+        )

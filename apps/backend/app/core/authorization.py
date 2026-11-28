@@ -37,6 +37,13 @@ class Permission(str, Enum):
     # Scoped Channel & Content Permissions (Publishing, Analytics, Reviews, Comments)
     POSTS_VIEW = "posts:view"
     POSTS_PUBLISH = "posts:publish"
+    POSTS_SCHEDULE = "posts:schedule"
+    POSTS_CANCEL = "posts:cancel"
+    POSTS_RETRY = "posts:retry"
+    PUBLISHING_QUEUE_MANAGE = "publishing:queue_manage"
+    PUBLISHING_HISTORY_READ = "publishing:history_read"
+    NOTIFICATIONS_VIEW = "notifications:view"
+    NOTIFICATIONS_MANAGE = "notifications:manage"
     ANALYTICS_VIEW = "analytics:view"
     REVIEWS_VIEW = "reviews:view"
     REVIEWS_REPLY = "reviews:reply"
@@ -75,6 +82,159 @@ class Permission(str, Enum):
     INTEGRATIONS_SYNC = "integrations:sync"
     WEBHOOKS_MANAGE = "webhooks:manage"
     INTEGRATIONS_PROVIDERS_MANAGE = "integrations:providers_manage"
+
+    # WhatsApp Business Platform (Prompt 24)
+    WHATSAPP_VIEW = "whatsapp:view"
+    WHATSAPP_MESSAGES_SEND = "whatsapp:messages_send"
+    WHATSAPP_TEMPLATES_MANAGE = "whatsapp:templates_manage"
+    WHATSAPP_CAMPAIGNS_MANAGE = "whatsapp:campaigns_manage"
+    WHATSAPP_CONTACTS_MANAGE = "whatsapp:contacts_manage"
+
+    # Google Ads API Integration (Prompt 25)
+    GOOGLE_ADS_VIEW = "google_ads:view"
+    GOOGLE_ADS_CAMPAIGNS_MANAGE = "google_ads:campaigns_manage"
+    GOOGLE_ADS_BUDGETS_APPROVE = "google_ads:budgets_approve"
+    GOOGLE_ADS_ADS_MANAGE = "google_ads:ads_manage"
+    GOOGLE_ADS_REPORTS_READ = "google_ads:reports_read"
+
+    # Google Analytics 4 (GA4) Integration (Prompt 26)
+    GOOGLE_ANALYTICS_VIEW = "google_analytics:view"
+    GOOGLE_ANALYTICS_REPORTS_RUN = "google_analytics:reports_run"
+    GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE = "google_analytics:custom_reports_manage"
+    GOOGLE_ANALYTICS_ADMIN_READ = "google_analytics:admin_read"
+    GOOGLE_ANALYTICS_EXPORTS_READ = "google_analytics:exports_read"
+
+    # AI Content Generation & Creative Studio (Prompt 27)
+    AI_VIEW = "ai:view"
+    AI_GENERATE_COPY = "ai:generate_copy"
+    AI_GENERATE_MEDIA = "ai:generate_media"
+    AI_LIBRARY_MANAGE = "ai:library_manage"
+    AI_PROMPTS_MANAGE = "ai:prompts_manage"
+    AI_PROVIDERS_MANAGE = "ai:providers_manage"
+
+    # Content Approval Workflows & Team Collaboration (Prompt 29)
+    APPROVALS_WORKFLOWS_VIEW = "approvals:workflows_view"
+    APPROVALS_WORKFLOWS_MANAGE = "approvals:workflows_manage"
+    APPROVALS_SUBMIT = "approvals:submit"
+    APPROVALS_REVIEW = "approvals:review"
+    APPROVALS_DELEGATE = "approvals:delegate"
+    APPROVALS_REASSIGN = "approvals:reassign"
+    APPROVALS_BULK_APPROVE = "approvals:bulk_approve"
+    APPROVALS_WITHDRAW = "approvals:withdraw"
+    APPROVALS_COMMENTS_MANAGE = "approvals:comments_manage"
+    APPROVALS_AUDIT_READ = "approvals:audit_read"
+
+    # Unified Social Inbox & Customer Engagement Management (Prompt 30)
+    INBOX_VIEW = "inbox:view"
+    INBOX_REPLY = "inbox:reply"
+    INBOX_ASSIGN = "inbox:assign"
+    INBOX_NOTES_MANAGE = "inbox:notes_manage"
+    INBOX_LABELS_MANAGE = "inbox:labels_manage"
+    INBOX_SLA_MANAGE = "inbox:sla_manage"
+    INBOX_AI_ASSIST = "inbox:ai_assist"
+    INBOX_CONTACTS_MANAGE = "inbox:contacts_manage"
+    INBOX_AUDIT_READ = "inbox:audit_read"
+
+    # Platform Support & Diagnostics (Prompt 31)
+    SUPPORT_VIEW = "support:view"
+    SUPPORT_MANAGE = "support:manage"
+
+
+class PlatformAdminRole(str, Enum):
+    SUPER_ADMIN = "SUPER_ADMIN"
+    RELEASE_MANAGER = "RELEASE_MANAGER"
+    QA_APPROVER = "QA_APPROVER"
+    PROD_APPROVER = "PROD_APPROVER"
+    OPS_ADMIN = "OPS_ADMIN"
+    SUPPORT_ADMIN = "SUPPORT_ADMIN"
+
+
+class PlatformPermission(str, Enum):
+    ENV_READ = "platform:env_read"
+    ENV_MANAGE = "platform:env_manage"
+    RELEASE_CREATE = "platform:release_create"
+    RELEASE_PROMOTE = "platform:release_promote"
+    RELEASE_APPROVE_QA = "platform:release_approve_qa"
+    RELEASE_APPROVE_PROD = "platform:release_approve_prod"
+    DEPLOY_EXECUTE = "platform:deploy_execute"
+    ROLLBACK_EXECUTE = "platform:rollback_execute"
+    TESTS_READ = "platform:tests_read"
+    TESTS_RUN = "platform:tests_run"
+    BACKUPS_READ = "platform:backups_read"
+    BACKUPS_MANAGE = "platform:backups_manage"
+    MONITORING_READ = "platform:monitoring_read"
+    MONITORING_MANAGE = "platform:monitoring_manage"
+    AI_ADMIN_MANAGE = "platform:ai_admin_manage"
+    USERS_READ = "platform:users_read"
+    USERS_MANAGE = "platform:users_manage"
+    SUPPORT_READ = "platform:support_read"
+    SUPPORT_MANAGE = "platform:support_manage"
+    FLAGS_MANAGE = "platform:flags_manage"
+    AUDIT_READ = "platform:audit_read"
+
+
+PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
+    PlatformAdminRole.SUPER_ADMIN.value: {p.value for p in PlatformPermission},
+    PlatformAdminRole.RELEASE_MANAGER.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.RELEASE_CREATE.value,
+        PlatformPermission.RELEASE_PROMOTE.value,
+        PlatformPermission.DEPLOY_EXECUTE.value,
+        PlatformPermission.ROLLBACK_EXECUTE.value,
+        PlatformPermission.TESTS_READ.value,
+        PlatformPermission.TESTS_RUN.value,
+        PlatformPermission.BACKUPS_READ.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.QA_APPROVER.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.RELEASE_APPROVE_QA.value,
+        PlatformPermission.TESTS_READ.value,
+        PlatformPermission.TESTS_RUN.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.PROD_APPROVER.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.RELEASE_APPROVE_PROD.value,
+        PlatformPermission.DEPLOY_EXECUTE.value,
+        PlatformPermission.ROLLBACK_EXECUTE.value,
+        PlatformPermission.TESTS_READ.value,
+        PlatformPermission.BACKUPS_READ.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.OPS_ADMIN.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.ENV_MANAGE.value,
+        PlatformPermission.DEPLOY_EXECUTE.value,
+        PlatformPermission.ROLLBACK_EXECUTE.value,
+        PlatformPermission.TESTS_READ.value,
+        PlatformPermission.TESTS_RUN.value,
+        PlatformPermission.BACKUPS_READ.value,
+        PlatformPermission.BACKUPS_MANAGE.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.MONITORING_MANAGE.value,
+        PlatformPermission.AI_ADMIN_MANAGE.value,
+        PlatformPermission.FLAGS_MANAGE.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.SUPPORT_ADMIN.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.USERS_READ.value,
+        PlatformPermission.SUPPORT_READ.value,
+        PlatformPermission.SUPPORT_MANAGE.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+}
+
+
+def platform_role_has_permission(role: str | None, permission: str) -> bool:
+    """Evaluates platform administration role permission matrix."""
+    effective_role = role or PlatformAdminRole.SUPER_ADMIN.value
+    return permission in PLATFORM_ROLE_PERMISSIONS.get(effective_role, set())
 
 
 # Scoped role permission mappings
@@ -128,6 +288,55 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_MANAGE.value,
         Permission.INTEGRATIONS_SYNC.value,
         Permission.WEBHOOKS_MANAGE.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_BUDGETS_APPROVE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.AI_PROVIDERS_MANAGE.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_MANAGE.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_SLA_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.INBOX_AUDIT_READ.value,
+        Permission.SUPPORT_VIEW.value,
+        Permission.SUPPORT_MANAGE.value,
     },
     "ADMIN": {
         Permission.ORG_VIEW.value,
@@ -175,6 +384,55 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_SYNC.value,
         Permission.WEBHOOKS_MANAGE.value,
         Permission.INTEGRATIONS_PROVIDERS_MANAGE.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_BUDGETS_APPROVE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.AI_PROVIDERS_MANAGE.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_MANAGE.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_SLA_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.INBOX_AUDIT_READ.value,
+        Permission.SUPPORT_VIEW.value,
+        Permission.SUPPORT_MANAGE.value,
     },
     "MEMBER": {
         Permission.ORG_VIEW.value,
@@ -182,6 +440,13 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.TEAMS_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -194,12 +459,47 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
         Permission.INTEGRATIONS_SYNC.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.SUPPORT_VIEW.value,
+        Permission.SUPPORT_MANAGE.value,
     },
     "COLLABORATOR": {
         Permission.ORG_VIEW.value,
         Permission.TEAMS_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.COMMENTS_VIEW.value,
         Permission.BUSINESS_VIEW.value,
@@ -207,10 +507,28 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.SUPPORT_VIEW.value,
+        Permission.SUPPORT_MANAGE.value,
     },
     "VIEWER": {
         Permission.ORG_VIEW.value,
         Permission.POSTS_VIEW.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.COMMENTS_VIEW.value,
@@ -220,6 +538,14 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.AI_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.INBOX_VIEW.value,
     },
 }
 
@@ -251,6 +577,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.AUDIT_READ.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -261,6 +594,45 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_MANAGE.value,
         Permission.INTEGRATIONS_SYNC.value,
         Permission.WEBHOOKS_MANAGE.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_BUDGETS_APPROVE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_MANAGE.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_SLA_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.INBOX_AUDIT_READ.value,
     },
     "BUSINESS_ADMIN": {
         Permission.BUSINESS_VIEW.value,
@@ -279,6 +651,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.AUDIT_READ.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -289,6 +668,45 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_MANAGE.value,
         Permission.INTEGRATIONS_SYNC.value,
         Permission.WEBHOOKS_MANAGE.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_BUDGETS_APPROVE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_MANAGE.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_SLA_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.INBOX_AUDIT_READ.value,
     },
     "BUSINESS_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -304,6 +722,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.VERIFICATION_SUBMIT.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -313,6 +738,42 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_CONNECT.value,
         Permission.INTEGRATIONS_MANAGE.value,
         Permission.INTEGRATIONS_SYNC.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_BUDGETS_APPROVE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
     },
     "BRANCH_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -324,6 +785,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -331,6 +799,32 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.COMMENTS_MODERATE.value,
         Permission.INTEGRATIONS_VIEW.value,
         Permission.INTEGRATIONS_SYNC.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
     },
     "MARKETING_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -341,6 +835,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_MANAGE.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_CANCEL.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_QUEUE_MANAGE.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
+        Permission.NOTIFICATIONS_MANAGE.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.REVIEWS_REPLY.value,
@@ -349,6 +850,41 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INTEGRATIONS_VIEW.value,
         Permission.INTEGRATIONS_CONNECT.value,
         Permission.INTEGRATIONS_SYNC.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.WHATSAPP_MESSAGES_SEND.value,
+        Permission.WHATSAPP_TEMPLATES_MANAGE.value,
+        Permission.WHATSAPP_CAMPAIGNS_MANAGE.value,
+        Permission.WHATSAPP_CONTACTS_MANAGE.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_CAMPAIGNS_MANAGE.value,
+        Permission.GOOGLE_ADS_ADS_MANAGE.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.AI_PROMPTS_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_REVIEW.value,
+        Permission.APPROVALS_DELEGATE.value,
+        Permission.APPROVALS_REASSIGN.value,
+        Permission.APPROVALS_BULK_APPROVE.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.APPROVALS_COMMENTS_MANAGE.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_REPLY.value,
+        Permission.INBOX_ASSIGN.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_LABELS_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
+        Permission.INBOX_CONTACTS_MANAGE.value,
     },
     "CONTENT_CREATOR": {
         Permission.BUSINESS_VIEW.value,
@@ -357,28 +893,72 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.BRAND_VIEW.value,
         Permission.POSTS_VIEW.value,
         Permission.POSTS_PUBLISH.value,
+        Permission.POSTS_SCHEDULE.value,
+        Permission.POSTS_RETRY.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.COMMENTS_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.AI_VIEW.value,
+        Permission.AI_GENERATE_COPY.value,
+        Permission.AI_GENERATE_MEDIA.value,
+        Permission.AI_LIBRARY_MANAGE.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_SUBMIT.value,
+        Permission.APPROVALS_WITHDRAW.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_NOTES_MANAGE.value,
+        Permission.INBOX_AI_ASSIST.value,
     },
     "ANALYST": {
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.POSTS_VIEW.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
         Permission.ANALYTICS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.COMMENTS_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.GOOGLE_ANALYTICS_CUSTOM_REPORTS_MANAGE.value,
+        Permission.GOOGLE_ANALYTICS_ADMIN_READ.value,
+        Permission.GOOGLE_ANALYTICS_EXPORTS_READ.value,
+        Permission.AI_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.APPROVALS_AUDIT_READ.value,
+        Permission.INBOX_VIEW.value,
+        Permission.INBOX_AUDIT_READ.value,
     },
     "VIEWER": {
         Permission.BUSINESS_VIEW.value,
         Permission.BRANCH_VIEW.value,
         Permission.CATALOGUE_VIEW.value,
         Permission.BRAND_VIEW.value,
+        Permission.POSTS_VIEW.value,
+        Permission.PUBLISHING_HISTORY_READ.value,
+        Permission.NOTIFICATIONS_VIEW.value,
         Permission.REVIEWS_VIEW.value,
         Permission.COMMENTS_VIEW.value,
         Permission.INTEGRATIONS_VIEW.value,
+        Permission.WHATSAPP_VIEW.value,
+        Permission.GOOGLE_ADS_VIEW.value,
+        Permission.GOOGLE_ADS_REPORTS_READ.value,
+        Permission.GOOGLE_ANALYTICS_VIEW.value,
+        Permission.GOOGLE_ANALYTICS_REPORTS_RUN.value,
+        Permission.AI_VIEW.value,
+        Permission.APPROVALS_WORKFLOWS_VIEW.value,
+        Permission.INBOX_VIEW.value,
     },
 }
 

@@ -19,6 +19,7 @@ export interface UserProfile {
   is_active: boolean;
   is_verified: boolean;
   is_platform_admin: boolean;
+  platform_role?: string | null;
   created_at?: string | null;
 }
 
@@ -950,3 +951,8 @@ export interface XAnalyticsSnapshot {
   metrics_json: Record<string, unknown>;
   created_at: string;
 }
+
+export * from "./channels_22_26";
+export * from "./ai_publishing";
+export * from "./approvals_inbox";
+export * from "./platform_ops";

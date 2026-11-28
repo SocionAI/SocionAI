@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -1188,3 +1188,53 @@ async def ensure_org_owner_or_platform_admin(
         from app.core.authorization import PermissionDeniedException
 
         raise PermissionDeniedException("org:suspend")
+
+
+async def get_admin_tenancy_summary(db: AsyncSession) -> dict[str, Any]:
+    """Aggregated organization, agency, team, and membership counts for Admin Overview."""
+    orgs_total = int(
+        (
+            await db.execute(
+                select(func.count(Organization.id)).where(Organization.is_deleted.is_(False))
+            )
+        ).scalar()
+        or 0
+    )
+    active_orgs = int(
+        (
+            await db.execute(
+                select(func.count(Organization.id)).where(
+                    Organization.is_deleted.is_(False),
+                    Organization.status == OrgStatus.ACTIVE.value,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    agency_orgs = int(
+        (
+            await db.execute(
+                select(func.count(Organization.id)).where(
+                    Organization.is_deleted.is_(False),
+                    Organization.org_type == OrgType.AGENCY.value,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    active_links = int(
+        (
+            await db.execute(
+                select(func.count(AgencyClientRelationship.id)).where(
+                    AgencyClientRelationship.status == "ACTIVE"
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    return {
+        "total_organizations": orgs_total,
+        "active_organizations": active_orgs,
+        "agency_organizations": agency_orgs,
+        "active_agency_client_links": active_links,
+    }

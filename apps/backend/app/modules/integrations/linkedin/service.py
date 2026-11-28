@@ -1306,6 +1306,19 @@ async def schedule_linkedin_post(
     )
     if post.workflow_status == LinkedInPostWorkflowStatus.PUBLISHED.value:
         raise ValidationException("Published LinkedIn post cannot be rescheduled.")
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=tenant_context.organization.id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="linkedin",
+        entity_id=post.id,
+        explicit_status=post.workflow_status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="linkedin_schedule_post",
+    )
     post.scheduled_for = scheduled_for
     post.workflow_status = LinkedInPostWorkflowStatus.SCHEDULED.value
     post.approved_by_user_id = tenant_context.user.id
@@ -1339,6 +1352,19 @@ async def publish_linkedin_post_now(
     )
     if post.workflow_status == LinkedInPostWorkflowStatus.PUBLISHED.value:
         return post
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=tenant_context.organization.id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="linkedin",
+        entity_id=post.id,
+        explicit_status=post.workflow_status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="linkedin_publish_post_now",
+    )
     await _enforce_optional_linkedin_entitlement(
         db,
         organization_id=tenant_context.organization.id,
@@ -1427,6 +1453,23 @@ async def dispatch_due_scheduled_posts(
     published_count = 0
     failed_count = 0
     for post in posts:
+        from app.core.exceptions import ConflictException
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+        try:
+            await enforce_channel_publish_gate(
+                db,
+                organization_id=organization_id,
+                business_id=post.business_id,
+                location_id=post.location_id,
+                provider_key="linkedin",
+                entity_id=post.id,
+                explicit_status=post.workflow_status,
+                operation_name="linkedin_scheduled_worker_dispatch",
+            )
+        except ConflictException:
+            post.workflow_status = LinkedInPostWorkflowStatus.PENDING_APPROVAL.value
+            continue
         await _execute_post_publish(db, organization_id=organization_id, post=post)
         if post.workflow_status == LinkedInPostWorkflowStatus.PUBLISHED.value:
             published_count += 1
@@ -1531,6 +1574,11 @@ async def sync_linkedin_comments(
             items_processed=len(synced_rows),
             details={"organization_urn": li_org.organization_urn},
         )
+    await db.flush()
+    from app.modules.inbox.normalizer import project_linkedin_comment
+
+    for li_cmt in synced_rows:
+        await project_linkedin_comment(db, comment=li_cmt)
     await db.commit()
     for row in synced_rows:
         await db.refresh(row)

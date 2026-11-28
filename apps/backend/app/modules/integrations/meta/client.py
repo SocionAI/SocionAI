@@ -656,6 +656,60 @@ class MetaGraphHttpClient:
         )
         return bool(data.get("success", True))
 
+    # ── Page & Instagram Messaging (App Review & 24h Window Enforced) ──────
+
+    async def list_conversations(
+        self,
+        *,
+        object_id: str,
+        platform_param: str,
+        access_token: str,
+        limit: int = 25,
+    ) -> list[dict[str, Any]]:
+        data, _ = await self._request(
+            "GET",
+            f"{self.graph_base}/{object_id}/conversations",
+            access_token=access_token,
+            params={
+                "platform": platform_param,
+                "fields": "id,updated_time,participants,messages.limit(10){id,message,from,created_time,attachments}",
+                "limit": limit,
+            },
+        )
+        return list(data.get("data", []))
+
+    async def send_direct_message(
+        self,
+        *,
+        sender_object_id: str,
+        recipient_id: str,
+        message_text: str,
+        access_token: str,
+        attachment_url: str | None = None,
+        attachment_type: str = "image",
+    ) -> dict[str, Any]:
+        message_payload: dict[str, Any] = (
+            {
+                "attachment": {
+                    "type": attachment_type,
+                    "payload": {"url": attachment_url},
+                }
+            }
+            if attachment_url and not message_text
+            else {"text": message_text}
+        )
+        data, _ = await self._request(
+            "POST",
+            f"{self.graph_base}/{sender_object_id}/messages",
+            access_token=access_token,
+            json_body={
+                "recipient": {"id": recipient_id},
+                "messaging_type": "RESPONSE",
+                "message": message_payload,
+            },
+        )
+        return data
+
     # ── Insights (v22+/v27 'views'-compliant metrics only) ───────────────────
 
     async def get_facebook_page_insights(

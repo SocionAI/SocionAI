@@ -2,32 +2,30 @@
 
 **Document ID:** `INT-GA4-001`  
 **Classification:** Digital Analytics & Attribution Specification  
-**API Target:** Google Analytics Data API (v1beta) & Admin API (v1alpha)  
-**Lifecycle Status:** Phase 3 Optimization Channel  
+**API Target:** Google Analytics Data API (`v1beta`) & Admin API (`v1beta`)  
+**Lifecycle Status:** Implemented (Prompt 26 — Sandbox Verified & Live-Ready Pending Google Cloud Configuration)  
 
 ---
 
-## 1. GA4 Data Pipeline & Attribution Model
+## 1. Architecture, Admin Discovery & Reporting Pipeline
 
-The platform integrates with GA4 to close the loop between social media publishing and actual website footfall, lead generation, and e-commerce conversions:
+DAMCO separates `google_analytics` from `google_ads` (Prompt 25) while enabling linked read-only attribution comparison via Admin API `googleAdsLinks`. Full setup, Data API presets, Realtime isolation, custom compatibility builder, quotas, RBAC, troubleshooting, and testing guides reside under [`docs/integrations/google-analytics/README.md`](./google-analytics/README.md) and [`api-capabilities.md`](./google-analytics/api-capabilities.md).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Customer as Social Media User
-    participant Social as Social Network (GBP, Meta, LinkedIn, X)
-    participant Site as Client Website (with GA4 tag)
-    participant GA4 as Google Analytics Data API
-    participant App as Platform Analytics Engine
+    actor Customer as DAMCO Operator
+    participant UI as Customer Web UI (GoogleAnalyticsPanel)
+    participant API as FastAPI Backend (GoogleAnalyticsAdapter)
+    participant Admin as GA4 Admin API v1beta
+    participant Data as GA4 Data API v1beta
 
-    Social->>Customer: Displays post with UTM-tagged URL
-    Customer->>Site: Clicks link (?utm_source=meta&utm_medium=social&utm_campaign=summer_sale)
-    Site->>GA4: Records session and subsequent purchase conversion
-    
-    Note over GA4,App: Daily Attribution Sync
-    App->>GA4: Query runReport (Dimensions: sessionSourceMedium, campaign; Metrics: sessions, conversions)
-    GA4-->>App: Conversion metrics attributed to campaign
-    App->>App: Calculate blended Social ROI & render attribution dashboard
+    Customer->>API: OAuth 2.0 PKCE Connect (analytics.readonly)
+    API->>Admin: accountSummaries.list + dataStreams + googleAdsLinks
+    Admin-->>API: Accessible Properties, Currencies, Timezones, Ads Links
+    API->>Data: runReport / runRealtimeReport (returnPropertyQuota=true)
+    Data-->>API: Dimensioned metrics + thresholding + quota telemetry
+    API-->>UI: Normalized source-preserving reports & CSV exports
 ```
 
 ---

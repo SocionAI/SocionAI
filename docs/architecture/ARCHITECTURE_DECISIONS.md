@@ -16,6 +16,10 @@
 | **ADR-0005** | Next.js 15 App Router & React Native Expo | **Accepted** | 2026-11-24 | Unify web applications on Next.js 15 (React 19) and mobile on Expo SDK 52 with shared Tailwind design tokens. |
 | **ADR-0006** | AES-256-GCM Encryption for OAuth Secrets | **Accepted** | 2026-11-24 | Protect all external third-party access and refresh tokens using authenticated symmetric encryption at rest. |
 | **ADR-0007** | External Platform Integration Module (`integrations`) | **Accepted** | 2026-11-25 | Encapsulate OAuth, vault encryption, discovery, webhooks, and sync behind `IntegrationProviderAdapterPort` in `app/modules/integrations/` ([ADR-0002](../adr/0002-integration-framework-module.md)). |
+| **ADR-0008** | WhatsApp Cloud API v25.0 & Prepaid Wallet | **Accepted** | 2026-11-27 | Separate WhatsApp WABAs/webhooks from FB/IG, enforce 24h CSW vs approved templates, `pricing_analytics`, STOP opt-outs, and two-phase `131049`-safe wallet settlement ([ADR-0005](../adr/0005-whatsapp-business-cloud-api.md)). |
+| **ADR-0009** | Google Ads API v26 & Spend Safeguards | **Accepted** | 2026-11-27 | Project-level API v26 access model, MCC `login-customer-id`, exact integer micros per currency, campaign/bidding/RSA guards, and explicit spend confirmation workflows ([ADR-0006](../adr/0006-google-ads-api-v26.md)). |
+| **ADR-0010** | Google Analytics 4 Data & Admin API v1beta | **Accepted** | 2026-11-27 | Read-only `analytics.readonly` PKCE, `keyEvents`/GA4 schema enforcement, isolated trailing-30m Realtime, `checkCompatibility` custom builder, and double-count-safe Google Ads attribution ([ADR-0007](../adr/0007-google-analytics-4-api.md)). |
+| **ADR-0011** | AI Creative Studio & Two-Phase FinOps Settlement | **Accepted** | 2026-11-27 | Vendor-independent `ai_engine` gateway, confidential system-prompt protection, customer brand context separation, S3 image provenance, honest video gate, and zero-waste quota reservation refunds ([ADR-0008](../adr/0008-ai-creative-studio-and-finops.md)). |
 
 ---
 
@@ -35,3 +39,49 @@
 - **Context:** Storing raw social media OAuth tokens in plaintext creates severe compliance liabilities in the event of database exfiltration.
 - **Decision:** Encrypt all OAuth access tokens, refresh tokens, and webhook secrets using AES-256-GCM before writing to PostgreSQL. Keys are stored in environment variables / cloud KMS.
 - **Consequences:** Protects client social accounts; requires key rotation procedures in production.
+
+### ADR-0003: YouTube Integration & Unified Content Calendar
+- **Detail:** See [ADR-0003](../adr/0003-youtube-integration-and-calendar.md).
+- **Decision:** Canonical `youtube` provider + `youtube_analytics` alias; separated Google OIDC vs channel identity; AES-256-GCM resumable upload sessions; 9-state video lifecycle; unified `/api/v1/integrations/calendar`; WebSub Atom XML ingestion.
+
+
+### ADR-0004: Pinterest API v5 — Polling-Only Integration with Derived Board Analytics
+
+- **Context:** Pinterest API v5 provides no organic push webhooks (Lead Ads webhooks only), no native post scheduling parameter, no native board analytics endpoint, rotating refresh tokens on every refresh, and Trial vs Standard Access tier differences that restrict write operations.
+
+- **Decision:**
+  1. **Polling-only sync:** Use 600-second bookmark-cursor pagination polling for boards and pins. No webhook subscription is registered for organic content.
+  2. **Derived board analytics:** Aggregate individual pin analytics (capped at 20 pins per board) to simulate board-level metrics, since `/v5/boards/{id}/analytics` does not exist.
+  3. **Continuous refresh token rotation:** Set `continuous_refresh=true` on every token refresh call. The new refresh token returned must be persisted to the AES-256-GCM token vault immediately in the same transaction before any other operation proceeds.
+  4. **Image base64 encoding:** Pinterest `/v5/pins` requires `image_base64` for image pins. Images are fetched from S3 and base64-encoded server-side before the create call.
+  5. **Trial access enforcement:** `is_trial_restricted=True` is set on pins created during Trial tier access. Write operations are guarded by `_enforce_pinterest_entitlement()`.
+  6. **Comma-separated OAuth scopes:** Pinterest OAuth URL requires `scope=boards:read,pins:read,pins:write` (comma-separated), unlike Google/Meta which use space-separated scopes.
+  7. **S3 upload without Bearer token:** Step 2 of the 3-step video upload (POST to AWS S3 presigned URL) must NOT include the `Authorization: Bearer` header. `PinterestHttpClient.upload_media_to_s3_presigned()` explicitly excludes it.
+
+- **Consequences:**
+  - Sync latency is at least 10 minutes for board/pin changes (polling-based).
+  - Board analytics have reduced precision (rollup from ≤20 pins, not full board).
+  - Token vault is written on every token refresh (AES-256-GCM write with new IV per refresh).
+  - Higher read quota consumption for board analytics derivation.
+  - Trial-tier customers see reduced write capacity (~300 writes/day); Standard Access requires Pinterest Developer portal app review.
+
+### ADR-0009: Omnichannel Content Calendar & Independent Multi-Target Publishing Scheduler
+- **Detail:** See [ADR-0009](../adr/0009-content-calendar-and-publishing-scheduler.md).
+- **Decision:** Separate `ContentSchedule` (master copy, UTC timestamp, IANA timezone, AI source link) from N independent `PublishingTarget` executions; delegate strictly to verified Prompt 18–24 adapters via `PublishingAdapterRegistry` (with S3 upload bridges in `youtube`/`pinterest` and strict read contracts in `ai_engine`/`business`/`tenancy`); guard worker dispatches with Redis `SET NX PX` + `FOR UPDATE SKIP LOCKED` + pre-retry `reconcile()` on ambiguous states; gate WhatsApp dispatches exclusively behind Meta `APPROVED` templates + `OPTED_IN` consent.
+- **Consequences:** Single-channel failures preserve partial wins (`PARTIALLY_PUBLISHED`) with per-target retries, permanent auth errors halt cleanly as `REQUIRES_ATTENTION`, and approvals/campaigns/inbox remain outside Prompt 28 scope.
+
+### ADR-0010: Version-Bound Content Approval Workflow Engine & Fail-Closed Publishing Gatekeeper
+- **Detail:** See [ADR-0010](../adr/0010-content-approval-workflow-engine.md).
+- **Decision:** Build `apps/backend/app/modules/approvals` with immutable `ApprovalWorkflowVersion` + ordered `ApprovalWorkflowStage` definitions (single, sequential, parallel, conditional, optional/mandatory), `ContentScheduleRevision` + `AiContentVersion` binding, explicitly authorized non-chaining `ApprovalDelegation` rules, fail-closed `gatekeeper` enforcement across API, workers, and legacy channel services (`gbp`, `meta`, `linkedin`, `x`, `youtube`, `pinterest`), and tenant/user-scoped `PublishingNotification` delivery.
+- **Consequences:** Post-submission or post-approval edits automatically create a new content version and invalidate stale approvals while preserving historical records; direct publish, reschedule, retry, and worker execution remain blocked until all mandatory stages approve the exact scheduled version.
+
+### ADR-0011: Provider-Normalized Unified Social Inbox & Capability-Gated Engagement
+- **Detail:** See [ADR-0011](../adr/0011-unified-social-inbox-architecture.md).
+- **Decision:** Introduce `apps/backend/app/modules/inbox/` with 12 RLS-enforced tables (`20261125_0020`), projecting verified channel webhooks/syncs (`gbp`, `meta`, `linkedin`, `x`, `youtube`, `whatsapp_business`) with monotonic `occurred_at` deduplication; enforce verified capability boundaries returning `422 UNSUPPORTED_PROVIDER_OPERATION` for unsupported operations (`pinterest`, `private_inmail`, YouTube DMs, GBP customer review deletion, unapproved Meta DM scopes); isolate `inbox_internal_notes` from external dispatch; restrict AI Studio engagement to `DRAFT_READY` suggestions (zero auto-send) with two-phase FinOps accounting; calculate SLAs against `BusinessOperatingHours` & `BusinessSpecialHours`; and queue governed replies into Prompt 29 (`INBOX_REPLY`).
+- **Consequences:** Unsupported capabilities and delivery failures are surfaced honestly without simulated interactions, while existing channel tables, RBAC `Permission`, `PublishingNotification`, and `ApprovalInstance` pipelines are reused cleanly.
+
+### ADR-0012: Enterprise Three-Environment Isolation, Release Governance, Control Plane & Mobile Foundation
+- **Detail:** See [ADR-0012](../adr/0012-enterprise-environments-release-governance-and-control-plane.md).
+- **Decision:** Introduce strict DEV / QA / PROD environment isolation (`config.py`, `docker-compose.*.yml`, `.env.*.example`), `.github/workflows/` CI/CD release pipelines, `apps/backend/app/modules/platform_ops/` (`20261125_0021`) with `PlatformAdminRole` RBAC, automated Change Impact Analysis (`analyzer.py`), QA test-gate & dual-approval PROD promotion enforcement, verified backup gating & `ROLLBACK-PROD` safeguards, AES-256-GCM Admin AI key vault isolation, unified Admin/Customer/Agency Control Center dashboards, centralized Connections Hub, and initialized `apps/mobile/` (Expo SDK 52).
+- **Consequences:** Every deployment is change-impact classified, test-gated, and approval-audited across all three environments without direct cross-module SQL coupling or browser dependencies leaking into mobile.
+

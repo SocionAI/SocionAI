@@ -12,14 +12,24 @@ from alembic import context
 # Ensure app is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import app.modules.ai_engine.models  # noqa: F401
+import app.modules.approvals.models  # noqa: F401
 import app.modules.billing.models  # noqa: F401
 import app.modules.business.models  # noqa: F401
 import app.modules.identity.models  # noqa: F401
+import app.modules.inbox.models  # noqa: F401
 import app.modules.integrations.gbp.models  # noqa: F401
+import app.modules.integrations.google_ads.models  # noqa: F401
+import app.modules.integrations.google_analytics.models  # noqa: F401
 import app.modules.integrations.linkedin.models  # noqa: F401
 import app.modules.integrations.meta.models  # noqa: F401
 import app.modules.integrations.models  # noqa: F401
+import app.modules.integrations.pinterest.models  # noqa: F401
+import app.modules.integrations.whatsapp.models  # noqa: F401
 import app.modules.integrations.x.models  # noqa: F401
+import app.modules.integrations.youtube.models  # noqa: F401
+import app.modules.platform_ops.models  # noqa: F401
+import app.modules.publishing.models  # noqa: F401
 import app.modules.tenancy.models  # noqa: F401
 from app.common.models import Base
 from app.core.config import get_settings

@@ -1,19 +1,66 @@
 "use client";
 
-import { BrandLogo, ThemeToggle, apiRequest } from "@damco/ui";
+import { BrandLogo, EnvironmentBanner, ThemeToggle, apiRequest } from "@damco/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
+import { AgencyDashboardPanel } from "@/components/AgencyDashboardPanel";
+import { AiCreativeStudioPanel } from "@/components/AiCreativeStudioPanel";
 import { BillingUsagePanel } from "@/components/BillingUsagePanel";
 import { BusinessesPanel } from "@/components/BusinessesPanel";
+import { ConnectedAccountsHubPanel } from "@/components/ConnectedAccountsHubPanel";
+import { ContentCalendarPanel } from "@/components/ContentCalendarPanel";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
+import { CustomerDashboardPanel } from "@/components/CustomerDashboardPanel";
+import { CustomerReportsAndSupportPanel } from "@/components/CustomerReportsAndSupportPanel";
+import { GoogleAdsPanel } from "@/components/GoogleAdsPanel";
+import { GoogleAnalyticsPanel } from "@/components/GoogleAnalyticsPanel";
 import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
 import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
 import { MetaSocialPanel } from "@/components/MetaSocialPanel";
+import { PinterestPanel } from "@/components/PinterestPanel";
+import { WhatsAppPanel } from "@/components/WhatsAppPanel";
 import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
 import { XSocialPanel } from "@/components/XSocialPanel";
+import { YouTubePanel } from "@/components/YouTubePanel";
+import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
+import { UnifiedInboxPanel } from "@/components/inbox/UnifiedInboxPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
-type CustomerTab = "workspace" | "businesses" | "gbp" | "meta" | "linkedin" | "x" | "billing";
+type CustomerTab =
+  | "dashboard"
+  | "agency"
+  | "integrations"
+  | "workspace"
+  | "businesses"
+  | "ai_studio"
+  | "calendar"
+  | "approvals"
+  | "inbox"
+  | "gbp"
+  | "meta"
+  | "linkedin"
+  | "x"
+  | "youtube"
+  | "pinterest"
+  | "whatsapp"
+  | "google_ads"
+  | "google_analytics"
+  | "billing"
+  | "support";
+
+const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
+  google_business_profile: "gbp",
+  facebook: "meta",
+  instagram: "meta",
+  meta: "meta",
+  linkedin: "linkedin",
+  x: "x",
+  youtube: "youtube",
+  pinterest: "pinterest",
+  whatsapp_business: "whatsapp",
+  google_ads: "google_ads",
+  google_analytics: "google_analytics",
+};
 
 export default function CustomerPortalPage(): React.ReactElement {
   const {
@@ -27,11 +74,14 @@ export default function CustomerPortalPage(): React.ReactElement {
     clearSession,
   } = useCustomerSessionStore();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<CustomerTab>("workspace");
+  const [activeTab, setActiveTab] = useState<CustomerTab>("dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     hydrateFromStorage();
   }, [hydrateFromStorage]);
+
+  const activeOrg = organizations.find((o) => o.organization_id === activeOrgId);
 
   const handleOrgChange = async (orgId: string): Promise<void> => {
     setActiveOrgId(orgId);
@@ -47,6 +97,11 @@ export default function CustomerPortalPage(): React.ReactElement {
     clearSession();
   };
 
+  const navigateTab = (tabId: string): void => {
+    setActiveTab(tabId as CustomerTab);
+    setMobileMenuOpen(false);
+  };
+
   if (!hydrated) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FBEEDB] text-[#100D08] dark:bg-[#100D08] dark:text-white">
@@ -56,24 +111,63 @@ export default function CustomerPortalPage(): React.ReactElement {
   }
 
   if (!accessToken || !user) {
-    return <CustomerAuthGate />;
+    return (
+      <>
+        <EnvironmentBanner />
+        <CustomerAuthGate />
+      </>
+    );
   }
 
-  const tabs: Array<{ id: CustomerTab; label: string }> = [
-    { id: "workspace", label: "Workspace & Team" },
-    { id: "businesses", label: "Businesses & Brand" },
-    { id: "gbp", label: "Google Business" },
-    { id: "meta", label: "Meta Social" },
-    { id: "linkedin", label: "LinkedIn" },
-    { id: "x", label: "X (Twitter)" },
-    { id: "billing", label: "Subscription & Billing" },
+  const tabs: Array<{ id: CustomerTab; label: string; group: string }> = [
+    { id: "dashboard", label: "Dashboard", group: "Overview" },
+    ...(activeOrg?.org_type === "AGENCY"
+      ? [{ id: "agency" as CustomerTab, label: "Agency Portfolio", group: "Overview" }]
+      : [{ id: "agency" as CustomerTab, label: "Agency View", group: "Overview" }]),
+    { id: "integrations", label: "Connected Accounts", group: "Overview" },
+    { id: "businesses", label: "Businesses & Brand", group: "Workspace" },
+    { id: "workspace", label: "Workspace & Team", group: "Workspace" },
+    { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
+    { id: "calendar", label: "Content Calendar", group: "Studio & Operations" },
+    { id: "approvals", label: "Content Approvals", group: "Studio & Operations" },
+    { id: "inbox", label: "Unified Inbox", group: "Studio & Operations" },
+    { id: "gbp", label: "Google Business", group: "Channels" },
+    { id: "meta", label: "Meta Social", group: "Channels" },
+    { id: "linkedin", label: "LinkedIn", group: "Channels" },
+    { id: "x", label: "X (Twitter)", group: "Channels" },
+    { id: "youtube", label: "YouTube", group: "Channels" },
+    { id: "pinterest", label: "Pinterest", group: "Channels" },
+    { id: "whatsapp", label: "WhatsApp", group: "Channels" },
+    { id: "google_ads", label: "Google Ads", group: "Analytics & Growth" },
+    { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth" },
+    { id: "billing", label: "Subscription & Billing", group: "Account" },
+    { id: "support", label: "Support", group: "Account" },
+  ];
+
+  const mobileBottomTabs: Array<{ id: CustomerTab; label: string }> = [
+    { id: "dashboard", label: "Home" },
+    { id: "integrations", label: "Accounts" },
+    { id: "calendar", label: "Calendar" },
+    { id: "approvals", label: "Approvals" },
+    { id: "inbox", label: "Inbox" },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FBEEDB]/40 text-[#100D08] dark:bg-[#100D08] dark:text-white">
-      <header className="border-b-2 border-[#E32200] bg-white px-6 py-4 dark:bg-[#181410]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-[#FBEEDB]/40 pb-16 text-[#100D08] md:pb-0 dark:bg-[#100D08] dark:text-white">
+      <EnvironmentBanner />
+
+      <header className="border-b-2 border-[#E32200] bg-white px-4 py-3 md:px-6 md:py-4 dark:bg-[#181410]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Toggle Menu"
+              data-testid="customer-mobile-menu-toggle"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1.5 text-xs font-bold md:hidden dark:border-white/20"
+            >
+              {mobileMenuOpen ? "Close" : "Menu"}
+            </button>
             <BrandLogo size="standard" />
             {organizations.length > 0 && (
               <select
@@ -81,7 +175,7 @@ export default function CustomerPortalPage(): React.ReactElement {
                 data-testid="customer-org-switcher"
                 value={activeOrgId ?? ""}
                 onChange={(e) => void handleOrgChange(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 py-1.5 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
+                className="max-w-[240px] rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 py-1.5 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
               >
                 {organizations.map((org) => (
                   <option key={org.organization_id} value={org.organization_id}>
@@ -92,8 +186,8 @@ export default function CustomerPortalPage(): React.ReactElement {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span data-testid="customer-user-email" className="text-xs font-bold opacity-80">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            <span data-testid="customer-user-email" className="hidden text-xs font-bold opacity-80 sm:inline">
               {user.email}
             </span>
             <ThemeToggle />
@@ -109,15 +203,20 @@ export default function CustomerPortalPage(): React.ReactElement {
         </div>
       </header>
 
-      <nav className="border-b border-[#100D08]/10 bg-white px-6 dark:border-white/10 dark:bg-[#14100C]">
-        <div className="mx-auto flex max-w-7xl flex-wrap gap-2 py-2.5">
+      <nav
+        aria-label="Customer Portal Navigation"
+        className={`${
+          mobileMenuOpen ? "block" : "hidden md:block"
+        } border-b border-[#100D08]/10 bg-white px-4 md:px-6 dark:border-white/10 dark:bg-[#14100C]`}
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap gap-1.5 py-2.5">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               data-testid={`customer-nav-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
+              onClick={() => navigateTab(tab.id)}
+              className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 activeTab === tab.id
                   ? "bg-[#E32200] text-white"
                   : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white dark:hover:bg-[#E32200]"
@@ -129,17 +228,56 @@ export default function CustomerPortalPage(): React.ReactElement {
         </div>
       </nav>
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
+        {activeTab === "dashboard" && <CustomerDashboardPanel onNavigate={navigateTab} />}
+        {activeTab === "agency" && <AgencyDashboardPanel onNavigate={navigateTab} />}
+        {activeTab === "integrations" && (
+          <ConnectedAccountsHubPanel
+            onOpenProviderWorkspace={(pk) => navigateTab(PROVIDER_TO_TAB[pk] ?? "integrations")}
+          />
+        )}
         {activeTab === "workspace" && <WorkspaceTeamPanel />}
         {activeTab === "businesses" && (
-          <BusinessesPanel onNavigateBilling={() => setActiveTab("billing")} />
+          <BusinessesPanel onNavigateBilling={() => navigateTab("billing")} />
         )}
         {activeTab === "gbp" && <GoogleBusinessPanel />}
+        {activeTab === "calendar" && (
+          <ContentCalendarPanel
+            onSelectProvider={(pk) => navigateTab(PROVIDER_TO_TAB[pk] ?? "meta")}
+          />
+        )}
         {activeTab === "meta" && <MetaSocialPanel />}
         {activeTab === "linkedin" && <LinkedInSocialPanel />}
         {activeTab === "x" && <XSocialPanel />}
+        {activeTab === "youtube" && <YouTubePanel />}
+        {activeTab === "pinterest" && <PinterestPanel />}
+        {activeTab === "whatsapp" && <WhatsAppPanel />}
+        {activeTab === "google_ads" && <GoogleAdsPanel />}
+        {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
+        {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
+        {activeTab === "approvals" && <ApprovalsPanel />}
+        {activeTab === "inbox" && <UnifiedInboxPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}
+        {activeTab === "support" && <CustomerReportsAndSupportPanel />}
       </main>
+
+      <nav
+        aria-label="Mobile Quick Navigation"
+        className="fixed right-0 bottom-0 left-0 z-40 flex justify-around border-t border-[#E5DDD2] bg-white px-2 py-2 md:hidden dark:border-[#3A322C] dark:bg-[#181410]"
+      >
+        {mobileBottomTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => navigateTab(item.id)}
+            className={`rounded px-2 py-1 text-[11px] font-bold uppercase ${
+              activeTab === item.id ? "bg-[#E32200] text-white" : "opacity-80"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

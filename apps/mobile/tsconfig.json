@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-native",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "expo-secure-store": ["./src/__tests__/mocks/expo-secure-store.ts"],
+      "expo-constants": ["./src/__tests__/mocks/expo-constants.ts"],
+      "expo-router": ["./src/__tests__/mocks/expo-router.ts"],
+      "expo-status-bar": ["./src/__tests__/mocks/expo-status-bar.ts"],
+      "expo-linking": ["./src/__tests__/mocks/expo-linking.ts"],
+      "react-native": ["./src/__tests__/mocks/react-native.ts"]
+    }
+  },
+  "include": [
+    "src/services/**/*.ts",
+    "src/store/**/*.ts",
+    "src/__tests__/**/*.ts",
+    "app.config.ts"
+  ],
+  "exclude": ["node_modules"]
+}

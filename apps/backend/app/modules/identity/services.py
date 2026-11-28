@@ -188,8 +188,134 @@ async def refresh_user_session(
 
 def build_token_pair(user: User) -> tuple[str, str, int]:
     """Generates access and refresh tokens plus expiration seconds."""
-    claims = {"is_platform_admin": bool(user.is_platform_admin), "email": user.email}
+    claims = {
+        "is_platform_admin": bool(user.is_platform_admin),
+        "platform_role": user.platform_role or ("SUPER_ADMIN" if user.is_platform_admin else None),
+        "email": user.email,
+    }
     access = create_access_token(subject=user.id, extra_claims=claims)
     refresh = create_refresh_token(subject=user.id, extra_claims=claims)
     expires_in = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     return access, refresh, expires_in
+
+
+async def get_platform_users_overview(
+    db: AsyncSession,
+    *,
+    limit: int = 100,
+    offset: int = 0,
+    search: str | None = None,
+) -> dict[str, object]:
+    """Platform-admin user & RBAC directory summary without cross-module raw SQL leaks."""
+    from app.modules.tenancy.models import MembershipStatus, OrganizationMembership
+
+    base_stmt = select(User).where(User.is_deleted.is_(False))
+    if search and search.strip():
+        pat = f"%{search.strip().lower()}%"
+        base_stmt = base_stmt.where(
+            func.lower(User.email).like(pat) | func.lower(User.full_name).like(pat)
+        )
+
+    total_users = int(
+        (await db.execute(select(func.count(User.id)).where(User.is_deleted.is_(False)))).scalar()
+        or 0
+    )
+    active_users = int(
+        (
+            await db.execute(
+                select(func.count(User.id)).where(
+                    User.is_deleted.is_(False), User.is_active.is_(True)
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    admin_users = int(
+        (
+            await db.execute(
+                select(func.count(User.id)).where(
+                    User.is_deleted.is_(False), User.is_platform_admin.is_(True)
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
+    users = list(
+        (await db.execute(base_stmt.order_by(User.created_at.desc()).limit(limit).offset(offset)))
+        .scalars()
+        .all()
+    )
+    user_ids = [u.id for u in users]
+    org_counts: dict[uuid.UUID, int] = {}
+    if user_ids:
+        cnt_rows = (
+            await db.execute(
+                select(
+                    OrganizationMembership.user_id,
+                    func.count(OrganizationMembership.id),
+                )
+                .where(
+                    OrganizationMembership.user_id.in_(user_ids),
+                    OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+                )
+                .group_by(OrganizationMembership.user_id)
+            )
+        ).all()
+        org_counts = {uid: int(cnt) for uid, cnt in cnt_rows}
+
+    return {
+        "total_users": total_users,
+        "active_users": active_users,
+        "platform_admins": admin_users,
+        "items": [
+            {
+                "id": u.id,
+                "email": u.email,
+                "full_name": u.full_name,
+                "is_active": u.is_active,
+                "is_verified": u.is_verified,
+                "is_platform_admin": u.is_platform_admin,
+                "platform_role": u.platform_role
+                or ("SUPER_ADMIN" if u.is_platform_admin else None),
+                "created_at": u.created_at,
+                "organizations_count": org_counts.get(u.id, 0),
+            }
+            for u in users
+        ],
+    }
+
+
+async def update_platform_user_role(
+    db: AsyncSession,
+    *,
+    actor: User,
+    target_user_id: uuid.UUID,
+    is_platform_admin: bool,
+    platform_role: str | None,
+) -> User:
+    """Assigns or updates platform administration role (Super Admin only)."""
+    from app.core.authorization import PlatformAdminRole
+    from app.core.exceptions import ResourceNotFoundException, ValidationException
+
+    if platform_role is not None:
+        allowed = {r.value for r in PlatformAdminRole}
+        if platform_role not in allowed:
+            raise ValidationException(
+                f"Invalid platform_role '{platform_role}'. Allowed: {', '.join(sorted(allowed))}"
+            )
+    if target_user_id == actor.id and not is_platform_admin:
+        raise ValidationException("Administrators cannot revoke their own platform admin access.")
+
+    user = (
+        await db.execute(select(User).where(User.id == target_user_id, User.is_deleted.is_(False)))
+    ).scalar_one_or_none()
+    if user is None:
+        raise ResourceNotFoundException("User", str(target_user_id))
+
+    user.is_platform_admin = is_platform_admin
+    user.platform_role = (
+        (platform_role or PlatformAdminRole.OPS_ADMIN.value) if is_platform_admin else None
+    )
+    await db.flush()
+    return user

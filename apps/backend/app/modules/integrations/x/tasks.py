@@ -8,7 +8,6 @@ Celery Distributed Background Tasks for X (Twitter) API v2 Integration:
 from __future__ import annotations
 
 import asyncio
-import uuid
 from datetime import datetime, timezone
 from typing import Any
 
@@ -125,7 +124,7 @@ def dispatch_org_scheduled_x_posts_task(self, organization_id: str) -> dict[str,
         async def _fn(db: AsyncSession) -> int:
             return await service.run_due_x_scheduled_posts(db)
 
-        count = await _with_tenant_async_session(uuid.UUID(organization_id), _fn)
+        count = await _with_tenant_async_session(organization_id, _fn)
         return {"organization_id": organization_id, "dispatched": count}
 
     return asyncio.run(_run())
@@ -155,7 +154,7 @@ def run_x_adaptive_sync_org_task(self, organization_id: str) -> dict[str, Any]:
         async def _fn(db: AsyncSession) -> int:
             return await service.run_adaptive_x_sync_sweep(db)
 
-        count = await _with_tenant_async_session(uuid.UUID(organization_id), _fn)
+        count = await _with_tenant_async_session(organization_id, _fn)
         return {"organization_id": organization_id, "synced_accounts": count}
 
     return asyncio.run(_run())

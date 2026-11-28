@@ -1199,9 +1199,13 @@ async def sync_reviews(
             ),
         )
         for rr in raw_reviews:
-            synced.append(
-                await upsert_gbp_review(db, organization_id=org_id, gbp_location=loc, raw_review=rr)
+            rev_row = await upsert_gbp_review(
+                db, organization_id=org_id, gbp_location=loc, raw_review=rr
             )
+            synced.append(rev_row)
+            from app.modules.inbox.normalizer import project_gbp_review
+
+            await project_gbp_review(db, review=rev_row, location=loc)
         create_gbp_sync_log(
             db,
             organization_id=org_id,
@@ -1646,6 +1650,34 @@ async def create_post(
         tenant_context=tenant_context,
         permission=Permission.POSTS_PUBLISH.value,
     )
+    from app.modules.approvals.gatekeeper import select_applicable_workflow
+
+    if dto.publish_immediately or dto.scheduled_for is not None:
+        mapped_row = (
+            await db.execute(
+                select(
+                    GoogleBusinessLocationMapping.business_id,
+                    GoogleBusinessLocationMapping.location_id,
+                ).where(
+                    GoogleBusinessLocationMapping.gbp_location_id == loc.id,
+                    GoogleBusinessLocationMapping.is_active.is_(True),
+                )
+            )
+        ).first()
+        mapped_biz_id = mapped_row[0] if mapped_row else None
+        mapped_loc_id = mapped_row[1] if mapped_row else None
+        if await select_applicable_workflow(
+            db,
+            organization_id=org_id,
+            business_id=mapped_biz_id,
+            location_id=mapped_loc_id,
+            content_type="SOCIAL_POST",
+            platforms=["google_business_profile"],
+        ):
+            raise ConflictException(
+                "Active approval workflow requires submission and approval before scheduling or publishing a GBP post.",
+                details={"code": "APPROVAL_REQUIRED"},
+            )
     await _enforce_optional_gbp_entitlement(
         db,
         organization_id=org_id,
@@ -1747,6 +1779,26 @@ async def update_post(
         GBPPostStatus.DRAFT.value,
         GBPPostStatus.SCHEDULED.value,
     ):
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+        mapped_biz_id = (
+            await db.execute(
+                select(GoogleBusinessLocationMapping.business_id).where(
+                    GoogleBusinessLocationMapping.gbp_location_id == loc.id,
+                    GoogleBusinessLocationMapping.is_active.is_(True),
+                )
+            )
+        ).scalar_one_or_none()
+        await enforce_channel_publish_gate(
+            db,
+            organization_id=org_id,
+            business_id=mapped_biz_id,
+            provider_key="google_business_profile",
+            entity_id=post.id,
+            explicit_status=post.status,
+            actor_user_id=tenant_context.user.id,
+            operation_name="gbp_schedule_post",
+        )
         post.scheduled_for = dto.scheduled_for
         post.status = GBPPostStatus.SCHEDULED.value
 
@@ -1797,6 +1849,26 @@ async def publish_post_now(
         gbp_location_id=post.gbp_location_id,
         tenant_context=tenant_context,
         permission=Permission.POSTS_PUBLISH.value,
+    )
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    mapped_biz_id = (
+        await db.execute(
+            select(GoogleBusinessLocationMapping.business_id).where(
+                GoogleBusinessLocationMapping.gbp_location_id == loc.id,
+                GoogleBusinessLocationMapping.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=org_id,
+        business_id=mapped_biz_id,
+        provider_key="google_business_profile",
+        entity_id=post.id,
+        explicit_status=post.status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="gbp_publish_post_now",
     )
     await _enforce_optional_gbp_entitlement(
         db, organization_id=org_id, feature_key="gbp.posts.publish", reserve=True
@@ -1883,6 +1955,33 @@ async def dispatch_due_scheduled_posts(
     failed_ids: list[str] = []
 
     for post in due_posts:
+        from app.core.exceptions import ConflictException
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+        mapped_biz_id = (
+            await db.execute(
+                select(GoogleBusinessLocationMapping.business_id).where(
+                    GoogleBusinessLocationMapping.gbp_location_id == post.gbp_location_id,
+                    GoogleBusinessLocationMapping.is_active.is_(True),
+                )
+            )
+        ).scalar_one_or_none()
+        try:
+            await enforce_channel_publish_gate(
+                db,
+                organization_id=organization_id,
+                business_id=mapped_biz_id,
+                provider_key="google_business_profile",
+                entity_id=post.id,
+                explicit_status=post.status,
+                operation_name="gbp_scheduled_worker_dispatch",
+            )
+        except ConflictException as exc:
+            post.failure_code = "APPROVAL_REQUIRED"
+            post.failure_message = exc.message[:490]
+            failed_ids.append(str(post.id))
+            continue
+
         loc = (
             await db.execute(
                 select(GoogleBusinessLocation).where(
@@ -2176,9 +2275,12 @@ async def handle_gbp_webhook_event(
         and loc is not None
         and isinstance(decoded.get("review"), dict)
     ):
-        await upsert_gbp_review(
+        rev_row = await upsert_gbp_review(
             db, organization_id=organization_id, gbp_location=loc, raw_review=decoded["review"]
         )
+        from app.modules.inbox.normalizer import project_gbp_review
+
+        await project_gbp_review(db, review=rev_row, location=loc)
 
     create_gbp_sync_log(
         db,

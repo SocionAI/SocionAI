@@ -21,13 +21,21 @@ class Settings(BaseSettings):
     )
 
     # ── Platform Operating Mode ───────────────────────────────────────────────
-    ENVIRONMENT: Literal["development", "testing", "staging", "production", "sandbox"] = (
+    ENVIRONMENT: Literal["development", "testing", "qa", "staging", "production", "sandbox"] = (
         "development"
     )
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     DEBUG: bool = True
     ENABLE_SANDBOX_MODE: bool = True
     APP_NAME: str = "Enterprise AI Business Growth Platform"
+    APP_VERSION: str = "1.31.0"
+    APP_COMMIT_SHA: str = "local-dev"
+    APP_RELEASE_ID: str | None = None
+    RELEASE_CHANNEL: Literal["dev", "qa", "prod", "sandbox"] = "dev"
+    NEXT_PUBLIC_ADMIN_URL: str = "http://localhost:3000"
+    NEXT_PUBLIC_CUSTOMER_URL: str = "http://localhost:3001"
+    GITHUB_DISPATCH_REPO: str | None = None
+    GITHUB_WORKFLOW_DISPATCH_TOKEN: str | None = None
     API_V1_PREFIX: str = "/api/v1"
 
     # ── Server Ports & Bindings ───────────────────────────────────────────────
@@ -120,6 +128,82 @@ class Settings(BaseSettings):
     X_ENTERPRISE_MIN_SYNC_INTERVAL_SECONDS: int = 300
     X_DAILY_READ_QUOTA_DEFAULT: int = 5000
 
+    # YouTube Data API v3 & YouTube Analytics API v2 Integration Settings
+    YOUTUBE_API_BASE_URL: str = "https://www.googleapis.com/youtube/v3"
+    YOUTUBE_UPLOAD_BASE_URL: str = "https://www.googleapis.com/upload/youtube/v3"
+    YOUTUBE_ANALYTICS_BASE_URL: str = "https://youtubeanalytics.googleapis.com/v2"
+    YOUTUBE_WEBSUB_HUB_URL: str = "https://pubsubhubbub.appspot.com/subscribe"
+    YOUTUBE_WEBSUB_CALLBACK_URL: str = (
+        "http://localhost:8000/api/v1/integrations/youtube/webhooks/pubsub"
+    )
+    YOUTUBE_SANDBOX_SCENARIO: str = "healthy"
+    YOUTUBE_DEFAULT_SYNC_INTERVAL_SECONDS: int = 900
+    YOUTUBE_DAILY_QUOTA_UNITS: int = 10000
+    YOUTUBE_DAILY_UPLOAD_CALLS: int = 100
+    YOUTUBE_APP_VERIFIED: bool = False
+
+    # Pinterest API v5 Integration Settings
+    PINTEREST_API_BASE_URL: str = "https://api.pinterest.com/v5"
+    PINTEREST_SANDBOX_API_BASE_URL: str = "https://api-sandbox.pinterest.com/v5"
+    PINTEREST_OAUTH_AUTHORIZE_URL: str = "https://www.pinterest.com/oauth/"
+    PINTEREST_ACCESS_TIER: str = "TRIAL"
+    PINTEREST_CONTINUOUS_REFRESH: bool = True
+    PINTEREST_SANDBOX_SCENARIO: str = "healthy"
+    PINTEREST_DEFAULT_SYNC_INTERVAL_SECONDS: int = 600
+
+    # Meta WhatsApp Business Platform (Cloud API) Integration Settings
+    WHATSAPP_GRAPH_API_VERSION: str = "v25.0"
+    WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID: str = ""
+    WHATSAPP_SANDBOX_SCENARIO: str = "healthy"
+    WHATSAPP_DEFAULT_SYNC_INTERVAL_SECONDS: int = 300
+    WHATSAPP_ENABLE_PREPAID_WALLET: bool = True
+    WHATSAPP_DEFAULT_DAILY_TIER_LIMIT: int = 250
+
+    # Google Ads API Integration Settings
+    GOOGLE_ADS_API_VERSION: str = "v26"
+    GOOGLE_ADS_API_BASE_URL: str = "https://googleads.googleapis.com"
+    GOOGLE_ADS_PROJECT_ACCESS_LEVEL: str = "TEST"
+    GOOGLE_ADS_SANDBOX_SCENARIO: str = "healthy"
+    GOOGLE_ADS_DEFAULT_SYNC_INTERVAL_SECONDS: int = 3600
+    GOOGLE_ADS_DAILY_OP_LIMIT: int = 15000
+    GOOGLE_ADS_MAX_DAILY_BUDGET_MICROS: int = 500_000_000  # $500.00 safety ceiling by default
+
+    # Google Analytics 4 (GA4) Data & Admin API Integration Settings
+    GOOGLE_ANALYTICS_DATA_API_VERSION: str = "v1beta"
+    GOOGLE_ANALYTICS_ADMIN_API_VERSION: str = "v1beta"
+    GOOGLE_ANALYTICS_DATA_BASE_URL: str = "https://analyticsdata.googleapis.com"
+    GOOGLE_ANALYTICS_ADMIN_BASE_URL: str = "https://analyticsadmin.googleapis.com"
+    GOOGLE_ANALYTICS_SANDBOX_SCENARIO: str = "healthy"
+    GOOGLE_ANALYTICS_DEFAULT_SYNC_INTERVAL_SECONDS: int = 3600
+    GOOGLE_ANALYTICS_DAILY_CORE_TOKENS: int = 200000
+    GOOGLE_ANALYTICS_HOURLY_CORE_TOKENS: int = 40000
+    GOOGLE_ANALYTICS_MAX_REPORT_ROWS: int = 10000
+
+    # AI Content Generation Engine & Provider Gateway Settings (Prompt 27)
+    GEMINI_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    ANTHROPIC_API_KEY: str = ""
+    STABILITY_API_KEY: str = ""
+    REPLICATE_API_TOKEN: str = ""
+    AI_PRIMARY_TEXT_PROVIDER: str = "gemini"
+    AI_FALLBACK_TEXT_PROVIDERS: list[str] = Field(default=["openai", "anthropic"])
+    AI_PRIMARY_IMAGE_PROVIDER: str = "stability"
+    AI_PRIMARY_VIDEO_PROVIDER: str = "none"
+    AI_DEFAULT_TIMEOUT_SECONDS: float = 20.0
+    AI_MAX_RETRIES: int = 2
+    AI_SANDBOX_SCENARIO: str = "healthy"
+    AI_RATE_LIMIT_RPM: int = 60
+    AI_DEFAULT_IMAGE_STORAGE_PREFIX: str = "ai-studio/generated"
+
+    @field_validator("AI_FALLBACK_TEXT_PROVIDERS", mode="before")
+    @classmethod
+    def assemble_ai_fallback_providers(cls, v: str | list[str]) -> list[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",") if i.strip()]
+        if isinstance(v, str) and v.startswith("["):
+            return json.loads(v)
+        return v
+
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:3001", "http://localhost:8081"]
@@ -160,9 +244,25 @@ class Settings(BaseSettings):
             return json.loads(raw) if raw else {}
         return v
 
+    @property
+    def normalized_env_tier(self) -> str:
+        """Returns normalized platform environment badge tier (DEV | QA | PROD | SANDBOX | TEST)."""
+        if self.ENVIRONMENT == "production":
+            return "PROD"
+        if self.ENVIRONMENT in ("qa", "staging"):
+            return "QA"
+        if self.ENVIRONMENT == "testing":
+            return "TEST"
+        if self.ENVIRONMENT == "sandbox" or self.ENABLE_SANDBOX_MODE:
+            return "DEV" if self.ENVIRONMENT == "development" else "SANDBOX"
+        return "DEV"
+
     @model_validator(mode="after")
     def validate_production_configuration(self) -> "Settings":
-        """Fails fast when mandatory production settings are missing or insecure."""
+        """Fails fast on insecure secrets or cross-environment resource contamination."""
+        db_lower = f"{self.POSTGRES_DB} {self.DATABASE_URL}".lower()
+        bucket_lower = self.S3_BUCKET_NAME.lower()
+
         if self.ENVIRONMENT == "production":
             if self.DEBUG:
                 raise ValueError("DEBUG must be False in production environment")
@@ -188,10 +288,39 @@ class Settings(BaseSettings):
                 )
             if "*" in self.ALLOWED_HOSTS:
                 raise ValueError("Production ALLOWED_HOSTS must not contain wildcard ('*')")
+            if any(marker in db_lower for marker in ("_dev", "-dev", "_qa", "-qa", "_test")):
+                raise ValueError(
+                    "Production database configuration must not reference DEV, QA, or TEST databases"
+                )
+            if any(marker in bucket_lower for marker in ("-dev", "_dev", "-qa", "_qa")):
+                raise ValueError(
+                    "Production S3 bucket must not reference DEV or QA storage buckets"
+                )
+        elif self.ENVIRONMENT in ("qa", "staging"):
+            if self.JWT_SECRET_KEY.startswith("dev_") or len(self.JWT_SECRET_KEY) < 32:
+                raise ValueError(
+                    "QA JWT_SECRET_KEY must be an environment-isolated random key (>= 32 chars)"
+                )
+            if self.AES_SECRET_KEY == "ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=":
+                raise ValueError("QA AES_SECRET_KEY must not reuse the local development key")
+            if self.POSTGRES_PASSWORD == "dev_postgres_secret":
+                raise ValueError("QA POSTGRES_PASSWORD must not use the local development secret")
+            if self.REDIS_PASSWORD == "dev_redis_secret":
+                raise ValueError("QA REDIS_PASSWORD must not use the local development secret")
+            if any(marker in db_lower for marker in ("_prod", "-prod")):
+                raise ValueError("QA database configuration must not target PROD resources")
+            if any(marker in bucket_lower for marker in ("-prod", "_prod")):
+                raise ValueError("QA S3 bucket must not target PROD storage buckets")
+        elif self.ENVIRONMENT in ("development", "testing"):
+            if any(marker in db_lower for marker in ("_prod", "-prod")):
+                raise ValueError("DEV/TEST database configuration must not target PROD resources")
+            if any(marker in bucket_lower for marker in ("-prod", "_prod")):
+                raise ValueError("DEV/TEST S3 bucket must not target PROD storage buckets")
         return self
 
     # ── S3 / MinIO Storage ────────────────────────────────────────────────────
     S3_ENDPOINT_URL: str = "http://localhost:9000"
+    S3_PUBLIC_ENDPOINT_URL: str | None = None
     S3_ACCESS_KEY: str = "minioadmin"
     S3_SECRET_KEY: str = "minioadmin"
     S3_BUCKET_NAME: str = "marketing-platform-media"

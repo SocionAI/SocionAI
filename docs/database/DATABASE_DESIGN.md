@@ -70,3 +70,57 @@ erDiagram
 2. **Channel Lookup Optimization:** B-Tree unique index on `(location_id, channel_provider, external_account_id)`.
 3. **Partitioning Strategy for Event Tables:** `publishing_logs` and `analytics_metric_snapshots` are partitioned by month (`PARTITION BY RANGE (created_at)`), enabling instant data retention pruning.
 4. **External Integration Domain Schemas (`20261125_0008` – `20261125_0011`):** Provider modules (`gbp/`, `meta/`, `linkedin/`, `x/`) enforce `ENABLE + FORCE ROW LEVEL SECURITY` via `app.current_organization_id` and store BYOK/OAuth secrets solely as AES-256-GCM ciphertexts with unique 12-byte IVs.
+
+### Prompt 22: YouTube Data API v3 & YouTube Analytics API v2 (`20261125_0012`)
+
+- **Tables Added (10 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `youtube_channels`, `youtube_business_mappings`, `youtube_upload_sessions`, `youtube_videos`, `youtube_playlists`, `youtube_playlist_items`, `youtube_comments`, `youtube_analytics_records`, `youtube_sync_checkpoints`, `youtube_sync_logs`.
+- **Mandatory Indexing & Constraints:** Every foreign key is accompanied by a B-tree index, every table carries a composite `(organization_id, created_at DESC)` index, and unique channel/video/playlist/checkpoint keys enforce idempotency and prevent duplicates.
+
+### Prompt 23: Pinterest API v5 Integration (`20261125_0013`)
+
+- **Tables Added (8 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `pinterest_accounts`, `pinterest_business_mappings`, `pinterest_boards`, `pinterest_media_uploads`, `pinterest_pins`, `pinterest_analytics_records`, `pinterest_sync_checkpoints`, `pinterest_sync_logs`.
+- **Mandatory Indexing & Constraints:** Every foreign key is indexed, every table includes a composite `(organization_id, created_at DESC)` index, and unique account/board/checkpoint keys plus `(organization_id, idempotency_key)` on `pinterest_pins` enforce tenant isolation and idempotency.
+
+### Prompt 24: Meta WhatsApp Business Platform Cloud API v25.0 (`20261125_0014`)
+
+- **Tables Added (15 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `whatsapp_accounts`, `whatsapp_phone_numbers`, `whatsapp_business_mappings`, `whatsapp_templates`, `whatsapp_contacts`, `whatsapp_conversations`, `whatsapp_media_assets`, `whatsapp_campaigns`, `whatsapp_messages`, `whatsapp_campaign_recipients`, `whatsapp_wallet_accounts`, `whatsapp_wallet_transactions`, `whatsapp_analytics_records`, `whatsapp_sync_logs`, `whatsapp_notifications`.
+- **Mandatory Indexing & Constraints:** Every foreign key has a dedicated B-tree index, all 15 tables carry a composite `(organization_id, created_at DESC)` index, unique WABA/phone/template/contact/conversation/wallet keys prevent duplicates, plaintext 6-digit registration PINs and S3 keys are never exposed in responses, and two-phase prepaid wallet accounting integrates directly with webhook receipts and `131049` non-billing suppression refunds.
+
+### Prompt 25: Google Ads API v26 Integration (`20261125_0015`)
+
+- **Tables Added (10 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `google_ads_accounts`, `google_ads_business_mappings`, `google_ads_budgets`, `google_ads_campaigns`, `google_ads_ad_groups`, `google_ads_ads`, `google_ads_keywords`, `google_ads_conversion_actions`, `google_ads_performance_records`, `google_ads_sync_checkpoints`.
+- **Mandatory Indexing & Constraints:** Every foreign key is accompanied by a B-tree index, every table carries a composite `(organization_id, created_at DESC)` index, monetary values use 64-bit `BigInteger` micros paired with `currency_code`, and `idempotency_key` unique scoping prevents duplicate campaign/budget/ad creation retries.
+
+### Prompt 26: Google Analytics 4 (GA4) Integration (`20261125_0016`)
+
+- **Tables Added (8 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `google_analytics_accounts`, `google_analytics_properties`, `google_analytics_business_mappings`, `google_analytics_data_streams`, `google_analytics_report_definitions`, `google_analytics_report_executions`, `google_analytics_metric_records`, `google_analytics_sync_checkpoints`.
+- **Mandatory Indexing & Constraints:** Every foreign key carries a B-tree index, every table includes a composite `(organization_id, created_at DESC)` index, `Numeric(18, 6)` stores metric values paired with `currency_code` and `freshness_note`, and `uq_ga4_metric_idempotent_row` guarantees idempotent metric upserts via canonical `dimension_fingerprint`.
+
+## 12. AI Creative Studio Schema (`20261125_0017`)
+
+- Global provider/model catalogs (`ai_providers`, `ai_models`, `ai_model_capabilities`, `ai_system_prompt_templates`) separate platform model governance from tenant data.
+- Eleven tenant-scoped tables (`ai_provider_configurations`, `ai_prompt_templates`, `ai_prompt_template_versions`, `ai_brand_voice_profiles`, `ai_content_folders`, `ai_content_jobs`, `ai_generated_contents`, `ai_content_versions`, `ai_generated_media_assets`, `ai_usage_records`, `ai_audit_logs`) enforce `organization_id` with `ENABLE + FORCE ROW LEVEL SECURITY`, B-tree FK indexes, composite `(organization_id, created_at DESC)`, AES-256-GCM encrypted credentials/system instructions, and S3 keys for media blobs.
+
+## 13. Content Calendar & Publishing Scheduler Schema (`20261125_0018`)
+
+- **Tables Added (6 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `publishing_media_assets`, `content_schedules`, `publishing_targets`, `publishing_attempts`, `publishing_notifications`, `publishing_audit_logs`.
+- **Mandatory Indexing & Constraints:** Every foreign key carries a B-tree index, all 6 tables include composite `(organization_id, created_at DESC)` indexes, due-target scanning is indexed via `(organization_id, status, scheduled_at_utc)`, `content_schedules` enforces unique `(organization_id, idempotency_key)`, and `publishing_notifications` enforces `(organization_id, dedup_key)` to guarantee zero duplicate notifications across retries or worker restarts.
+
+## 14. Unified Social Inbox & Customer Engagement Schema (`20261125_0020`)
+
+- **Tables Added (12 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`):**
+  `inbox_contacts`, `inbox_sla_policies`, `inbox_conversations`, `inbox_items`, `inbox_labels`, `inbox_conversation_labels`, `inbox_internal_notes`, `inbox_assignment_history`, `inbox_saved_views`, `inbox_saved_replies`, `inbox_ai_drafts`, `inbox_audit_logs`.
+- **Mandatory Indexing & Constraints:** Every foreign key has an explicit B-tree index, all 12 tables carry composite `(organization_id, created_at DESC)` indexes, `(organization_id, platform, external_conversation_id)` and `(organization_id, conversation_id, external_interaction_id)` guarantee idempotent webhook/sync normalization, `(organization_id, idempotency_key)` prevents duplicate outbound replies, and `inbox_internal_notes` remain strictly segregated from outbound provider tables.
+
+## 15. Enterprise Release Governance, Environments & Support Schema (`20261125_0021`)
+
+- **Platform Governance Tables Added (10 Global Entities + 1 Tenant RLS Table):**
+  - Global Control Plane (`10`): `platform_releases`, `platform_environments`, `release_promotion_requests`, `release_approvals`, `platform_backup_records`, `platform_deployments`, `platform_test_runs`, `platform_monitoring_alerts`, `platform_feature_flags`, `platform_ops_audit_logs`.
+  - Tenant-Scoped (`ENABLE + FORCE ROW LEVEL SECURITY`, total enforced RLS tables = **145**): `platform_support_tickets` with B-tree FK indexes and composite `(organization_id, created_at DESC)`.
+- **Additive Schema Extensions:** Added `users.platform_role` (`SUPER_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`, `OPS_ADMIN`, `SUPPORT_ADMIN`) and `ai_providers` encrypted vault columns (`platform_api_key_encrypted`, `platform_api_key_masked`, `platform_key_version`, `default_rate_limit_rpm`, `updated_by_user_id`).

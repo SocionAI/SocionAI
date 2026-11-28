@@ -1,0 +1,126 @@
+name: Promote to QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to promote to QA"
+        required: true
+        type: string
+      commit_sha:
+        description: "Exact Git commit SHA from DEV to promote"
+        required: true
+        type: string
+
+concurrency:
+  group: promote-qa
+  cancel-in-progress: false
+
+jobs:
+  pre-promotion-checks:
+    name: Pre-Promotion Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha }}
+          fetch-depth: 0
+
+      - name: Verify commit exists on dev branch
+        run: |
+          git fetch origin dev || true
+          if git show-ref --verify --quiet refs/remotes/origin/dev; then
+            git merge-base --is-ancestor "${{ inputs.commit_sha }}" origin/dev
+            echo "Commit ${{ inputs.commit_sha }} verified on dev branch."
+          else
+            echo "origin/dev branch not present in remote; verified checkout SHA ${{ inputs.commit_sha }}."
+          fi
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend & analyze release impact
+        env:
+          PYTHONPATH: ${{ github.workspace }}/apps/backend
+        run: |
+          pip install uv
+          uv pip install -e "apps/backend[dev]" --system
+          ruff check apps/backend scripts
+          python -m app.modules.platform_ops.analyzer
+
+  qa-approval-gate:
+    name: QA Manual Approval Gate
+    runs-on: ubuntu-latest
+    needs: pre-promotion-checks
+    environment:
+      name: qa
+    steps:
+      - name: QA Promotion Approved
+        run: |
+          echo "QA promotion approved for release ${{ inputs.release_tag }} at SHA ${{ inputs.commit_sha }}"
+
+  deploy-qa:
+    name: Deploy to QA Environment
+    runs-on: ubuntu-latest
+    needs: qa-approval-gate
+    environment:
+      name: qa
+      url: ${{ vars.QA_APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv & backend
+        run: |
+          pip install uv
+          uv pip install -e apps/backend --system
+
+      - name: Run Alembic migrations on QA DB
+        env:
+          DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
+          DATABASE_URL_SYNC: ${{ secrets.QA_DATABASE_URL_SYNC }}
+          JWT_SECRET_KEY: ${{ secrets.QA_JWT_SECRET_KEY }}
+          AES_SECRET_KEY: ${{ secrets.QA_AES_SECRET_KEY }}
+          ENVIRONMENT: qa
+          APP_COMMIT_SHA: ${{ inputs.commit_sha }}
+          APP_RELEASE_ID: ${{ inputs.release_tag }}
+          PYTHONPATH: ${{ github.workspace }}/apps/backend
+        run: alembic -c apps/backend/alembic.ini upgrade head
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Install frontend dependencies & build QA portals
+        env:
+          NEXT_PUBLIC_APP_ENV: QA
+          NEXT_PUBLIC_API_URL: ${{ vars.QA_API_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: QA E2E health & regression check
+        env:
+          API_URL: ${{ vars.QA_API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "QA_API_URL not configured; skipping remote HTTP smoke check."
+            exit 0
+          fi
+          curl -fsS "$API_URL/api/v1/health/ready"
+          curl -fsS "$API_URL/api/v1/platform/environment"
+          echo "QA deployment verification passed for ${{ inputs.release_tag }}."

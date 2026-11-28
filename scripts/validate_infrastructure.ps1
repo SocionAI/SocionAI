@@ -26,6 +26,24 @@ $psScripts = @(
     'scripts/hooks/pre-release-check.ps1'
 )
 
+Write-Host "`n[Check 1b/4] Checking Environment Templates & Compose Overlays..." -ForegroundColor Cyan
+$envArtifacts = @(
+    '.env.dev.example',
+    '.env.qa.example',
+    '.env.production.example',
+    'infrastructure/docker/docker-compose.dev.yml',
+    'infrastructure/docker/docker-compose.qa.yml',
+    'infrastructure/docker/docker-compose.prod.yml'
+)
+foreach ($ea in $envArtifacts) {
+    if (Test-Path $ea) {
+        Write-Host "  [PASS] Env artifact present: $ea" -ForegroundColor Green
+    } else {
+        Write-Host "  [FAIL] Missing env artifact: $ea" -ForegroundColor Red
+        $allPassed = $false
+    }
+}
+
 foreach ($script in $psScripts) {
     if (Test-Path $script) {
         $errors = $null
@@ -93,6 +111,12 @@ $requiredFiles = @(
     'infrastructure/docker/Dockerfile.backend',
     'infrastructure/docker/Dockerfile.web-admin',
     'infrastructure/docker/Dockerfile.web-customer',
+    'apps/mobile/package.json',
+    'apps/mobile/eas.json',
+    '.github/workflows/pr-validation.yml',
+    '.github/workflows/deploy-dev.yml',
+    '.github/workflows/promote-qa.yml',
+    '.github/workflows/deploy-prod.yml',
     'playwright.config.ts',
     'scripts/testing/ensure_e2e_admin.py',
     'scripts/testing/generate_e2e_report.py'

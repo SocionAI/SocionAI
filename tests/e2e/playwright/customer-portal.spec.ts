@@ -26,6 +26,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
 
     await page.goto(CUSTOMER_URL);
     await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
+    await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
@@ -50,6 +51,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     page,
     request,
   }) => {
+    test.setTimeout(150_000);
     const errors = attachRuntimeErrorGuard(page);
     const stamp = Date.now();
 
@@ -67,6 +69,17 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     });
     await expect(page.getByTestId("customer-user-email")).toContainText(tenantAEmail);
     await expect(page.getByTestId("customer-org-switcher")).toBeVisible();
+    await expect(page.getByTestId("environment-banner")).toBeVisible();
+
+    // ── Step 1b: Customer Growth Dashboard & Centralized Connected Accounts Hub ──
+    await expect(page.getByTestId("customer-dashboard-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("dash-kpi-connected")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "07b-customer-growth-dashboard.png");
+
+    await page.click('[data-testid="customer-nav-integrations"]');
+    await expect(page.getByTestId("connected-accounts-hub-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("hub-provider-facebook")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "07c-customer-connected-accounts-hub.png");
 
     // ── Step 2: Workspace & Team Tab ─────────────────────────────────────────
     await page.click('[data-testid="customer-nav-workspace"]');
@@ -99,7 +112,19 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await expect(orgSwitcher).toContainText(orgAName);
     await expect(orgSwitcher).toContainText(secondOrgName);
 
+    // Inspect Agency Portfolio Dashboard while AGENCY org is active
+    const agencyOption = orgSwitcher.locator("option", { hasText: secondOrgName }).first();
+    const agencyOrgVal = await agencyOption.getAttribute("value");
+    expect(agencyOrgVal).toBeTruthy();
+    await orgSwitcher.selectOption(agencyOrgVal!);
+    await page.click('[data-testid="customer-nav-agency"]');
+    await expect(page.getByTestId("agency-dashboard-panel")).toContainText(secondOrgName, {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "08b-customer-agency-dashboard.png");
+
     // Switch active org back to Primary Tenant A (STANDARD)
+    await page.click('[data-testid="customer-nav-workspace"]');
     const primaryOption = orgSwitcher.locator("option", { hasText: orgAName }).first();
     const primaryOrgVal = await primaryOption.getAttribute("value");
     expect(primaryOrgVal).toBeTruthy();
@@ -202,6 +227,248 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await expect(page.locator("text=DAMCO Official").first()).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "10e-customer-x-twitter.png");
 
+    // ── Step 4f: YouTube Data API v3 & Analytics Studio Check ───────────────
+    await page.click('[data-testid="customer-nav-youtube"]');
+    await expect(page.getByTestId("youtube-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="youtube-connect-btn"]');
+    await expect(page.locator("text=DAMCO Growth Studio").first()).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="youtube-create-video-btn"]');
+    await expect(page.locator("text=DAMCO Q4 AI Marketing Launch").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10f-customer-youtube.png");
+
+    // ── Step 4f2: Pinterest API v5 Studio Check ─────────────────────────────
+    await page.click('[data-testid="customer-nav-pinterest"]');
+    await expect(page.getByTestId("pinterest-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="pinterest-connect-btn"]');
+    await expect(page.locator("text=@damco_studio_").first()).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="pinterest-create-board-btn"]');
+    await expect(page.locator("text=Seasonal Brand Lookbook").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="pinterest-create-pin-btn"]');
+    await expect(page.locator("text=DAMCO Q4 Visual Brand Guide").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10f2-customer-pinterest.png");
+
+    // ── Step 4f3: WhatsApp Business Platform Cloud API Check ──────────────
+    await page.click('[data-testid="customer-nav-whatsapp"]');
+    await expect(page.getByTestId("whatsapp-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="whatsapp-connect-btn"]');
+    await expect(page.locator("text=DAMCO Customer Support").first()).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="whatsapp-wallet-topup-btn"]');
+    await expect(page.getByTestId("whatsapp-wallet-balance")).toContainText("$25.00", {
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="whatsapp-sync-templates-btn"]');
+    await expect(page.locator("span").filter({ hasText: "order_status_update" }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="whatsapp-contact-upsert-btn"]');
+    await expect(page.locator("span").filter({ hasText: "+15550104422" }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="whatsapp-send-template-btn"]');
+    await expect(page.getByTestId("whatsapp-window-badge").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="whatsapp-analytics-query-btn"]');
+    await expect(page.getByTestId("whatsapp-analytics-summary")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10f3-customer-whatsapp.png");
+
+    // ── Step 4f4: Google Ads API v26 Studio & Spend Safeguards Check ───────
+    await page.click('[data-testid="customer-nav-google_ads"]');
+    await expect(page.getByTestId("google-ads-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="google-ads-connect-btn"]');
+    await expect(page.locator("text=DAMCO North America Search").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="google-ads-map-btn"]');
+    await page.click('[data-testid="google-ads-create-campaign-btn"]');
+    await expect(page.locator("text=Q4 Enterprise Search Growth").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="google-ads-open-activate-modal-btn"]');
+    await expect(page.getByTestId("google-ads-spend-confirm-modal")).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.check('[data-testid="google-ads-spend-ack-checkbox"]');
+    await page.click('[data-testid="google-ads-confirm-activate-btn"]');
+    await expect(page.locator("text=approved & activated").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="google-ads-create-adgroup-rsa-btn"]');
+    await expect(page.locator("text=PENDING_REVIEW").first()).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="google-ads-add-keyword-btn"]');
+    await expect(page.locator("text=enterprise marketing automation").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="google-ads-sync-conversions-btn"]');
+    await expect(page.locator("text=Website Lead Form Submit").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="google-ads-run-report-btn"]');
+    await expect(page.getByTestId("google-ads-report-summary")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10f4-customer-google-ads.png");
+
+    // ── Step 4f5: Google Analytics 4 (GA4) Data & Admin Studio Check ────────
+    await page.click('[data-testid="customer-nav-google_analytics"]');
+    await expect(page.getByTestId("google-analytics-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="ga4-connect-btn"]');
+    await expect(page.locator("span", { hasText: "DAMCO Global Storefront" }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="ga4-map-btn"]');
+    await page.click('[data-testid="ga4-run-standard-btn"]');
+    await expect(page.getByTestId("ga4-report-results")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="ga4-run-realtime-btn"]');
+    await expect(page.getByTestId("ga4-realtime-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="ga4-ads-attribution-btn"]');
+    await expect(page.getByTestId("ga4-google-ads-attribution")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10f5-customer-google-analytics.png");
+
+    // ── Step 4f6: AI Content Generation & Creative Studio Check ────────────
+    await page.click('[data-testid="customer-nav-ai_studio"]');
+    await expect(page.getByTestId("ai-creative-studio-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("ai-brand-context-preview")).toContainText(bizName, {
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="ai-generate-social-btn"]');
+    await expect(page.getByTestId("ai-generated-card-instagram")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("ai-generated-card-instagram")).toContainText("DRAFT");
+
+    await page.click('[data-testid="ai-studio-subtab-video"]');
+    await page.click('[data-testid="ai-request-video-render-btn"]');
+    await expect(page.getByTestId("ai-video-capability-notice")).toContainText(
+      "AI_VIDEO_CAPABILITY_UNAVAILABLE",
+      { timeout: 15_000 }
+    );
+
+    await page.click('[data-testid="ai-studio-subtab-image"]');
+    await page.click('[data-testid="ai-enhance-image-prompt-btn"]');
+    await expect(page.getByTestId("ai-studio-feedback")).toContainText("Enhanced visual prompt", {
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="ai-generate-image-btn"]');
+    await expect(page.getByTestId("ai-media-gallery-card")).toContainText("SQUARE_SOCIAL", {
+      timeout: 20_000,
+    });
+
+    await page.click('[data-testid="ai-studio-subtab-usage"]');
+    await expect(page.getByTestId("ai-usage-total-tokens")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "10f6-customer-ai-creative-studio.png");
+
+    // ── Step 4g: Unified Cross-Platform Content Calendar Check ──────────────
+    await page.click('[data-testid="customer-nav-calendar"]');
+    await expect(page.getByTestId("unified-calendar-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=DAMCO Q4 AI Marketing Launch").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10g-customer-unified-calendar.png");
+
+    // ── Step 4g2: Prompt 28 Publishing Composer, Queue, History & Notifications ──
+    await page.click('[data-testid="open-publishing-composer"]');
+    await expect(page.getByTestId("publishing-composer-modal")).toBeVisible({ timeout: 15_000 });
+    await page.fill('[data-testid="composer-title-input"]', "Playwright Omnichannel Harvest");
+    await page.fill(
+      '[data-testid="composer-body-input"]',
+      "Fresh seasonal roast update scheduled in Asia/Kolkata."
+    );
+    await page.selectOption('[data-testid="composer-timezone-select"]', "Asia/Kolkata");
+    const firstDestCheckbox = page
+      .locator(
+        '[data-testid="dest-checkbox-google_business_profile"], [data-testid="dest-checkbox-facebook"], [data-testid="dest-checkbox-linkedin"]'
+      )
+      .first();
+    await expect(firstDestCheckbox).toBeVisible({ timeout: 15_000 });
+    await firstDestCheckbox.check();
+    await page.click('[data-testid="composer-validate-btn"]');
+    await expect(page.getByTestId("preflight-validation-panel")).toContainText(
+      "Pre-Flight Validation Passed",
+      { timeout: 15_000 }
+    );
+    await page.click('[data-testid="composer-draft-btn"]');
+    await expect(page.getByTestId("publishing-composer-modal")).toBeHidden({ timeout: 15_000 });
+
+    await page.click('[data-testid="cal-view-agenda"]');
+    await expect(page.locator("text=Playwright Omnichannel Harvest").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const inspectBtn = page.locator('[data-testid^="inspect-schedule-"]').first();
+    await inspectBtn.click();
+    await expect(page.getByTestId("publishing-event-drawer")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="cancel-schedule-btn"]');
+    await expect(page.getByTestId("damco-confirm-dialog")).toBeVisible({ timeout: 10_000 });
+    await page.click('[data-testid="confirm-dialog-confirm"]');
+    await expect(page.getByTestId("publishing-event-drawer")).toContainText("CANCELLED", {
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="close-event-drawer"]');
+
+    await page.click('[data-testid="section-tab-queue"]');
+    await expect(page.getByTestId("publishing-queue-view")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="section-tab-history"]');
+    await expect(page.getByTestId("publishing-history-view")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="section-tab-calendar"]');
+    await page.click('[data-testid="publishing-toggle-notifications"]');
+    await saveEvidenceScreenshot(page, "10g2-customer-publishing-scheduler.png");
+
+    // ── Step 4b: Content Approval Workflows & Team Collaboration (Prompt 29) ──
+    await page.click('[data-testid="customer-nav-approvals"]');
+    await expect(page.getByTestId("approvals-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="approvals-subtab-workflows"]');
+    await expect(page.getByTestId("workflow-builder-view")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="instantiate-tpl-quick_single_approver"]');
+    await expect(page.getByTestId("workflow-builder-view")).toContainText(
+      'Created workflow "Quick Single Approver" from template.',
+      { timeout: 15_000 }
+    );
+    await page.click('[data-testid="approvals-subtab-delegations"]');
+    await expect(page.getByTestId("delegations-view")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="approvals-subtab-tasks"]');
+    await page.click('[data-testid="task-category-pending_my_approval"]');
+    await saveEvidenceScreenshot(page, "10h-customer-approvals-workflows.png");
+
+    // ── Step 4c: Unified Social Inbox & Engagement Management (Prompt 30) ───
+    await page.click('[data-testid="customer-nav-inbox"]');
+    await expect(page.getByTestId("unified-inbox-panel")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="inbox-sync-btn"]');
+    await expect(page.getByTestId("inbox-banner-info")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="inbox-subview-capabilities"]');
+    await expect(page.getByTestId("inbox-capabilities-view")).toContainText("Pinterest", {
+      timeout: 15_000,
+    });
+    await page.click('[data-testid="inbox-subview-reputation"]');
+    await expect(page.getByTestId("inbox-reputation-view")).toBeVisible({ timeout: 15_000 });
+    await page.click('[data-testid="inbox-subview-inbox"]');
+    await saveEvidenceScreenshot(page, "10i-customer-unified-inbox.png");
+
+    // ── Step 4d: Tenant Support & Diagnostic Tickets (Prompt 31) ─────────────
+    await page.click('[data-testid="customer-nav-support"]');
+    await expect(page.getByTestId("customer-support-panel")).toBeVisible({ timeout: 15_000 });
+    const supportSubject = `Playwright Diagnostic Case ${stamp}`;
+    await page.fill(
+      '[data-testid="customer-support-panel"] input[type="text"]',
+      supportSubject
+    );
+    await page.fill(
+      '[data-testid="customer-support-panel"] textarea',
+      "Automated E2E verification of multi-tenant support diagnostics isolation."
+    );
+    await page.click('[data-testid="customer-support-panel"] button[type="submit"]');
+    await expect(page.getByTestId("customer-support-panel")).toContainText(supportSubject, {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10j-customer-support-tickets.png");
+
+    // Responsive mobile viewport check
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("customer-mobile-menu-toggle")).toBeVisible();
+    await expect(page.locator('nav[aria-label="Mobile Quick Navigation"]')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');
     await page.click('[data-testid="cancel-sub-btn"]');
@@ -224,6 +491,10 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const tenantBList = page.getByTestId("customer-businesses-list");
     await expect(tenantBList).toBeVisible({ timeout: 15_000 });
     await expect(tenantBList).not.toContainText(bizName);
+
+    await page.click('[data-testid="customer-nav-support"]');
+    await expect(page.getByTestId("customer-support-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("customer-support-panel")).not.toContainText(supportSubject);
     await saveEvidenceScreenshot(page, "11-customer-tenant-isolation.png");
 
     await page.click('[data-testid="customer-logout-btn"]');

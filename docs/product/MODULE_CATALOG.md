@@ -67,10 +67,10 @@ flowchart TD
 - **Public API:** `PublishingService.schedule_post(post_data)`, `PublishingService.approve_post(post_id)`.
 - **Extraction Feasibility:** Medium (tightly coupled with Celery workers).
 
-### Module 6: Reputation & Customer Engagement (`app/modules/reputation/`)
-- **Objective:** Ingest reviews across GBP and Meta, calculate sentiment, draft AI responses, and manage conversational WhatsApp leads.
-- **Key Entities:** `Review`, `ReviewReplyDraft`, `ConversationThread`, `ConversationMessage`.
-- **Public API:** `ReputationService.sync_reviews(location_id)`, `ReputationService.submit_reply(review_id)`.
+### Module 6: Reputation & Unified Social Inbox (`app/modules/inbox/`)
+- **Objective:** Unify customer engagement across GBP reviews, Meta comments/app-review-gated DMs, LinkedIn comments, X mentions, YouTube comments, and WhatsApp Business messages with verified capability guards, internal team notes, business-hours SLA escalations, draft-only AI assistance, and approval workflows.
+- **Key Entities:** `InboxConversation`, `InboxItem`, `InboxContact`, `InboxInternalNote`, `InboxSlaPolicy`, `InboxAiDraft`, `InboxLabel`, `InboxSavedView`, `InboxSavedReply`, `InboxAuditLog`.
+- **Public API:** `service.sync_inbox_from_channels()`, `service.reply_to_conversation()`, `normalizer.project_*()`, `capability_guard.assert_platform_action_permitted()`, `sla.scan_and_escalate_slas()`.
 - **Extraction Feasibility:** Medium.
 
 ### Module 7: Analytics & Reporting (`app/modules/analytics/`)

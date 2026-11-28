@@ -1405,6 +1405,16 @@ async def approve_social_post(
         raise ValidationException(
             f"Cannot approve post currently in '{post.workflow_status}' state."
         )
+    from app.modules.approvals.gatekeeper import enforce_legacy_channel_approve_gate
+
+    await enforce_legacy_channel_approve_gate(
+        db,
+        organization_id=tenant_context.organization.id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="meta",
+        entity_id=post.id,
+    )
     now = datetime.now(timezone.utc)
     post.workflow_status = MetaPostWorkflowStatus.APPROVED.value
     post.approved_by_user_id = tenant_context.user.id
@@ -1449,6 +1459,20 @@ async def schedule_social_post(
     ):
         raise ValidationException(f"Cannot schedule post in '{post.workflow_status}' status.")
 
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=tenant_context.organization.id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="meta",
+        entity_id=post.id,
+        explicit_status=post.workflow_status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="meta_schedule_social_post",
+    )
+
     sched_utc = (
         scheduled_for.replace(tzinfo=timezone.utc)
         if scheduled_for.tzinfo is None
@@ -1482,6 +1506,20 @@ async def publish_social_post(
     )
     if post.workflow_status == MetaPostWorkflowStatus.CANCELLED.value:
         raise ValidationException("Cannot publish a cancelled social post.")
+
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=org_id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="meta",
+        entity_id=post.id,
+        explicit_status=post.workflow_status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="meta_publish_social_post",
+    )
 
     for tgt in post.targets:
         await _execute_post_target(db, organization_id=org_id, post=post, target=tgt)
@@ -1550,6 +1588,19 @@ async def retry_social_post(
         location_id=post.location_id,
         permission=Permission.POSTS_PUBLISH.value,
     )
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=org_id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="meta",
+        entity_id=post.id,
+        explicit_status=post.workflow_status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="meta_retry_social_post",
+    )
     for tgt in post.targets:
         if tgt.workflow_status in (
             MetaPostWorkflowStatus.FAILED.value,
@@ -1587,6 +1638,26 @@ async def dispatch_due_scheduled_posts(
     published = 0
     failed = 0
     for post in posts:
+        from app.core.exceptions import ConflictException
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+        try:
+            await enforce_channel_publish_gate(
+                db,
+                organization_id=organization_id,
+                business_id=post.business_id,
+                location_id=post.location_id,
+                provider_key="meta",
+                entity_id=post.id,
+                explicit_status=post.workflow_status,
+                operation_name="meta_scheduled_worker_dispatch",
+            )
+        except ConflictException:
+            post.workflow_status = MetaPostWorkflowStatus.PENDING_APPROVAL.value
+            for tgt in post.targets:
+                if tgt.workflow_status != MetaPostWorkflowStatus.PUBLISHED.value:
+                    tgt.workflow_status = MetaPostWorkflowStatus.PENDING_APPROVAL.value
+            continue
         for tgt in post.targets:
             await _execute_post_target(db, organization_id=organization_id, post=post, target=tgt)
         _sync_parent_post_status(post)
@@ -1735,6 +1806,12 @@ async def sync_meta_comments(
             row.commented_at = item.get("created_time")
             ig.last_synced_at = now
             synced.append(row)
+
+    await db.flush()
+    from app.modules.inbox.normalizer import project_meta_comment
+
+    for s_cmt in synced:
+        await project_meta_comment(db, comment=s_cmt)
 
     _record_sync_log(
         db,
@@ -2163,20 +2240,69 @@ async def handle_meta_webhook_event(
                     )
                 ).scalar_one_or_none()
                 if existing is None:
-                    db.add(
-                        MetaSocialComment(
-                            id=uuid.uuid4(),
-                            organization_id=organization_id,
-                            platform=plat,
-                            external_comment_id=cid,
-                            external_post_id=str(val.get("post_id") or entry_id),
-                            author_name=(val.get("from") or {}).get("name"),
-                            message=str(val.get("message") or val.get("text") or ""),
-                            commented_at=datetime.now(timezone.utc),
-                            raw_payload=val,
-                        )
+                    existing = MetaSocialComment(
+                        id=uuid.uuid4(),
+                        organization_id=organization_id,
+                        platform=plat,
+                        external_comment_id=cid,
+                        external_post_id=str(val.get("post_id") or entry_id),
+                        author_id=(val.get("from") or {}).get("id"),
+                        author_name=(val.get("from") or {}).get("name"),
+                        message=str(val.get("message") or val.get("text") or ""),
+                        commented_at=datetime.now(timezone.utc),
+                        raw_payload=val,
                     )
+                    db.add(existing)
+                    await db.flush()
+                from app.modules.inbox.normalizer import project_meta_comment
+
+                await project_meta_comment(db, comment=existing)
                 processed += 1
+
+        # Also handle Messenger / Instagram DM webhook events (never triggers auto-reply)
+        messaging_events = (
+            entry.get("messaging") if isinstance(entry.get("messaging"), list) else []
+        )
+        is_ig_obj = str(payload.get("object")).lower() == "instagram"
+        dm_plat = "instagram" if is_ig_obj else "facebook"
+        for msg_ev in messaging_events:
+            if not isinstance(msg_ev, dict) or not isinstance(msg_ev.get("message"), dict):
+                continue
+            m_obj = msg_ev["message"]
+            if m_obj.get("is_echo"):
+                continue
+            sender_id = str((msg_ev.get("sender") or {}).get("id") or "")
+            recipient_id = str((msg_ev.get("recipient") or {}).get("id") or entry_id)
+            mid = str(m_obj.get("mid") or f"meta_dm_{uuid.uuid4().hex[:12]}")
+            ts_ms = msg_ev.get("timestamp")
+            occ_dt = (
+                datetime.fromtimestamp(float(ts_ms) / 1000.0, tz=timezone.utc)
+                if isinstance(ts_ms, (int, float))
+                else datetime.now(timezone.utc)
+            )
+            from app.modules.inbox.normalizer import project_meta_dm_event
+
+            await project_meta_dm_event(
+                db,
+                organization_id=organization_id,
+                platform=dm_plat,
+                connection_id=connection_id,
+                business_id=None,
+                location_id=None,
+                sender_object_id=recipient_id or entry_id,
+                external_conversation_id=f"{dm_plat}:{entry_id}:{sender_id}",
+                external_message_id=mid,
+                customer_external_id=sender_id or "meta_user",
+                customer_display_name=str(
+                    (msg_ev.get("sender") or {}).get("name") or f"{dm_plat.title()} User"
+                ),
+                customer_handle=(msg_ev.get("sender") or {}).get("username"),
+                message_text=str(m_obj.get("text") or ""),
+                occurred_at=occ_dt,
+                attachments=list(m_obj.get("attachments") or []),
+                raw_payload=msg_ev,
+            )
+            processed += 1
 
     _record_sync_log(
         db,

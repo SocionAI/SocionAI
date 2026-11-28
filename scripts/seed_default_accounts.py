@@ -225,6 +225,12 @@ async def _seed_billing_and_taxonomy(db) -> None:
         ("business.count", "Active Business Profiles", "PLATFORM", "businesses"),
         ("branch.count", "Branch Locations", "PLATFORM", "branches"),
         ("ai.copy.generate", "AI Copy Generations", "AI", "generations"),
+        ("ai.tokens.monthly", "Monthly AI Token Allowance", "AI", "tokens"),
+        ("ai.images.monthly", "Monthly AI Image Generations", "AI", "images"),
+        ("ai.videos.monthly", "Monthly AI Video Generations", "AI", "videos"),
+        ("ai.prompts.max", "Saved Custom AI Prompt Templates", "AI", "templates"),
+        ("ai.brand_voices.max", "Custom Brand Voice Profiles", "AI", "profiles"),
+        ("ai.library_items.max", "Saved AI Content Library Drafts", "AI", "items"),
         (
             "integration.connections.max",
             "External Platform Connections",
@@ -267,6 +273,240 @@ async def _seed_billing_and_taxonomy(db) -> None:
             "Google Business Profile Local Posts",
             "PUBLISHING",
             "posts",
+        ),
+        (
+            "youtube.channels.max",
+            "Connected YouTube Channels",
+            "INTEGRATIONS",
+            "channels",
+        ),
+        (
+            "youtube.videos.monthly",
+            "Monthly YouTube Video Uploads",
+            "PUBLISHING",
+            "videos",
+        ),
+        (
+            "youtube.storage.mb",
+            "YouTube Staging Media Storage (MB)",
+            "STORAGE",
+            "mb",
+        ),
+        (
+            "youtube.analytics.read",
+            "YouTube Analytics API Reporting Access",
+            "ANALYTICS",
+            "reports",
+        ),
+        (
+            "youtube.analytics.history_days",
+            "YouTube Analytics Historical Window (Days)",
+            "ANALYTICS",
+            "days",
+        ),
+        (
+            "pinterest.accounts.max",
+            "Connected Pinterest Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+        (
+            "pinterest.pins.monthly",
+            "Monthly Pinterest Pin Publications",
+            "PUBLISHING",
+            "pins",
+        ),
+        (
+            "pinterest.storage.mb",
+            "Pinterest Staging Media Storage (MB)",
+            "STORAGE",
+            "mb",
+        ),
+        (
+            "pinterest.analytics.read",
+            "Pinterest Analytics API Reporting Access",
+            "ANALYTICS",
+            "reports",
+        ),
+        (
+            "pinterest.analytics.history_days",
+            "Pinterest Analytics Historical Window (Days)",
+            "ANALYTICS",
+            "days",
+        ),
+        (
+            "whatsapp.wabas.max",
+            "Connected WhatsApp Business Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+        (
+            "whatsapp.phone_numbers.max",
+            "Registered WhatsApp Business Phone Numbers",
+            "INTEGRATIONS",
+            "numbers",
+        ),
+        (
+            "whatsapp.messages.monthly",
+            "Monthly WhatsApp Outbound Messages",
+            "MESSAGING",
+            "messages",
+        ),
+        (
+            "whatsapp.templates.max",
+            "Active WhatsApp Message Templates",
+            "MESSAGING",
+            "templates",
+        ),
+        (
+            "whatsapp.campaigns.monthly",
+            "Monthly WhatsApp Template Broadcasts",
+            "MESSAGING",
+            "campaigns",
+        ),
+        (
+            "whatsapp.analytics.read",
+            "WhatsApp Pricing Analytics Reporting Access",
+            "ANALYTICS",
+            "reports",
+        ),
+        (
+            "google_ads.accounts.max",
+            "Connected Google Ads Accounts",
+            "INTEGRATIONS",
+            "accounts",
+        ),
+        (
+            "google_ads.campaigns.max",
+            "Managed Google Ads Campaigns",
+            "ADVERTISING",
+            "campaigns",
+        ),
+        (
+            "google_ads.reports.daily",
+            "Daily Google Ads GAQL Report Queries",
+            "ANALYTICS",
+            "queries",
+        ),
+        (
+            "google_ads.analytics.read",
+            "Google Ads Performance Analytics Reporting Access",
+            "ANALYTICS",
+            "reports",
+        ),
+        (
+            "ga4.properties.max",
+            "Connected GA4 Properties",
+            "INTEGRATIONS",
+            "properties",
+        ),
+        (
+            "ga4.reports.daily",
+            "Daily GA4 Standard Report Runs",
+            "ANALYTICS",
+            "reports",
+        ),
+        (
+            "ga4.realtime.requests",
+            "Daily GA4 Realtime Report Requests",
+            "ANALYTICS",
+            "requests",
+        ),
+        (
+            "ga4.custom_reports.max",
+            "Saved Custom GA4 Report Definitions",
+            "ANALYTICS",
+            "definitions",
+        ),
+        (
+            "ga4.history_days",
+            "GA4 Historical Lookback Window (Days)",
+            "ANALYTICS",
+            "days",
+        ),
+        (
+            "ga4.exports.monthly",
+            "Monthly GA4 Report CSV Exports",
+            "ANALYTICS",
+            "exports",
+        ),
+        (
+            "publishing.scheduled.max",
+            "Active Scheduled Publishing Targets",
+            "PUBLISHING",
+            "targets",
+        ),
+        (
+            "publishing.posts.monthly",
+            "Monthly Omnichannel Published Targets",
+            "PUBLISHING",
+            "posts",
+        ),
+        (
+            "publishing.media.mb",
+            "Content Scheduler S3 Media Staging (MB)",
+            "STORAGE",
+            "mb",
+        ),
+        (
+            "approvals.workflows.max",
+            "Configurable Approval Workflows",
+            "COLLABORATION",
+            "workflows",
+        ),
+        (
+            "approvals.submissions.monthly",
+            "Monthly Approval Submissions",
+            "COLLABORATION",
+            "submissions",
+        ),
+        (
+            "approvals.multistage.enabled",
+            "Multi-Stage & Parallel Approval Routing",
+            "COLLABORATION",
+            "boolean",
+        ),
+        (
+            "approvals.delegation.enabled",
+            "Authorized Reviewer Delegation",
+            "COLLABORATION",
+            "boolean",
+        ),
+        (
+            "approvals.bulk.enabled",
+            "Validated Bulk Approval Operations",
+            "COLLABORATION",
+            "boolean",
+        ),
+        (
+            "approvals.audit_export.enabled",
+            "Compliance Approval Audit Exports",
+            "COLLABORATION",
+            "boolean",
+        ),
+        (
+            "inbox.enabled",
+            "Unified Social Inbox & Engagement Hub",
+            "INBOX",
+            "boolean",
+        ),
+        (
+            "inbox.sla.enabled",
+            "Business-Hours Inbox SLA & Escalation Rules",
+            "INBOX",
+            "boolean",
+        ),
+        (
+            "inbox.ai_assist.enabled",
+            "AI Inbox Reply Drafts, Summaries & Lead Detection",
+            "INBOX",
+            "boolean",
+        ),
+        (
+            "inbox.saved_replies.max",
+            "Reusable Inbox Saved Reply Templates",
+            "INBOX",
+            "templates",
         ),
     ]
     for f_key, f_name, f_cat, f_unit in catalogue_items:
@@ -344,6 +584,30 @@ async def _seed_billing_and_taxonomy(db) -> None:
             ("branch.count", p["branch"]),
             ("ai.copy.generate", p["ai"]),
             (
+                "ai.tokens.monthly",
+                500000 if p["plan_type"] == PlanType.STANDARD.value else 3000000,
+            ),
+            (
+                "ai.images.monthly",
+                50 if p["plan_type"] == PlanType.STANDARD.value else 500,
+            ),
+            (
+                "ai.videos.monthly",
+                5 if p["plan_type"] == PlanType.STANDARD.value else 50,
+            ),
+            (
+                "ai.prompts.max",
+                25 if p["plan_type"] == PlanType.STANDARD.value else 200,
+            ),
+            (
+                "ai.brand_voices.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            (
+                "ai.library_items.max",
+                500 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
                 "integration.connections.max",
                 10 if p["plan_type"] == PlanType.STANDARD.value else 50,
             ),
@@ -371,6 +635,141 @@ async def _seed_billing_and_taxonomy(db) -> None:
             (
                 "gbp.posts.publish",
                 100 if p["plan_type"] == PlanType.STANDARD.value else 1000,
+            ),
+            (
+                "youtube.channels.max",
+                2 if p["plan_type"] == PlanType.STANDARD.value else 15,
+            ),
+            (
+                "youtube.videos.monthly",
+                30 if p["plan_type"] == PlanType.STANDARD.value else 300,
+            ),
+            (
+                "youtube.storage.mb",
+                5120 if p["plan_type"] == PlanType.STANDARD.value else 51200,
+            ),
+            (
+                "youtube.analytics.read",
+                500 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
+                "youtube.analytics.history_days",
+                90 if p["plan_type"] == PlanType.STANDARD.value else 365,
+            ),
+            (
+                "pinterest.accounts.max",
+                2 if p["plan_type"] == PlanType.STANDARD.value else 15,
+            ),
+            (
+                "pinterest.pins.monthly",
+                60 if p["plan_type"] == PlanType.STANDARD.value else 600,
+            ),
+            (
+                "pinterest.storage.mb",
+                2048 if p["plan_type"] == PlanType.STANDARD.value else 20480,
+            ),
+            (
+                "pinterest.analytics.read",
+                500 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
+                "pinterest.analytics.history_days",
+                30 if p["plan_type"] == PlanType.STANDARD.value else 90,
+            ),
+            (
+                "whatsapp.wabas.max",
+                2 if p["plan_type"] == PlanType.STANDARD.value else 15,
+            ),
+            (
+                "whatsapp.phone_numbers.max",
+                3 if p["plan_type"] == PlanType.STANDARD.value else 30,
+            ),
+            (
+                "whatsapp.messages.monthly",
+                5000 if p["plan_type"] == PlanType.STANDARD.value else 50000,
+            ),
+            (
+                "whatsapp.templates.max",
+                25 if p["plan_type"] == PlanType.STANDARD.value else 250,
+            ),
+            (
+                "whatsapp.campaigns.monthly",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            (
+                "whatsapp.analytics.read",
+                500 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
+                "google_ads.accounts.max",
+                3 if p["plan_type"] == PlanType.STANDARD.value else 25,
+            ),
+            (
+                "google_ads.campaigns.max",
+                15 if p["plan_type"] == PlanType.STANDARD.value else 150,
+            ),
+            (
+                "google_ads.reports.daily",
+                200 if p["plan_type"] == PlanType.STANDARD.value else 2000,
+            ),
+            (
+                "google_ads.analytics.read",
+                500 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
+                "ga4.properties.max",
+                3 if p["plan_type"] == PlanType.STANDARD.value else 25,
+            ),
+            (
+                "ga4.reports.daily",
+                250 if p["plan_type"] == PlanType.STANDARD.value else 2500,
+            ),
+            (
+                "ga4.realtime.requests",
+                120 if p["plan_type"] == PlanType.STANDARD.value else 1200,
+            ),
+            (
+                "ga4.custom_reports.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            (
+                "ga4.history_days",
+                90 if p["plan_type"] == PlanType.STANDARD.value else 365,
+            ),
+            (
+                "ga4.exports.monthly",
+                50 if p["plan_type"] == PlanType.STANDARD.value else 500,
+            ),
+            (
+                "publishing.scheduled.max",
+                100 if p["plan_type"] == PlanType.STANDARD.value else 1000,
+            ),
+            (
+                "publishing.posts.monthly",
+                300 if p["plan_type"] == PlanType.STANDARD.value else 3000,
+            ),
+            (
+                "publishing.media.mb",
+                5120 if p["plan_type"] == PlanType.STANDARD.value else 51200,
+            ),
+            (
+                "approvals.workflows.max",
+                5 if p["plan_type"] == PlanType.STANDARD.value else 50,
+            ),
+            (
+                "approvals.submissions.monthly",
+                300 if p["plan_type"] == PlanType.STANDARD.value else 3000,
+            ),
+            ("approvals.multistage.enabled", 1),
+            ("approvals.delegation.enabled", 1),
+            ("approvals.bulk.enabled", 1),
+            ("approvals.audit_export.enabled", 1),
+            ("inbox.enabled", 1),
+            ("inbox.sla.enabled", 1),
+            ("inbox.ai_assist.enabled", 1),
+            (
+                "inbox.saved_replies.max",
+                25 if p["plan_type"] == PlanType.STANDARD.value else 250,
             ),
         ):
             existing_pf = (

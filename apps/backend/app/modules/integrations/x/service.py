@@ -1292,6 +1292,20 @@ async def create_x_post(
         )
         if sched <= now:
             raise ValidationException("scheduled_at must be strictly in the future.")
+        from app.modules.approvals.gatekeeper import select_applicable_workflow
+
+        if await select_applicable_workflow(
+            db,
+            organization_id=org_id,
+            business_id=acct.business_id,
+            location_id=acct.location_id,
+            content_type="SOCIAL_POST",
+            platforms=["x"],
+        ):
+            raise ConflictException(
+                "Active approval workflow requires approval before scheduling an X post; create as draft or submit for approval first.",
+                details={"code": "APPROVAL_REQUIRED"},
+            )
         initial_status = XPostWorkflowStatus.SCHEDULED.value
     elif dto.require_approval:
         sched = None
@@ -1430,6 +1444,19 @@ async def update_x_post(
         validate_post_media_combination([a.media_category for a in assets])
         post.media_ids_json = [str(a.id) for a in assets]
     if dto.scheduled_at is not None:
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+        await enforce_channel_publish_gate(
+            db,
+            organization_id=org_id,
+            business_id=post.business_id,
+            location_id=post.location_id,
+            provider_key="x",
+            entity_id=post.id,
+            explicit_status=post.status,
+            actor_user_id=tenant_context.user.id,
+            operation_name="x_schedule_post",
+        )
         sched = (
             dto.scheduled_at
             if dto.scheduled_at.tzinfo
@@ -1653,6 +1680,20 @@ async def publish_x_post_now(
     if post.status == XPostWorkflowStatus.PUBLISHED.value:
         raise ConflictException("XPost is already published.")
 
+    from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
+    await enforce_channel_publish_gate(
+        db,
+        organization_id=org_id,
+        business_id=post.business_id,
+        location_id=post.location_id,
+        provider_key="x",
+        entity_id=post.id,
+        explicit_status=post.status,
+        actor_user_id=tenant_context.user.id,
+        operation_name="x_publish_post_now",
+    )
+
     try:
         updated = await _dispatch_x_post_internal(
             db, post=post, actor_user_id=tenant_context.user.id
@@ -1849,6 +1890,13 @@ async def sync_x_mentions(
                 existing.public_metrics_json = _json_safe(row.get("public_metrics") or {})
                 existing.raw_payload = _json_safe(row)
             synced.append(existing)
+
+        await db.flush()
+        from app.modules.inbox.normalizer import project_x_mention
+
+        for xm in synced:
+            if xm.x_account_db_id == acct.id:
+                await project_x_mention(db, mention=xm, connection_id=conn.id)
 
         newest_id = (res.get("meta") or {}).get("newest_id")
         if newest_id:
@@ -2582,9 +2630,25 @@ async def run_due_x_scheduled_posts(db: AsyncSession) -> int:
     )
     dispatched = 0
     for post in due:
+        from app.core.exceptions import ConflictException
+        from app.modules.approvals.gatekeeper import enforce_channel_publish_gate
+
         try:
+            await enforce_channel_publish_gate(
+                db,
+                organization_id=post.organization_id,
+                business_id=post.business_id,
+                location_id=post.location_id,
+                provider_key="x",
+                entity_id=post.id,
+                explicit_status=post.status,
+                operation_name="x_scheduled_worker_dispatch",
+            )
             await _dispatch_x_post_internal(db, post=post, actor_user_id=post.created_by_user_id)
             dispatched += 1
+        except ConflictException as exc:
+            post.status = XPostWorkflowStatus.PENDING_APPROVAL.value
+            post.sanitized_error = exc.message[:480]
         except Exception as exc:
             post.sanitized_error = str(exc)[:480]
     if due:

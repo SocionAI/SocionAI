@@ -189,6 +189,8 @@ async def test_thread_partial_failure_and_resume_without_duplication() -> None:
     mock_db = create_mock_db_session()
     mock_db.execute.side_effect = [
         create_mock_result(scalar=post),
+        create_mock_result(scalars=[]),  # approval gate workflow lookup
+        create_mock_result(scalar=None),  # approval gate instance lookup
         create_mock_result(scalar=acct),
         create_mock_result(scalar=conn),
         create_mock_result(scalar=provider),
@@ -230,6 +232,8 @@ async def test_thread_partial_failure_and_resume_without_duplication() -> None:
     mock_db_retry = create_mock_db_session()
     mock_db_retry.execute.side_effect = [
         create_mock_result(scalar=post),
+        create_mock_result(scalars=[]),  # approval gate workflow lookup
+        create_mock_result(scalar=None),  # approval gate instance lookup
         create_mock_result(scalar=acct),
         create_mock_result(scalar=conn),
         create_mock_result(scalar=provider),

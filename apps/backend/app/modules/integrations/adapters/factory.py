@@ -8,11 +8,16 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.modules.integrations.adapters.mock import SandboxMockIntegrationAdapter
 from app.modules.integrations.gbp.adapter import GoogleBusinessProfileAdapter
+from app.modules.integrations.google_ads.adapter import GoogleAdsAdapter
+from app.modules.integrations.google_analytics.adapter import GoogleAnalyticsAdapter
 from app.modules.integrations.linkedin.adapter import LinkedInAdapter
 from app.modules.integrations.meta.adapter import MetaChannelAdapter
 from app.modules.integrations.models import ProviderKey
+from app.modules.integrations.pinterest.adapter import PinterestAdapter
 from app.modules.integrations.ports.base import IntegrationProviderAdapterPort
+from app.modules.integrations.whatsapp.adapter import WhatsAppBusinessAdapter
 from app.modules.integrations.x.adapter import XAdapter
+from app.modules.integrations.youtube.adapter import YouTubeAdapter
 
 
 class UnconfiguredLiveProviderAdapterError(RuntimeError):
@@ -52,6 +57,16 @@ def get_integration_adapter(
 
     if provider_key == ProviderKey.X.value:
         return XAdapter(sandbox_mode=is_sandbox)
+    if provider_key in {ProviderKey.YOUTUBE.value, ProviderKey.YOUTUBE_ANALYTICS.value}:
+        return YouTubeAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.PINTEREST.value:
+        return PinterestAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.WHATSAPP_BUSINESS.value:
+        return WhatsAppBusinessAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.GOOGLE_ADS.value:
+        return GoogleAdsAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.GOOGLE_ANALYTICS.value:
+        return GoogleAnalyticsAdapter(sandbox_mode=is_sandbox)
 
     if is_sandbox:
         return SandboxMockIntegrationAdapter()

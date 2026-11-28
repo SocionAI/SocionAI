@@ -1,7 +1,7 @@
 # Implementation Status & Milestone Tracking
 
 **Document ID:** `PM-STAT-2026-001`  
-**Last Updated:** November 24, 2026  
+**Last Updated:** November 28, 2026  
 **Operating Standard:** AGENTS.md Governance Lifecycle  
 **Project:** Enterprise AI Business Growth & Marketing Automation Platform  
 
@@ -422,6 +422,292 @@
 - **Database Migration & Live E2E (`.\enterprise.ps1 -Action e2e`):** Alembic verified through `upgrade head` (`20261125_0011`), `downgrade 20261125_0010`, and `upgrade head` (`20261125_0011`) on live PostgreSQL 16; Backend Real-Service E2E (`9/9` passed in `14.62s` across PostgreSQL 16 with `54` verified RLS-forced tables, Redis 7.2, Silo S3, Celery, and FastAPI — `172` API traces, `5` infra checks, `11` isolation checks); Playwright Chromium E2E (`4/4` passed in `31.92s`, `0` skipped/flaky, generating `15` screenshots including `10e-customer-x-twitter.png`).
 
 
+
+
+
+
+## Milestone 13: Prompt 22 — YouTube Data API v3, Analytics API v2 & Unified Calendar (`COMPLETE - Web & Backend`)
+
+- **Database & Tenancy:** Migration `20261125_0012_youtube_integration_schema.py` added 10 tenant-scoped tables with composite `(organization_id, created_at DESC)` indexes and `ENABLE + FORCE ROW LEVEL SECURITY`. Prompt 15 seeded `youtube.*` feature keys in `seed_default_accounts.py`.
+- **Backend (`apps/backend/app/modules/integrations/youtube/`):** Implemented `YouTubeHttpClient`, `YouTubeAdapter`, validators, Pydantic v2 DTOs (tokens & `s3_key` redacted), domain service, Celery Beat tasks (`publishing` 60s & `sync` 900s queues), REST router (`/api/v1/integrations/youtube`), WebSub Atom XML challenge/ingestion, and unified cross-platform `/api/v1/integrations/calendar`.
+- **Frontend & Contracts (`packages/ts-types`, `apps/web-customer`):** Added `YouTubePanel`, `ContentCalendarPanel`, TypeScript contracts, and customer navigation tabs. Note: `apps/mobile/` is not yet scaffolded in the repository; REST endpoints & `@damco/ts-types` are prepared for future mobile integration.
+- **Documentation & Verification:** Added 11 documentation files in `docs/integrations/youtube/`, `ADR-0003`, unit/integration/RLS/Vitest/Playwright suites, and cSpell compliance.
+
+
+## Milestone 14: Prompt 23 — Pinterest API v5 Integration (`COMPLETE - Web & Backend`)
+
+### 14.1 Pinterest API v5 Implementation
+
+- **Database & Tenancy (prior session):** Migration added 8 tenant-scoped tables (`pinterest_accounts`, `pinterest_business_mappings`, `pinterest_boards`, `pinterest_media_uploads`, `pinterest_pins`, `pinterest_analytics_records`, `pinterest_sync_checkpoints`, `pinterest_sync_logs`) with composite `(organization_id, created_at DESC)` B-tree indexes and `ENABLE + FORCE ROW LEVEL SECURITY` on all tables.
+
+- **Backend (`apps/backend/app/modules/integrations/pinterest/`):**
+  - `validators.py` — Board (≤180 chars), pin (title ≤100, description ≤800, alt_text ≤500), carousel (2–5 items), analytics (90-day window, Business Account only), SSRF-safe URL validation, hex color validation, `UNSUPPORTED_PINTEREST_OPERATIONS` catalogue.
+  - `client.py` — `PinterestHttpClient` async httpx: HTTP Basic Auth for token endpoints, comma-separated scopes, continuous rotating refresh token, 3-step video upload (S3 without Bearer token), rate limit header parsing.
+  - `adapter.py` — `PinterestAdapter(IntegrationProviderAdapterPort)`: full sandbox scenarios (`rate_limited`, `pinner_only`, `no_accounts`, `revoked`), `verify_webhook()` returns `is_valid=False` with explanation (no organic webhooks).
+  - `schemas.py` — 25 Pydantic v2 DTOs; `s3_key` excluded from all responses.
+  - `service.py` — Full domain service: RBAC, entitlement enforcement, continuous refresh token rotation with immediate vault persistence, rate limiting, audit logging, board sync, 3-step video upload + media upload listing, 8-state pin lifecycle (Draft → Approved → Scheduled/Published), derived board analytics rollup, Celery worker helpers.
+  - `tasks.py` — `publishing` queue sweep (60s) + `sync` queue sweep (600s) + per-org dispatchers.
+  - `router.py` — 39 FastAPI route handlers under `/api/v1/integrations/pinterest/`; Idempotency-Key metadata & deduplication on Pin creation; `confirm=true` guard on published Pin deletions.
+  - `celery_app.py` — Pinterest tasks registered in `include` list; Beat schedules added.
+  - `services.py` — Unified content calendar updated to include Pinterest Pins (section 6).
+  - `adapters/factory.py` — `PinterestAdapter` registered for `ProviderKey.PINTEREST`.
+  - `main.py` — `pinterest_router` registered under `/api/v1`.
+
+- **Frontend & Contracts:**
+  - `packages/ts-types/src/index.ts` — 10 Pinterest TypeScript interfaces: `PinterestStatus`, `PinterestAccount`, `PinterestBusinessMapping`, `PinterestBoard`, `PinterestMediaUpload`, `PinterestMediaPresignResult`, `PinterestPin`, `PinterestAnalyticsRecord`, `PinterestAnalyticsQueryResult`, `PinterestSyncLog`.
+  - `apps/web-customer/src/components/PinterestPanel.tsx` — Integrated Pinterest API v5 Studio: command center status & access tier badges, OAuth PKCE connect flow, account discovery/health/disconnect, Business/Branch mapping, Boards CRUD & sync, S3 media staging & 3-step `/v5/media` video upload, Pin composer (`image_url`, `image_base64`, `multiple_image_urls` carousel, `video_id`) & 8-state lifecycle controls, Business/Pin/Derived Board Rollup analytics, polling sync logs, and explicit unsupported capability notices. Note: `apps/mobile/` remains absent from the monorepo and is prepared via versioned APIs & `@damco/ts-types`.
+  - `apps/web-customer/src/app/page.tsx` — `"pinterest"` added to `CustomerTab` union, tabs array, calendar provider routing, and panel render.
+  - `apps/web-customer/src/components/ContentCalendarPanel.tsx` — `<option value="pinterest">Pinterest</option>` added to provider filter.
+
+- **Tests (`apps/backend/tests/integrations/pinterest/`, `apps/web-customer/src/__tests__/pinterest.test.tsx`, & E2E):**
+  - `test_validators.py` (37 cases): board/pin/media/analytics validators, scope guards, SSRF rejection, carousel bounds, unsupported 422 guards.
+  - `test_client.py` (14 cases): rate limit header parsing, Basic Auth encoding, S3 no-Bearer-token enforcement, token exchange/refresh HTTP mocks.
+  - `test_adapter.py` (17 cases): sandbox mode OAuth comma-separated scopes, token exchange/rotation, `verify_webhook` always `is_valid=False`, `fetch_sync_page`, sandbox scenarios (`rate_limited`, `no_accounts`, `revoked`).
+  - `test_service.py` (5 cases): media presign `s3_key` redaction, 3-step video registration, idempotency deduplication, rotating refresh token persistence, derived board analytics rollup & `PINNER` rejection.
+  - `test_router.py` (10 cases): HTTP envelopes, OAuth authorize PKCE response, board creation 201, pin creation & approval transitions, published deletion 422 without `confirm=true`, unsupported 422 endpoints.
+  - `test_rls.py` (5 cases): factory resolution, cross-tenant block on accounts/boards/pins/mappings, expired token without refresh transition, unified calendar isolation, migration `20261125_0013` RLS policy checks across all 8 tables.
+  - `apps/web-customer/src/__tests__/pinterest.test.tsx` (2 cases): `PinterestPanel` & `ContentCalendarPanel` Vitest rendering tests.
+  - `apps/backend/tests/e2e/test_e2e_pinterest_integration.py` & `tests/e2e/playwright/customer-portal.spec.ts` (Step 4f2): live full-stack E2E workflows & screenshot capture.
+
+### 14.2 Documentation Synchronized
+
+- `docs/integrations/pinterest/api-capabilities.md` & `docs/integrations/pinterest/README.md`
+- `docs/integrations/provider-capability-matrix.md`
+- `docs/database/DATABASE_DESIGN.md` & `docs/database/DATA_DICTIONARY.md`
+- `docs/architecture/API_ARCHITECTURE.md`
+- `docs/architecture/ARCHITECTURE_DECISIONS.md` (`ADR-0004`)
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 14.3 Verified Quality & Live E2E Metrics
+
+- **Lint, Spell & Unit/Component Gates (`.\enterprise.ps1 -Action test`):** `ruff check` & `ruff format --check` (`208` backend/script files clean); Backend Pytest unit/integration suite (`320` passed, `0` errors, `0` failures, `0` skipped in `26.63s`, including `88` Pinterest tests); `pnpm lint` & `pnpm type-check` (`4/4` packages clean); Vitest (`15` passing: `@damco/ui` `5`, `web-admin` `1`, `web-customer` `9` including `pinterest.test.tsx`); `pnpm build` (`web-admin` & `web-customer` cleanly compiled); `cSpell` (`428` files checked, `0` issues).
+- **Database Migration & Live E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** Alembic verified through `upgrade head` (`20261125_0013`), `downgrade 20261125_0012`, and `upgrade head` (`20261125_0013`) on live PostgreSQL 16 + `seed_default_accounts.py`; Backend Real-Service E2E (`11/11` passed in `36.66s` across PostgreSQL 16 with `72` verified RLS-forced tables, Redis 7.2, Silo S3, Celery, and FastAPI — `213` API traces, `5` infra checks, `13` isolation checks); Playwright Chromium E2E (`4/4` passed in `45.96s`, `0` skipped/flaky, generating `18` screenshots including `10f2-customer-pinterest.png`).
+
+### 14.4 Key Architecture Decisions (ADR-0004)
+
+| Decision | Rationale |
+|---|---|
+| Polling-only sync (600s) | No organic Pinterest webhooks; Lead Ads only |
+| Derived board analytics | No `/v5/boards/{id}/analytics` endpoint exists |
+| Immediate refresh token persistence | `continuous_refresh=true` rotates token on every refresh |
+| Comma-separated OAuth scopes | Pinterest API v5 requirement (not space-separated) |
+| S3 upload without Bearer | AWS S3 presigned POST rejects Authorization headers |
+| Trial access enforcement | ~300 writes/day cap; `is_trial_restricted` tracked per pin |
+
+
+## Milestone 15: Prompt 24 — WhatsApp Business Platform (Cloud API v25.0) Integration (`COMPLETE - Web & Backend`)
+
+### 15.1 WhatsApp Business Platform Implementation
+
+- **Database Schema & Multi-Tenant RLS (`apps/backend/alembic/versions/20261125_0014_whatsapp_business_schema.py`):**
+  - Added 15 tenant-isolated tables under `ENABLE + FORCE ROW LEVEL SECURITY` and composite `(organization_id, created_at DESC)` B-tree indexes: `whatsapp_accounts`, `whatsapp_phone_numbers`, `whatsapp_business_mappings`, `whatsapp_templates`, `whatsapp_contacts`, `whatsapp_conversations`, `whatsapp_media_assets`, `whatsapp_campaigns`, `whatsapp_messages`, `whatsapp_campaign_recipients`, `whatsapp_wallet_accounts`, `whatsapp_wallet_transactions`, `whatsapp_analytics_records`, `whatsapp_sync_logs`, and `whatsapp_notifications`.
+  - Seeded WhatsApp plan feature keys (`whatsapp.wabas.max`, `whatsapp.phone_numbers.max`, `whatsapp.messages.monthly`, `whatsapp.templates.max`, `whatsapp.campaigns.monthly`, `whatsapp.analytics.read`) in `scripts/seed_default_accounts.py`.
+
+- **Backend Modular Monolith (`apps/backend/app/modules/integrations/whatsapp/`):**
+  - `models.py` — SQLAlchemy 2.0 ORM definitions for WABAs, phone numbers, Business/Branch mappings, templates, consent contacts, 24h CSW & 72h CTWA FEP conversations, S3-staged media, consent-gated campaigns, message ledger, prepaid wallet & transactions ledger, pricing analytics, sync logs, and notifications.
+  - `validators.py` — E.164 normalization, ephemeral 6-digit PIN format check, 24h Customer Service Window & 72h Free Entry Point deadline checks, Meta webhook opt-out keyword detection (`STOP`/`UNSUBSCRIBE`/`CANCEL`/`END`/`QUIT`/`OPTOUT`), SSRF-safe media URL verification, official WhatsApp size/MIME bounds, per-message pricing category estimation, and unsupported operation guards.
+  - `client.py` & `adapter.py` — `WhatsAppCloudApiClient` (`v25.0` async `httpx`, masked PIN logging, error code normalization for `131047`/`131049`/`130429`/`131057`) and `WhatsAppBusinessAdapter(IntegrationProviderAdapterPort)` isolating WhatsApp Business WABAs/webhooks from Meta FB/IG with deterministic sandbox simulation (`healthy`, `rate_limited_130429`, `freq_capped_131049`, `window_closed_131047`, `no_waba`, `revoked`).
+  - `schemas.py` & `router.py` — Pydantic v2 DTOs (redacting `s3_key` and OAuth tokens) and REST API routes under `/api/v1/integrations/whatsapp` including Embedded Signup completion, WABA discovery, 2FA PIN `/register`, business profile updates, Business/Branch mapping, template CRUD/sync with `confirm=true` deletion guard, contact consent upsert, Team Inbox conversations & replies, S3 presign/complete media upload, campaigns, prepaid wallet top-up/ledger, `pricing_analytics` query, webhook GET challenge & `X-Hub-Signature-256` signed ingestion, notifications, and explicit unsupported capability routes.
+  - `service.py` & `tasks.py` — RBAC (`WHATSAPP_VIEW`, `WHATSAPP_MESSAGES_SEND`, `WHATSAPP_TEMPLATES_MANAGE`, `WHATSAPP_CAMPAIGNS_MANAGE`, `WHATSAPP_CONTACTS_MANAGE`), AES-256-GCM TokenVault credentials, per-tenant resilience rate limiting, two-phase prepaid wallet reserve/settle with automatic `131049` refund + 24h cooldown, automated `STOP` opt-out cancelling pending campaign recipients, Celery Beat queues (`whatsapp-campaigns-dispatch` every 60s on `publishing`, `whatsapp-sync-sweep` every 300s on `sync`), and webhook event routing via `services.py`, `adapters/factory.py`, `celery_app.py`, and `main.py`.
+
+- **Frontend & Contracts (`packages/ts-types`, `apps/web-customer`):**
+  - Added typed WhatsApp DTOs to `packages/ts-types/src/index.ts`.
+  - Built `apps/web-customer/src/components/WhatsAppPanel.tsx` and wired the `"whatsapp"` tab in `apps/web-customer/src/app/page.tsx` covering Embedded Signup / Sandbox onboarding, Business/Branch binding, prepaid wallet balance & ledger, Contacts & opt-in registry, Team Inbox with 24h CSW badges & template/free-form composer, Template Studio, consent-gated Campaigns, `pricing_analytics` view, notifications, and unsupported capability notices.
+  - **Scope Note:** `apps/mobile/` does not currently exist in the monorepo; versioned REST APIs and `@damco/ts-types` contracts are ready when mobile scaffolding is added.
+
+- **Tests (`apps/backend/tests/integrations/whatsapp/`, `apps/web-customer/src/__tests__/whatsapp.test.tsx`, & E2E):**
+  - 20 backend unit/integration tests across `test_validators.py`, `test_client.py`, `test_adapter.py`, `test_service.py`, `test_router.py`, and `test_rls.py` verifying validators, `v25.0` HTTP/sandbox behavior, ephemeral PIN non-persistence, 24h CSW (`131047`), opt-in & `STOP` opt-out, two-phase prepaid wallet with `131049` refund, `s3_key` redaction, confirmed deletion, RBAC, and migration `20261125_0014` RLS definitions.
+  - `apps/web-customer/src/__tests__/whatsapp.test.tsx` Vitest UI test.
+  - `apps/backend/tests/e2e/test_e2e_whatsapp_integration.py` & `tests/e2e/playwright/customer-portal.spec.ts` (Step `4f3`) validating live multi-tenant workflows and cross-tenant isolation.
+
+### 15.2 Documentation Synchronized
+
+- `docs/integrations/whatsapp/api-capabilities.md` & `docs/integrations/whatsapp/README.md`
+- `docs/integrations/WHATSAPP_BUSINESS.md` & `docs/integrations/provider-capability-matrix.md`
+- `docs/adr/0005-whatsapp-business-cloud-api.md` & `docs/architecture/ARCHITECTURE_DECISIONS.md` (`ADR-0008`)
+- `docs/database/DATABASE_DESIGN.md` & `docs/database/DATA_DICTIONARY.md` (Section 9)
+- `docs/architecture/API_ARCHITECTURE.md` (Section 8)
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 15.3 Verified Quality & Live E2E Metrics
+
+- **Database Migration & Live E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** Alembic verified through `upgrade head` (`20261125_0014`), `downgrade 20261125_0013`, and `upgrade head` (`20261125_0014`) on live PostgreSQL 16 + `seed_default_accounts.py`; Backend Real-Service E2E (`12/12` passed in `24.28s`, `0` failures, `0` errors, `0` skipped across PostgreSQL 16 with `87` verified RLS-forced tables, Redis 7.2, Silo S3, Celery, and FastAPI — `234` API traces, `5` infra checks, `14` isolation checks); Playwright Chromium E2E (`4/4` tests across 2 specs passed with `19` screenshots captured including `10f3-customer-whatsapp.png`).
+
+### 15.4 Key Architecture Decisions (`ADR-0005` / `ADR-0008`)
+
+| Decision | Rationale |
+|---|---|
+| Isolated WABAs & Webhooks from FB/IG | Distinct Meta asset ownership, scopes (`whatsapp_business_management`, `whatsapp_business_messaging`), and Cloud API failure modes |
+| Mandatory `/subscribed_apps` + Ephemeral PIN `/register` | Required for webhook delivery and 14-day Cloud API registration without persisting plaintext PINs |
+| 24h CSW & Pre-Approved Template Guard | Enforces Meta `131047` policy pre-flight and protects free-entry 72h CTWA windows |
+| Two-Phase Prepaid Wallet with `131049` Refund | Prevents free-riding while automatically crediting back failed Meta frequency-capped sends and enforcing 24h cooldowns |
+| Automated `STOP` Opt-Out & Pending Cancellation | Immediately halts queued campaign recipients upon opt-out webhook keywords |
+
+---
+
+## Milestone 16: Prompt 25 — Google Ads API (`v26`) Integration (`COMPLETE - Web & Backend`)
+
+### 16.1 Google Ads API v26 Implementation
+
+- **Official API Research & Governance:**
+  - Verified Google Ads API **v26** (`https://googleads.googleapis.com/v26`) as current production API version, OAuth scope `https://www.googleapis.com/auth/adwords`, Cloud Project access tiers (`TEST`, `EXPLORER`, `BASIC`, `STANDARD`) following the **September 9, 2026 Developer Token sunset**, MCC `login-customer-id` routing, mandatory `contains_eu_political_advertising` field (`v25`/`v26`), exact integer micros (`1 unit = 1,000,000 micros`) scoped per currency, and `PERFORMANCE_MAX` AssetGroup separation.
+- **Database Schema & Multi-Tenant RLS (`apps/backend/alembic/versions/20261125_0015_google_ads_schema.py`):**
+  - Added 10 tenant-isolated tables under `ENABLE + FORCE ROW LEVEL SECURITY` and composite `(organization_id, created_at DESC)` B-tree indexes: `google_ads_accounts`, `google_ads_business_mappings`, `google_ads_budgets`, `google_ads_campaigns`, `google_ads_ad_groups`, `google_ads_ads`, `google_ads_keywords`, `google_ads_conversion_actions`, `google_ads_performance_records`, and `google_ads_sync_checkpoints`.
+  - Seeded Google Ads plan feature keys (`google_ads.accounts.max`, `google_ads.campaigns.max`, `google_ads.reports.daily`, `google_ads.analytics.read`) across `feature_catalogue` and `plan_features` in `scripts/seed_default_accounts.py`.
+- **Backend Modular Monolith (`apps/backend/app/modules/integrations/google_ads/`):**
+  - `models.py` — SQLAlchemy 2.0 ORM definitions for customer/MCC accounts, Business/Branch bindings, budgets, campaigns, ad groups, RSA/RDA ads, search keywords, read-only conversion actions, single-currency performance records, and incremental sync checkpoints.
+  - `validators.py` — Customer ID 10-digit normalization, decimal-to-micros exact integer conversion, campaign channel / bidding strategy / ad-group / ad-type compatibility matrices, `PERFORMANCE_MAX` keyword AdGroup rejection, `MCC` manager direct ad creation block, mandatory `contains_eu_political_advertising` check, RSA 3-to-15 unique headline / 2-to-4 description / character & path checks, SSRF-safe `final_urls` validation, GAQL metric/segment validation, and spend-affecting action guards.
+  - `client.py` & `adapter.py` — `GoogleAdsApiClient` (`v26` async REST `httpx` with `login-customer-id` header, optional server-side redacted `developer-token` during transition, and `RESOURCE_EXHAUSTED` / `RESOURCE_TEMPORARILY_EXHAUSTED` normalization) plus `GoogleAdsAdapter(IntegrationProviderAdapterPort)` providing deterministic sandbox workflows (`healthy`, `dev_token_pending`, `quota_exhausted`, `manager_only`, `revoked`).
+  - `schemas.py`, `service.py`, `tasks.py`, & `router.py` — Pydantic v2 DTOs, RBAC (`GOOGLE_ADS_VIEW`, `GOOGLE_ADS_CAMPAIGNS_MANAGE`, `GOOGLE_ADS_BUDGETS_APPROVE`, `GOOGLE_ADS_ADS_MANAGE`, `GOOGLE_ADS_REPORTS_READ`), AES-256-GCM TokenVault credential retrieval/refresh, `Idempotency-Key` deduplication on campaign creation, default `PAUSED` + `PENDING_APPROVAL` lifecycle, explicit `confirm_spend_action=true` + ceiling check on campaign activation/budget increase, read-only conversion action discovery, single-currency GAQL reporting + per-currency totals, Celery Beat hourly incremental sync (`3600s` on `sync` queue), unified calendar integration in `services.py`, and REST routes mounted under `/api/v1/integrations/google-ads`.
+- **Frontend & Contracts (`packages/ts-types`, `apps/web-customer`):**
+  - Added typed Google Ads DTOs to `packages/ts-types/src/index.ts`.
+  - Built `apps/web-customer/src/components/GoogleAdsPanel.tsx`, wired the `"google_ads"` tab in `apps/web-customer/src/app/page.tsx`, and added the `"google_ads"` platform filter in `apps/web-customer/src/components/ContentCalendarPanel.tsx` covering OAuth 2.0 PKCE + MCC discovery, Business/Branch mapping, Spend-Safe Campaign Builder, explicit spend confirmation modal, Ad Groups & RSA creatives (`PENDING_REVIEW` policy honesty), Search Keywords, GAQL performance reports (currency-isolated), and read-only Conversion Actions.
+  - **Scope Note:** `apps/mobile/` does not currently exist in the monorepo; versioned REST APIs and `@damco/ts-types` contracts are ready for mobile adoption. Keep `google_ads` strictly separated from `google_analytics` (Prompt 26).
+- **Tests (`apps/backend/tests/integrations/google_ads/`, `apps/web-customer/src/__tests__/google_ads.test.tsx`, & E2E):**
+  - 18 backend unit/integration tests across `test_validators.py` (6), `test_rls.py` (3), `test_service.py` (3), `test_adapter.py` (2), `test_client.py` (2), and `test_router.py` (2).
+  - `apps/web-customer/src/__tests__/google_ads.test.tsx` Vitest UI test with explicit spend confirmation modal verification and zero console warnings.
+  - `apps/backend/tests/e2e/test_e2e_google_ads_integration.py` & `tests/e2e/playwright/customer-portal.spec.ts` (Step `4f4`) validating full multi-tenant workflows and cross-tenant isolation.
+
+### 16.2 Documentation Synchronized
+
+- `docs/integrations/google-ads/` (16 documents: `README.md`, `api-capabilities.md`, `oauth-setup.md`, `developer-token-setup.md`, `google-ads-access-levels.md`, `manager-account-setup.md`, `account-connection.md`, `campaign-management.md`, `budget-and-bidding.md`, `ads-and-assets.md`, `reporting-and-gaql.md`, `conversion-tracking.md`, `quotas-and-limits.md`, `security-and-compliance.md`, `troubleshooting.md`, `testing.md`)
+- `docs/integrations/GOOGLE_ADS.md` & `docs/integrations/provider-capability-matrix.md`
+- `docs/adr/0006-google-ads-api-v26.md` & `docs/architecture/ARCHITECTURE_DECISIONS.md` (`ADR-0009`)
+- `docs/architecture/API_ARCHITECTURE.md`, `docs/database/DATABASE_DESIGN.md`, & `docs/database/DATA_DICTIONARY.md`
+- `docs/project-management/IMPLEMENTATION_STATUS.md`
+
+### 16.3 Verified Quality & Live E2E Metrics
+
+- **Database Migration & Live E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** Alembic verified through `upgrade head` (`20261125_0015`), `downgrade 20261125_0014`, and `upgrade head` (`20261125_0015`) on live PostgreSQL 16 + `seed_default_accounts.py`; Backend Real-Service E2E (`13/13` passed in `27.15s`, `0` failures, `0` errors, `0` skipped across PostgreSQL 16 with `97` verified RLS-forced tables, Redis 7.2, Silo S3, Celery, and FastAPI — `260` API traces, `5` infra checks, `15` isolation checks); Playwright Chromium E2E (`4/4` tests across 2 specs passed with `20` screenshots captured including `10f4-customer-google-ads.png`).
+
+### 16.4 Key Architecture Decisions (`ADR-0006` / `ADR-0009`)
+
+| Decision | Rationale |
+|---|---|
+| Google Ads API `v26` + Cloud Project Tier Model | Reflects Sept 9, 2026 Developer Token sunset while retaining redacted optional `developer-token` transition support |
+| Default-Paused Campaigns & Explicit Spend Confirm | All campaigns start `PAUSED` + `PENDING_APPROVAL`; enabling spend requires RBAC, ceiling check, and `confirm_spend_action=true` |
+| Exact 64-Bit Integer Micros Per Currency | Avoids floating-point rounding drift and prevents invalid cross-currency aggregation |
+| Strict Channel / AdGroup / RSA Compatibility Matrix | Blocks invalid `PERFORMANCE_MAX` keyword AdGroups, MCC ad creation, and missing EU political ad declarations pre-flight |
+| Hourly Incremental GAQL Polling (`3600s`) | Protects Test/Explorer daily quota caps while isolating `google_ads` from `google_analytics` |
+
+
+
+
+---
+
+## 17. Milestone 17 Deliverables & Verification Summary (Prompt 26 — Google Analytics 4 Integration)
+
+### 17.1 Requirement Traceability
+- **Official GA4 API Research & Capability Governance:**
+  - Verified Google Analytics Data API `v1beta` and Google Analytics Admin API `v1beta` (`v1alpha` reserved only for preview admin resources), `https://www.googleapis.com/auth/analytics.readonly` least-privilege default scope, `keyEvents` schema (rejecting deprecated Universal Analytics `ga:*` fields), trailing 30m Realtime API separation (`60m` Analytics 360), 24–48h standard processing latency, Google Signals thresholding (`subjectToThresholding`), and property core/realtime token quota buckets (`200,000` daily / `40,000` hourly).
+  - Authored 15 integration specifications under `docs/integrations/google-analytics/` including `api-capabilities.md` and `provider-capability-matrix.md` updates plus `docs/adr/0007-google-analytics-4-api.md` and `ADR-0010` in `docs/architecture/ARCHITECTURE_DECISIONS.md`.
+- **Database Schema & Multi-Tenant RLS (`20261125_0016_google_analytics_schema.py`):**
+  - Added 8 tenant-scoped tables: `google_analytics_accounts`, `google_analytics_properties`, `google_analytics_business_mappings`, `google_analytics_data_streams`, `google_analytics_report_definitions`, `google_analytics_report_executions`, `google_analytics_metric_records`, and `google_analytics_sync_checkpoints`.
+  - Enforced B-tree FK indexes, composite `(organization_id, created_at DESC)`, unique constraints, and `ENABLE + FORCE ROW LEVEL SECURITY` across all `105` PostgreSQL tenant-scoped tables.
+- **Backend Domain Module (`apps/backend/app/modules/integrations/google_analytics/`):**
+  - Registered `google_analytics` provider in `catalogue_data.py` and `adapters/factory.py`; added 5 fine-grained permissions (`google_analytics:view`, `google_analytics:reports_run`, `google_analytics:custom_reports_manage`, `google_analytics:admin_read`, `google_analytics:exports_read`) in `app/core/authorization.py`; seeded 6 subscription entitlement keys (`ga4.*`) in `scripts/seed_default_accounts.py`.
+  - Implemented `GoogleAnalyticsHttpClient`, `GoogleAnalyticsAdapter` (deterministic sandbox + paginated cursor `fetch_sync_page` + live v1beta REST calls), `validators.py` (UA deprecation rejection, SSRF-hardened website mapping URL validation, realtime/historical compatibility guards), `service.py` (idempotent business/branch/website mapping, `GrantedScope.scope_name` extraction, formula-safe CSV export, Google Ads provenance comparison without double-counting, 10-provider cross-platform normalized contract, guarded `analytics.edit` mutation gate), `tasks.py` (`sync` Celery queue every 3600s), and 20+ REST endpoints under `/api/v1/integrations/google-analytics/*`.
+- **Customer Portal UI & Shared Types (`apps/web-customer/` & `packages/ts-types/`):**
+  - Added GA4 and cross-platform DTOs to `packages/ts-types/src/index.ts`.
+  - Built `GoogleAnalyticsPanel.tsx` (`GOOGLE ANALYTICS (GA4)` tab in Customer Portal) supporting PKCE connection, business/website mapping, data stream inspection, preset reports (`standard`, `acquisition`, `engagement`, `conversions`, `ecommerce`), isolated trailing-30m realtime view, compatibility-verified custom report builder, linked Google Ads provenance view, 10-provider summary, and CSV export.
+  - Hardened `GoogleAdsPanel.tsx` Ad Group selection cache state to prevent refetch race conditions prior to keyword creation.
+- **Monorepo Scope Note (`apps/mobile/`):**
+  - `apps/mobile/` does not exist in this repository (`apps/` contains `backend`, `web-admin`, and `web-customer` only); mobile parity remains planned for a future milestone once the Expo client workspace is initialized.
+
+### 17.2 Test & Quality Gate Metrics
+- **Full-Stack Real-Service Backend E2E (`apps/backend/tests/e2e`):** `14/14` suites passed (`0` failures, `0` skipped, `27.05s`), capturing `287` HTTP API traces, `5` infrastructure checks (including `105` active PostgreSQL RLS policies), and `16` cross-tenant isolation checks.
+- **Playwright Browser E2E (`pnpm test:e2e`):** `4/4` browser suites passed (`0` failures, zero console/CORS errors) across Admin and Customer Portals, capturing `10f5-customer-google-analytics.png`.
+- **Unit, Static & Spell Checks (`.\enterprise.ps1 -Action test`):** Ruff lint/format, Pytest unit/integration suite, Turborepo ESLint & TypeScript `type-check`, Vitest (`6` files, `12` tests), and `cSpell` spell check enforced cleanly.
+
+---
+
+## 18. Milestone 18 Deliverables & Verification Summary (Prompt 27 — AI Content Generation & Creative Studio)
+
+### 18.1 Requirement Traceability
+- **Architecture, Schema & Entitlements (`20261125_0017_ai_creative_studio_schema.py`):**
+  - Implemented `apps/backend/app/modules/ai_engine/` (`models.py`, `ports.py`, `adapters.py`, `gateway.py`, `validators.py`, `guardrails.py`, `brand_context.py`, `schemas.py`, `service.py`, `tasks.py`, `router.py`) mounted under `/api/v1/ai/*` and wired Celery `ai_gen` background tasks (`run_ai_generation_job_task`).
+  - Added 4 global catalog tables (`ai_providers`, `ai_models`, `ai_model_capabilities`, `ai_system_prompt_templates`) and 11 tenant-scoped tables under `ENABLE + FORCE ROW LEVEL SECURITY`, bringing live enforced RLS tables to `116`.
+  - Added 6 RBAC permissions (`ai:view`, `ai:generate_copy`, `ai:generate_media`, `ai:library_manage`, `ai:prompts_manage`, `ai:providers_manage`) and 6 plan feature keys (`ai.tokens.monthly`, `ai.images.monthly`, `ai.videos.monthly`, `ai.prompts.max`, `ai.brand_voices.max`, `ai.library_items.max`).
+- **AI Gateway, Safety Guardrails & Creative Workflows:**
+  - Unified adapters for Gemini, OpenAI, Anthropic, Stability AI, Replicate, plus `SandboxDeterministicAiAdapter`, featuring priority failover, exponential retries, Redis circuit breaker, SSRF-validated custom base URLs, AES-256-GCM BYOK encryption, confidential system-prompt redaction, prompt-injection screening, PII redaction, forbidden brand term masking, factual claim flagging, multi-platform constraints, WhatsApp draft disclaimers, Silo S3 image storage with C2PA provenance metadata, and honest `422 AI_VIDEO_CAPABILITY_UNAVAILABLE` gating with two-phase `reserve_quota` / `confirm_usage` / `release_reservation` refunds.
+- **Customer & Admin Portals (`packages/ts-types`, `apps/web-customer`, `apps/web-admin`):**
+  - Built `AiCreativeStudioPanel.tsx` (`AI Creative Studio` tab covering Social & Multi-Platform Copy, Blog & Articles, SEO/Ads/WhatsApp Drafts, Image Studio, Video Scripts & Capability Gate, Content Library with 14 AI Refinements & Version Rollback, Prompts & Brand Voices, AI Usage, and OWNER/ADMIN-gated AI Settings) keeping Customer business identity strictly separate from DAMCO branding.
+  - Built `AiGovernancePanel.tsx` (`AI Governance` Admin tab displaying registered vendor readiness, model capabilities, pricing verification honesty, and anonymized aggregate totals).
+  - **Monorepo Scope Note:** `apps/mobile/` does not exist in the repository (`apps/` contains `backend`, `web-admin`, and `web-customer` only).
+- **Documentation Synchronized:** Updated `docs/ai/{README,AI_ORCHESTRATION,AI_PROVIDER_MANAGEMENT,AI_CONTENT_GENERATION,AI_USAGE_AND_COST_MANAGEMENT}.md`, `docs/adr/0008-ai-creative-studio-and-finops.md`, `docs/architecture/{ARCHITECTURE_DECISIONS,API_ARCHITECTURE}.md`, `docs/database/{DATABASE_DESIGN,DATA_DICTIONARY}.md`, and `docs/project-management/IMPLEMENTATION_STATUS.md`.
+
+---
+
+## 19. Milestone 19 Deliverables & Verification Summary (Prompt 28 — Content Calendar & Omnichannel Publishing Scheduler)
+
+### 19.1 Requirement Traceability
+- **Architecture, Schema & Entitlements (`20261125_0018_publishing_calendar_scheduler_schema.py`):**
+  - Implemented `apps/backend/app/modules/publishing/` (`models.py`, `ports.py`, `timezone_utils.py`, `state_machine.py`, `validators.py`, `channel_adapters.py`, `notifications.py`, `schemas.py`, `service.py`, `tasks.py`, `router.py`) mounted under `/api/v1/publishing/*` (24 FastAPI routes) and wired 60s Celery Beat sweep on the isolated `publishing` queue (`dispatch_due_publishing_targets`, `reconcile_ambiguous_publishing_targets`, `execute_publishing_target_task`).
+  - Added 6 tenant-scoped tables under `ENABLE + FORCE ROW LEVEL SECURITY` (`publishing_media_assets`, `content_schedules`, `publishing_targets`, `publishing_attempts`, `publishing_notifications`, `publishing_audit_logs`), bringing live PostgreSQL enforced RLS tables to `122`.
+  - Seeded publishing entitlements (`publishing.scheduled.max`, `publishing.posts.monthly`, `publishing.media.mb`) in `scripts/seed_default_accounts.py` with atomic quota reservation on schedule/immediate submission, release on draft/cancellation/permanent failure, and idempotent quota consumption on successful downstream dispatch.
+- **Timezone Safety, Pre-Flight Validation & Fan-Out Publishing Engine:**
+  - Strict IANA timezone validation via `ZoneInfo`, DST fold disambiguation (`dst_fold` 0/1), UTC normalization (`scheduled_at_utc`), 30-second minimum lead-time check for future schedules, and calendar month/week/day/agenda aggregation blending Prompt 28 `ContentSchedule` + `PublishingTarget` items with legacy channel entities.
+  - Platform-specific pre-flight rules via `validators.py` and unified `PublishingChannelAdapterPort` adapters (`channel_adapters.py`) across `google_business_profile`, `facebook`, `instagram`, `linkedin`, `x`, `youtube`, `pinterest`, and `whatsapp_business`, reusing `youtube_service.stage_upload_session_from_s3`, `pinterest_service.stage_media_upload_from_s3`, `ai_service.get_content_for_publishing`, `ai_service.get_media_asset_for_publishing`, SSRF-safe external HTTPS link checks, and honest WhatsApp blocking to Meta `APPROVED` templates and `OPTED_IN` recipients.
+  - Independent target state machine (`DRAFT`, `SCHEDULED`, `QUEUED`, `PROCESSING`, `UPLOADING`, `PUBLISHING`, `PUBLISHED`, `FAILED`, `PAUSED`, `CANCELLED`, `REQUIRES_ATTENTION`), aggregate schedule computation (`PARTIALLY_PUBLISHED` partial-win preservation), Redis distributed target lock (`pub:lock:target:<id>`), jittered backoff retries on transient/rate-limit errors, ambiguous external state reconciliation prior to retry, deduplicated lifecycle alerts (`publishing_notifications`), and immutable audit logging (`publishing_audit_logs`).
+- **Customer Web Portal & Shared UI (`packages/ui`, `packages/ts-types`, `apps/web-customer`):**
+  - Added accessible `ConfirmDialog` in `@damco/ui` (zero native `window.confirm`/`window.alert`) and Prompt 28 TypeScript DTOs in `@damco/ts-types`.
+  - Upgraded `ContentCalendarPanel.tsx` with `Calendar Views` (`month`, `week`, `day`, `agenda`), `Publishing Queue`, `History & Failures`, timezone switcher, multi-faceted filters (business, branch, platform, account, content type, status, assignee, category, campaign tag, search), `PublishingNotificationsBar`, `PublishingComposerModal` (reusing AI Creative Studio copy/images, S3 presign upload, per-platform variants/previews, Pre-Flight Validate, Save Draft, Schedule Post, Publish Now), `PublishingEventDrawer` (pause/resume/reschedule/duplicate/cancel/target retry/audit trail), `PublishingQueueView`, and `PublishingHistoryView`.
+  - **Monorepo Scope Note:** `apps/mobile/` does not exist in the repository (`apps/` contains `backend`, `web-admin`, and `web-customer` only).
+- **Documentation Synchronized:**
+  - Created `docs/publishing/{README,CONTENT_CALENDAR_ARCHITECTURE,PUBLISHING_SCHEDULER_DESIGN,QUEUE_WORKERS_AND_RECONCILIATION,PLATFORM_PUBLISHING_CAPABILITIES,API_AND_RBAC_REFERENCE}.md` and `docs/adr/0009-content-calendar-and-publishing-scheduler.md`.
+  - Updated `docs/architecture/{ARCHITECTURE_DECISIONS,API_ARCHITECTURE}.md`, `docs/database/{DATABASE_DESIGN,DATA_DICTIONARY}.md`, `cspell.json`, and `docs/project-management/IMPLEMENTATION_STATUS.md`.
+
+### 19.2 Honest Verification Summary
+- **Backend Real-Service E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** `16/16` suites passed (`0` failures, `0` errors, `0` skipped in `39.21s`), capturing `343` HTTP traces, `6` infrastructure checks (including `122` verified `ENABLE + FORCE ROW LEVEL SECURITY` tables), and `18` cross-tenant isolation assertions (live API execution uses deterministic sandbox mode adapters where external SaaS credentials are not provisioned).
+- **Playwright Chromium E2E (`pnpm test:e2e`):** `4/4` tests passed across `admin-portal.spec.ts` and `customer-portal.spec.ts` (`0` failed, `0` flaky, `0` skipped in `79.46s`), capturing `24` evidence screenshots (`10g-customer-unified-calendar.png`, `10g2-customer-publishing-scheduler.png`, `11-customer-tenant-isolation.png`) with zero console/CORS errors.
+- **Full Static, Unit, Integration & Spell Check Gate (`.\enterprise.ps1 -Action test`):** `424/424` backend Pytest unit/integration tests (`0` failures, `0` skipped in `29.57s`), clean `ruff check` & `ruff format --check`, clean Turborepo `pnpm lint` & `pnpm type-check`, Vitest component suites (including `publishing_calendar.test.tsx`), and `0` `cSpell` spelling issues across all `581` checked files.
+
+---
+
+## 20. Milestone 20 — Content Approval Workflows & Team Collaboration (Prompt 29)
+
+### 20.1 Deliverables Implemented
+- **Approval Workflows & Database Schema (`20261125_0019`):** Created 10 multi-tenant RLS-enforced tables (`approval_workflows`, `approval_workflow_versions`, `approval_workflow_stages`, `content_schedule_revisions`, `approval_instances`, `approval_delegations`, `approval_tasks`, `approval_decisions`, `approval_comments`, `approval_audit_logs`), added additive approval/version columns onto `content_schedules`, `ai_generated_contents`, `publishing_notifications`, and `publishing_audit_logs`, and verified `ENABLE + FORCE ROW LEVEL SECURITY` across all `132` tenant tables.
+- **RBAC & Plan Entitlements:** Added 10 `approvals:*` permissions to `ROLE_PERMISSIONS` and `BUSINESS_ROLE_PERMISSIONS` (`app/core/authorization.py`), and seeded 6 entitlement controls (`approvals.workflows.max`, `approvals.submissions.monthly`, `approvals.multistage.enabled`, `approvals.delegation.enabled`, `approvals.bulk.enabled`, `approvals.audit_export.enabled`) in `scripts/seed_default_accounts.py`.
+- **Configurable Workflow Engine & Lifecycle (`apps/backend/app/modules/approvals/`):** Built `engine.py`, `validators.py`, `templates.py` (4 starter templates), `state_machine.py`, `service.py`, `collaboration.py`, `gatekeeper.py`, `tasks.py`, and `router.py` supporting single/sequential/parallel/conditional/optional/mandatory stages, non-chaining delegations, 8 task inbox views, savepoint-isolated bulk actions, threaded comments with permission-checked `@mentions` & recipient-filtered `PublishingNotification` delivery, content version diffing/restore, Celery Beat SLA reminders, and CSV/JSON audit logs.
+- **Fail-Closed Publishing Gatekeeper (`gatekeeper.py`):** Enforced mandatory approval checks across schedule creation (`publish_now` & `scheduled_at`), rescheduling, resume, retries, Celery workers (`_execute_target_internal`), AI draft mutation cascades (`ai_engine/service.py`), and legacy channel publishing paths (`gbp`, `meta`, `linkedin`, `x`, `youtube`, `pinterest`), automatically invalidating stale approvals on content edits/restores and promoting `PENDING_APPROVAL` reserved slots upon final approval.
+- **Customer Portal Collaboration & Approval UI (`apps/web-customer/src/components/approvals/`):** Delivered `ApprovalsPanel`, `WorkflowBuilderView`, `DelegationsView`, `ContentReviewDrawer` (content + platform previews, attached media, side-by-side version diff/restore, comments/`@mentions`, chronological timeline), and integrated approval triggers in `PublishingComposerModal`, `PublishingEventDrawer`, `AiCreativeStudioPanel`, and `PublishingNotificationsBar`.
+- **Architecture & ADR Synchronization:** Authored [ADR-0010](../adr/0010-content-approval-workflow-engine.md), [APPROVAL_WORKFLOW_ARCHITECTURE.md](../approvals/APPROVAL_WORKFLOW_ARCHITECTURE.md), and [PROMPT_29_IMPLEMENTATION_REPORT.md](../approvals/PROMPT_29_IMPLEMENTATION_REPORT.md).
+
+### 20.2 Honest Verification Summary
+- **Master Quality Gate (`.\enterprise.ps1 -Action test`):** Passed cleanly (`0` exit code): `ruff check` & `ruff format --check` (`288` Python files clean), `434/434` backend Pytest unit/integration tests (`22.44s`), Turborepo `pnpm lint` & `pnpm type-check` (`4/4` packages), `25/25` frontend Vitest component tests across `13` files (`@damco/ui`: `5`, `web-admin`: `2`, `web-customer`: `18` including `approvals.test.tsx`), production `pnpm build`, and `0` `cSpell` issues across `605` checked files.
+- **Full-Stack Real-Service E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** `17/17` backend E2E suites passed (`0` failures, `0` errors, `0` skipped in `36.961s`), recording `367` HTTP traces, `20` cross-tenant isolation assertions, and `6` infrastructure checks (`132` verified RLS tables); all `4` Playwright Chromium specs passed across `admin-portal.spec.ts` and `customer-portal.spec.ts`, capturing `25` screenshots (including `10h-customer-approvals-workflows.png` and `11-customer-tenant-isolation.png`) with zero console errors.
+
+---
+
+## 21. Milestone 21 — Unified Social Inbox & Customer Engagement Management (Prompt 30)
+
+### 21.1 Deliverables Implemented
+- **Normalized Multi-Tenant Inbox Schema (`20261125_0020`):** Created 12 RLS-enforced tables (`inbox_contacts`, `inbox_sla_policies`, `inbox_conversations`, `inbox_items`, `inbox_labels`, `inbox_conversation_labels`, `inbox_internal_notes`, `inbox_assignment_history`, `inbox_saved_views`, `inbox_saved_replies`, `inbox_ai_drafts`, `inbox_audit_logs`), bringing verified `ENABLE + FORCE ROW LEVEL SECURITY` tenant table coverage to `144` PostgreSQL tables.
+- **Verified Capability Matrix & Real-Time Channel Hooks (`apps/backend/app/modules/inbox/`):** Built `models.py`, `capability_guard.py`, `normalizer.py`, `sla.py`, `ai_assistant.py`, `schemas.py`, `service.py`, `tasks.py`, and `router.py` (`/api/v1/inbox/*`), wired real-time normalization hooks across `gbp`, `meta` (including App-Review-scoped DM parsing), `linkedin`, `x`, `youtube`, and `whatsapp` sync/webhook flows, and enforced deterministic `422 UNSUPPORTED_PROVIDER_OPERATION` refusals (`pinterest`, LinkedIn/YouTube DMs, GBP customer review deletion, and expired 24h windows).
+- **Internal Notes, Draft-Only AI Assist, Business-Hours SLAs & Prompt 29 Approvals:** Enforced strict segregation of `inbox_internal_notes` (`is_internal=True`, `@mention` notifications via `PublishingNotification`), integrated AI Creative Studio draft assistance (`DRAFT_READY`, FinOps two-phase token settlement, zero auto-send), built `BusinessOperatingHours` + `BusinessSpecialHours`-aware SLA policies + Celery Beat escalation (`inbox-sla-escalation-sweep`), and wired Prompt 29 governed reply approvals (`ApprovalTargetType.INBOX_REPLY`).
+- **RBAC & Plan Entitlements:** Extended `Permission` (`ROLE_PERMISSIONS` + `BUSINESS_ROLE_PERMISSIONS` in `app/core/authorization.py`) with 9 `inbox:*` permissions and seeded `inbox.enabled`, `inbox.sla.enabled`, `inbox.ai_assist.enabled`, and `inbox.saved_replies.max` in `scripts/seed_default_accounts.py`.
+- **Customer Portal 3-Panel Inbox UI (`apps/web-customer/src/components/inbox/`):** Delivered `UnifiedInboxPanel`, `InboxQueueRail`, `InboxThreadWorkspace`, `InboxContextInspector`, and `ReviewsReputationView` inside the Customer Portal `Unified Inbox` tab (`packages/ts-types` DTOs).
+- **Architecture & ADR Synchronization:** Authored [ADR-0011](../adr/0011-unified-social-inbox-architecture.md), [UNIFIED_INBOX_ARCHITECTURE.md](../inbox/UNIFIED_INBOX_ARCHITECTURE.md), and [PROMPT_30_IMPLEMENTATION_REPORT.md](../inbox/PROMPT_30_IMPLEMENTATION_REPORT.md), and updated `ARCHITECTURE_DECISIONS.md`, `API_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `DATA_DICTIONARY.md`, and `MODULE_CATALOG.md`.
+
+### 21.2 Honest Verification Summary
+- **Master Quality Gate (`.\enterprise.ps1 -Action test` & `pnpm build`):** Verified cleanly (`0` exit code): `ruff check` & `ruff format --check`, `442/442` backend Pytest unit/integration tests, Turborepo `pnpm lint` & `pnpm type-check`, `26/26` frontend Vitest component tests across `14` files (`@damco/ui`: `5`, `web-admin`: `2`, `web-customer`: `19` including `inbox.test.tsx`), production `pnpm build`, and `0` `cSpell` issues across `627+` checked files.
+- **Full-Stack Real-Service E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** `18/18` backend real-service E2E suites passed (`0` failures, `0` errors, `0` skipped in `78.907s`), recording `418` HTTP traces, `22` cross-tenant isolation assertions, and `6` infrastructure checks (`144` verified RLS tables); all `4/4` Playwright Chromium specs passed across `admin-portal.spec.ts` and `customer-portal.spec.ts` (`0` failed, `0` flaky in `105.77s`), capturing `26` evidence PNG screenshots (including `10i-customer-unified-inbox.png` and `11-customer-tenant-isolation.png`) with zero browser console errors.
+
+---
+
+## 22. Milestone 22 — Enterprise Environment Management, CI/CD, Release Governance & Platform Control Center (Prompt 31)
+
+### 22.1 Key Capabilities Delivered
+- **Three-Environment Separation (`DEV` / `QA` / `PROD`) & CI/CD Pipelines:** Enforced isolated environment templates (`.env.dev.example`, `.env.qa.example`, `.env.production.example`), Compose overlays (`infrastructure/docker/docker-compose.{dev,qa,prod}.yml`), `8`-container healthy local stack (`docker-compose.yml`), GitHub Actions pipelines (`.github/workflows/{pr-validation,deploy-dev,promote-qa,deploy-prod}.yml`), and the Change Impact Analysis CLI (`apps/backend/app/modules/platform_ops/analyzer.py`).
+- **Release Governance & Platform Operations (`apps/backend/app/modules/platform_ops/`, Migration `20261125_0021`):** Delivered `11` new tables (`PlatformEnvironment`, `PlatformRelease`, `ReleasePromotionRequest`, `ReleaseApproval`, `PlatformBackupRecord`, `PlatformDeployment`, `PlatformTestRun`, `PlatformMonitoringAlert`, `PlatformFeatureFlag`, `PlatformSupportTicket` with `FORCE ROW LEVEL SECURITY` bringing verified tenant tables to `145`, and `PlatformOpsAuditLog`), approval-gated promotions, pre-deploy backup verification, rollback tracking, monitoring/feature flags, and tenant support tickets (`/api/v1/platform/*`, `/api/v1/support/*`).
+- **Admin RBAC, AI Provider Vault & Centralized Social Connections Hub:** Added `PlatformAdminRole` (`6` roles) and `PlatformPermission` (`21` permissions) in `authorization.py`, Admin AI Provider Vault & failover controls in `ai_engine`, and centralized organization connections health in `integrations` (`get_connections_overview`, `get_admin_integrations_summary`), plus runtime SLA/publishing worker fixes (`WebhookEvent.processing_status`, `InboxConversation` SLA fields, `list_businesses` tuple unpacking, `SCHEDULED -> QUEUED -> PUBLISHING` state transition, pooled SLA sweeps, and `asyncpg` UUID string coercion in `integrations/tasks.py` & `x/tasks.py`).
+- **Control Center Portals & Mobile App Foundation (`@damco/ui`, `web-admin`, `web-customer`, `apps/mobile`):** Added `EnvironmentBanner`, Admin Control Center panels (`AdminOverviewPanel`, `AdminReleaseGovernancePanel`, `AdminOpsTelemetryPanel`, `AiGovernancePanel`, `AdminOrganizationsPanel`), Customer & Agency panels (`CustomerDashboardPanel`, `AgencyDashboardPanel`, `ConnectedAccountsHubPanel`, `CustomerReportsAndSupportPanel`), isolated React 19 `@types/react` Next.js 15 configs, and the Expo SDK 52 mobile foundation (`apps/mobile/`).
+- **Architecture, Governance & Runbook Synchronization:** Created `.agents/skills/release-governance/SKILL.md`, `CI_CD_AND_RELEASE_GOVERNANCE.md`, `BACKUP_ROLLBACK_AND_DR.md`, [ADR-0012](../adr/0012-enterprise-environments-release-governance-and-control-plane.md), and [PROMPT_31_IMPLEMENTATION_REPORT.md](./PROMPT_31_IMPLEMENTATION_REPORT.md), and updated `AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`, `SAD.md`, `API_ARCHITECTURE.md`, `ARCHITECTURE_DECISIONS.md`, `DATABASE_DESIGN.md`, `DATA_DICTIONARY.md`, and `AI_PROVIDER_MANAGEMENT.md`.
+
+### 22.2 Honest Verification Summary
+- **Master Quality Gate (`.\enterprise.ps1 -Action test -SkipInstall`, `validate_infrastructure.ps1`, & `pnpm build`):** Exited `0` cleanly: `ruff check` & `ruff format` clean, `452/452` backend Pytest unit/integration tests (`0` failures, `0` errors, `0` skipped in `26.536s`), Turborepo `pnpm lint` & `pnpm type-check` clean across all `6` workspace packages, `51/51` Vitest tests across `18` test files (`@damco/ui`: `7/7`, `web-admin`: `5/5`, `web-customer`: `22/22`, `mobile`: `17/17`), infrastructure validation passing, production `pnpm build` green, and `0` `cSpell` issues across `681` files.
+- **Full-Stack Real-Service & Browser E2E (`.\enterprise.ps1 -Action e2e -NoBrowser -SkipInstall`):** `19/19` backend real-service E2E suites passed (`0` failures, `0` errors, `0` skipped in `64.211s`), recording `441` API traces, `23` cross-tenant isolation assertions, and `6` infrastructure checks (`145` verified RLS tables, Silo S3 PUT/GET roundtrip, `100.4ms` Celery roundtrip, zero worker errors); all `4/4` Playwright Chromium specs passed across `admin-portal.spec.ts` and `customer-portal.spec.ts` (`0` unexpected, `0` flaky, `0` skipped in `106.72s`), capturing `33` PNG evidence screenshots with zero console errors.
 
 
 

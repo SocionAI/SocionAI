@@ -13,15 +13,26 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import CorrelationIdMiddleware, RequestSizeLimitMiddleware
 from app.core.redis import close_redis_pool
+from app.modules.ai_engine.router import router as ai_engine_router
+from app.modules.approvals.router import router as approvals_router
 from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
+from app.modules.inbox.router import router as inbox_router
 from app.modules.integrations.gbp.router import router as gbp_router
+from app.modules.integrations.google_ads.router import router as google_ads_router
+from app.modules.integrations.google_analytics.router import router as google_analytics_router
 from app.modules.integrations.linkedin.router import router as linkedin_router
 from app.modules.integrations.meta.router import router as meta_router
+from app.modules.integrations.pinterest.router import router as pinterest_router
 from app.modules.integrations.router import router as integrations_router
+from app.modules.integrations.whatsapp.router import router as whatsapp_router
 from app.modules.integrations.x.router import router as x_router
+from app.modules.integrations.youtube.router import router as youtube_router
+from app.modules.platform_ops.router import router as platform_ops_router
+from app.modules.platform_ops.router import support_router as support_ops_router
+from app.modules.publishing.router import router as publishing_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
 from app.modules.tenancy.router import router as tenancy_router
 
@@ -95,6 +106,17 @@ def create_application() -> FastAPI:
     app.include_router(meta_router, prefix=settings.API_V1_PREFIX)
     app.include_router(linkedin_router, prefix=settings.API_V1_PREFIX)
     app.include_router(x_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(youtube_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(pinterest_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(whatsapp_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(google_ads_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(google_analytics_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(ai_engine_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(publishing_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

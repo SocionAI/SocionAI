@@ -29,9 +29,10 @@ flowchart TD
         M3["Channel Adapters"]
         M4["AI Orchestration"]
         M5["Publishing & Calendar"]
-        M6["Reputation & Reviews"]
-        M7["Analytics & Reporting"]
+        M6["Approvals & Collaboration"]
+        M7["Unified Social Inbox"]
         M8["Billing & Subscriptions"]
+        M9["Platform Ops & Release Governance"]
     end
 
     subgraph ProcessingTier["Asynchronous Processing Layer"]

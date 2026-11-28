@@ -40,6 +40,7 @@ class ProviderKey(str, enum.Enum):
     LINKEDIN = "linkedin"
     X = "x"
     YOUTUBE = "youtube"
+    YOUTUBE_ANALYTICS = "youtube_analytics"
     PINTEREST = "pinterest"
     WHATSAPP_BUSINESS = "whatsapp_business"
     GOOGLE_ADS = "google_ads"
@@ -111,6 +112,7 @@ class HealthCheckStatus(str, enum.Enum):
 class WebhookDeliveryMode(str, enum.Enum):
     HTTP_HMAC = "HTTP_HMAC"
     GOOGLE_PUBSUB_OIDC = "GOOGLE_PUBSUB_OIDC"
+    WEBSUB_ATOM = "WEBSUB_ATOM"
     POLLING_ONLY = "POLLING_ONLY"
 
 

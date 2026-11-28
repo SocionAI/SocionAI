@@ -1,52 +1,43 @@
-# AI Provider Management & Failover Router
+# AI Provider Management, Failover Gateway & Security
 
 **Document ID:** `AI-PROV-001`  
-**Classification:** Multi-Provider AI Resilience & Integration Specification  
-**Supported Providers:** Google Gemini, OpenAI, Anthropic, Stability AI, Replicate  
+**Classification:** Multi-Provider AI Resilience & Secret Governance  
+**Adapters:** `GeminiAiAdapter`, `OpenAiAdapter`, `AnthropicAiAdapter`, `StabilityAiAdapter`, `ReplicateAiAdapter`, `SandboxDeterministicAiAdapter`
 
 ---
 
-## 1. Unified AI Provider Interface (`AiProviderPort`)
+## 1. Unified Vendor-Independent Port (`AiProviderAdapterPort`)
 
-All AI model interactions pass through an abstracted Python port:
+All vendor HTTP clients live in `apps/backend/app/modules/ai_engine/adapters.py` and implement `AiProviderAdapterPort` (`ports.py`):
 
-```python
-class AiProviderPort(ABC):
-    @abstractmethod
-    async def generate_text(self, prompt: str, system_prompt: str, config: ModelConfig) -> GenerationResult:
-        pass
-
-    @abstractmethod
-    async def generate_image(self, prompt: str, aspect_ratio: str, config: ImageConfig) -> ImageResult:
-        pass
-
-    @abstractmethod
-    async def generate_embeddings(self, text: str) -> List[float]:
-        pass
-```
+- `generate_text(req, *, api_key, base_url=None) -> AiGenerationResponse`
+- `generate_image(req, *, api_key, base_url=None) -> AiImageGenerationResponse`
+- `generate_video(req, *, api_key, base_url=None) -> AiVideoGenerationResponse`
+- `check_health(*, api_key, base_url=None) -> AiHealthCheckResult`
 
 ---
 
-## 2. Multi-Provider Hierarchy & Failover Strategy
+## 2. Failover, Retries, Timeouts & Circuit Breaker (`gateway.py`)
 
 ```mermaid
 flowchart TD
-    REQ["Inbound Generation Request"] --> TIER1{"Primary Provider:<br/>Google Gemini 1.5 Pro"}
-    TIER1 -- Success --> COMPLETED["Return Result"]
-    TIER1 -- "Timeout (> 8s) or 5xx / 429" --> TIER2{"Secondary Provider:<br/>OpenAI GPT-4o"}
-    TIER2 -- Success --> COMPLETED
-    TIER2 -- "Failure" --> TIER3{"Tertiary Fallback:<br/>Anthropic Claude 3.5 Sonnet"}
-    TIER3 -- Success --> COMPLETED
-    TIER3 -- "All Failed" --> ERR["Return AI_PROVIDER_DOWN Error<br/>(Retry with backoff)"]
+    REQ["AI Request"] --> PRI["Primary Provider<br/>Text: Gemini | Image: Stability"]
+    PRI -- "Success" --> OK["Confirm Usage & Return"]
+    PRI -- "429 / 5xx / Timeout" --> RETRY["Exponential Retry (up to max_retries)"]
+    RETRY -- "Still Failing" --> SEC["Fallback Provider<br/>Text: OpenAI -> Anthropic | Image: OpenAI -> Replicate"]
+    SEC -- "All Failed" --> ERR["Release Reservation & Return 503 / Normalized Error"]
 ```
+
+- **Configurable Per Organization (`ai_provider_configurations`):** Owners/Admins (`ai:providers_manage`) can override fallback priority, timeout (`2s–120s`), max retries (`0–5`), per-minute rate limit, preferred model, and custom HTTPS gateway URL (validated with SSRF DNS/IP blocking via `validate_external_url_sync`).
+- **Redis Circuit Breaker:** Five consecutive failures open `damco:ai:circuit:{provider_key}` for 120 seconds outside sandbox mode so unhealthy upstreams do not exhaust worker threads.
+- **Deterministic Sandbox Mode:** When `ENABLE_SANDBOX_MODE=True` or `ENVIRONMENT` is `development`/`testing`/`sandbox` and no live vendor key is configured, `SandboxDeterministicAiAdapter` handles text and PNG image generation deterministically for repeatable testing and local development without external API charges.
+- **Strict Honest Video Capability Gate:** Sandbox and non-video providers **never fake or simulate live video files**. `POST /api/v1/ai/generate/video` rejects cleanly with HTTP `422` (`AI_VIDEO_CAPABILITY_UNAVAILABLE`) unless an explicitly enabled video-capable provider + credential (e.g., licensed Replicate token) is active.
 
 ---
 
-## 3. Model Assignment Matrix by Task
+## 3. Cryptographic Secret Protection & RBAC
 
-| Operational Task | Primary Model | Fallback Model | Justification |
-| :--- | :--- | :--- | :--- |
-| **Long-form Post Drafting** | Gemini 1.5 Pro | GPT-4o | Superior 1M+ context window; rich reasoning on brand documents. |
-| **Fast Review Replies** | Gemini 1.5 Flash | GPT-4o-mini | Sub-second response latency; low cost per execution. |
-| **Social Media Image Creation** | Stability AI SDXL | FLUX.1 (Replicate) | Photorealistic commercial marketing imagery; precise aspect ratios. |
-| **Embeddings & Search** | OpenAI `text-embedding-3-small` | Google `text-embedding-004` | Cost-effective, high MTEB benchmark retrieval score. |
+- **AES-256-GCM Storage:** Tenant API keys submitted via `PUT /api/v1/ai/providers/{provider_key}` are encrypted using `encrypt_aes_256_gcm` with fresh 12-byte random IVs and AAD binding (`"{organization_id}:{provider_key}"`).
+- **Platform Admin Vault Keys (`PUT /api/v1/ai/admin/providers/{provider_key}`):** Platform administrators holding `platform:ai_admin_manage` can configure platform-wide fallback keys (`ai_providers.platform_api_key_encrypted`), fallback priorities, timeouts, RPM caps, and active default models (`PUT /api/v1/ai/admin/models/{model_id}`). Key resolution precedence: Tenant Organization Vault Key -> Platform Admin Encrypted Key -> Environment Variable fallback.
+- **Zero Raw Key Exposure:** Raw credentials are never logged or returned in API responses or Admin overviews. Masked suffixes (`AIza...9999`) are visible exclusively to authorized administrators (`ai:providers_manage` for org admins; `platform:ai_admin_manage` for platform admins).
+- **Platform Environment Fallback:** Platform env vars (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `STABILITY_API_KEY`, `REPLICATE_API_TOKEN`) are ignored if blank or placeholder values (`your_*`, `mock_*`).

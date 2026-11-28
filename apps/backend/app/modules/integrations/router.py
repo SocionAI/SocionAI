@@ -7,6 +7,7 @@ Mounted under /api/v1/integrations.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -38,6 +39,7 @@ from app.modules.integrations.schemas import (
     ReconnectRequestDTO,
     SyncJobResponseDTO,
     SyncTriggerRequestDTO,
+    UnifiedCalendarItemDTO,
     WebhookEventResponseDTO,
     WebhookIngestResponseDTO,
     WebhookSubscriptionCreateDTO,
@@ -470,6 +472,7 @@ async def webhook_challenge_endpoint(
     hub_mode: str | None = Query(default=None, alias="hub.mode"),
     hub_verify_token: str | None = Query(default=None, alias="hub.verify_token"),
     hub_challenge: str | None = Query(default=None, alias="hub.challenge"),
+    hub_topic: str | None = Query(default=None, alias="hub.topic"),
 ) -> PlainTextResponse:
     challenge = await services.verify_webhook_challenge(
         db,
@@ -477,6 +480,7 @@ async def webhook_challenge_endpoint(
         hub_mode=hub_mode,
         hub_verify_token=hub_verify_token,
         hub_challenge=hub_challenge,
+        hub_topic=hub_topic,
     )
     return PlainTextResponse(content=challenge, status_code=status.HTTP_200_OK)
 
@@ -562,3 +566,63 @@ async def list_integration_audit_logs_endpoint(
         data=[IntegrationAuditLogResponseDTO.model_validate(item) for item in logs],
         meta={"total": len(logs), "limit": limit, "offset": offset},
     )
+
+
+@router.get(
+    "/calendar",
+    response_model=StandardResponseEnvelope[list[UnifiedCalendarItemDTO]],
+    summary="List Unified Multi-Platform Content Calendar (GBP, Meta, LinkedIn, X, YouTube)",
+)
+async def list_unified_calendar_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    business_id: uuid.UUID | None = Query(default=None),
+    platform: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None),
+    start_at: datetime | None = Query(default=None),
+    end_at: datetime | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=250),
+) -> StandardResponseEnvelope[list[UnifiedCalendarItemDTO]]:
+    items = await services.list_unified_content_calendar(
+        db,
+        tenant_context=tenant_context,
+        business_id=business_id,
+        platform=platform,
+        status_filter=status_filter,
+        start_at=start_at,
+        end_at=end_at,
+        limit=limit,
+    )
+    return StandardResponseEnvelope(
+        data=[UnifiedCalendarItemDTO(**item) for item in items],
+        meta={"total": len(items)},
+    )
+
+
+@router.get(
+    "/overview",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Centralized Organization Social Account & Integration Center Overview",
+)
+async def get_integrations_overview_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    business_id: uuid.UUID | None = Query(default=None),
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await services.get_connections_overview(
+        db, tenant_context=tenant_context, business_id=business_id
+    )
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get(
+    "/admin/overview",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Platform Admin Sanitized Integration Fleet Overview",
+)
+async def get_admin_integrations_overview_endpoint(
+    _: Annotated[User, Depends(require_platform_admin)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await services.get_admin_integrations_summary(db)
+    return StandardResponseEnvelope(data=data)

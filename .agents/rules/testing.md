@@ -20,8 +20,12 @@ Every pull request or milestone must satisfy the testing gates:
 - **Unit Tests:** Pytest for Python backend services (`apps/backend/tests/unit/`); Vitest for frontend components.
 - **Integration Tests:** FastAPI `TestClient` / `httpx` testing endpoint lifecycles, database transactions, and Celery task execution (`apps/backend/tests/integration/`).
 - **End-to-End Tests:** Playwright testing multi-step browser journeys across the web applications (`apps/web-customer/e2e/`).
-- **Type Checking:** `pnpm type-check` (zero TypeScript errors) and `mypy` / `pyright` for Python.
+- **Type Checking:** `pnpm type-check` (covering packages, `web-admin`, `web-customer`, and `mobile`) and `mypy` / `pyright` for Python.
+- **Mobile Tests:** `pnpm --filter mobile type-check`, `pnpm --filter mobile lint`, and `pnpm --filter mobile test` (`Vitest`).
 - **Linting:** `ruff check` (clean Python) and `pnpm lint` (clean TypeScript/ESLint).
+
+## 2.1 Mandatory Test-Before-Promotion Law
+- No release may be approved or promoted to `PROD` without recorded passing `QA` automated/regression test gates (`PlatformTestRun.status == 'PASSED'`) linked to the release manifest.
 
 ## 3. Mandatory Tenant Isolation Regression Tests
 Every database mutation or authorization change must execute automated RLS isolation tests:

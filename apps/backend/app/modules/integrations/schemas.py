@@ -345,3 +345,24 @@ class IntegrationAuditLogResponseDTO(BaseModel):
     resource_id: str | None = None
     payload: dict[str, Any]
     created_at: datetime
+
+
+class UnifiedCalendarItemDTO(BaseModel):
+    """Cross-platform content calendar entry uniting GBP, Meta, LinkedIn, X, and YouTube."""
+
+    id: uuid.UUID
+    platform: str
+    provider_key: str
+    business_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
+    target_label: str | None = None
+    title: str
+    summary: str | None = None
+    post_type: str
+    status: str
+    scheduled_at: datetime | None = None
+    published_at: datetime | None = None
+    created_at: datetime | None = None
+    external_id: str | None = None
+    permalink: str | None = None
+    privacy_status: str | None = None

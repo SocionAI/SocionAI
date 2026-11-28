@@ -180,6 +180,8 @@ async def test_linkedin_idempotent_publish_scheduled_dispatch_and_rbac() -> None
     )
     mock_db.execute.side_effect = [
         create_mock_result(scalars=[sched_post]),
+        create_mock_result(scalars=[]),  # approval gate workflow lookup
+        create_mock_result(scalar=None),  # approval gate instance lookup
         create_mock_result(scalar=li_org),
         create_mock_result(all_items=[(conn, provider)]),
         create_mock_result(scalars=["w_organization_social"]),

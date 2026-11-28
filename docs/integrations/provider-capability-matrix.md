@@ -24,9 +24,9 @@
 | `x` | `SOCIAL_MEDIA` | `v2` | `OAUTH2_BYOK_OPTIONAL` | Yes | Yes | `HTTP_HMAC` | `1800s` (30 min) | PKCE + AES-GCM Tenant BYOK (`media.write` v2 uploads, threads, 7d recent search, 30d non-public metrics snapshot capture); Activity webhooks gated (`X_WEBHOOKS_ENABLED`). |
 | `youtube` | `VIDEO_AND_SOCIAL` | `v3` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `900s` (15 min) | Google OAuth verification required; 10,000 daily API unit budget. |
 | `pinterest` | `SOCIAL_MEDIA` | `v5` | `OAUTH2_PKCE` | Yes | Yes | `POLLING_ONLY` | `600s` (10 min) | Pinterest Standard Access review required for multi-tenant writes. |
-| `whatsapp_business` | `BUSINESS_MESSAGING` | `v21.0` | `EMBEDDED_SIGNUP_OR_SYSTEM_USER` | No | No | `HTTP_HMAC` | `300s` health + webhooks | Webhook-first Cloud API; Meta Business Verification required; 24h template-only rule. |
-| `google_ads` | `ADVERTISING` | `v18` | `OAUTH2_PKCE` | Yes | Yes | `POLLING_ONLY` | `3600s` (1 hour) | MCC Developer Token required (Basic = 15,000 ops/day). |
-| `google_analytics` | `ANALYTICS` | `v1beta` | `OAUTH2_PKCE` | Yes | Yes | `POLLING_ONLY` | `3600s` (1 hour) | GA4 reports carry 24–48h Google backend processing latency; raw PII export prohibited. |
+| `whatsapp_business` | `BUSINESS_MESSAGING` | `v25.0` | `EMBEDDED_SIGNUP_OR_SYSTEM_USER` | No | No | `HTTP_HMAC` | `300s` health + webhooks | Meta Business Verification & App Review (`whatsapp_business_management`, `whatsapp_business_messaging`); 14-day `/register` PIN rule; 24h CSW vs approved templates; July 2025 per-message `pricing_analytics`. |
+| `google_ads` | `ADVERTISING` | `v26` | `OAUTH2_PKCE` | Yes | Yes | `POLLING_ONLY` | `3600s` (1 hour) | Google Cloud Project access tier (`TEST`/`EXPLORER`/`BASIC`/`STANDARD` post-Sep 2026 dev token sunset); MCC `login-customer-id`; spend-affecting confirmations; GAQL per-currency reporting. |
+| `google_analytics` | `ANALYTICS` | `v1beta` | `OAUTH2_PKCE` | Yes | Yes | `POLLING_ONLY` | `3600s` (1 hour) | Data & Admin API `v1beta`; least-privilege `analytics.readonly`; 24–48h historical latency; isolated trailing-30m Realtime; `checkCompatibility` custom reports; Google Signals thresholding; `googleAdsLinks` attribution without double counting. |
 
 ---
 
@@ -41,5 +41,8 @@
 | `linkedin` | `messaging.private_inmail` | Community Management API excludes private corporate InMail boxes. |
 | `x` | `account.update_profile` | Legacy `1.1/account/update_profile` is deprecated and unsupported under OAuth 2.0 API v2. |
 | `x` | `search.historical_unrestricted` | Full-archive search restricted to high-cost Pro / Enterprise X tiers. |
-| `whatsapp_business` | `messages.send_freeform_outside_24h` | Outside 24h customer window, unapproved free-form outbound fails with Meta error `131047`. |
-| `google_analytics` | `analytics.export_raw_pii` | Google prohibits exporting de-anonymized user-level PII. |
+| `whatsapp_business` | `messages.send_freeform_outside_24h`, `accounts.personal_consumer`, `messaging.personal_group_broadcast` | Outside 24h customer window, free-form outbound fails (`131047`); consumer personal accounts, unmanaged Business App devices without Coexistence, and group broadcasts are unsupported (`422`). |
+| `google_analytics` | `analytics.export_raw_pii`, `analytics.admin.auto_mutate_without_confirmation`, `analytics.universal_analytics_legacy` | Google prohibits raw PII exports (`userId`/`clientId`); automated Admin config mutations require `analytics.edit` + confirmation; Universal Analytics fields (`ga:*`) are sunset. |
+| `youtube` | `channels.discover`, `videos.upload`, `videos.schedule`, `videos.update`, `videos.delete`, `thumbnails.set`, `captions.upload`, `comments.read`, `comments.reply`, `comments.moderate`, `playlists.manage`, `websub.subscribe` | Separate Google OIDC identity vs channel (`mine=true`); unverified Google Cloud apps lock uploads to `private`; live streaming, Brand Account managers & dedicated Shorts endpoint unsupported (`422`). |
+| `youtube_analytics` | `analytics.channel_read`, `analytics.video_read`, `analytics.compare` | Separate `yt-analytics.readonly` scope (`200`/min, 48–72h latency). Targeted `videoThumbnailImpressions` & CTR unavailable (`unavailable_metrics_json`). |
+| `pinterest` | `engagement.comments_and_messaging`, `webhooks.organic_events`, `analytics.native_board_endpoint` | Pinterest API v5 excludes organic comments/DM endpoints, organic push webhooks (Lead Ads only; DAMCO uses 600s polling), native `publish_at` scheduling, and native `/v5/boards/{id}/analytics` (derived rollup across Pins instead); Analytics requires `BUSINESS` account within 90 days. |

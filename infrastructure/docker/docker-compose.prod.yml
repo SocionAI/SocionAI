@@ -1,0 +1,66 @@
+# ==============================================================================
+# Docker Compose Overlay: PROD Environment (Hardened Production Stack)
+# Usage: docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.prod.yml --env-file .env.production up -d
+# ==============================================================================
+
+services:
+  db:
+    container_name: damco_prod_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+
+  redis:
+    container_name: damco_prod_redis
+
+  minio:
+    container_name: damco_prod_minio
+
+  backend:
+    container_name: damco_prod_backend
+    environment:
+      ENVIRONMENT: production
+      RELEASE_CHANNEL: prod
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-WARNING}
+      APP_VERSION: ${APP_VERSION:-1.31.0}
+      APP_COMMIT_SHA: ${APP_COMMIT_SHA:-release-required}
+
+  worker:
+    container_name: damco_prod_worker
+    environment:
+      ENVIRONMENT: production
+      RELEASE_CHANNEL: prod
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-WARNING}
+
+  beat:
+    container_name: damco_prod_beat
+    environment:
+      ENVIRONMENT: production
+      RELEASE_CHANNEL: prod
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: "false"
+
+  web-admin:
+    container_name: damco_prod_web_admin
+    environment:
+      NEXT_PUBLIC_APP_ENV: PROD
+
+  web-customer:
+    container_name: damco_prod_web_customer
+    environment:
+      NEXT_PUBLIC_APP_ENV: PROD
+
+networks:
+  marketing-network:
+    name: damco_prod_network
+
+volumes:
+  postgres_data:
+    name: damco_prod_postgres_data
+  redis_data:
+    name: damco_prod_redis_data
+  minio_data:
+    name: damco_prod_minio_data

@@ -22,8 +22,11 @@ always_on: true
 
 ## 3. Mobile Client Standards (React Native + Expo)
 - **Framework:** React Native with Expo SDK 52 and Expo Router file-based navigation (`apps/mobile/app/`).
-- **Styling:** NativeWind (Tailwind CSS) sharing design tokens with the web design system.
+- **Package Isolation:** `apps/mobile` must NOT import `@damco/ui` (which depends on browser/DOM APIs). Mobile uses pure React Native primitives, `@damco/ts-types`, `expo-secure-store`, and `fetch`.
 - **Media Ingestion:** Large media files (images, video) must never stream through FastAPI; use pre-signed direct-to-S3 URLs.
+
+## 3.1 CI/CD Pipeline & Release Impact Standards
+- Pull requests into `dev`, `qa`, and `main` must pass `.github/workflows/pr-validation.yml` (`ruff`, `pytest`, `alembic` reversibility check, `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`, `cspell`, secret scan, and `platform_ops.analyzer`).
 
 ## 4. Reusable Components & Design Tokens
 - Presentation UI components must live in `packages/ui/` using Tailwind CSS and headless primitives (Radix UI / shadcn).

@@ -340,7 +340,7 @@ def test_database_migration_integrity() -> None:
     script = ScriptDirectory.from_config(config)
     head_revision = script.get_current_head()
     revisions = [rev.revision for rev in script.walk_revisions()]
-    assert head_revision == "20261125_0011"
+    assert head_revision == "20261125_0021"
     assert "20261125_0004" in revisions
     assert "20261125_0005" in revisions
     assert "20261125_0006" in revisions
@@ -349,3 +349,13 @@ def test_database_migration_integrity() -> None:
     assert "20261125_0009" in revisions
     assert "20261125_0010" in revisions
     assert "20261125_0011" in revisions
+    assert "20261125_0012" in revisions
+    assert "20261125_0013" in revisions
+    assert "20261125_0014" in revisions
+    assert "20261125_0015" in revisions
+    assert "20261125_0016" in revisions
+    assert "20261125_0017" in revisions
+    assert "20261125_0018" in revisions
+    assert "20261125_0019" in revisions
+    assert "20261125_0020" in revisions
+    assert "20261125_0021" in revisions

@@ -2040,3 +2040,38 @@ async def list_business_audit_logs(
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def get_admin_business_summary(db: AsyncSession) -> dict[str, Any]:
+    """Aggregated business & branch counts across platform for Admin Overview."""
+    biz_total = int(
+        (
+            await db.execute(select(func.count(Business.id)).where(Business.is_deleted.is_(False)))
+        ).scalar()
+        or 0
+    )
+    loc_total = int(
+        (
+            await db.execute(
+                select(func.count(BusinessLocation.id)).where(
+                    BusinessLocation.is_deleted.is_(False)
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    verif_pending = int(
+        (
+            await db.execute(
+                select(func.count(BusinessVerificationRequest.id)).where(
+                    BusinessVerificationRequest.status == VerificationStatus.PENDING.value
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    return {
+        "total_businesses": biz_total,
+        "total_branches": loc_total,
+        "pending_verifications": verif_pending,
+    }

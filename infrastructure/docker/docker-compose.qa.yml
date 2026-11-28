@@ -1,0 +1,64 @@
+# ==============================================================================
+# Docker Compose Overlay: QA Environment (Isolated Release Validation)
+# Usage: docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.qa.yml --env-file .env.qa up -d
+# ==============================================================================
+
+services:
+  db:
+    container_name: damco_qa_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
+
+  redis:
+    container_name: damco_qa_redis
+
+  minio:
+    container_name: damco_qa_minio
+
+  backend:
+    container_name: damco_qa_backend
+    environment:
+      ENVIRONMENT: qa
+      RELEASE_CHANNEL: qa
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      APP_VERSION: ${APP_VERSION:-1.31.0}
+      APP_COMMIT_SHA: ${APP_COMMIT_SHA:-qa-candidate}
+
+  worker:
+    container_name: damco_qa_worker
+    environment:
+      ENVIRONMENT: qa
+      RELEASE_CHANNEL: qa
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+
+  beat:
+    container_name: damco_qa_beat
+    environment:
+      ENVIRONMENT: qa
+      RELEASE_CHANNEL: qa
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+
+  web-admin:
+    container_name: damco_qa_web_admin
+    environment:
+      NEXT_PUBLIC_APP_ENV: QA
+
+  web-customer:
+    container_name: damco_qa_web_customer
+    environment:
+      NEXT_PUBLIC_APP_ENV: QA
+
+networks:
+  marketing-network:
+    name: damco_qa_network
+
+volumes:
+  postgres_data:
+    name: damco_qa_postgres_data
+  redis_data:
+    name: damco_qa_redis_data
+  minio_data:
+    name: damco_qa_minio_data

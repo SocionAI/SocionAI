@@ -48,7 +48,19 @@ class UserResponseDTO(BaseModel):
     is_active: bool
     is_verified: bool
     is_platform_admin: bool = False
+    platform_role: str | None = None
     created_at: datetime | None = None
+
+
+class PlatformUserRoleUpdateDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_platform_admin: bool
+    platform_role: str | None = Field(default=None, max_length=48)
+
+
+class PlatformUserAdminSummaryDTO(UserResponseDTO):
+    organizations_count: int = 0
 
 
 class AuthSessionResponseDTO(BaseModel):

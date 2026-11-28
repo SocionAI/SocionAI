@@ -24,6 +24,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_platform_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    platform_role: Mapped[str | None] = mapped_column(String(48), nullable=True)
 
     # Relationships
     memberships: Mapped[list["OrganizationMembership"]] = relationship(

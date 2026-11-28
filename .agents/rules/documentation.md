@@ -16,6 +16,7 @@ Documentation in this repository is an active engineering contract, not a static
 | **API Endpoints / DTOs** | Update [`docs/architecture/API_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/API_ARCHITECTURE.md) and OpenAPI schemas. |
 | **Database Models / Columns** | Update [`docs/database/DATABASE_DESIGN.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATABASE_DESIGN.md) and [`DATA_DICTIONARY.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_DICTIONARY.md). |
 | **Architectural Decisions** | Create a new ADR in `docs/adr/` and record in [`ARCHITECTURE_DECISIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/ARCHITECTURE_DECISIONS.md). |
+| **Environments, CI/CD & DR** | Update [`ENVIRONMENT_MATRIX.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/ENVIRONMENT_MATRIX.md), [`CI_CD_AND_RELEASE_GOVERNANCE.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md), and [`BACKUP_ROLLBACK_AND_DR.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/BACKUP_ROLLBACK_AND_DR.md). |
 | **Milestone / Task Completion** | Update [`docs/project-management/IMPLEMENTATION_STATUS.md`](file:///d:/scratch/Social_Media_Tool/docs/project-management/IMPLEMENTATION_STATUS.md). |
 
 ## 2. Requirement ID Traceability

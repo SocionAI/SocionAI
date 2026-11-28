@@ -1,0 +1,183 @@
+name: PR Validation
+
+on:
+  pull_request:
+    branches: [main, qa, dev]
+  push:
+    branches: [dev]
+
+concurrency:
+  group: pr-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for hardcoded secrets
+        run: |
+          if grep -rE "(AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{32,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)" \
+               --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
+               apps packages scripts; then
+            echo "ERROR: Hardcoded secret detected."
+            exit 1
+          fi
+          echo "Secret scan passed."
+
+  backend-checks:
+    name: Backend Checks
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: damco
+          POSTGRES_PASSWORD: damco_ci_password
+          POSTGRES_DB: marketing_platform_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7.2-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://damco:damco_ci_password@localhost:5432/marketing_platform_dev
+      DATABASE_URL_SYNC: postgresql://damco:damco_ci_password@localhost:5432/marketing_platform_dev
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/1
+      CELERY_RESULT_BACKEND: redis://localhost:6379/2
+      ENVIRONMENT: development
+      JWT_SECRET_KEY: ci-validation-jwt-key-32-chars-minimum
+      AES_SECRET_KEY: ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=
+      PYTHONPATH: ${{ github.workspace }}/apps/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv & dependencies
+        run: |
+          pip install uv
+          uv pip install -e "apps/backend[dev]" --system
+
+      - name: Ruff lint check
+        run: ruff check apps/backend scripts
+
+      - name: Ruff format check
+        run: ruff format --check apps/backend scripts
+
+      - name: Run Alembic migrations
+        run: alembic -c apps/backend/alembic.ini upgrade head
+
+      - name: Run backend unit & integration test suite
+        run: >
+          pytest apps/backend/tests
+          --ignore=apps/backend/tests/e2e
+          -v --tb=short
+          --junitxml=test-results/backend.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: test-results/backend.xml
+
+      - name: Automated Change Impact Analysis
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin ${{ github.base_ref }}
+          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | tr '\n' ' ')
+          echo "Changed files: $CHANGED"
+          python -m app.modules.platform_ops.analyzer $CHANGED
+
+  frontend-checks:
+    name: Frontend, Packages & Mobile Checks
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint all packages & apps
+        run: pnpm lint
+
+      - name: Type-check all packages, web apps & mobile
+        run: pnpm type-check
+
+      - name: Run all Vitest component & mobile unit tests
+        run: pnpm test
+
+      - name: Spell check (cSpell)
+        run: pnpm cspell
+
+      - name: Build web portals & shared packages
+        run: pnpm build
+
+  migration-check:
+    name: Alembic Migration Safety & Reversibility
+    runs-on: ubuntu-latest
+    needs: backend-checks
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: damco
+          POSTGRES_PASSWORD: damco_ci_password
+          POSTGRES_DB: marketing_platform_migration_check
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://damco:damco_ci_password@localhost:5432/marketing_platform_migration_check
+      DATABASE_URL_SYNC: postgresql://damco:damco_ci_password@localhost:5432/marketing_platform_migration_check
+      JWT_SECRET_KEY: ci-validation-jwt-key-32-chars-minimum
+      AES_SECRET_KEY: ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=
+      PYTHONPATH: ${{ github.workspace }}/apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv & backend
+        run: |
+          pip install uv
+          uv pip install -e "apps/backend[dev]" --system
+      - name: Run Alembic upgrade head
+        run: alembic -c apps/backend/alembic.ini upgrade head
+      - name: Verify reversible downgrade (-1)
+        run: alembic -c apps/backend/alembic.ini downgrade -1
+      - name: Re-apply Alembic upgrade head (idempotency)
+        run: alembic -c apps/backend/alembic.ini upgrade head

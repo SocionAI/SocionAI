@@ -80,5 +80,65 @@ def test_production_succeeds_with_valid_config():
         ALLOWED_HOSTS=["api.production.com"],
     )
     assert settings.ENVIRONMENT == "production"
+    assert settings.normalized_env_tier == "PROD"
     assert settings.DEBUG is False
     assert settings.ALLOWED_HOSTS == ["api.production.com"]
+
+
+def test_qa_environment_rejects_dev_secrets_and_prod_targets():
+    """Verifies QA fail-safe rejects dev secrets and any cross-environment PROD DB/S3 usage."""
+    with pytest.raises(ValueError, match="QA JWT_SECRET_KEY"):
+        Settings(ENVIRONMENT="qa")
+
+    with pytest.raises(ValueError, match="PROD resources"):
+        Settings(
+            ENVIRONMENT="qa",
+            DEBUG=False,
+            JWT_SECRET_KEY="qa_isolated_secure_jwt_key_minimum_32_characters",
+            AES_SECRET_KEY="c2VjdXJlX2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX3FhX29ubHk=",
+            POSTGRES_PASSWORD="qa_strong_password_123",
+            REDIS_PASSWORD="qa_redis_password_123",
+            POSTGRES_DB="marketing_platform_prod",
+        )
+
+
+def test_production_rejects_dev_or_qa_db_and_bucket_contamination():
+    """Verifies PROD refuses to boot if DB or S3 bucket points to DEV or QA resources."""
+    with pytest.raises(ValueError, match="DEV, QA, or TEST databases"):
+        Settings(
+            ENVIRONMENT="production",
+            DEBUG=False,
+            JWT_SECRET_KEY="super_secret_production_jwt_signing_key_12345",
+            AES_SECRET_KEY="c2VjdXJlX2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX3Byb2Q=",
+            POSTGRES_PASSWORD="secure_production_password",
+            REDIS_PASSWORD="secure_production_redis_password",
+            ALLOWED_HOSTS=["api.production.com"],
+            POSTGRES_DB="marketing_platform_qa",
+        )
+
+    with pytest.raises(ValueError, match="DEV or QA storage buckets"):
+        Settings(
+            ENVIRONMENT="production",
+            DEBUG=False,
+            JWT_SECRET_KEY="super_secret_production_jwt_signing_key_12345",
+            AES_SECRET_KEY="c2VjdXJlX2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX3Byb2Q=",
+            POSTGRES_PASSWORD="secure_production_password",
+            REDIS_PASSWORD="secure_production_redis_password",
+            ALLOWED_HOSTS=["api.production.com"],
+            S3_BUCKET_NAME="marketing-platform-media-dev",
+        )
+
+
+def test_normalized_env_tiers():
+    assert Settings(ENVIRONMENT="development").normalized_env_tier == "DEV"
+    assert (
+        Settings(
+            ENVIRONMENT="qa",
+            JWT_SECRET_KEY="qa_isolated_secure_jwt_key_minimum_32_characters",
+            AES_SECRET_KEY="c2VjdXJlX2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX3FhX29ubHk=",
+            POSTGRES_PASSWORD="qa_strong_password_123",
+            REDIS_PASSWORD="qa_redis_password_123",
+        ).normalized_env_tier
+        == "QA"
+    )
+    assert Settings(ENVIRONMENT="sandbox").normalized_env_tier == "SANDBOX"

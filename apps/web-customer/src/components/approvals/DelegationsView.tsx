@@ -1,0 +1,202 @@
+"use client";
+
+import type {
+  ApprovalDelegationResponseDTO,
+  Business,
+  OrganizationMember,
+} from "@damco/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { useCustomerSessionStore } from "@/store/session";
+
+export function DelegationsView() {
+  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const queryClient = useQueryClient();
+  const authOpts = { accessToken, organizationId: activeOrgId };
+
+  const [delegateUserId, setDelegateUserId] = useState("");
+  const [businessId, setBusinessId] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [reason, setReason] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const delegationsQuery = useQuery({
+    queryKey: ["approval-delegations", activeOrgId],
+    enabled: Boolean(accessToken && activeOrgId),
+    queryFn: async () => {
+      const res = await apiRequest<ApprovalDelegationResponseDTO[]>(
+        "/api/v1/approvals/delegations",
+        authOpts
+      );
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+
+  const membersQuery = useQuery({
+    queryKey: ["approval-members", activeOrgId],
+    enabled: Boolean(accessToken && activeOrgId),
+    queryFn: async () => {
+      const res = await apiRequest<OrganizationMember[]>(
+        `/api/v1/organizations/${activeOrgId}/members`,
+        authOpts
+      );
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+
+  const businessesQuery = useQuery({
+    queryKey: ["approval-businesses", activeOrgId],
+    enabled: Boolean(accessToken && activeOrgId),
+    queryFn: async () => {
+      const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest<ApprovalDelegationResponseDTO>("/api/v1/approvals/delegations", {
+        ...authOpts,
+        method: "POST",
+        body: {
+          delegate_user_id: delegateUserId,
+          business_id: businessId || null,
+          starts_at: new Date(startsAt).toISOString(),
+          ends_at: new Date(endsAt).toISOString(),
+          reason: reason.trim() || null,
+        },
+      });
+    },
+    onSuccess: async () => {
+      setErrorMsg(null);
+      setReason("");
+      await queryClient.invalidateQueries({ queryKey: ["approval-delegations"] });
+    },
+    onError: (err) => {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to create delegation.");
+    },
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest<ApprovalDelegationResponseDTO>(
+        `/api/v1/approvals/delegations/${id}/revoke`,
+        { ...authOpts, method: "POST" }
+      );
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["approval-delegations"] });
+    },
+  });
+
+  return (
+    <div className="space-y-6 text-xs" data-testid="delegations-view">
+      {errorMsg && (
+        <div className="rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
+          {errorMsg}
+        </div>
+      )}
+
+      <PulseCard
+        title="Delegate Approval Responsibility"
+        eyebrow="Explicitly Authorized · Non-Chaining · Preserves Original Approver"
+      >
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <select
+            value={delegateUserId}
+            onChange={(e) => setDelegateUserId(e.target.value)}
+            data-testid="delegation-delegate-select"
+            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+          >
+            <option value="">Select Delegate User...</option>
+            {(membersQuery.data ?? []).map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {m.user_full_name || m.user_email} ({m.role})
+              </option>
+            ))}
+          </select>
+          <select
+            value={businessId}
+            onChange={(e) => setBusinessId(e.target.value)}
+            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+          >
+            <option value="">All Businesses</option>
+            {(businessesQuery.data ?? []).map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="datetime-local"
+            value={startsAt}
+            onChange={(e) => setStartsAt(e.target.value)}
+            aria-label="Delegation Start Date"
+            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+          />
+          <input
+            type="datetime-local"
+            value={endsAt}
+            onChange={(e) => setEndsAt(e.target.value)}
+            aria-label="Delegation End Date"
+            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Reason (e.g. Out of office Q4 Campaign Week)"
+            className="flex-1 rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+          />
+          <button
+            type="button"
+            disabled={!delegateUserId || !startsAt || !endsAt || createMutation.isPending}
+            data-testid="delegation-create-btn"
+            onClick={() => createMutation.mutate()}
+            className="rounded bg-[#E32200] px-4 py-2 font-bold uppercase text-white disabled:opacity-40"
+          >
+            Authorize Delegation
+          </button>
+        </div>
+      </PulseCard>
+
+      <PulseCard title="Delegation History & Active Authorizations">
+        <div className="space-y-2">
+          {(delegationsQuery.data ?? []).map((d) => (
+            <div
+              key={d.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+            >
+              <div>
+                <p className="font-bold">
+                  {d.delegator_name || d.delegator_user_id} -&gt;{" "}
+                  {d.delegate_name || d.delegate_user_id}
+                </p>
+                <p className="text-[11px] text-[#6B6257]">
+                  Window: {new Date(d.starts_at).toLocaleString()} to{" "}
+                  {new Date(d.ends_at).toLocaleString()}
+                  {d.reason ? ` · ${d.reason}` : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <StatusBadge status={d.status} />
+                {d.status === "ACTIVE" && (
+                  <button
+                    type="button"
+                    onClick={() => revokeMutation.mutate(d.id)}
+                    className="rounded border border-[#E32200] px-2.5 py-1 font-bold text-[#E32200]"
+                  >
+                    Revoke
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </PulseCard>
+    </div>
+  );
+}

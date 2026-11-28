@@ -1,0 +1,62 @@
+# ==============================================================================
+# Docker Compose Overlay: DEV Environment
+# Usage: docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.dev.yml --env-file .env.dev up -d
+# ==============================================================================
+
+services:
+  db:
+    container_name: damco_dev_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
+
+  redis:
+    container_name: damco_dev_redis
+
+  minio:
+    container_name: damco_dev_minio
+
+  backend:
+    container_name: damco_dev_backend
+    environment:
+      ENVIRONMENT: development
+      RELEASE_CHANNEL: dev
+      DEBUG: "true"
+      ENABLE_SANDBOX_MODE: "true"
+      APP_VERSION: ${APP_VERSION:-1.31.0}
+      APP_COMMIT_SHA: ${APP_COMMIT_SHA:-dev-local}
+
+  worker:
+    container_name: damco_dev_worker
+    environment:
+      ENVIRONMENT: development
+      RELEASE_CHANNEL: dev
+      ENABLE_SANDBOX_MODE: "true"
+
+  beat:
+    container_name: damco_dev_beat
+    environment:
+      ENVIRONMENT: development
+      RELEASE_CHANNEL: dev
+      ENABLE_SANDBOX_MODE: "true"
+
+  web-admin:
+    container_name: damco_dev_web_admin
+    environment:
+      NEXT_PUBLIC_APP_ENV: DEV
+
+  web-customer:
+    container_name: damco_dev_web_customer
+    environment:
+      NEXT_PUBLIC_APP_ENV: DEV
+
+networks:
+  marketing-network:
+    name: damco_dev_network
+
+volumes:
+  postgres_data:
+    name: damco_dev_postgres_data
+  redis_data:
+    name: damco_dev_redis_data
+  minio_data:
+    name: damco_dev_minio_data

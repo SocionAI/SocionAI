@@ -140,3 +140,138 @@
 | `x_analytics_snapshots` | Yes (`ENABLE + FORCE`) | Time-series account and post snapshots storing public + 30-day author `non_public_metrics`/`organic_metrics` (`impressions`, link/profile clicks). |
 | `x_search_monitors` | Yes (`ENABLE + FORCE`) | Saved 7-day `/2/tweets/search/recent` monitors enforcing daily FinOps read-budget caps and UTC reset tracking. |
 | `x_sync_logs` | Yes (`ENABLE + FORCE`) | Sync telemetry tracking item counts, API calls, and estimated read units per account. |
+| `youtube_channels` | Yes (`ENABLE + FORCE`) | Connected YouTube channels with separated Google OIDC identity (`google_account_sub`, `google_email`), custom handle, stats, and WebSub status. |
+| `youtube_business_mappings` | Yes (`ENABLE + FORCE`) | Active channel-to-DAMCO-Business and optional Branch Location mappings linked to `business_integration_mappings`. |
+| `youtube_upload_sessions` | Yes (`ENABLE + FORCE`) | Direct-to-S3 pre-sign & AES-256-GCM encrypted YouTube resumable upload URIs (`s3_key` redacted from APIs). |
+| `youtube_videos` | Yes (`ENABLE + FORCE`) | Explicit 9-state YouTube video lifecycle (`DRAFT`..`PUBLISHED`/`FAILED`/`CANCELLED`), Shorts auto-flagging, `publishAt` vs DAMCO schedule & processing status. |
+| `youtube_playlists` | Yes (`ENABLE + FORCE`) | Channel playlists (`playlists.list/insert/update`). |
+| `youtube_playlist_items` | Yes (`ENABLE + FORCE`) | Ordered video memberships within YouTube playlists (`playlistItems`). |
+| `youtube_comments` | Yes (`ENABLE + FORCE`) | Synchronized YouTube comment threads & replies, AI review-only suggestions (`ai_suggested_reply`), and owner moderation status. |
+| `youtube_analytics_records` | Yes (`ENABLE + FORCE`) | YouTube Analytics API v2 channel & video metrics + `unavailable_metrics_json` classification. |
+| `youtube_sync_checkpoints` | Yes (`ENABLE + FORCE`) | Per-channel WebSub/polling incremental synchronization checkpoints. |
+| `youtube_sync_logs` | Yes (`ENABLE + FORCE`) | Daily Data API quota units & dedicated upload call telemetry per tenant/channel. |
+
+## 8. Pinterest API v5 Tables (`20261125_0013`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `pinterest_accounts` | Yes (`ENABLE + FORCE`) | Connected Pinterest Business/creator accounts (`/v5/user_account`), access tier (`TRIAL`/`STANDARD`), follower/pin metrics, and 600s polling schedule. |
+| `pinterest_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking Pinterest accounts to DAMCO Businesses and optional Branch Locations. |
+| `pinterest_boards` | Yes (`ENABLE + FORCE`) | Synchronized and DAMCO-created Pinterest Boards (`PUBLIC`, `PROTECTED`, `SECRET`) with pin/follower counts and bookmark timestamps. |
+| `pinterest_media_uploads` | Yes (`ENABLE + FORCE`) | Direct-to-S3 pre-signed staging & 3-step `/v5/media` video registration records (`s3_key` never exposed in API DTOs). |
+| `pinterest_pins` | Yes (`ENABLE + FORCE`) | 8-state Pin publishing lifecycle (`DRAFT`..`PUBLISHED`/`FAILED`/`CANCELLED`), `image_url`/`image_base64`/`multiple_image_urls`/`video_id`, Trial restriction marker, Celery `scheduled_at`, and `idempotency_key`. |
+| `pinterest_analytics_records` | Yes (`ENABLE + FORCE`) | Time-series Pinterest Business Account, Pin, and derived Board Rollup analytics within the 90-day API v5 window. |
+| `pinterest_sync_checkpoints` | Yes (`ENABLE + FORCE`) | Per-account paginated `bookmark_token` checkpoints for boards and pins polling cycles. |
+| `pinterest_sync_logs` | Yes (`ENABLE + FORCE`) | Rate-limit-category telemetry (`org_read`, `org_write`, `org_analytics`) and polling sync audit entries. |
+
+## 9. WhatsApp Business Platform Tables (`20261125_0014`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `whatsapp_accounts` | Yes (`ENABLE + FORCE`) | Connected Meta WhatsApp Business Accounts (WABAs), Embedded Signup/System User method, Business Verification state, Portfolio messaging tier (`TIER_250`..`TIER_UNLIMITED`), and `subscribed_apps` status. |
+| `whatsapp_phone_numbers` | Yes (`ENABLE + FORCE`) | Cloud API business phone numbers, E.164 display phone, quality rating (`GREEN`/`YELLOW`/`RED`), throughput MPS (`80`/`1000`/`20`), `/register` 14-day deadline, and `two_step_pin_configured` flag (never stores plaintext PIN). |
+| `whatsapp_business_mappings` | Yes (`ENABLE + FORCE`) | Links connected WABAs & phone numbers to DAMCO `businesses` and optional `business_locations`. |
+| `whatsapp_templates` | Yes (`ENABLE + FORCE`) | Meta message templates (`MARKETING`, `UTILITY`, `AUTHENTICATION`), component schemas, variable placeholders, and async approval status (`PENDING`/`APPROVED`/`REJECTED`/`PAUSED`/`DISABLED`). |
+| `whatsapp_contacts` | Yes (`ENABLE + FORCE`) | Customer E.164 / `wa_id` directory storing explicit opt-in consent metadata, automated `STOP` opt-out timestamps, and `131049` 24-hour marketing cooldowns. |
+| `whatsapp_conversations` | Yes (`ENABLE + FORCE`) | Team inbox threads per `(whatsapp_phone_db_id, contact_db_id)` tracking `window_expires_at` (24h CSW), `free_entry_point_expires_at` (72h CTWA), assignment, and unread counter. |
+| `whatsapp_media_assets` | Yes (`ENABLE + FORCE`) | Direct-to-S3 pre-signed media staging records uploaded to Cloud API `/{phone_number_id}/media` (`s3_key` never exposed in API DTOs). |
+| `whatsapp_campaigns` | Yes (`ENABLE + FORCE`) | Scheduled & immediate consent-gated template broadcast campaigns with opt-out skip and `131049` suppression counters. |
+| `whatsapp_messages` | Yes (`ENABLE + FORCE`) | Inbound/outbound message audit ledger, `wa_message_id`, delivery states (`QUEUED`..`READ`/`FAILED`/`SUPPRESSED`), per-message pricing category, estimated/billed USD cost, and Meta error codes. |
+| `whatsapp_campaign_recipients` | Yes (`ENABLE + FORCE`) | Per-contact campaign delivery tracking and `131049` suppression / `SKIPPED_OPT_OUT` states. |
+| `whatsapp_wallet_accounts` | Yes (`ENABLE + FORCE`) | Tenant prepaid USD wallet tracking available & two-phase reserved balance with low-balance auto-pause control. |
+| `whatsapp_wallet_transactions` | Yes (`ENABLE + FORCE`) | Immutable ledger of prepaid `TOPUP`, `RESERVE`, `SETTLE`, `RELEASE`, and `REFUND_131049` transactions. |
+| `whatsapp_analytics_records` | Yes (`ENABLE + FORCE`) | Per-delivered-message `pricing_analytics` daily volume & cost breakdown by category and country (replaces deprecated `conversation_analytics`). |
+| `whatsapp_sync_logs` | Yes (`ENABLE + FORCE`) | Webhook, template sync, discovery, and `pricing_analytics` execution logs. |
+| `whatsapp_notifications` | Yes (`ENABLE + FORCE`) | Operator alerts for inbound leads, expiring 24h CSWs, `131049`/delivery failures, template rejections, quality drops, and low wallet balance. |
+
+## 10. Google Ads API v26 Tables (`20261125_0015`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `google_ads_accounts` | Yes (`ENABLE + FORCE`) | Connected customer & MCC manager accounts, `login_customer_id`, currency, timezone, test/prod indicator, Cloud Project access tier, and sync schedule. |
+| `google_ads_business_mappings` | Yes (`ENABLE + FORCE`) | Binds Google Ads customer accounts to DAMCO `businesses` and optional `business_locations`, with optional daily budget cap override (`max_daily_budget_micros`). |
+| `google_ads_budgets` | Yes (`ENABLE + FORCE`) | Google Ads `CampaignBudget` definitions storing exact `amount_micros`, currency, delivery method, and shared budget metadata. |
+| `google_ads_campaigns` | Yes (`ENABLE + FORCE`) | Google Ads campaigns (`SEARCH`, `DISPLAY`, `SHOPPING`, `VIDEO`, `PERFORMANCE_MAX`, `DEMAND_GEN`), DAMCO approval status, `contains_eu_political_advertising`, bidding strategy, dates, targeting JSON, and spend confirmation timestamps. |
+| `google_ads_ad_groups` | Yes (`ENABLE + FORCE`) | Campaign ad groups (or PMax AssetGroup metadata), ad group type compatibility, status, and default CPC/CPM micros. |
+| `google_ads_ads` | Yes (`ENABLE + FORCE`) | Responsive Search, Display, and Video ads storing headlines, descriptions, paths, SSRF-validated final URLs, and honest Google `policy_approval_status` (`PENDING_REVIEW`, `APPROVED`, `DISAPPROVED`). |
+| `google_ads_keywords` | Yes (`ENABLE + FORCE`) | Positive Search keywords (`EXACT`/`PHRASE`/`BROAD`) and negative keywords across Search/Display/Shopping/Video campaigns. |
+| `google_ads_conversion_actions` | Yes (`ENABLE + FORCE`) | Read-only synced `conversion_action` metadata (`category`, `type`, `status`, `counting_type`, attribution model) and tag prerequisites. |
+| `google_ads_performance_records` | Yes (`ENABLE + FORCE`) | Currency-scoped GAQL performance time-series (`ACCOUNT`/`CAMPAIGN`/`AD_GROUP`/`AD`/`KEYWORD` levels) with exact `cost_micros`, impressions, clicks, conversions, and conversion values. |
+| `google_ads_sync_checkpoints` | Yes (`ENABLE + FORCE`) | Incremental GAQL cursor/date checkpoints (`last_synced_date`, `next_page_token`, operation usage) per customer account and sync scope. |
+
+## 11. Google Analytics 4 (GA4) Tables (`20261125_0016`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `google_analytics_accounts` | Yes (`ENABLE + FORCE`) | Connected Google Analytics accounts discovered via Admin API `accountSummaries.list`. |
+| `google_analytics_properties` | Yes (`ENABLE + FORCE`) | GA4 properties with currency, timezone, industry category, e-commerce detection, Google Signals status, custom dimensions/metrics, key events, `googleAdsLinks`, and freshness lag metadata. |
+| `google_analytics_business_mappings` | Yes (`ENABLE + FORCE`) | Links GA4 properties to DAMCO `businesses`, optional `business_locations`, website URLs, and app identifiers. |
+| `google_analytics_data_streams` | Yes (`ENABLE + FORCE`) | Discovered Web (`G-...` Measurement ID), iOS, and Android data streams for each GA4 property. |
+| `google_analytics_report_definitions` | Yes (`ENABLE + FORCE`) | Compatibility-verified saved custom/scheduled GA4 report templates with filters, orderings, and row limits. |
+| `google_analytics_report_executions` | Yes (`ENABLE + FORCE`) | Execution audit & token quota ledger (`core_tokens_consumed`, `realtime_tokens_consumed`, `subject_to_thresholding`, `is_sampled`, freshness). |
+| `google_analytics_metric_records` | Yes (`ENABLE + FORCE`) | Idempotent normalized GA4 fact rows preserving provider, property, business/branch, metric name/value, dimensions, currency, period, retrieval timestamp, and freshness. |
+| `google_analytics_sync_checkpoints` | Yes (`ENABLE + FORCE`) | Quota-aware per-property synchronization state and retry backoff cursor (`METADATA`/`HISTORICAL`). |
+
+## 12. AI Creative Studio Tables (`20261125_0017`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `ai_providers` | Global | Platform AI vendor registry (`gemini`, `openai`, `anthropic`, `stability`, `replicate`), capability flags, timeouts & health status. |
+| `ai_models` | Global | Registered text/JSON/image/video models, context/output limits, supported aspect ratios/resolutions & nullable verified pricing flags. |
+| `ai_model_capabilities` | Global | Fine-grained per-model capability capability keys and constraints. |
+| `ai_system_prompt_templates` | Global | Built-in DAMCO prompt defaults whose `system_instructions` remain strictly server-side only. |
+| `ai_provider_configurations` | Yes (`ENABLE + FORCE`) | Organization AES-256-GCM encrypted vendor API keys, masked previews, SSRF-validated custom URLs, timeouts & retry policies. |
+| `ai_prompt_templates` | Yes (`ENABLE + FORCE`) | Tenant custom reusable prompt definitions linked optionally to a business. |
+| `ai_prompt_template_versions` | Yes (`ENABLE + FORCE`) | Immutable version snapshots storing encrypted custom system instructions & user instruction templates. |
+| `ai_brand_voice_profiles` | Yes (`ENABLE + FORCE`) | Business/Branch voice presets, preferred languages, approved/restricted terminology, claims & CTAs. |
+| `ai_content_folders` | Yes (`ENABLE + FORCE`) | Hierarchical folders organizing saved Creative Studio drafts. |
+| `ai_content_jobs` | Yes (`ENABLE + FORCE`) | Sync/async Celery `ai_gen` job telemetry, failover trail, idempotency keys & quota reservation refs. |
+| `ai_generated_contents` | Yes (`ENABLE + FORCE`) | Saved draft library entries (`status='DRAFT'`, `human_review_required=true`), guardrail warnings & flagged claims. |
+| `ai_content_versions` | Yes (`ENABLE + FORCE`) | Immutable audit & rollback snapshots created on every generation, manual edit, refinement & restore. |
+| `ai_generated_media_assets` | Yes (`ENABLE + FORCE`) | S3/MinIO object keys, C2PA-style provenance metadata, dimensions & optional `BusinessBrandAsset` links. |
+| `ai_usage_records` | Yes (`ENABLE + FORCE`) | FinOps consumption ledger tracking exact prompt/completion tokens, images, video seconds & optional verified USD cost. |
+| `ai_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable tenant audit trail for provider key changes, prompt updates, generations & guardrails. |
+
+## 13. Content Calendar & Publishing Scheduler Tables (`20261125_0018`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `publishing_media_assets` | Yes (`ENABLE + FORCE`) | S3-staged or AI Creative Studio imported images/videos/documents (`s3_key` never exposed raw; linked to `media_ref_token` and quota reservation). |
+| `content_schedules` | Yes (`ENABLE + FORCE`) | Master omnichannel schedule entity storing canonical base copy, IANA `timezone`, UTC timestamp, DST warnings, AI draft link, category/campaign tags & rolled-up `aggregate_status`. |
+| `publishing_targets` | Yes (`ENABLE + FORCE`) | Independent per-account publishing job storing platform variant overrides, external post ID/URL, retry state (`attempt_count`, `next_retry_at`), and `ambiguous_provider_state`. |
+| `publishing_attempts` | Yes (`ENABLE + FORCE`) | Immutable per-attempt execution telemetry & reconciliation ledger (`RUNNING`, `SUCCEEDED`, `FAILED`, `RETRY_SCHEDULED`, `RECONCILED_PUBLISHED`). |
+| `publishing_notifications` | Yes (`ENABLE + FORCE`) | Deduplicated tenant alerts (`uq_pub_notif_org_dedup`) for published/partial/failed dispatches & `ACCOUNT_REAUTH_REQUIRED` notices. |
+| `publishing_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable audit trail for schedule creation, rescheduling, duplication, pause/resume, cancellation, worker dispatch, and crash recovery. |
+
+## 14. Unified Social Inbox & Engagement Tables (`20261125_0020`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `inbox_contacts` | Yes (`ENABLE + FORCE`) | Normalized per-platform customer identities with conservative verified manual/phone cross-channel linking and lead scoring. |
+| `inbox_sla_policies` | Yes (`ENABLE + FORCE`) | Business/Branch/Platform response & resolution SLA targets with business-hours and holiday calendar flags. |
+| `inbox_conversations` | Yes (`ENABLE + FORCE`) | Unified thread state (`platform`, `interaction_type`, assignment, triage status, SLA deadlines, 24h messaging window expiry, review rating). |
+| `inbox_items` | Yes (`ENABLE + FORCE`) | Idempotent normalized messages, comments, and reviews with monotonic `occurred_at` guard, `idempotency_key`, and delivery failure tracking. |
+| `inbox_labels` | Yes (`ENABLE + FORCE`) | Tenant/Business workflow tags (`VIP`, `Complaint`, `Lead`, etc.). |
+| `inbox_conversation_labels` | Yes (`ENABLE + FORCE`) | Many-to-many conversation-to-label association links with actor audit metadata. |
+| `inbox_internal_notes` | Yes (`ENABLE + FORCE`) | Strictly internal team collaboration notes and `@mention` references (`is_internal=True`, never transmitted externally). |
+| `inbox_assignment_history` | Yes (`ENABLE + FORCE`) | Chronological log of user/team conversation assignments and transfers. |
+| `inbox_saved_views` | Yes (`ENABLE + FORCE`) | Shared and personal inbox triage filter presets. |
+| `inbox_saved_replies` | Yes (`ENABLE + FORCE`) | Reusable platform-scoped saved response templates with shortcut triggers and usage counters. |
+| `inbox_ai_drafts` | Yes (`ENABLE + FORCE`) | Human-reviewable AI reply drafts, thread summaries, translations, and lead classifications (`DRAFT_READY`; never auto-sent). |
+| `inbox_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable tenant audit trail across inbox syncs, replies, moderation actions, assignments, notes, SLA alerts, and identity links. |
+
+## 15. Platform Control Center, Release Governance & Support Tables (`20261125_0021`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `platform_environments` | Global | Canonical `DEV` / `QA` / `PROD` configuration descriptors, DB/Redis/S3 identifiers, current pinned version/SHA & deployment locks. |
+| `platform_releases` | Global | Immutable-SHA release manifests paired with automated Change Impact Analysis modules, apps, migrations, risk level & rollback plan. |
+| `release_promotion_requests` | Global | `DEV -> QA -> PROD` promotion tickets tracking QA test gates, pre-deploy backup verification, and dual-approval status. |
+| `release_approvals` | Global | Immutable approver audit decisions (`APPROVED` / `REJECTED` / `REQUESTED_CHANGES`) and validation checklists per promotion request. |
+| `platform_backup_records` | Global | PostgreSQL backup snapshot metadata (`checksum_sha256`, `alembic_revision`, `VERIFIED`/`RESTORED`) gating PROD schema deploys & DR. |
+| `platform_deployments` | Global | Full deployment & rollback execution history across DEV, QA, and PROD including GitHub Actions dispatch URLs and step logs. |
+| `platform_test_runs` | Global | Recorded automated & regression suite executions (`PASSED`/`FAILED`, test counts, duration, report paths) gating environment promotion. |
+| `platform_monitoring_alerts` | Global | Platform operations alerts across DB/Redis health, queues, publish failures, webhooks & SLA breaches (`OPEN`/`ACKNOWLEDGED`/`RESOLVED`). |
+| `platform_feature_flags` | Global | Environment-scoped rollout feature flags unique per `(flag_key, environment_key)`. |
+| `platform_support_tickets` | Yes (`ENABLE + FORCE`) | Multi-tenant customer support & diagnostic cases (`ticket_number`, diagnostics JSONB, priority, status, resolution notes). |
+| `platform_ops_audit_logs` | Global | Immutable platform operations & release audit trail capturing actor role, action, resource & JSON details. |

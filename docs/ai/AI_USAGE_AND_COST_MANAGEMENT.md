@@ -1,41 +1,43 @@
-# AI Usage, Cost Attribution & Quota Management
+# AI Usage, Quotas, Two-Phase FinOps & Cost Policy
 
 **Document ID:** `AI-COST-001`  
-**Classification:** AI FinOps, Token Accounting & Cost Governance  
-**Metering Engine:** Redis Real-Time Counters + PostgreSQL Permanent Ledger  
+**Classification:** SaaS Entitlements, Two-Phase Accounting & Financial Honesty Standard
 
 ---
 
-## 1. Real-Time Token Accounting Protocol
+## 1. Subscription Entitlement Keys
 
-To prevent runaway billing and protect platform margins, every LLM execution logs detailed token metrics:
+Seeded in `FeatureCatalogue` (`scripts/seed_default_accounts.py`) and enforced via `apps/backend/app/core/entitlements.py`:
 
-```mermaid
-flowchart LR
-    CALL["LLM API Call Complete"] --> EXTRACT["Extract Token Counts<br/>(Prompt Tokens + Completion Tokens)"]
-    EXTRACT --> CALC["Calculate Cost USD<br/>(Provider Rate Card)"]
-    CALC --> REDIS["Atomic Redis Increment<br/>HINCRBY tenant:tokens"]
-    CALC --> DB["Async Insert to ai_generation_logs"]
-    REDIS --> EVAL{"Tenant at > 80% Quota?"}
-    EVAL -- Yes --> ALERT["Dispatch Webhook / In-App Alert"]
-```
-
----
-
-## 2. Provider Unit Economics & Rate Cards (Reference 2026)
-
-| Model Name | Input Cost / 1M Tokens | Output Cost / 1M Tokens | Typical Post Cost (500 tokens) |
-| :--- | :--- | :--- | :--- |
-| **Google Gemini 1.5 Flash** | \$0.075 | \$0.30 | \$0.0001 |
-| **Google Gemini 1.5 Pro** | \$1.25 | \$5.00 | \$0.0025 |
-| **OpenAI GPT-4o-mini** | \$0.15 | \$0.60 | \$0.0003 |
-| **OpenAI GPT-4o** | \$2.50 | \$10.00 | \$0.0050 |
-| **Stability AI SDXL Image** | – | – | \$0.035 / image |
+| Feature Key | Metering Type | Purpose |
+| :--- | :--- | :--- |
+| `ai.tokens.monthly` | Metered Two-Phase Pool | Monthly prompt + completion token allowance |
+| `ai.images.monthly` | Metered Two-Phase Count | Monthly creative image generation allowance |
+| `ai.videos.monthly` | Metered Two-Phase Count | Monthly video generation job allowance (gated on capability) |
+| `ai.prompts.max` | Active Resource Cap | Maximum saved custom prompt templates per tenant |
+| `ai.brand_voices.max` | Active Resource Cap | Maximum custom brand voice profiles per tenant |
+| `ai.library_items.max` | Active Resource Cap | Maximum active saved Content Library drafts |
 
 ---
 
-## 3. Granular Tenant Budget Caps
+## 2. Two-Phase Reservation & Zero-Waste Refund Protocol
 
-1. **Hard Budget Enforcement:** When a tenant reaches 100% of their monthly allocated token quota, generation endpoints immediately return HTTP `429 Token Quota Exceeded`.
-2. **Enterprise Sub-Allocations:** In Enterprise mode, parent tenants can partition their master token pool across internal departments (e.g., North America: 60%, EMEA: 40%).
-3. **Emergency Circuit Breaker:** If platform-wide AI spend spikes by more than 300% within a 1-hour window, the platform super-admin receives an emergency SMS alert and automatic concurrency throttling engages.
+1. **Reserve Before Execution:** `reserve_quota(db, org_id, feature_key, estimated_units)` verifies an active subscription and locks estimated token/image/video budget before calling external providers.
+2. **Confirm Actual Telemetry:** On success, `confirm_usage(db, reservation_id, actual_units=...)` reconciles the final ledger entry to exact provider `prompt_tokens + completion_tokens` (or actual generated image count) and inserts an immutable `AiUsageRecord`.
+3. **Automatic Release on Failure:** Any provider timeout, HTTP 4xx/5xx error, moderation block, validation error, or video capability unavailability triggers `release_reservation(db, reservation_id, organization_id=org_id)` — **zero quota is ever consumed when generation fails or is unavailable**.
+
+---
+
+## 3. Zero-Invention USD Cost Reporting Policy
+
+Unlike static estimates, `AiModel` defines nullable `input_cost_per_1m_usd`, `output_cost_per_1m_usd`, `unit_cost_usd`, and `pricing_verified: bool` (defaulting to `False` in catalog seeds).
+
+- `compute_verified_cost_usd()` returns `(None, False)` whenever `pricing_verified=False`.
+- `GET /api/v1/ai/usage` reports exact `prompt_tokens`, `completion_tokens`, `total_tokens`, `image_count`, `video_seconds`, `cost_configured_requests`, and `cost_unconfigured_requests`, returning `verified_cost_usd: null` until verified pricing tables are populated for a model.
+
+---
+
+## 4. Rate Limiting & Concurrency
+
+- Per-tenant sliding minute limit (`damco:ai:rpm:{organization_id}:{YYYYMMDDHHMM}`) enforced in Redis returning HTTP `429 AI_RATE_LIMIT_EXCEEDED` when exceeded.
+- Asynchronous batch generation requests (`async_mode=True`) dispatch `run_ai_generation_job_task` to the dedicated Celery `ai_gen` queue while preserving tenant RLS (`SET LOCAL app.current_organization_id`).

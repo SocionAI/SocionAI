@@ -1138,3 +1138,52 @@ async def list_coupons(db: AsyncSession) -> list[Coupon]:
     stmt = select(Coupon).where(Coupon.is_deleted.is_(False)).order_by(Coupon.created_at.desc())
     res = await db.execute(stmt)
     return list(res.scalars().all())
+
+
+async def get_admin_billing_summary(db: AsyncSession) -> dict[str, Any]:
+    """Aggregated SaaS billing & subscription summary for Platform Control Center."""
+    plan_count = int(
+        (
+            await db.execute(
+                select(func.count(SubscriptionPlan.id)).where(
+                    SubscriptionPlan.is_deleted.is_(False), SubscriptionPlan.is_active.is_(True)
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    sub_rows = (
+        await db.execute(
+            select(CustomerSubscription.status, func.count(CustomerSubscription.id))
+            .where(CustomerSubscription.is_deleted.is_(False))
+            .group_by(CustomerSubscription.status)
+        )
+    ).all()
+    by_status = {str(st): int(cnt) for st, cnt in sub_rows}
+
+    paid_rows = (
+        await db.execute(
+            select(
+                Invoice.currency,
+                func.coalesce(func.sum(Invoice.total_amount), 0),
+                func.count(Invoice.id),
+            )
+            .where(Invoice.status == InvoiceStatus.PAID.value)
+            .group_by(Invoice.currency)
+        )
+    ).all()
+    revenue_by_currency = {
+        str(cur): {"total_amount": str(amt), "paid_invoices": int(cnt)}
+        for cur, amt, cnt in paid_rows
+    }
+
+    return {
+        "active_plans": plan_count,
+        "subscriptions_total": sum(by_status.values()),
+        "subscriptions_active": by_status.get(SubscriptionStatus.ACTIVE.value, 0),
+        "subscriptions_trialing": by_status.get(SubscriptionStatus.TRIALING.value, 0),
+        "subscriptions_past_due": by_status.get(SubscriptionStatus.PAST_DUE.value, 0),
+        "subscriptions_cancelled": by_status.get(SubscriptionStatus.CANCELLED.value, 0),
+        "subscriptions_by_status": by_status,
+        "revenue_by_currency": revenue_by_currency,
+    }

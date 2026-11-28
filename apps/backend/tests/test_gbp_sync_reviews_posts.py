@@ -423,6 +423,9 @@ async def test_gbp_local_posts_scheduling_dispatch_and_401_token_refresh() -> No
     mock_db_dispatch = create_mock_db_session()
     mock_db_dispatch.execute.side_effect = [
         create_mock_result(scalars=[due_post]),  # due scheduled posts
+        create_mock_result(scalar=None),  # mapped business lookup for approval gate
+        create_mock_result(scalars=[]),  # approval gate workflow lookup
+        create_mock_result(scalar=None),  # approval gate instance lookup
         create_mock_result(scalar=loc),  # GoogleBusinessLocation lookup
         create_mock_result(scalar=conn),  # IntegrationConnection lookup
         create_mock_result(scalar=provider),  # resolve_provider

@@ -126,6 +126,8 @@ async def test_meta_cross_platform_publish_partial_failure_and_ig_caption_edit_b
     mock_db = create_mock_db_session()
     mock_db.execute.side_effect = [
         create_mock_result(scalar=post),  # _load_post_with_targets inside retry_social_post
+        create_mock_result(scalars=[]),  # approval gate workflow lookup
+        create_mock_result(scalar=None),  # approval gate instance lookup
         create_mock_result(scalar=ig),  # _execute_post_target IG lookup
         create_mock_result(scalar=conn),  # conn lookup
         create_mock_result(scalar=post),  # final reload

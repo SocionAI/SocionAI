@@ -128,7 +128,7 @@ def build_presigned_media_url(
     from urllib.parse import quote, urlencode
 
     target_bucket = bucket or settings.S3_BUCKET_NAME
-    base = settings.S3_ENDPOINT_URL.rstrip("/")
+    base = (settings.S3_PUBLIC_ENDPOINT_URL or settings.S3_ENDPOINT_URL).rstrip("/")
     parsed = urlparse(base)
     host = parsed.netloc
     object_path = f"/{target_bucket}/{key.lstrip('/')}"
@@ -157,3 +157,40 @@ def build_presigned_media_url(
     signing_key = _get_signature_key(settings.S3_SECRET_KEY, date_stamp, settings.S3_REGION, "s3")
     signature = hmac.new(signing_key, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{base}{object_path}?{canonical_query}&X-Amz-Signature={signature}"
+
+
+async def head_object(
+    key: str,
+    *,
+    bucket: str | None = None,
+) -> tuple[bool, int, str | None]:
+    """Checks S3/MinIO object existence and byte length without returning raw storage paths."""
+    target_bucket = bucket or settings.S3_BUCKET_NAME
+    base = settings.S3_ENDPOINT_URL.rstrip("/")
+    path = f"/{target_bucket}/{key.lstrip('/')}"
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        headers = build_s3_headers("HEAD", path)
+        resp = await client.head(f"{base}{path}", headers=headers)
+        if resp.status_code == 200:
+            size_val = int(resp.headers.get("content-length") or 0)
+            content_type = resp.headers.get("content-type")
+            return True, size_val, content_type
+        return False, 0, None
+
+
+async def get_object_range(
+    key: str,
+    *,
+    start_byte: int,
+    end_byte: int,
+    bucket: str | None = None,
+) -> tuple[int, bytes]:
+    """Reads an inclusive byte range from S3/MinIO for chunked streaming (e.g. YouTube resumable upload)."""
+    target_bucket = bucket or settings.S3_BUCKET_NAME
+    base = settings.S3_ENDPOINT_URL.rstrip("/")
+    path = f"/{target_bucket}/{key.lstrip('/')}"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        headers = build_s3_headers("GET", path)
+        headers["Range"] = f"bytes={start_byte}-{end_byte}"
+        resp = await client.get(f"{base}{path}", headers=headers)
+        return resp.status_code, resp.content

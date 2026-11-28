@@ -26,6 +26,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
 
     await page.goto(ADMIN_URL);
     await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
+    await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
@@ -55,6 +56,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     page,
     request,
   }) => {
+    test.setTimeout(150_000);
     const errors = attachRuntimeErrorGuard(page);
     const stamp = Date.now();
 
@@ -78,6 +80,14 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     // Sign in as Platform Admin
     await adminLogin(page, BOOTSTRAP_ADMIN);
     await expect(page.getByTestId("admin-user-email")).toContainText(BOOTSTRAP_ADMIN.email);
+    await expect(page.getByTestId("environment-banner")).toBeVisible();
+
+    // ── Default Tab 0: Platform Overview Control Center ──────────────────────
+    await expect(page.getByTestId("admin-platform-overview-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-overview-env-DEV")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-overview-env-QA")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-overview-env-PROD")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "02b-admin-platform-overview.png");
 
     // ── Tab 1: Health & Celery Jobs ──────────────────────────────────────────
     await page.click('[data-testid="admin-nav-health"]');
@@ -162,6 +172,45 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await expect(auditList).toContainText("organization:suspended", { timeout: 10_000 });
     await expect(auditList).toContainText("organization:reinstated", { timeout: 10_000 });
     await saveEvidenceScreenshot(page, "06-admin-organizations-audit.png");
+
+    // ── Tab 5: Platform AI Governance & Capabilities ─────────────────────────
+    await page.click('[data-testid="admin-nav-ai_governance"]');
+    await expect(page.getByTestId("admin-ai-governance-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-ai-provider-gemini")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-ai-models-table")).toContainText("Gemini 2.5 Pro", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "06b-admin-ai-governance.png");
+
+    // ── Tab 6: Releases, Change Impact & Approval Governance ──────────────────
+    await page.click('[data-testid="admin-nav-releases"]');
+    await expect(page.getByTestId("admin-release-governance-panel")).toBeVisible({ timeout: 15_000 });
+    const pwRelTag = `v1.31.98-pw-${stamp}`;
+    await page.fill('input[placeholder="Release tag"]', pwRelTag);
+    await page.fill('input[placeholder="Commit SHA"]', `pw${stamp}`);
+    await page.click('[data-testid="create-release-submit"]');
+    await expect(page.getByTestId("release-gov-feedback")).toContainText(pwRelTag, {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId(`release-row-${pwRelTag}`)).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "06c-admin-releases-governance.png");
+
+    // ── Tab 7: Ops Monitoring, Test Gates & User Directory ──────────────────
+    await page.click('[data-testid="admin-nav-ops"]');
+    await expect(page.getByTestId("admin-ops-telemetry-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("admin-ops-telemetry-panel")).toContainText("PostgreSQL 16", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "06d-admin-ops-telemetry.png");
+
+    // ── Responsive Mobile Viewport Check ─────────────────────────────────────
+    await page.setViewportSize({ width: 390, height: 844 });
+    const menuBtn = page.locator('button[aria-label="Toggle Menu"]');
+    await expect(menuBtn).toBeVisible();
+    await menuBtn.click();
+    await expect(page.getByTestId("admin-nav-overview")).toBeVisible();
+    await menuBtn.click();
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     // ── Sign Out ─────────────────────────────────────────────────────────────
     await page.click('[data-testid="admin-logout-btn"]');

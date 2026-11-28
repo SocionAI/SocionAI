@@ -48,6 +48,8 @@ param (
     [switch]$OpenBrowser,
     [switch]$Tail,
     [switch]$Force,
+    [ValidateSet('local', 'dev', 'qa', 'prod')]
+    [string]$TargetEnv = 'local',
     [string]$BackupFile = '',
     [string]$EnvFile = ''
 )
@@ -106,6 +108,16 @@ function Resolve-EnvFilePath {
     if ($EnvFile -and (Test-Path $EnvFile)) {
         return (Resolve-Path $EnvFile).Path
     }
+    if ($TargetEnv -eq 'prod' -or $ProductionPreferred) {
+        $prodEnv = Join-Path $Root '.env.production'
+        if (Test-Path $prodEnv) { return $prodEnv }
+    } elseif ($TargetEnv -eq 'qa') {
+        $qaEnv = Join-Path $Root '.env.qa'
+        if (Test-Path $qaEnv) { return $qaEnv }
+    } elseif ($TargetEnv -eq 'dev') {
+        $devTargetEnv = Join-Path $Root '.env.dev'
+        if (Test-Path $devTargetEnv) { return $devTargetEnv }
+    }
     $prodEnv = Join-Path $Root '.env.production'
     $devEnv = Join-Path $Root '.env'
     if ($ProductionPreferred -and (Test-Path $prodEnv)) {
@@ -137,11 +149,26 @@ function Read-EnvMap([string]$Path) {
 
 function Get-ComposeBaseArgs {
     param ([switch]$ProductionPreferred)
+    $composeArgs = @('compose', '-f', (Join-Path $Root 'docker-compose.yml'))
+    $overlayName = $null
+    if ($TargetEnv -eq 'prod' -or $ProductionPreferred) {
+        $overlayName = 'docker-compose.prod.yml'
+    } elseif ($TargetEnv -eq 'qa') {
+        $overlayName = 'docker-compose.qa.yml'
+    } elseif ($TargetEnv -eq 'dev') {
+        $overlayName = 'docker-compose.dev.yml'
+    }
+    if ($overlayName) {
+        $overlayPath = Join-Path $Root ("infrastructure\docker\$overlayName")
+        if (Test-Path $overlayPath) {
+            $composeArgs += @('-f', $overlayPath)
+        }
+    }
     $resolved = Resolve-EnvFilePath -ProductionPreferred:$ProductionPreferred
     if ($resolved) {
-        return @('compose', '--env-file', $resolved)
+        $composeArgs += @('--env-file', $resolved)
     }
-    return @('compose')
+    return $composeArgs
 }
 
 function Test-DockerAvailable {
@@ -809,24 +836,32 @@ function Invoke-DatabaseBackup {
 }
 
 function Invoke-Deploy {
-    Show-Banner 'Production VPS Deployment'
+    $isProd = ($TargetEnv -eq 'prod' -or $TargetEnv -eq 'local')
+    $envLabel = if ($TargetEnv -eq 'local') { 'Production VPS' } else { "$($TargetEnv.ToUpper())" }
+    Show-Banner "$envLabel Deployment"
     Test-Prerequisites -RequireDocker
-    $envPath = Resolve-EnvFilePath -ProductionPreferred
+    $envPath = Resolve-EnvFilePath -ProductionPreferred:$isProd
     if (-not $envPath) {
-        throw 'Neither .env.production nor .env found! Cannot deploy safely.'
+        throw "No resolved environment file found for TargetEnv='$TargetEnv'! Cannot deploy safely."
     }
-    Write-Host "  [ENV] Using configuration file: $envPath" -ForegroundColor Green
+    if ($TargetEnv -eq 'prod' -and -not $Force) {
+        $confirmProd = Read-Host "Confirm PROD deployment using '$envPath'? Type DEPLOY-PROD to continue"
+        if ($confirmProd -ne 'DEPLOY-PROD') {
+            throw 'PROD deployment aborted: confirmation phrase mismatch.'
+        }
+    }
+    Write-Host "  [ENV] Target: $($TargetEnv.ToUpper()) | Config: $envPath" -ForegroundColor Green
 
     if (-not $SkipBackup) {
-        Invoke-DatabaseBackup -ProductionPreferred | Out-Null
+        Invoke-DatabaseBackup -ProductionPreferred:$isProd | Out-Null
     }
 
-    $composeBase = Get-ComposeBaseArgs -ProductionPreferred
+    $composeBase = Get-ComposeBaseArgs -ProductionPreferred:$isProd
     Write-Host "`n[Deploy 1/4] Starting DB, Redis, and Silo S3..." -ForegroundColor Cyan
     Invoke-External -Executable 'docker' -Arguments ($composeBase + @('up', '-d', '--wait', 'db', 'redis', 'minio')) | Out-Null
 
-    Write-Host "`n[Deploy 2/4] Building production images..." -ForegroundColor Cyan
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('build', 'backend', 'worker', 'web-admin', 'web-customer')) | Out-Null
+    Write-Host "`n[Deploy 2/4] Building runtime images..." -ForegroundColor Cyan
+    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('build', 'backend', 'worker', 'beat', 'web-admin', 'web-customer')) | Out-Null
 
     Write-Host "`n[Deploy 3/4] Running expand-and-contract Alembic migrations..." -ForegroundColor Cyan
     Invoke-External -Executable 'docker' -Arguments ($composeBase + @('run', '--rm', 'backend', 'alembic', '-c', '/app/apps/backend/alembic.ini', 'upgrade', 'head')) | Out-Null

@@ -1,6 +1,7 @@
 packages:
   - "apps/web-admin"
   - "apps/web-customer"
+  - "apps/mobile"
   - "packages/*"
 allowBuilds:
   esbuild: true

@@ -35,3 +35,8 @@ always_on: true
 ## 6. Audit Logging & Rate Limiting
 - Administrative actions, permission changes, publish executions, and tenant configuration updates must produce immutable audit records.
 - Enforce Redis token-bucket rate limits on all endpoints (120 req/min authenticated, 5 req/min auth ingress).
+
+## 7. Release Governance, Admin AI Vault & Rollback Security
+- **Platform Admin RBAC Separation:** Restrict release management, QA approvals, PROD approvals, ops telemetry, and support operations to scoped `PlatformAdminRole` permissions (`app/core/authorization.py`). Enforce dual-approval segregation on high-risk PROD promotions (`requested_by_user_id != actor.id`).
+- **PROD Backup & Rollback Safeguards:** Require verified `PlatformBackupRecord` snapshots before PROD schema deployments and exact confirmation phrase `ROLLBACK-PROD` for PROD rollbacks.
+- **Admin AI Key Isolation:** Encrypt platform-wide AI keys (`ai_providers.platform_api_key_encrypted`) using AES-256-GCM with fresh random 12-byte IVs and zero plaintext exposure in API responses.

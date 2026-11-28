@@ -235,3 +235,60 @@ def ensure_ig_caption_edit_allowed(targets: list[Any], caption: str | None) -> N
                 "Instagram Graph API does not allow editing captions on already-published Instagram posts.",
                 details={"unsupported_operation": "posts.edit_caption"},
             )
+
+
+def validate_meta_messaging_preconditions(
+    *,
+    platform: str,
+    granted_scopes: set[str],
+    window_expires_at: Any,
+    attachment_url: str | None = None,
+) -> None:
+    """Enforces Meta App Review scopes, 24h standard messaging window, and SSRF attachment policy."""
+    from datetime import datetime, timezone
+
+    from app.core.authorization import PermissionDeniedException
+
+    if platform == MetaTargetPlatform.FACEBOOK_PAGE.value:
+        if "pages_messaging" not in granted_scopes:
+            raise PermissionDeniedException(
+                "pages_messaging",
+                details={
+                    "provider_key": "facebook",
+                    "required_scope": "pages_messaging",
+                    "app_review_required": True,
+                },
+            )
+    elif platform == MetaTargetPlatform.INSTAGRAM.value:
+        if not (
+            "instagram_manage_messages" in granted_scopes
+            or "instagram_business_manage_messages" in granted_scopes
+        ):
+            raise PermissionDeniedException(
+                "instagram_manage_messages",
+                details={
+                    "provider_key": "instagram",
+                    "required_scope": "instagram_manage_messages",
+                    "app_review_required": True,
+                },
+            )
+
+    if window_expires_at is not None:
+        exp = window_expires_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= datetime.now(timezone.utc):
+            raise ValidationException(
+                "Meta 24-hour standard customer messaging window has expired for this conversation. "
+                "Wait for a new inbound customer message before sending a standard reply.",
+                details={"window_expires_at": exp.isoformat(), "provider_platform": platform},
+            )
+
+    if attachment_url:
+        try:
+            validate_external_url_sync(attachment_url, resolve_dns=False)
+        except Exception as exc:
+            raise ValidationException(
+                f"Message attachment URL rejected by SSRF policy: {exc}",
+                details={"attachment_url": attachment_url},
+            ) from exc

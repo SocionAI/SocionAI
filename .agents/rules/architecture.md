@@ -18,6 +18,10 @@ always_on: true
   - `ports/`: Abstract interfaces for external dependencies (adapters, third-party APIs).
   - `router.py`: FastAPI endpoints exposing the domain capabilities.
 - Direct cross-module database table joins or direct ORM model queries from foreign modules are strictly forbidden. Cross-module communication must use public service methods or asynchronous domain events.
+- `platform_ops` Control Center aggregations (`apps/backend/app/modules/platform_ops/service.py`) must strictly call public cross-module summary functions and never directly inspect internal tables of domain modules.
+
+## 2.1 Environment Separation Architecture (DEV / QA / PROD)
+- Every runtime tier (`DEV`, `QA`, `PROD`) must have strictly isolated databases, Redis brokers, object storage buckets, domain URLs, and cryptographic/OAuth/AI credentials defined in `.env.*.example` and `docs/deployment/ENVIRONMENT_MATRIX.md`.
 
 ## 3. API-First Development & Contract Standards
 - All capabilities must be designed API-first with typed Pydantic v2 schemas and OpenAPI 3.1 annotations.

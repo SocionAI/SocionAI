@@ -33,6 +33,8 @@ DIAGNOSE  ───►  PLAN  ───►  CONFIRM  ───►  EXECUTE  ─�
 11. **Document Architectural Deviations:** Any change to database schemas, APIs, or service contracts must be accompanied by an Architecture Decision Record (ADR) in `docs/adr/`.
 12. **Continuous Status Tracking:** Always update `docs/project-management/IMPLEMENTATION_STATUS.md` upon completing milestones.
 13. **Console Cleanliness & Spell Check Gate (cSpell):** After completing code changes and prior to executing test suites or requesting review, all console problems (including unhandled warnings, deprecations, syntax noise, and linter alerts) must be removed. Run spell check across modified files, resolve genuine spelling errors, and register all legitimate technical, framework, or domain-specific unknown words in `cspell.json`.
+14. **Three-Environment Separation (DEV / QA / PROD):** `DEV` (`development`), `QA` (`qa`), and `PROD` (`production`) must remain strictly separated across databases, Redis brokers, S3 buckets, encryption keys, OAuth clients, billing keys, and AI credentials (`docs/deployment/ENVIRONMENT_MATRIX.md`). Cross-environment contamination is prohibited and enforced by startup guards in `apps/backend/app/core/config.py`.
+15. **CI/CD & Approval-Controlled Promotion Gate:** No release may promote to `PROD` directly from `DEV` or without passing automated CI checks, Change Impact Analysis (`app/modules/platform_ops/analyzer.py`), QA verification, explicit `RELEASE_APPROVE_PROD` approval, and a verified pre-deploy database backup when migrations are present (`docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md`).
 
 ---
 
@@ -76,12 +78,13 @@ flowchart TD
     subgraph Modules["Modular Monolith Core (apps/backend/app/modules/)"]
         M_TENANT["tenancy"]
         M_ID["identity"]
-        M_CHAN["channels"]
+        M_CHAN["integrations"]
         M_AI["ai_engine"]
         M_PUB["publishing"]
-        M_REP["reputation"]
-        M_ANLY["analytics"]
+        M_APP["approvals"]
+        M_INB["inbox"]
         M_BILL["billing"]
+        M_OPS["platform_ops"]
     end
 
     subgraph Storage["Data & Cache Tier"]

@@ -19,6 +19,15 @@ celery_app = Celery(
         "app.modules.integrations.meta.tasks",
         "app.modules.integrations.linkedin.tasks",
         "app.modules.integrations.x.tasks",
+        "app.modules.integrations.youtube.tasks",
+        "app.modules.integrations.pinterest.tasks",
+        "app.modules.integrations.whatsapp.tasks",
+        "app.modules.integrations.google_ads.tasks",
+        "app.modules.integrations.google_analytics.tasks",
+        "app.modules.ai_engine.tasks",
+        "app.modules.publishing.tasks",
+        "app.modules.approvals.tasks",
+        "app.modules.inbox.tasks",
     ],
 )
 
@@ -58,11 +67,51 @@ celery_app.conf.update(
             "queue": "publishing"
         },
         "app.modules.integrations.x.tasks.run_x_adaptive_sync_*": {"queue": "sync"},
+        "app.modules.integrations.youtube.tasks.run_youtube_publishing_*": {"queue": "publishing"},
+        "app.modules.integrations.youtube.tasks.dispatch_org_youtube_*": {"queue": "publishing"},
+        "app.modules.integrations.youtube.tasks.run_youtube_sync_*": {"queue": "sync"},
+        "app.modules.integrations.youtube.tasks.sync_org_youtube_*": {"queue": "sync"},
+        "app.modules.integrations.pinterest.tasks.run_pinterest_publishing_*": {
+            "queue": "publishing"
+        },
+        "app.modules.integrations.pinterest.tasks.dispatch_org_pinterest_*": {
+            "queue": "publishing"
+        },
+        "app.modules.integrations.pinterest.tasks.run_pinterest_sync_*": {"queue": "sync"},
+        "app.modules.integrations.pinterest.tasks.sync_org_pinterest_*": {"queue": "sync"},
+        "app.modules.integrations.whatsapp.tasks.run_whatsapp_campaigns_*": {"queue": "publishing"},
+        "app.modules.integrations.whatsapp.tasks.dispatch_org_whatsapp_*": {"queue": "publishing"},
+        "app.modules.integrations.whatsapp.tasks.run_whatsapp_sync_*": {"queue": "sync"},
+        "app.modules.integrations.whatsapp.tasks.sync_org_whatsapp_*": {"queue": "sync"},
+        "app.modules.integrations.google_ads.tasks.run_google_ads_sync_*": {"queue": "sync"},
+        "app.modules.integrations.google_ads.tasks.sync_org_google_ads_*": {"queue": "sync"},
+        "app.modules.integrations.google_analytics.tasks.run_google_analytics_sync_*": {
+            "queue": "sync"
+        },
+        "app.modules.integrations.google_analytics.tasks.sync_org_google_analytics_*": {
+            "queue": "sync"
+        },
+        "app.modules.ai_engine.tasks.*": {"queue": "ai_gen"},
+        "app.modules.publishing.tasks.*": {"queue": "publishing"},
+        "app.modules.approvals.tasks.*": {"queue": "publishing"},
+        "app.modules.inbox.tasks.*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
     },
     beat_schedule={
+        "publishing-scheduler-sweep": {
+            "task": "app.modules.publishing.tasks.run_publishing_scheduler_sweep_task",
+            "schedule": 60.0,
+        },
+        "approvals-reminders-sweep": {
+            "task": "app.modules.approvals.tasks.run_approval_reminders_and_expirations_sweep_task",
+            "schedule": 300.0,
+        },
+        "inbox-sla-escalation-sweep": {
+            "task": "app.modules.inbox.tasks.run_inbox_sla_sweep_task",
+            "schedule": 180.0,
+        },
         "gbp-scheduled-posts-dispatch": {
             "task": "app.modules.integrations.gbp.tasks.run_gbp_scheduled_posts_sweep_task",
             "schedule": 60.0,
@@ -82,6 +131,38 @@ celery_app.conf.update(
         "x-adaptive-sync-sweep": {
             "task": "app.modules.integrations.x.tasks.run_x_adaptive_sync_sweep_task",
             "schedule": 300.0,
+        },
+        "youtube-publishing-sweep": {
+            "task": "app.modules.integrations.youtube.tasks.run_youtube_publishing_sweep_task",
+            "schedule": 60.0,
+        },
+        "youtube-sync-sweep": {
+            "task": "app.modules.integrations.youtube.tasks.run_youtube_sync_sweep_task",
+            "schedule": 900.0,
+        },
+        "pinterest-publishing-sweep": {
+            "task": "app.modules.integrations.pinterest.tasks.run_pinterest_publishing_sweep_task",
+            "schedule": 60.0,
+        },
+        "pinterest-sync-sweep": {
+            "task": "app.modules.integrations.pinterest.tasks.run_pinterest_sync_sweep_task",
+            "schedule": 600.0,
+        },
+        "whatsapp-campaigns-dispatch": {
+            "task": "app.modules.integrations.whatsapp.tasks.run_whatsapp_campaigns_sweep_task",
+            "schedule": 60.0,
+        },
+        "whatsapp-sync-sweep": {
+            "task": "app.modules.integrations.whatsapp.tasks.run_whatsapp_sync_sweep_task",
+            "schedule": 300.0,
+        },
+        "google-ads-sync-sweep": {
+            "task": "app.modules.integrations.google_ads.tasks.run_google_ads_sync_sweep_task",
+            "schedule": 3600.0,
+        },
+        "google-analytics-sync-sweep": {
+            "task": "app.modules.integrations.google_analytics.tasks.run_google_analytics_sync_sweep_task",
+            "schedule": 3600.0,
         },
     },
 )

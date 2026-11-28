@@ -20,7 +20,9 @@ from app.core.logging import get_logger
 logger = get_logger("damco.integrations.tasks")
 
 
-async def _with_tenant_async_session(organization_id_str: str, coro_fn) -> dict[str, Any]:
+async def _with_tenant_async_session(
+    organization_id_str: str | uuid.UUID, coro_fn
+) -> dict[str, Any]:
     """
     Creates a task-scoped async engine (NullPool) safe for repeated asyncio.run() invocations
     inside Celery workers and injects PostgreSQL RLS organization context.
@@ -38,7 +40,7 @@ async def _with_tenant_async_session(organization_id_str: str, coro_fn) -> dict[
         async with session_factory() as db:
             await db.execute(
                 text("SELECT set_config('app.current_organization_id', :org_id, true);"),
-                {"org_id": organization_id_str},
+                {"org_id": str(organization_id_str)},
             )
             result = await coro_fn(db)
             await db.commit()
