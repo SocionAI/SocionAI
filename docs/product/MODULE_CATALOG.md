@@ -3,6 +3,7 @@
 **Document ID:** `MOD-CAT-001`  
 **Classification:** Modular Monolith Architecture Specification  
 **Implementation Target:** `apps/backend/app/modules/`  
+**Comprehensive Services, Apps & Packages Catalog:** [SERVICES_AND_APPS_CATALOG.md](../architecture/SERVICES_AND_APPS_CATALOG.md)  
 
 ---
 
@@ -48,12 +49,12 @@ flowchart TD
 - **Public API:** `AuthService.authenticate_user(email, password)`, `AuthService.verify_permission(user_id, perm)`.
 - **Extraction Feasibility:** High (can become an independent OAuth/OIDC microservice).
 
-### Module 3: Channels & OAuth Vault (`app/modules/channels/`)
-- **Objective:** Manage external channel connections, OAuth 2.0 handshakes, token refresh loops, and rate limiters.
-- **Key Entities:** `ChannelAccount`, `ChannelCredential` (encrypted), `WebhookEvent`.
-- **Supported Providers:** GBP, Meta (FB/IG), LinkedIn, X, WhatsApp, Google Ads, GA4.
-- **Public API:** `ChannelService.get_active_adapter(account_id)`, `ChannelService.refresh_credentials()`.
-- **Extraction Feasibility:** Medium (contains provider adapters).
+### Module 3: Integrations Hub & Channel Providers (`app/modules/integrations/`)
+- **Objective:** Centralized OAuth 2.0 PKCE + AES-256-GCM TokenVault, signed webhook ingestion, sandbox mocks, and 10 provider sub-modules (`gbp`, `meta`, `linkedin`, `x`, `youtube`, `pinterest`, `whatsapp`, `google_ads`, `google_analytics`).
+- **Key Entities:** `ProviderCatalog`, `IntegrationConnection`, `OAuthStateToken`, `WebhookEvent`, and provider-specific account/mapping/campaign entities.
+- **Supported Providers:** GBP, Meta (FB/IG), LinkedIn, X, YouTube, Pinterest, WhatsApp Business, Google Ads, GA4.
+- **Public API:** `services.get_connections_overview()`, `services.initiate_oauth_authorization()`, `services.list_provider_capabilities()`.
+- **Extraction Feasibility:** Medium (contains provider adapters & Celery sync/dispatch tasks).
 
 ### Module 4: AI Orchestration Engine (`app/modules/ai_engine/`)
 - **Objective:** Multi-provider LLM routing, prompt template interpolation, safety guardrails, token usage tracking, and image/video dispatch.
@@ -90,3 +91,12 @@ flowchart TD
 - **Key Entities:** `Campaign`, `CampaignChannel`, `CampaignAssetLink`, `CampaignAudienceSegment`, `CampaignAudienceLink`, `CampaignBudget`, `CampaignBudgetAllocation`, `CampaignUtmConfig`, `CampaignMetricSnapshot`, `CampaignStatusHistory`, `CampaignTask`, `CampaignComment`, `CampaignActivity`.
 - **Public API:** `service.create_campaign()`, `service.submit_campaign_for_approval()`, `service.handle_campaign_approval_transition()`, `service.update_campaign_budget()`, `tasks.run_campaigns_lifecycle_sweep_task()`.
 - **Extraction Feasibility:** Medium (integrates across `approvals`, `publishing`, `inbox`, `integrations`, `ai_engine`, and `billing`).
+
+### Modules 10–14: Business, Approvals, Platform Control Plane & Utility Services
+- **Module 10 (`app/modules/business/`):** Multi-business profiles, brand kits, S3 logos, 7-day operating/special hours, product catalogs, industry/category taxonomy, and verification (`52` OpenAPI operations).
+- **Module 11 (`app/modules/approvals/`):** Multi-stage sequential/parallel/conditional approval engine, workflow builder, non-chaining delegations, `@mention` comments, content diff/restore, SLA reminders, and fail-closed `gatekeeper.py` (`33` OpenAPI operations, `10` ORM models).
+- **Module 12 (`app/modules/platform_ops/`):** DEV/QA/PROD release governance, Change Impact Analysis (`analyzer.py`), pre-deploy backup verification, deployment rollbacks, monitoring alerts, feature flags, audit logs, and tenant support tickets (`31` OpenAPI operations, `11` ORM models).
+- **Module 13 (`app/modules/notifications/`):** Windows native DEV SMTP & web inbox capture helper (`dev_mail_server.py`) complementing Docker Mailpit and `app/common/email.py`.
+- **Module 14 (`app/modules/health/` & `app/modules/sample_jobs/`):** Liveness/readiness probes across Postgres, Redis, Silo S3, and Celery worker ping plus validation worker jobs (`10` combined OpenAPI operations).
+
+> For full endpoint counts, Celery Beat schedules, Docker Compose services, Next.js Admin/Customer portal panels, Expo Mobile tabs, `@damco/ui` shared components/hooks, and seeded DEV accounts, see [SERVICES_AND_APPS_CATALOG.md](../architecture/SERVICES_AND_APPS_CATALOG.md).

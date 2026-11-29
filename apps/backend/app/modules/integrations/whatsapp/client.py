@@ -85,7 +85,7 @@ def translate_whatsapp_error_response(
         return WhatsAppProviderException(
             f"WhatsApp re-engagement window closed (error 131047): {raw_msg}",
             code="WHATSAPP_24H_WINDOW_CLOSED",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             wa_error_code=131047,
             graph_subcode=subcode,
             details=details,

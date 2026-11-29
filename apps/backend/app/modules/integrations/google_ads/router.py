@@ -637,7 +637,7 @@ async def list_checkpoints_endpoint(
 
 @router.post(
     "/unsupported-actions",
-    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     summary="Explicitly Reject Unsupported Google Ads Operations (HTTP 422)",
 )
 async def unsupported_action_endpoint(

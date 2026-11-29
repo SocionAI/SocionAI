@@ -786,7 +786,7 @@ async def whatsapp_webhook_ingest_endpoint(
 
 @router.post(
     "/unsupported-actions",
-    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     summary="Explicit Guard Rejecting Unsupported Cloud API Actions (HTTP 422)",
 )
 async def reject_unsupported_whatsapp_action_endpoint(

@@ -239,7 +239,7 @@ def reject_unsupported_inbox_operation(
     raise BasePlatformException(
         message=reason,
         code="UNSUPPORTED_PROVIDER_OPERATION",
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         details={"provider_key": platform, "operation": operation},
     )
 

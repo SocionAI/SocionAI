@@ -121,7 +121,7 @@ def translate_google_ads_error(response: httpx.Response) -> GoogleAdsProviderExc
         return GoogleAdsProviderException(
             f"Unsupported campaign structure or bidding operation: {raw_msg}",
             code="GOOGLE_ADS_UNSUPPORTED_FOR_CAMPAIGN_TYPE",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             gads_error_code=top_code,
         )
 
@@ -129,7 +129,7 @@ def translate_google_ads_error(response: httpx.Response) -> GoogleAdsProviderExc
         return GoogleAdsProviderException(
             f"Google Ads validation error: {raw_msg}",
             code="GOOGLE_ADS_BAD_REQUEST",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             gads_error_code=top_code,
         )
 

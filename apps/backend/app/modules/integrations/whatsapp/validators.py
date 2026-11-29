@@ -118,7 +118,7 @@ class UnsupportedWhatsAppOperationError(BasePlatformException):
         super().__init__(
             message=msg,
             code="UNSUPPORTED_PROVIDER_OPERATION",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details={"provider_key": "whatsapp_business", "operation_key": operation_key},
         )
 

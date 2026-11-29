@@ -1797,7 +1797,7 @@ async def send_message(
                     f"'{template_row.status}' (must be APPROVED)."
                 ),
                 code="WHATSAPP_TEMPLATE_NOT_APPROVED",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
         pricing_category = "FREE_ENTRY_POINT" if fep_open else template_row.category
         if template_row.category == WhatsAppTemplateCategory.MARKETING.value:
@@ -1805,13 +1805,13 @@ async def send_message(
                 raise BasePlatformException(
                     message="Recipient contact has opted out (STOP); marketing messages prohibited.",
                     code="WHATSAPP_CONTACT_OPTED_OUT",
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 )
             if contact.opt_in_status != WhatsAppOptInStatus.OPTED_IN.value:
                 raise BasePlatformException(
                     message="Explicit OPTED_IN consent is required before sending MARKETING templates.",
                     code="WHATSAPP_OPT_IN_REQUIRED",
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 )
             if contact.marketing_cooldown_until and contact.marketing_cooldown_until > now:
                 raise BasePlatformException(
@@ -1842,14 +1842,14 @@ async def send_message(
                 "24-hour Customer Service Window is closed for this contact (would fail with 131047). "
                 "Send a Meta-approved template message instead.",
                 code="WHATSAPP_24H_WINDOW_CLOSED",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 wa_error_code=131047,
             )
         if contact.opt_in_status == WhatsAppOptInStatus.OPTED_OUT.value:
             raise BasePlatformException(
                 message="Recipient opted out; outbound dispatch blocked.",
                 code="WHATSAPP_CONTACT_OPTED_OUT",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
         pricing_category = "FREE_ENTRY_POINT" if fep_open else "SERVICE"
 

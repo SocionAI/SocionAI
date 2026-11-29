@@ -173,7 +173,7 @@ class XHttpClient:
             return XProviderException(
                 f"X invalid request: {detail}",
                 code="X_BAD_REQUEST",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 details={"rate_limit": headers_info},
             )
         return XProviderException(

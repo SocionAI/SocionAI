@@ -726,3 +726,23 @@
 
 
 
+
+
+
+---
+
+## 24. Milestone 24 — Post-Delivery Maintenance: DEV Seeder Idempotency, Deprecation Cleanup & Services Catalog (Session Continuation)
+
+### 24.1 Deliverables Implemented
+- **DEV Demo Seeder Idempotency Fixes (`scripts/seed_dev_demo_data.py`):** Corrected six seeder bugs discovered during live idempotency runs: (1) `voice_preset` changed from non-existent `WARM_ARTISANAL` to `FRIENDLY`; (2) inbox `assist_action` changed from non-existent `DRAFT_REPLY` to `REPLY_DRAFT`; (3) content calendar scheduled post now uses `submit_for_approval=True` and auto-approve via `POST /api/v1/approvals/instances/{id}/act` to satisfy the default approval workflow gate; (4) campaign channel `provider_key` corrected from `facebook`/`instagram` to `meta_facebook`/`meta_instagram`; (5) WhatsApp idempotency check switched to `GET /wabas` list (the `wabas_count` field on the subscription DTO does not exist); (6) monitoring alert fetch corrected from non-existent `GET /api/v1/platform/monitoring/alerts` to `GET /api/v1/platform/monitoring` with `data["alerts"]` extraction.
+- **Full `HTTP_422_UNPROCESSABLE_ENTITY` Deprecation Elimination:** Replaced all `21` remaining occurrences of the deprecated Starlette constant across `8` backend Python files (`inbox/capability_guard.py`, `integrations/google_ads/client.py`, `integrations/google_ads/validators.py`, `integrations/whatsapp/client.py`, `integrations/whatsapp/service.py`, `integrations/whatsapp/validators.py`, `integrations/x/client.py`, `integrations/x/validators.py`) with the current `HTTP_422_UNPROCESSABLE_CONTENT`. Combined with the two `router.py` decorator fixes from the previous session, the codebase is now fully `StarletteDeprecationWarning`-free.
+- **Full-Stack Services & Applications Catalog (`docs/architecture/SERVICES_AND_APPS_CATALOG.md`):** New comprehensive reference document cataloguing all 9 Docker Compose services (PostgreSQL 16, Redis 7, MinIO, Mailpit, FastAPI backend, Celery worker, Celery Beat, web-admin, web-customer), all 14 FastAPI backend modules with their router prefixes and key capabilities, all Celery queues and Beat schedules, all Admin portal sidebar panels, all Customer portal tabs and sub-panels, all Mobile app routes, all `@damco/ui` components and hooks, and DEV seed accounts with credentials.
+- **cspell.json domain vocabulary additions:** Registered `axllent`, `Bandra`, `Chikmagalur`, `Arabica`, `craftspersons`, `pname`, `segs` to prevent false-positive spell-check failures on seeder and catalog content.
+
+### 24.2 Honest Verification Summary
+- **Backend Linting & Formatting (`ruff check apps/backend scripts` + `ruff format --check`):** Exited `0` — all checks passed across all files including the 8 newly fixed deprecation files.
+- **Pytest Unit + Integration (`reports/e2e/evidence/backend-unit-junit.xml`):** `516/516` tests passed (`0` failures, `0` errors, `0` skipped, `79.70s`).
+- **Full-Stack E2E (`reports/e2e/evidence/backend-e2e-junit.xml`):** `21/21` real-service E2E suites passed (`0` failures, `0` errors, `0` skipped, `76.30s`).
+- **cspell lint:** `0` issues across all `748` checked files after adding domain words.
+- **DEV Seeder (`.\enterprise.ps1 -Action seed`):** Idempotent exit `0` — live HTTP verification confirmed 2 teams, 2 businesses, 10 integration providers, 2 AI content items, 1 approval workflow, 1 pending approval task, 3 publishing schedules, 2 inbox conversations, 3 campaigns, 1 audience segment, 1 support ticket, 9 feature flags, 1 monitoring alert.
+- **Zero remaining `HTTP_422_UNPROCESSABLE_ENTITY` occurrences** confirmed by search returning `0` matches.

@@ -408,6 +408,11 @@ function Invoke-DefaultSeed {
     $env:PYTHONPATH = $BackendDir
     Invoke-External -Executable $VenvPython -Arguments @($seedScript) | Out-Null
     Write-Host '  [PASS] Default role accounts, plans, promo coupon (DAMCO25), and taxonomy ready.' -ForegroundColor Green
+    $demoSeedScript = Join-Path $Root 'scripts\seed_dev_demo_data.py'
+    if (Test-Path $demoSeedScript) {
+        Invoke-External -Executable $VenvPython -Arguments @($demoSeedScript) | Out-Null
+        Write-Host '  [PASS] DEV & Sandbox dummy business, omnichannel, campaign, AI & inbox records ready.' -ForegroundColor Green
+    }
 }
 
 function Start-TrackedBackgroundProcess {

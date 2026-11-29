@@ -198,7 +198,7 @@ def raise_unsupported_google_ads_operation(operation: str) -> None:
     raise BasePlatformException(
         message=reason,
         code="UNSUPPORTED_PROVIDER_OPERATION",
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         details={"operation": operation},
     )
 
@@ -234,7 +234,7 @@ def validate_campaign_configuration(
         raise BasePlatformException(
             message=f"Bidding strategy '{bid}' is incompatible with '{ch}' campaigns. Supported strategies: {sorted(allowed_bids)}.",
             code="GOOGLE_ADS_INCOMPATIBLE_BIDDING",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details={"channel_type": ch, "bidding_strategy_type": bid},
         )
 
@@ -268,7 +268,7 @@ def validate_spend_confirmation(
         raise BasePlatformException(
             message=f"Explicit user confirmation ('confirm_spend_action=true') is required before {action_label}.",
             code="SPEND_CONFIRMATION_REQUIRED",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details={"action": action_label},
         )
     if (
@@ -282,7 +282,7 @@ def validate_spend_confirmation(
                 f"({micros_to_decimal_str(max_ceiling_micros)})."
             ),
             code="BUDGET_SAFETY_CEILING_EXCEEDED",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details={"amount_micros": amount_micros, "max_ceiling_micros": max_ceiling_micros},
         )
 
@@ -297,7 +297,7 @@ def validate_ad_group_for_campaign(
             raise BasePlatformException(
                 message="Performance Max campaigns do not use traditional AdGroups; set is_asset_group=true for AssetGroup definitions.",
                 code="UNSUPPORTED_PROVIDER_OPERATION",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
         return "ASSET_GROUP"
 
@@ -307,7 +307,7 @@ def validate_ad_group_for_campaign(
         raise BasePlatformException(
             message=f"AdGroup type '{agt}' is invalid for '{ch}' campaigns. Allowed: {sorted(allowed)}.",
             code="GOOGLE_ADS_INCOMPATIBLE_AD_GROUP",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     return agt
 
@@ -331,7 +331,7 @@ async def validate_ad_payload(
         raise BasePlatformException(
             message=f"Ad format '{at}' is incompatible with '{ch}' campaigns. Supported: {sorted(allowed_ads)}.",
             code="GOOGLE_ADS_INCOMPATIBLE_AD_TYPE",
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
 
     if not final_urls:
@@ -414,14 +414,14 @@ def validate_keyword_operation(
             raise BasePlatformException(
                 message=f"Campaign-level negative keywords via standard criteria are restricted on '{ch}'.",
                 code="GOOGLE_ADS_UNSUPPORTED_TARGETING",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
     else:
         if ch not in POSITIVE_KEYWORD_CHANNELS:
             raise BasePlatformException(
                 message=f"Positive keywords are only supported for SEARCH campaigns (unsupported on '{ch}').",
                 code="GOOGLE_ADS_INCOMPATIBLE_TARGETING",
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
     return clean_text, mt
 

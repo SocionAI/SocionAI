@@ -144,6 +144,8 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 
 - **Engineering Charter:** [`AGENTS.md`](./AGENTS.md)
 - **System Architecture Document:** [`docs/architecture/SAD.md`](./docs/architecture/SAD.md)
+- **Full Services & Apps Catalog:** [`docs/architecture/SERVICES_AND_APPS_CATALOG.md`](./docs/architecture/SERVICES_AND_APPS_CATALOG.md)
+- **Module Catalog & Boundaries:** [`docs/product/MODULE_CATALOG.md`](./docs/product/MODULE_CATALOG.md)
 - **Product Requirements Document:** [`docs/product/PRD.md`](./docs/product/PRD.md)
 - **Brand Identity Skill:** [`.agents/skills/brand-guidelines/SKILL.md`](./.agents/skills/brand-guidelines/SKILL.md)
 - **E2E Automation Testing Guide:** [`docs/testing/E2E_TESTING_GUIDE.md`](./docs/testing/E2E_TESTING_GUIDE.md)
