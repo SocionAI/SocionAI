@@ -17,6 +17,7 @@ from app.modules.ai_engine.router import router as ai_engine_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
+from app.modules.campaigns.router import router as campaigns_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.inbox.router import router as inbox_router
@@ -115,6 +116,7 @@ def create_application() -> FastAPI:
     app.include_router(publishing_router, prefix=settings.API_V1_PREFIX)
     app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
     app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(campaigns_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
 

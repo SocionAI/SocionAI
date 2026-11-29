@@ -34,6 +34,7 @@ async def emit_publishing_notification(
     dedup_key: str | None = None,
     metadata: dict[str, Any] | None = None,
     request_email_hook: bool = False,
+    recipient_email: str | None = None,
 ) -> PublishingNotification:
     """Inserts a deduplicated notification record inside the current RLS transaction."""
     if dedup_key:
@@ -49,6 +50,39 @@ async def emit_publishing_notification(
             return existing
 
     email_status = "HOOK_RECORDED" if request_email_hook else "NOT_REQUESTED"
+    if request_email_hook and recipient_email:
+        from app.common.email import (
+            EmailSendRequest,
+            EmailService,
+            render_notification_email,
+        )
+
+        subject, text_body, html_body = render_notification_email(
+            title=title,
+            message=message,
+            category=notification_type,
+            severity=severity,
+        )
+        send_res = await EmailService.send_email(
+            db,
+            EmailSendRequest(
+                to_emails=[recipient_email],
+                subject=subject,
+                text_body=text_body,
+                html_body=html_body,
+                category=notification_type[:48],
+                template_key="publishing_notification",
+                organization_id=organization_id,
+                user_id=recipient_user_id,
+                metadata={
+                    k: v
+                    for k, v in dict(metadata or {}).items()
+                    if "otp" not in k.lower() and "secret" not in k.lower()
+                },
+            ),
+        )
+        email_status = send_res.status
+
     row = PublishingNotification(
         id=uuid.uuid4(),
         organization_id=organization_id,

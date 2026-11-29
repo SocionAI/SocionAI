@@ -54,6 +54,19 @@ flowchart TD
    - Remote data: TanStack Query (`useQuery`, `useMutation`) with optimistic updates.
    - Local UI state: Zustand stores (e.g. `useComposerStore`).
 
+5. **Reusable Data Tables, Pagination, Filtering, Sorting, Loading & Forms (`@damco/ui`):**
+   - Never build per-module pagination or ad-hoc table search/filter logic when shared primitives fit.
+   - **Pagination & Table State:** Import `DataTable`, `Pagination`, `PageSizeSelector` (`10`, `20`, `50`, `100`), `TableToolbar`, and hooks `usePagination`, `usePaginatedQuery`, `useTableState` (`packages/ui/src/`). Sync filters/sorting across page changes and optionally sync query params via `syncToUrl: true`. Use conventional page-based pagination for admin/management tables; reserve `InfiniteScroll` + `useInfiniteQuery` for continuous feed views.
+   - **Search, Filters & Sorting:** Use `SearchInput`, `FilterBar`, `FilterDropdown`, `MultiSelectFilter`, `DateRangeFilter`, `ActiveFilterChips`, with `useFilters`, `useDebouncedSearch`, `useFilterQuery`, and `useSorting` (resets page cleanly on sort/filter change).
+   - **Loading & Lazy Loading:** Use `LoadingSpinner`, `SkeletonLoader`, `TableSkeleton`, `PageLoader`, `LoadingState`, `EmptyState`, `ErrorState` (with retry handler), plus `LazyImage` (`IntersectionObserver`) and `useLazyLoad` for deferred widgets/datasets.
+   - **Forms & Validation:** Use `FormField`, `FormSubmitButton` (prevents duplicate submissions via `isSubmitting`), and `useUnsavedChangesWarning` on multi-step wizards or dirty editors.
+   - **Shared HTTP Client:** Use `apiRequest` / `paginatedRequest` from `@damco/ui` supporting `AbortSignal` cancellation, idempotent `Idempotency-Key` headers, and RFC 7807 `ApiClientError` handling.
+   ```tsx
+   const table = useTableState({ defaultPageSize: 20, defaultSortBy: "created_at", defaultSortOrder: "desc" });
+   // Renders SearchInput + FilterBar + DataTable + PageSizeSelector + Pagination uniformly
+   ```
+6. **Token Efficiency:** Search target paths directly; import `@damco/ts-types` instead of duplicating API DTOs.
+
 ## Testing & Quality Gates
 - Execute component tests: `pnpm test`
 - Type verification: `pnpm type-check`

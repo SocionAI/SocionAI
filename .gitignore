@@ -142,6 +142,7 @@ site/
 tmp/
 temp/
 scratch/
+.local/
 reports/playwright-artifacts/
 reports/playwright-html/
 reports/playwright-results.json

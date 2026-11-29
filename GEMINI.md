@@ -59,6 +59,8 @@ Gemini must adhere to the modular project rules and open agent skills located in
 4. **Respect Tenancy Isolation:** Enforce PostgreSQL Row-Level Security (RLS) on all tenant-scoped entities.
 5. **Enforce Three-Environment & CI/CD Governance:** Maintain strict DEV/QA/PROD separation, analyze release impact via `platform_ops.analyzer`, and never deploy migrations without verified pre-deploy backups.
 6. **Console & Spell Check Hygiene:** Before executing test suites or finalizing tasks, eliminate all console noise, warnings, and deprecation alerts, run cspell lint, and register any domain-specific terminology in `cspell.json`.
+7. **Reuse Shared UI, Query, Email & OTP Infrastructure:** Read relevant `.agents/skills/` before coding; reuse `packages/ui/` tables, pagination (`page_size` `10`/`20`/`50`/`100`), filter/sort hooks, skeleton/lazy loaders, `app/common/pagination.py`, `app/common/email.py`, and DEV local SMTP capture (`:1025` / web inbox `:8025`).
+8. **AI Token & Credit Efficiency:** Exclude `node_modules`, `.next`, `dist`, `build`, `.venv`, `reports/`, and lockfiles from searches; target exact paths/symbols; avoid printing full files or repeating completed audits; never skip tests, RLS checks, or security reviews to save tokens.
 
 ---
 

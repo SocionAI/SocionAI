@@ -1106,13 +1106,19 @@ async def revoke_agency_client_relationship(
     await db.commit()
 
 
-async def list_all_organizations(db: AsyncSession) -> list[Organization]:
-    """Lists all non-deleted organizations across the platform for admin governance."""
-    stmt = (
-        select(Organization)
-        .where(Organization.is_deleted.is_(False))
-        .order_by(Organization.created_at.desc())
-    )
+async def list_all_organizations(
+    db: AsyncSession,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    search: str | None = None,
+) -> list[Organization]:
+    """Lists non-deleted organizations across the platform for admin governance (newest first)."""
+    stmt = select(Organization).where(Organization.is_deleted.is_(False))
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        stmt = stmt.where((Organization.name.ilike(term)) | (Organization.slug.ilike(term)))
+    stmt = stmt.order_by(Organization.created_at.desc()).limit(limit).offset(offset)
     res = await db.execute(stmt)
     return list(res.scalars().all())
 

@@ -68,6 +68,20 @@ class Settings(BaseSettings):
     CELERY_BROKER_URL: str = "redis://:dev_redis_secret@localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://:dev_redis_secret@localhost:6379/2"
 
+    # ── Email Transport & OTP Security (DEV Local Capture / QA / PROD SMTP) ───
+    EMAIL_PROVIDER: Literal["local_capture", "smtp", "sandbox_noop"] = "local_capture"
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = "no-reply@damco-platform.local"
+    SMTP_FROM_NAME: str = "DAMCO Business Growth Platform"
+    EMAIL_USE_TLS: bool = False
+    MAILPIT_WEB_URL: str = "http://localhost:8025"
+    OTP_EXPIRY_MINUTES: int = 10
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    OTP_MAX_ATTEMPTS: int = 5
+
     # ── Cryptography & Security ───────────────────────────────────────────────
     JWT_SECRET_KEY: str = "dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only"
     JWT_ALGORITHM: str = "HS256"
@@ -295,6 +309,14 @@ class Settings(BaseSettings):
             if any(marker in bucket_lower for marker in ("-dev", "_dev", "-qa", "_qa")):
                 raise ValueError(
                     "Production S3 bucket must not reference DEV or QA storage buckets"
+                )
+            if self.EMAIL_PROVIDER == "local_capture" or self.SMTP_HOST.lower() in (
+                "localhost",
+                "127.0.0.1",
+                "mailpit",
+            ):
+                raise ValueError(
+                    "Production email configuration must not use local capture or localhost SMTP"
                 )
         elif self.ENVIRONMENT in ("qa", "staging"):
             if self.JWT_SECRET_KEY.startswith("dev_") or len(self.JWT_SECRET_KEY) < 32:

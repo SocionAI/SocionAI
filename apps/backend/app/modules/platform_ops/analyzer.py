@@ -32,6 +32,7 @@ _MODULE_PATH_RULES: tuple[tuple[str, str, str], ...] = (
     ("apps/backend/app/modules/publishing", "publishing", "HIGH"),
     ("apps/backend/app/modules/approvals", "approvals", "HIGH"),
     ("apps/backend/app/modules/inbox", "inbox", "HIGH"),
+    ("apps/backend/app/modules/campaigns", "campaigns", "HIGH"),
     ("apps/backend/app/modules/platform_ops", "platform_ops", "HIGH"),
 )
 

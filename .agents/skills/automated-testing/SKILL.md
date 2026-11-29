@@ -59,6 +59,10 @@ flowchart TD
 3. **Zero Test Fabrication Law:**
    - Never output "All tests passed" without executing the command and reporting real terminal results (counts, exit codes).
    - If tests fail, diagnose root causes, remediate code, and re-run until clean.
+4. **Local Email Capture & OTP End-to-End Verification:**
+   - Automated tests must never send real customer emails. Trigger OTP/verification/password-reset/notification emails through `EmailService` into the local capture server (`SMTP :1025`, HTTP inbox `http://localhost:8025/api/v1/messages`), fetch captured emails cleanly via HTTP helper, extract the OTP dynamically, and assert valid OTP, invalid OTP, expired OTP, max-attempt lock, resend cooldown, and rate-limit behavior.
+5. **Reusable UI Pagination, Filter & Sort Testing:**
+   - Component and E2E suites must test configurable `page_size` (`10`/`20`/`50`/`100`), search/filter/sort preservation across page switches, loading/empty/error states, and responsive mobile layouts.
 
 ## Standard Test Commands
 - Backend Test Suite: `uv run pytest apps/backend/tests -v --cov=app`

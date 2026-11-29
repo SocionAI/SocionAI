@@ -166,3 +166,8 @@ async def get_me_endpoint(
             organizations=orgs,
         )
     )
+
+
+from app.modules.identity.otp_router import otp_router  # noqa: E402
+
+router.include_router(otp_router)

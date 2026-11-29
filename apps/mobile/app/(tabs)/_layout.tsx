@@ -20,6 +20,10 @@ export default function TabLayout() {
         options={{ title: "Dashboard", tabBarLabel: "Dashboard" }}
       />
       <Tabs.Screen
+        name="campaigns"
+        options={{ title: "Campaigns", tabBarLabel: "Campaigns" }}
+      />
+      <Tabs.Screen
         name="approvals"
         options={{ title: "Approvals", tabBarLabel: "Approvals" }}
       />

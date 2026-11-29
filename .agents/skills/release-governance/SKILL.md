@@ -22,8 +22,8 @@ Directs all environment configuration, release manifest registration, automated 
 ## Mandatory Rules
 
 1. **Strict Environment Isolation:**
-   - Never share databases, Redis instances, S3 buckets, OAuth apps, Stripe keys, JWT secrets, or AES encryption keys across `DEV`, `QA`, and `PROD`.
-   - `config.py` fail-safe checks reject `DEBUG=True`, dev secrets, or `_dev`/`_qa` infrastructure names when `ENVIRONMENT=production`.
+   - Never share databases, Redis instances, S3 buckets, OAuth apps, Stripe keys, JWT secrets, email servers/credentials, or AES encryption keys across `DEV`, `QA`, and `PROD`.
+   - `config.py` fail-safe checks reject `DEBUG=True`, dev secrets, `EMAIL_PROVIDER=local_capture`, localhost SMTP hosts, or `_dev`/`_qa` infrastructure names when `ENVIRONMENT=production`.
 2. **Sequential Promotion & Approval Gates:**
    - All releases must follow `DEV -> QA -> PROD` via the exact immutable `commit_sha`. Never deploy untested code directly to `PROD`.
    - `QA` promotion requires `RELEASE_APPROVE_QA` (`QA_APPROVER` / `SUPER_ADMIN`).

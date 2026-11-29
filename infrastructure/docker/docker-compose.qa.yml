@@ -15,6 +15,9 @@ services:
   minio:
     container_name: damco_qa_minio
 
+  mailpit:
+    profiles: ["disabled-in-qa"]
+
   backend:
     container_name: damco_qa_backend
     environment:

@@ -90,6 +90,10 @@ if (Test-Path '.env.example') {
         'AES_SECRET_KEY',
         'CORS_ORIGINS',
         'ENABLE_SANDBOX_MODE',
+        'EMAIL_PROVIDER',
+        'SMTP_HOST',
+        'SMTP_PORT',
+        'OTP_EXPIRY_MINUTES',
         'S3_ENDPOINT_URL'
     )
     foreach ($v in $criticalVars) {

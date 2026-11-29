@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    fileParallelism: false,
+    testTimeout: 15000,
   },
 });

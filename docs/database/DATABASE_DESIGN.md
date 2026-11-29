@@ -124,3 +124,10 @@ erDiagram
   - Global Control Plane (`10`): `platform_releases`, `platform_environments`, `release_promotion_requests`, `release_approvals`, `platform_backup_records`, `platform_deployments`, `platform_test_runs`, `platform_monitoring_alerts`, `platform_feature_flags`, `platform_ops_audit_logs`.
   - Tenant-Scoped (`ENABLE + FORCE ROW LEVEL SECURITY`, total enforced RLS tables = **145**): `platform_support_tickets` with B-tree FK indexes and composite `(organization_id, created_at DESC)`.
 - **Additive Schema Extensions:** Added `users.platform_role` (`SUPER_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`, `OPS_ADMIN`, `SUPPORT_ADMIN`) and `ai_providers` encrypted vault columns (`platform_api_key_encrypted`, `platform_api_key_masked`, `platform_key_version`, `default_rate_limit_rpm`, `updated_by_user_id`).
+
+## 16. Campaign Management & Email OTP Schema (`20261129_0022`)
+
+- **Global Identity Security & Audit Tables (2):** `email_otp_challenges` (salted HMAC-SHA256 OTP hashes, expiry, max-attempts lock, cooldown timestamp) and `email_delivery_logs` (sanitized delivery status & message IDs; zero OTP secrets).
+- **Campaign Tables Added (13 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`, total enforced RLS tables = **158**):**
+  `campaigns`, `campaign_channels`, `campaign_asset_links`, `campaign_audience_segments`, `campaign_audience_links`, `campaign_budgets`, `campaign_budget_allocations`, `campaign_utm_configs`, `campaign_metric_snapshots`, `campaign_status_history`, `campaign_tasks`, `campaign_comments`, `campaign_activities`.
+- **Indexing & Integrity:** All 13 tables enforce `(organization_id, created_at DESC)` composite indexes, explicit FK B-tree indexes, unique `(organization_id, code)` and `(organization_id, idempotency_key)` on `campaigns`, unique `(campaign_id, provider_key, metric_date, source_type)` on `campaign_metric_snapshots`, and unique `(campaign_id)` on `campaign_budgets`.

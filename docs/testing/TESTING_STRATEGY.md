@@ -30,10 +30,12 @@ Every pull request must pass automated RLS isolation verification tests:
 
 ## 3. Automated Test Command Reference
 
-- **Backend Unit & Integration Tests:** `uv run pytest apps/backend/tests --ignore=apps/backend/tests/e2e -v --cov=app`
-- **Backend Real-Service E2E Tests:** `uv run pytest apps/backend/tests/e2e -v`
-- **Frontend Unit & Component Tests:** `pnpm -r --filter "./apps/web*" test`
-- **End-to-End Browser Tests (Playwright):** `pnpm test:e2e`
+- **Backend Unit & Integration Tests:** `uv run pytest apps/backend/tests --ignore=apps/backend/tests/e2e -v --cov=app --cov-report=term` (`514` tests across Core Infrastructure, Celery sweeps, Email/OTP, Tenancy, Billing & Payment Gateways, Businesses, AI Studio, Omnichannel Integrations across all 10 providers, Content Publishing, Approval Workflows, Unified Inbox, Platform Ops/Releases, and Campaign Management)
+- **Backend Real-Service E2E Tests:** `uv run pytest apps/backend/tests/e2e -v` (`21` suites covering PostgreSQL 16 + RLS, Redis 7.2, Celery Beat/Worker, MinIO S3, Mailpit `:8025`, Email OTP, and Omnichannel Campaign lifecycles)
+- **Frontend & Shared Component Suites (`packages/ui`, `web-admin`, `web-customer`, `mobile`):** `pnpm test` (`77` Vitest tests across `26` test files covering `@damco/ui` hooks/tables/forms, Admin Control Center, Customer Portal panels/wizards/subtabs, and Mobile Expo navigation & store contracts)
+- **End-to-End Browser Tests (Playwright):** `pnpm test:e2e` (`4` Chromium Playwright specs capturing `39` PNG evidence screenshots with zero flaky retries and zero console errors)
 - **Full-Stack E2E + Unified HTML Evidence Report:** `.\enterprise.ps1 -Action e2e` (see [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/E2E_TESTING_GUIDE.md))
 - **TypeScript Type Verification:** `pnpm type-check`
 - **Python Linting & Formatting:** `uv run ruff check apps/backend scripts`
+- **Email & OTP Local Capture Verification:** `apps/backend/tests/test_email_and_otp.py` + real-service E2E (`test_e2e_campaigns_and_otp.py`, including resend cooldown, incorrect OTP rejection & single-use replay protection) + Playwright live mail inbox `:8025` verification & forgot-password reset flow in `customer-portal.spec.ts`
+- **Reusable UI Primitive Tests:** `packages/ui/src/__tests__/reusable_table_and_hooks.test.tsx` & `packages/ui/src/__tests__/ui_components_and_hooks.test.tsx` (`DataTable`, `Pagination`, `PageSizeSelector`, `useTableState`, `FilterBar`, `DateRangeFilter`, `MultiSelectFilter`, `ActiveFilterChips`, `FormPrimitives`, `ConfirmDialog`, `LazyMedia`, `useInfiniteQuery`, `useLazyLoad`, `LoadingStates`)

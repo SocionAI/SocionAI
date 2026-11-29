@@ -16,6 +16,7 @@ import app.modules.ai_engine.models  # noqa: F401
 import app.modules.approvals.models  # noqa: F401
 import app.modules.billing.models  # noqa: F401
 import app.modules.business.models  # noqa: F401
+import app.modules.campaigns.models  # noqa: F401
 import app.modules.identity.models  # noqa: F401
 import app.modules.inbox.models  # noqa: F401
 import app.modules.integrations.gbp.models  # noqa: F401

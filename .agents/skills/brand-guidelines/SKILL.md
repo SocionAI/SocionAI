@@ -60,3 +60,8 @@ Runtime web applications mirror these canonical files into `apps/web-admin/publi
 - **Anatomy:** Two overlapping rounded rectangles connected at a single top-right corner, with one rectangle proportioned smaller than the other.
 - **Corner Radii:** `30px` for large hero/callout containers; `6px`–`10px` for compact UI cards and badges.
 - **Iconography:** Solid duotone styling split evenly between Damco Red (`#E32200`) and Burgundy (`#94122C`) on light backgrounds, or pure white (`#FFFFFF`) on dark backgrounds, framed in 1:1 square containers.
+
+## 7. Reusable Data Tables, Forms & State Surfaces
+- **Data Tables & Pagination:** Header row uses `#FBEEDB` (`Cream`) with `#100D08` uppercase bold text in Light mode and `#1C1813` with `#FFFFFF` text in Dark mode; active page/primary actions use solid Damco Red (`#E32200`) with `#FFFFFF` text (zero gradients).
+- **Status Badges & Alert Banners:** Pending states use Yellow (`#FF9408`) with `#100D08` text; errors/destructive actions use Damco Red (`#E32200`) with `#FFFFFF` text; secondary emphasis uses Burgundy (`#94122C`).
+- **Accessibility & Touch Targets:** Minimum `40px` control heights for pagination buttons, filter dropdowns, and mobile bottom navigation tabs; full `aria-label` and focus rings (`#E32200`).

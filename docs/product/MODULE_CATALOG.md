@@ -84,3 +84,9 @@ flowchart TD
 - **Key Entities:** `SubscriptionPlan`, `TenantSubscription`, `UsageMeterRecord`, `Invoice`.
 - **Public API:** `BillingService.check_entitlement(tenant_id, feature_key)`, `BillingService.record_usage()`.
 - **Extraction Feasibility:** High.
+
+### Module 9: Campaign Management & Orchestration (`app/modules/campaigns/`)
+- **Objective:** Coordinate omnichannel campaigns (`12` objectives, `11`-state gated lifecycle, 6-step wizard, AI/publishing asset linkage, consent-filtered Inbox/WhatsApp audience segments, planned-vs-actual budget ledger & threshold alerts, UTM builder, calendar, attribution analytics & CSV/JSON exports, and team task/comment collaboration).
+- **Key Entities:** `Campaign`, `CampaignChannel`, `CampaignAssetLink`, `CampaignAudienceSegment`, `CampaignAudienceLink`, `CampaignBudget`, `CampaignBudgetAllocation`, `CampaignUtmConfig`, `CampaignMetricSnapshot`, `CampaignStatusHistory`, `CampaignTask`, `CampaignComment`, `CampaignActivity`.
+- **Public API:** `service.create_campaign()`, `service.submit_campaign_for_approval()`, `service.handle_campaign_approval_transition()`, `service.update_campaign_budget()`, `tasks.run_campaigns_lifecycle_sweep_task()`.
+- **Extraction Feasibility:** Medium (integrates across `approvals`, `publishing`, `inbox`, `integrations`, `ai_engine`, and `billing`).

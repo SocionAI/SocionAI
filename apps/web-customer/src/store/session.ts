@@ -19,6 +19,7 @@ interface CustomerSessionState {
   }) => void;
   setOrganizations: (organizations: UserOrganizationSummary[], activeOrgId?: string | null) => void;
   setActiveOrgId: (orgId: string | null) => void;
+  setUser: (user: UserProfile) => void;
   clearSession: () => void;
   hydrateFromStorage: () => void;
 }
@@ -83,6 +84,22 @@ export const useCustomerSessionStore = create<CustomerSessionState>((set) => ({
         );
       }
       return { activeOrgId: orgId };
+    }),
+  setUser: (user) =>
+    set((state) => {
+      if (typeof window !== "undefined" && state.accessToken) {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            accessToken: state.accessToken,
+            refreshToken: state.refreshToken,
+            activeOrgId: state.activeOrgId,
+            user,
+            organizations: state.organizations,
+          })
+        );
+      }
+      return { user };
     }),
   clearSession: () => {
     if (typeof window !== "undefined") {

@@ -1,27 +1,62 @@
 "use client";
 
-import type { AuthSessionData } from "@damco/ts-types";
+import type {
+  AuthSessionData,
+  PasswordResetConfirmResult,
+  PasswordResetRequestResult,
+} from "@damco/ts-types";
 import { apiRequest, ApiClientError, BrandLogo, PulseCard, ThemeToggle } from "@damco/ui";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function CustomerAuthGate(): React.ReactElement {
   const setSession = useCustomerSessionStore((s) => s.setSession);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [orgName, setOrgName] = useState("");
   const [orgType, setOrgType] = useState<"STANDARD" | "AGENCY">("STANDARD");
+  const [resetRequested, setResetRequested] = useState(false);
+  const [resetOtp, setResetOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
+    setSuccessMsg(null);
     try {
+      if (mode === "reset") {
+        if (!resetRequested) {
+          const res = await apiRequest<PasswordResetRequestResult>(
+            "/api/v1/auth/password-reset/request",
+            { method: "POST", body: { email } }
+          );
+          setResetRequested(true);
+          setSuccessMsg(res.data.message);
+          return;
+        }
+        const res = await apiRequest<PasswordResetConfirmResult>(
+          "/api/v1/auth/password-reset/confirm",
+          {
+            method: "POST",
+            body: { email, otp_code: resetOtp, new_password: newPassword },
+          }
+        );
+        setSuccessMsg(res.data.message);
+        setMode("login");
+        setResetRequested(false);
+        setResetOtp("");
+        setNewPassword("");
+        setPassword("");
+        return;
+      }
+
       const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
       const payload =
         mode === "login"
@@ -69,20 +104,25 @@ export function CustomerAuthGate(): React.ReactElement {
           variant="hero"
           eyebrow="CUSTOMER & AGENCY COMMAND CENTER"
           title={
-            mode === "login" ? "Sign In to Your Workspace" : "Create Account & Organization"
+            mode === "login"
+              ? "Sign In to Your Workspace"
+              : mode === "register"
+                ? "Create Account & Organization"
+                : "Reset Account Password via Email OTP"
           }
         >
           <p className="mb-6 text-base text-[#100D08]/80 dark:text-white/80">
-            Manage multi-tenant organizations, teams, business locations, brand identity, and
-            subscription billing from a single portal.
+            Manage multi-tenant organizations, omnichannel campaigns, teams, business locations,
+            brand identity, and subscription billing from a single portal.
           </p>
 
-          <div className="mb-6 flex gap-2">
+          <div className="mb-6 flex flex-wrap gap-2">
             <button
               type="button"
               data-testid="customer-tab-login"
               onClick={() => {
                 setMode("login");
+                setResetRequested(false);
                 setErrorMsg(null);
               }}
               className={`rounded-md px-4 py-2 text-sm font-bold uppercase tracking-wider transition-colors ${
@@ -98,6 +138,7 @@ export function CustomerAuthGate(): React.ReactElement {
               data-testid="customer-tab-register"
               onClick={() => {
                 setMode("register");
+                setResetRequested(false);
                 setErrorMsg(null);
               }}
               className={`rounded-md px-4 py-2 text-sm font-bold uppercase tracking-wider transition-colors ${
@@ -108,7 +149,32 @@ export function CustomerAuthGate(): React.ReactElement {
             >
               Create Account
             </button>
+            <button
+              type="button"
+              data-testid="customer-tab-reset"
+              onClick={() => {
+                setMode("reset");
+                setErrorMsg(null);
+              }}
+              className={`rounded-md px-4 py-2 text-sm font-bold uppercase tracking-wider transition-colors ${
+                mode === "reset"
+                  ? "bg-[#100D08] text-white dark:bg-[#E32200] dark:text-white"
+                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08]/10 dark:bg-[#241E18] dark:text-white"
+              }`}
+            >
+              Forgot Password
+            </button>
           </div>
+
+          {successMsg && (
+            <div
+              role="status"
+              data-testid="customer-auth-success"
+              className="mb-5 rounded-[6px] border border-emerald-600 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200"
+            >
+              {successMsg}
+            </div>
+          )}
 
           {errorMsg && (
             <div
@@ -189,29 +255,71 @@ export function CustomerAuthGate(): React.ReactElement {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                data-testid={
-                  mode === "login" ? "customer-login-password" : "customer-register-password"
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
-              />
-            </div>
+            {mode !== "reset" && (
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  data-testid={
+                    mode === "login" ? "customer-login-password" : "customer-register-password"
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                />
+              </div>
+            )}
+
+            {mode === "reset" && resetRequested && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                    6-Digit Email OTP
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={6}
+                    maxLength={6}
+                    data-testid="password-reset-otp-input"
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value)}
+                    placeholder="6-digit code"
+                    className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base font-bold tracking-widest text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    data-testid="password-reset-new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                  />
+                </div>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={submitting}
               data-testid={
-                mode === "login" ? "customer-login-submit" : "customer-register-submit"
+                mode === "login"
+                  ? "customer-login-submit"
+                  : mode === "register"
+                    ? "customer-register-submit"
+                    : "customer-reset-submit"
               }
               className="w-full rounded-[6px] bg-[#E32200] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#94122C] disabled:opacity-50"
             >
@@ -219,7 +327,11 @@ export function CustomerAuthGate(): React.ReactElement {
                 ? "Processing..."
                 : mode === "login"
                   ? "Sign In"
-                  : "Register & Launch Workspace"}
+                  : mode === "register"
+                    ? "Register & Launch Workspace"
+                    : resetRequested
+                      ? "Confirm OTP & Reset Password"
+                      : "Send Password Reset OTP"}
             </button>
           </form>
         </PulseCard>

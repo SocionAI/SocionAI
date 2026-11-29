@@ -135,6 +135,11 @@ export async function ensurePublicPlanAndCoupon(
     ["approvals.delegation.enabled", "Approval Reviewer Delegation", "APPROVALS", "enabled"],
     ["approvals.bulk.enabled", "Guarded Bulk Approval Actions", "APPROVALS", "enabled"],
     ["approvals.audit_export.enabled", "Approval Audit CSV Export", "APPROVALS", "enabled"],
+    ["campaigns.max", "Omnichannel Marketing Campaigns", "CAMPAIGNS", "campaigns"],
+    ["campaigns.active.max", "Concurrent Active Marketing Campaigns", "CAMPAIGNS", "campaigns"],
+    ["campaigns.budget_controls.enabled", "Campaign Budget Ledger & Spend Threshold Alerts", "CAMPAIGNS", "boolean"],
+    ["campaigns.analytics.enabled", "Campaign Attribution & ROI Analytics", "CAMPAIGNS", "boolean"],
+    ["campaigns.export.enabled", "Campaign CSV & JSON Report Export", "CAMPAIGNS", "boolean"],
   ]) {
     await request.post(`${API_URL}/api/v1/admin/feature-catalogue`, {
       headers: { Authorization: `Bearer ${token}`, "X-Organization-ID": orgId },
@@ -316,6 +321,41 @@ export async function ensurePublicPlanAndCoupon(
         },
         {
           feature_key: "approvals.audit_export.enabled",
+          is_enabled: true,
+          allowance: 1,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "campaigns.max",
+          is_enabled: true,
+          allowance: 50,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "campaigns.active.max",
+          is_enabled: true,
+          allowance: 25,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "campaigns.budget_controls.enabled",
+          is_enabled: true,
+          allowance: 1,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "campaigns.analytics.enabled",
+          is_enabled: true,
+          allowance: 1,
+          period: "MONTHLY",
+          is_unlimited: false,
+        },
+        {
+          feature_key: "campaigns.export.enabled",
           is_enabled: true,
           allowance: 1,
           period: "MONTHLY",

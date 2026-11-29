@@ -20,6 +20,7 @@
 | **ADR-0009** | Google Ads API v26 & Spend Safeguards | **Accepted** | 2026-11-27 | Project-level API v26 access model, MCC `login-customer-id`, exact integer micros per currency, campaign/bidding/RSA guards, and explicit spend confirmation workflows ([ADR-0006](../adr/0006-google-ads-api-v26.md)). |
 | **ADR-0010** | Google Analytics 4 Data & Admin API v1beta | **Accepted** | 2026-11-27 | Read-only `analytics.readonly` PKCE, `keyEvents`/GA4 schema enforcement, isolated trailing-30m Realtime, `checkCompatibility` custom builder, and double-count-safe Google Ads attribution ([ADR-0007](../adr/0007-google-analytics-4-api.md)). |
 | **ADR-0011** | AI Creative Studio & Two-Phase FinOps Settlement | **Accepted** | 2026-11-27 | Vendor-independent `ai_engine` gateway, confidential system-prompt protection, customer brand context separation, S3 image provenance, honest video gate, and zero-waste quota reservation refunds ([ADR-0008](../adr/0008-ai-creative-studio-and-finops.md)). |
+| **ADR-0013** | Campaign Management, Reusable Primitives & Email OTP | **Accepted** | 2026-11-29 | Modular `campaigns` orchestrator (13 RLS tables), shared backend pagination (`page_size` `10`/`20`/`50`/`100`) & `@damco/ui` hooks/tables, native/Docker local DEV mail capture (`:1025`/`:8025`), and salted HMAC-SHA256 OTP flows ([ADR-0013](../adr/0013-campaign-management-reusable-ui-and-email-otp.md)). |
 
 ---
 
@@ -84,4 +85,9 @@
 - **Detail:** See [ADR-0012](../adr/0012-enterprise-environments-release-governance-and-control-plane.md).
 - **Decision:** Introduce strict DEV / QA / PROD environment isolation (`config.py`, `docker-compose.*.yml`, `.env.*.example`), `.github/workflows/` CI/CD release pipelines, `apps/backend/app/modules/platform_ops/` (`20261125_0021`) with `PlatformAdminRole` RBAC, automated Change Impact Analysis (`analyzer.py`), QA test-gate & dual-approval PROD promotion enforcement, verified backup gating & `ROLLBACK-PROD` safeguards, AES-256-GCM Admin AI key vault isolation, unified Admin/Customer/Agency Control Center dashboards, centralized Connections Hub, and initialized `apps/mobile/` (Expo SDK 52).
 - **Consequences:** Every deployment is change-impact classified, test-gated, and approval-audited across all three environments without direct cross-module SQL coupling or browser dependencies leaking into mobile.
+
+### ADR-0013: Unified Campaign Management, Reusable UI Primitives, Local DEV Mail Capture & Cryptographic Email OTP
+- **Detail:** See [ADR-0013](../adr/0013-campaign-management-reusable-ui-and-email-otp.md).
+- **Decision:** Add `apps/backend/app/modules/campaigns/` (`20261129_0022`, `13` RLS tables, `11`-state lifecycle, `ApprovalTargetType.CAMPAIGN`), reusable backend pagination (`app/common/pagination.py`) and `@damco/ui` tables/filters/loaders/hooks (`packages/ui/`), dual-mode native/Docker DEV mail capture (`:1025`/`:8025`) with PROD startup rejection, and salted HMAC-SHA256 OTP flows (`/api/v1/auth/verify-email/*`, `/password-reset/*`).
+- **Consequences:** All campaign orchestration reuses verified channel, approval, inbox contact, AI creative, billing entitlement, and email services cleanly with zero code duplication across portals.
 

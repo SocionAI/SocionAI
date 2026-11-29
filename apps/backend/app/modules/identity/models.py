@@ -32,3 +32,10 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+
+
+from app.modules.identity.email_models import (  # noqa: E402, F401
+    EmailDeliveryLog,
+    EmailOtpChallenge,
+    EmailOtpPurpose,
+)

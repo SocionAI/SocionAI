@@ -50,6 +50,10 @@ flowchart TD
    - Verify HMAC signatures and assert payloads older than 5 minutes are rejected.
 5. **Session Cookie Security (`ARB-SEC-005`):**
    - Verify authentication cookies declare `HttpOnly; Secure; SameSite=Strict`.
+6. **Email OTP Security (`SEC-OTP-001`):**
+   - Verify OTP generation uses `secrets`, persisted values are HMAC-SHA256 salted hashes, plaintext OTPs never appear in DB rows or logs, verification enforces `hmac.compare_digest`, single-use consumption, short expiry, attempt lockouts, resend cooldown, and Redis rate limiting.
+7. **Sort & Filter Allowlist Enforcement (`SEC-SQLI-001`):**
+   - Verify all dynamic sorting/filtering parameters route through `app/common/pagination.py` column allowlists.
 
 ## Audit & Verification Commands
 - Python Dependency Audit: `uv run pip-audit`

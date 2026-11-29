@@ -277,6 +277,19 @@ async def test_postgresql_rls_policies_active_in_live_db(evidence: EvidenceRecor
         "inbox_ai_drafts",
         "inbox_audit_logs",
         "platform_support_tickets",
+        "campaigns",
+        "campaign_channels",
+        "campaign_asset_links",
+        "campaign_audience_segments",
+        "campaign_audience_links",
+        "campaign_budgets",
+        "campaign_budget_allocations",
+        "campaign_utm_configs",
+        "campaign_metric_snapshots",
+        "campaign_status_history",
+        "campaign_tasks",
+        "campaign_comments",
+        "campaign_activities",
     ]
     e2e_engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
     try:

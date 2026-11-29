@@ -35,6 +35,8 @@ DIAGNOSE  ───►  PLAN  ───►  CONFIRM  ───►  EXECUTE  ─�
 13. **Console Cleanliness & Spell Check Gate (cSpell):** After completing code changes and prior to executing test suites or requesting review, all console problems (including unhandled warnings, deprecations, syntax noise, and linter alerts) must be removed. Run spell check across modified files, resolve genuine spelling errors, and register all legitimate technical, framework, or domain-specific unknown words in `cspell.json`.
 14. **Three-Environment Separation (DEV / QA / PROD):** `DEV` (`development`), `QA` (`qa`), and `PROD` (`production`) must remain strictly separated across databases, Redis brokers, S3 buckets, encryption keys, OAuth clients, billing keys, and AI credentials (`docs/deployment/ENVIRONMENT_MATRIX.md`). Cross-environment contamination is prohibited and enforced by startup guards in `apps/backend/app/core/config.py`.
 15. **CI/CD & Approval-Controlled Promotion Gate:** No release may promote to `PROD` directly from `DEV` or without passing automated CI checks, Change Impact Analysis (`app/modules/platform_ops/analyzer.py`), QA verification, explicit `RELEASE_APPROVE_PROD` approval, and a verified pre-deploy database backup when migrations are present (`docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md`).
+16. **Reusable Primitives & Shared Standards:** Collections requiring pagination, filtering, sorting, loading, or lazy-loading must reuse shared backend (`app/common/pagination.py`) and frontend (`@damco/ui` components/hooks) primitives, plus the common `EmailService` and `EmailOtpChallenge` infrastructure rather than building module-specific copies.
+17. **AI Token & Credit Efficiency:** Use targeted searches (excluding `node_modules`, `.next`, `dist`, `build`, `.venv`, and generated artifacts), read existing docs/code selectively once per task, modify only necessary files, never print full files into chat, and avoid redundant subagent/discovery loops — without ever skipping security, testing, or correctness checks.
 
 ---
 
@@ -83,6 +85,7 @@ flowchart TD
         M_PUB["publishing"]
         M_APP["approvals"]
         M_INB["inbox"]
+        M_CAMP["campaigns"]
         M_BILL["billing"]
         M_OPS["platform_ops"]
     end
@@ -320,3 +323,19 @@ A task, feature, or milestone is **ONLY** complete when all criteria are satisfi
 - [ ] **Automated Tests Passing:** Unit and integration tests written and passing (`pytest`, `vitest`). Real terminal execution output reported.
 - [ ] **Documentation Synchronized:** Relevant `docs/` files and `IMPLEMENTATION_STATUS.md` updated.
 - [ ] **Git Committed:** Changes committed with clean Conventional Commit messages on a clean working tree.
+
+---
+
+## 19. Reusable Query, UI, Email & OTP Standards
+
+1. **Reusable Pagination, Filtering & Sorting:** Never build custom ad-hoc table pagination/sorting per module. Backend endpoints must use `app/common/pagination.py` (`ListQueryParams`, `PaginationMeta`, allowlist-validated `resolve_sort_expressions`, configurable `page_size` including `10`, `20`, `50`, `100`). Frontend screens must reuse `@damco/ui` components (`DataTable`, `Pagination`, `PageSizeSelector`, `TableToolbar`, `SearchInput`, `FilterBar`, `FilterDropdown`, `DateRangeFilter`, `MultiSelectFilter`, `ActiveFilterChips`, `LoadingSpinner`, `SkeletonLoader`, `TableSkeleton`, `PageLoader`, `EmptyState`, `ErrorState`, `LazyImage`, `InfiniteScroll`) and hooks (`usePagination`, `usePaginatedQuery`, `useTableState`, `useFilters`, `useDebouncedSearch`, `useSorting`, `useInfiniteQuery`, `useLazyLoad`).
+2. **Unified Email & Local DEV Mail Capture:** All transactional emails route through `app/common/email.py` (`EMAIL_PROVIDER`, `SMTP_*` env vars). Local DEV uses the local SMTP capture inbox (`:1025` / web inbox `:8025`), managed natively on Windows via `enterprise.ps1` without requiring Docker, or optionally via Docker Compose `mailpit`.
+3. **Email OTP Verification:** OTP challenges must generate CSPRNG codes (`secrets`), store only salted HMAC-SHA256 hashes (never plaintext OTPs in DB or logs), enforce short expiry, resend cooldown, max-attempt lockout, single-use consumption, and Redis rate limiting, and must be verified end-to-end against captured local DEV emails in automated tests.
+
+---
+
+## 20. AI Token & Credit Optimization Standards
+
+1. **Repository Navigation:** Never repeatedly scan the entire repository. Exclude `node_modules`, `.next`, `dist`, `build`, `.venv`, `reports`, and lockfiles. Read relevant `.agents/skills/` and architecture specs once per task and locate symbols directly via targeted searches.
+2. **Code Generation & Delegation:** Reuse existing shared packages and services; make minimal diff edits rather than rewriting files cleanly working; never spawn overlapping subagents on the same files; never dump full source files into chat.
+3. **Zero Shortcuts on Correctness:** Token efficiency must never cause skipped repository audits, missing automated tests, relaxed tenant RLS checks, or undocumented security/API decisions.

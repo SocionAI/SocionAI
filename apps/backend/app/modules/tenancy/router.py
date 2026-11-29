@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
 from app.core.authorization import Permission, PermissionDeniedException
 from app.core.database import get_db_session
@@ -94,12 +95,24 @@ async def list_organizations_endpoint(
 async def list_admin_organizations_endpoint(
     admin_user: Annotated[User, Depends(require_platform_admin)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    params: Annotated[ListQueryParams, Depends(get_list_query_params)],
 ) -> StandardResponseEnvelope[list[OrganizationResponseDTO]]:
-    """Lists all non-deleted organizations for platform governance."""
-    orgs = await services.list_all_organizations(db)
+    """Lists non-deleted organizations for platform governance (paginated, newest first)."""
+    offset = (params.page - 1) * params.page_size
+    orgs = await services.list_all_organizations(
+        db,
+        limit=params.page_size,
+        offset=offset,
+        search=params.search,
+    )
     return StandardResponseEnvelope(
         data=[OrganizationResponseDTO.model_validate(o) for o in orgs],
-        meta={"total": len(orgs), "actor_id": str(admin_user.id)},
+        meta={
+            "total": len(orgs),
+            "page": params.page,
+            "page_size": params.page_size,
+            "actor_id": str(admin_user.id),
+        },
     )
 
 

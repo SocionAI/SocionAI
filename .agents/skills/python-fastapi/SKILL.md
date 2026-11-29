@@ -71,6 +71,14 @@ flowchart TD
 
 4. **Async Safety:** Never use synchronous `time.sleep()`, synchronous `requests`, or blocking file operations inside async routes. Use `asyncio.to_thread` or Celery.
 
+5. **Reusable Backend Pagination, Filtering & Allowlist Sorting (`app/common/pagination.py`):**
+   - All paginated endpoints accept `ListQueryParams` (`page`, `page_size` in `10|20|50|100`, `search`, `sort_by`, `sort_order` / comma-separated multi-sort).
+   - Always validate `sort_by` against an explicit `dict[str, ColumnElement]` allowlist via `resolve_sort_expressions(...)` so arbitrary user column names never reach SQL `ORDER BY`.
+   - Return `PaginationMeta` inside `StandardResponseEnvelope.meta` (`page`, `page_size`, `total_items`, `total_pages`, `has_next`, `has_previous`, `sort_by`, `sort_order`).
+
+6. **Shared Email Service & OTP Infrastructure (`app/common/email.py` & `identity`):**
+   - Route all emails through `EmailService` configured via `EMAIL_PROVIDER` (`local_capture`, `smtp`, `sandbox_noop`) and `SMTP_*` env vars. Never hardcode OTPs (such as `123456`); generate CSPRNG OTPs, store only salted HMAC-SHA256 hashes, enforce expiry/cooldown/attempts/rate limits, and log delivery status to `email_delivery_logs` without plaintext OTP exposure.
+
 ## Testing & Quality Gates
 - Execute test suite: `uv run pytest apps/backend/tests -v`
 - Execute linter: `uv run ruff check apps/backend`

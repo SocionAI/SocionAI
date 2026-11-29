@@ -463,6 +463,113 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     });
     await saveEvidenceScreenshot(page, "10j-customer-support-tickets.png");
 
+    // ── Step 4e: Email Verification OTP via Local Capture (:8025) & Campaigns (Prompt 32) ─
+    await expect(page.getByTestId("email-verification-banner")).toBeVisible({ timeout: 10_000 });
+    await page.click('[data-testid="send-verification-otp-btn"]');
+    await expect(page.getByTestId("verify-otp-sent-msg")).toBeVisible({ timeout: 10_000 });
+
+    const mailInboxUrl = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
+    const mailResp = await request.get(`${mailInboxUrl}/api/v1/messages`);
+    expect(mailResp.ok()).toBe(true);
+    const mailPayload = (await mailResp.json()) as {
+      messages?: Array<{
+        ID?: string;
+        Subject?: string;
+        To?: Array<{ Address?: string }>;
+        Text?: string;
+        Snippet?: string;
+      }>;
+    };
+    const verifyMsg = (mailPayload.messages ?? []).find(
+      (m) =>
+        (m.To ?? []).some((t) => t.Address?.toLowerCase() === tenantAEmail.toLowerCase()) &&
+        (m.Subject ?? "").toLowerCase().includes("verify your email")
+    );
+    expect(verifyMsg).toBeTruthy();
+    const msgDetailResp = await request.get(`${mailInboxUrl}/api/v1/message/${verifyMsg!.ID}`);
+    const detailBody = msgDetailResp.ok()
+      ? ((await msgDetailResp.json()) as { Text?: string }).Text ?? ""
+      : verifyMsg!.Text ?? verifyMsg!.Snippet ?? "";
+    const otpMatch = detailBody.match(/\b(\d{6})\b/);
+    expect(otpMatch).toBeTruthy();
+
+    await page.fill('[data-testid="verify-otp-code-input"]', otpMatch![1]);
+    await page.click('[data-testid="verify-otp-confirm-btn"]');
+    await expect(page.getByTestId("email-verified-badge")).toBeVisible({ timeout: 15_000 });
+
+    await page.click('[data-testid="customer-nav-campaigns"]');
+    await expect(page.getByTestId("campaigns-workspace-panel")).toBeVisible({ timeout: 15_000 });
+
+    await page.click('[data-testid="launch-campaign-wizard-btn"]');
+    const campName = `Playwright Omnichannel ${stamp}`;
+    await page.fill('[data-testid="wizard-campaign-name"]', campName);
+    await page.click('[data-testid="wizard-step-tab-6"]');
+    await page.click('[data-testid="wizard-submit-draft-btn"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText(campName, {
+      timeout: 25_000,
+    });
+
+    await page.click('[data-testid="campaign-action-plan"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("PLANNED", {
+      timeout: 10_000,
+    });
+    await page.click('[data-testid="campaign-action-approve"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("APPROVED", {
+      timeout: 10_000,
+    });
+    await page.click('[data-testid="campaign-action-activate"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("ACTIVE", {
+      timeout: 10_000,
+    });
+
+    await page.click('[data-testid="campaign-detail-tab-analytics"]');
+    await page.click('[data-testid="sync-campaign-metrics-btn"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("linkedin", {
+      timeout: 10_000,
+    });
+    await saveEvidenceScreenshot(page, "10k-customer-campaign-detail.png");
+
+    await page.click('[data-testid="campaign-detail-tab-audience_utm"]');
+    await page.fill('input[placeholder*="Link label"]', "Playwright Bio Link");
+    await page.getByRole("button", { name: "Generate Tracked UTM Link" }).click();
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("utm_source", {
+      timeout: 10_000,
+    });
+
+    await page.click('[data-testid="campaign-detail-tab-budget"]');
+    await page.fill('input[aria-label="Planned Budget Dollars"]', "1000");
+    await page.fill('input[aria-label="Actual Spend Dollars"]', "850");
+    await page.click('[data-testid="save-campaign-budget-btn"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText(
+      "Threshold Alert Dispatched",
+      { timeout: 10_000 }
+    );
+
+    await page.click('[data-testid="campaign-action-clone"]');
+    await expect(page.getByTestId("campaign-detail-view")).toContainText("Cloned campaign as draft", {
+      timeout: 10_000,
+    });
+
+    await page.click('[data-testid="campaign-detail-back"]');
+    await expect(page.getByTestId("campaigns-data-table")).toContainText(campName, {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "10l-customer-campaigns-list.png");
+
+    await page.click('[data-testid="campaigns-subtab-calendar"]');
+    await expect(page.getByTestId("campaigns-workspace-panel")).toBeVisible({ timeout: 10_000 });
+
+    await page.click('[data-testid="campaigns-subtab-audiences"]');
+    const segName = `PW VIP Segment ${stamp}`;
+    await page.fill('[data-testid="audience-segment-name-input"]', segName);
+    await page.click('[data-testid="create-audience-segment-btn"]');
+    await expect(page.getByTestId("campaigns-workspace-panel")).toContainText(segName, {
+      timeout: 10_000,
+    });
+
+    await page.click('[data-testid="campaigns-subtab-reports"]');
+    await saveEvidenceScreenshot(page, "10m-customer-campaigns-reports.png");
+
     // Responsive mobile viewport check
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByTestId("customer-mobile-menu-toggle")).toBeVisible();
@@ -495,8 +602,67 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.click('[data-testid="customer-nav-support"]');
     await expect(page.getByTestId("customer-support-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("customer-support-panel")).not.toContainText(supportSubject);
+
+    await page.click('[data-testid="customer-nav-campaigns"]');
+    await expect(page.getByTestId("campaigns-workspace-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("campaigns-workspace-panel")).not.toContainText(campName);
     await saveEvidenceScreenshot(page, "11-customer-tenant-isolation.png");
 
+    await page.click('[data-testid="customer-logout-btn"]');
+    await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
+
+    // ── Step 7: Forgot Password OTP Reset End-to-End via Live Mail Inbox ───
+    await page.click('[data-testid="customer-tab-reset"]');
+    await page.fill('[data-testid="customer-register-email"]', tenantAEmail);
+    await page.click('[data-testid="customer-reset-submit"]');
+
+    let resetOtpCode = "";
+    await expect
+      .poll(
+        async () => {
+          const r = await request.get(`${mailInboxUrl}/api/v1/messages`);
+          if (!r.ok()) return "";
+          const payload = (await r.json()) as {
+            messages?: Array<{
+              ID: string;
+              Subject?: string;
+              To?: Array<{ Address?: string }>;
+              Text?: string;
+              Snippet?: string;
+            }>;
+          };
+          const found = (payload.messages ?? []).find(
+            (m) =>
+              (m.To ?? []).some((t) => t.Address?.toLowerCase() === tenantAEmail.toLowerCase()) &&
+              (m.Subject ?? "").toLowerCase().includes("reset")
+          );
+          if (!found) return "";
+          const detailResp = await request.get(`${mailInboxUrl}/api/v1/message/${found.ID}`);
+          const textBody = detailResp.ok()
+            ? ((await detailResp.json()) as { Text?: string }).Text ?? ""
+            : found.Text ?? found.Snippet ?? "";
+          const m = textBody.match(/\b(\d{6})\b/);
+          if (m) {
+            resetOtpCode = m[1];
+            return resetOtpCode;
+          }
+          return "";
+        },
+        { timeout: 15_000, intervals: [500, 1000] }
+      )
+      .toMatch(/^\d{6}$/);
+
+    const newResetPass = `DamcoReset!${stamp}`;
+    await page.fill('[data-testid="password-reset-otp-input"]', resetOtpCode);
+    await page.fill('[data-testid="password-reset-new-password"]', newResetPass);
+    await page.click('[data-testid="customer-reset-submit"]');
+    await expect(page.getByTestId("customer-login-email")).toBeVisible({ timeout: 15_000 });
+
+    await page.fill('[data-testid="customer-login-email"]', tenantAEmail);
+    await page.fill('[data-testid="customer-login-password"]', newResetPass);
+    await page.click('[data-testid="customer-login-submit"]');
+    await expect(page.getByTestId("customer-nav-campaigns")).toBeVisible({ timeout: 15_000 });
+    await saveEvidenceScreenshot(page, "12-customer-password-reset-login.png");
     await page.click('[data-testid="customer-logout-btn"]');
     await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
 

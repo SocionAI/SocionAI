@@ -36,7 +36,7 @@ param (
     )]
     [string]$Action = 'start',
 
-    [ValidateSet('all', 'db', 'redis', 'minio', 'backend', 'worker', 'web-admin', 'web-customer')]
+    [ValidateSet('all', 'db', 'redis', 'minio', 'mail', 'backend', 'worker', 'web-admin', 'web-customer')]
     [string]$Service = 'all',
 
     [switch]$DockerInfra,
@@ -214,6 +214,7 @@ function Show-Dashboard {
     Write-Host '    OpenAPI Swagger Docs    -> http://localhost:8000/docs' -ForegroundColor Green
     Write-Host '    Admin Web Console       -> http://localhost:3000' -ForegroundColor Green
     Write-Host '    Customer/Agency Portal  -> http://localhost:3001' -ForegroundColor Green
+    Write-Host '    DEV Email Web Inbox     -> http://localhost:8025 (SMTP localhost:1025)' -ForegroundColor Green
     Write-Host '    Silo/MinIO S3 Console   -> http://localhost:9001 (minioadmin / minioadmin)' -ForegroundColor DarkYellow
     Write-Host '    PostgreSQL 16 (DB)      -> localhost:5432 (marketing_platform)' -ForegroundColor DarkYellow
     Write-Host '    Redis 7.2 (Broker)      -> localhost:6379' -ForegroundColor DarkYellow
@@ -447,11 +448,27 @@ function Start-TrackedBackgroundProcess {
 
 function Start-LocalApplications {
     param ([switch]$SkipBrowserOpen)
-    Write-Host "`n[7/7] Starting platform services (FastAPI, Celery Worker, Web Admin, Web Customer)..." -ForegroundColor Cyan
+    Write-Host "`n[7/7] Starting platform services (Mail Capture, FastAPI, Celery Worker, Web Admin, Web Customer)..." -ForegroundColor Cyan
     $env:PYTHONPATH = $BackendDir
 
     $uvicornExe = Join-Path $VenvDir 'Scripts\uvicorn.exe'
     $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
+
+    $mailSmtpInUse = Test-PortInUse 1025
+    $mailWebInUse = Test-PortInUse 8025
+    $mailPidFile = Join-Path $RunDir 'mail.pid'
+    if (($mailSmtpInUse.Occupied -or $mailWebInUse.Occupied) -and -not (Test-Path $mailPidFile)) {
+        $holder = if ($mailWebInUse.Occupied) { $mailWebInUse } else { $mailSmtpInUse }
+        Write-Host "  [REUSE] Port $($holder.Port) (DEV Email Capture) already active (PID $($holder.ProcessId) - $($holder.ProcessName))." -ForegroundColor DarkYellow
+    } elseif (Test-Path (Join-Path $BackendDir 'app\modules\notifications\dev_mail_server.py')) {
+        Start-TrackedBackgroundProcess `
+            -Name 'DEV Email Capture & Web Inbox (1025/8025)' `
+            -FilePath $VenvPython `
+            -ArgumentList @('-m', 'app.modules.notifications.dev_mail_server', '--host', '127.0.0.1', '--smtp-port', '1025', '--web-port', '8025') `
+            -WorkingDirectory $BackendDir `
+            -LogFileName 'mail.log' `
+            -PidFileName 'mail.pid' | Out-Null
+    }
 
     $apiInUse = Test-PortInUse 8000
     $apiPidFile = Join-Path $RunDir 'backend.pid'
@@ -517,6 +534,9 @@ function Start-LocalApplications {
     }
 
     Write-Host '  [WAIT] Verifying service startup health...' -ForegroundColor Cyan
+    $mailOk = Wait-HttpHealthy -Url 'http://localhost:8025/livez' -TimeoutSeconds 15
+    if ($mailOk) { Write-Host '  [HEALTHY] DEV Email Capture Web Inbox responding on :8025 (SMTP :1025)' -ForegroundColor Green }
+    else { Write-Host '  [WARN] DEV Email Capture did not respond on :8025 (inspect logs/mail.log)' -ForegroundColor Yellow }
     $apiOk = Wait-HttpHealthy -Url 'http://localhost:8000/api/v1/health/live' -TimeoutSeconds 30
     if ($apiOk) { Write-Host '  [HEALTHY] FastAPI Backend responding on :8000' -ForegroundColor Green }
     else { Write-Host '  [WARN] FastAPI Backend did not respond within 30s (inspect logs/backend.log)' -ForegroundColor Yellow }
@@ -586,6 +606,8 @@ function Show-PlatformStatus {
         @{ Name = 'FastAPI Backend API'; Port = 8000; Url = 'http://localhost:8000/api/v1/health/ready' },
         @{ Name = 'Admin Web Console'; Port = 3000; Url = 'http://localhost:3000' },
         @{ Name = 'Customer Web Portal'; Port = 3001; Url = 'http://localhost:3001' },
+        @{ Name = 'DEV Mail SMTP'; Port = 1025; Url = $null },
+        @{ Name = 'DEV Mail Web Inbox'; Port = 8025; Url = 'http://localhost:8025/livez' },
         @{ Name = 'PostgreSQL 16 (DB)'; Port = 5432; Url = $null },
         @{ Name = 'Redis 7.2 (Broker)'; Port = 6379; Url = $null },
         @{ Name = 'Silo / MinIO S3'; Port = 9000; Url = 'http://localhost:9000/minio/health/live' }
@@ -640,6 +662,7 @@ function Show-PlatformLogs {
     $localLogMap = @{
         'backend'      = Join-Path $LogsDir 'backend.log'
         'worker'       = Join-Path $LogsDir 'worker.log'
+        'mail'         = Join-Path $LogsDir 'mail.log'
         'web-admin'    = Join-Path $LogsDir 'web-admin.log'
         'web-customer' = Join-Path $LogsDir 'web-customer.log'
     }
@@ -737,6 +760,7 @@ function Invoke-FullStackE2E {
     $apiWasUp = Wait-HttpHealthy -Url 'http://localhost:8000/api/v1/health/ready' -TimeoutSeconds 2
     $adminWasUp = Wait-HttpHealthy -Url 'http://localhost:3000' -TimeoutSeconds 2
     $custWasUp = Wait-HttpHealthy -Url 'http://localhost:3001' -TimeoutSeconds 2
+    $mailWasUp = Wait-HttpHealthy -Url 'http://localhost:8025/livez' -TimeoutSeconds 2
     $startedByE2E = $false
 
     if (-not ($apiWasUp -and $adminWasUp -and $custWasUp)) {
@@ -744,6 +768,21 @@ function Invoke-FullStackE2E {
         Start-LocalApplications -SkipBrowserOpen
         $startedByE2E = $true
     } else {
+        if (-not $mailWasUp -and (Test-Path (Join-Path $BackendDir 'app\modules\notifications\dev_mail_server.py'))) {
+            $mailSmtp = Test-PortInUse 1025
+            $mailWeb = Test-PortInUse 8025
+            if (-not $mailSmtp.Occupied -and -not $mailWeb.Occupied) {
+                Start-TrackedBackgroundProcess `
+                    -Name 'DEV Email Capture & Web Inbox (1025/8025)' `
+                    -FilePath $VenvPython `
+                    -ArgumentList @('-m', 'app.modules.notifications.dev_mail_server', '--host', '127.0.0.1', '--smtp-port', '1025', '--web-port', '8025') `
+                    -WorkingDirectory $BackendDir `
+                    -LogFileName 'mail.log' `
+                    -PidFileName 'mail.pid' | Out-Null
+                Start-Sleep -Seconds 1
+                $startedByE2E = $true
+            }
+        }
         # Ensure at least one Celery worker responds on broker (start local worker if none)
         $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
         if (Test-Path $celeryExe) {

@@ -52,3 +52,4 @@ Whenever code or design changes, the agent must update the matching documentatio
 ## Completion Criteria & Expected Deliverables
 - Synchronized documentation committed in the exact same git commit or PR as the code change.
 - Zero untracked architectural deviations.
+- **Token-Efficient Updates:** Inspect and update only affected docs; never regenerate unchanged specifications or print full documents in chat. Document actual verified behavior and real test counts only.

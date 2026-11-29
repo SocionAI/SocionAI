@@ -49,9 +49,9 @@ flowchart TD
 2. **Performance & Async Safety:**
    - Are there blocking synchronous calls (e.g. `requests.get()`, `time.sleep()`) inside FastAPI `async def` routes?
    - Are database queries using composite indexes on `(tenant_id, created_at)`?
-3. **Type Safety:**
-   - Python: 100% type annotations on function arguments and return types.
-   - TypeScript: Zero `any` types; proper type narrowing on `unknown`.
+3. **Type Safety & Reusable Primitives:**
+   - Python: 100% type annotations on function arguments and return types; reuse `app/common/pagination.py` (allowlist sort validation) and `app/common/email.py`.
+   - TypeScript: Zero `any` types; proper type narrowing on `unknown`; reuse `@damco/ui` table/pagination/filter/loading components & hooks rather than custom per-module reimplementations.
 4. **Console Cleanliness & Spell Check (cSpell):**
    - Are there any console errors, deprecation warnings, or unhandled promise rejections?
    - Did the author run `npx cspell lint` and register any legitimate technical/domain words in `cspell.json`?

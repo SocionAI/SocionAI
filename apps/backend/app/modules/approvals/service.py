@@ -1857,6 +1857,49 @@ async def _load_submission_target(
         }
         return target_biz_id, item.location_id, 1, snap_hash, snap_json, None, None
 
+    if ttype == ApprovalTargetType.CAMPAIGN.value:
+        if dto.channel_entity_id is None:
+            raise ValidationException("channel_entity_id is required for CAMPAIGN.")
+        from app.modules.campaigns.models import Campaign
+
+        campaign = (
+            await db.execute(
+                select(Campaign).where(
+                    Campaign.id == dto.channel_entity_id,
+                    Campaign.organization_id == org_id,
+                    Campaign.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if campaign is None:
+            raise ResourceNotFoundException("Campaign", str(dto.channel_entity_id))
+        await authorize_business_access(
+            db,
+            tenant_context,
+            campaign.business_id,
+            Permission.APPROVALS_SUBMIT.value,
+            campaign.location_id,
+        )
+        platforms = sorted({ch.provider_key for ch in (campaign.channels or [])}) or ["campaign"]
+        snap_hash = compute_content_snapshot_hash(
+            title=campaign.name,
+            base_body=f"{campaign.objective}|{campaign.description or ''}|{campaign.start_at}|{campaign.end_at}",
+            targets_payload=[
+                {"provider_key": pk, "external_account_ref_id": str(campaign.id)}
+                for pk in platforms
+            ],
+        )
+        snap_json = {
+            "title": campaign.name,
+            "base_body": campaign.description or "",
+            "objective": campaign.objective,
+            "hashtags": list(campaign.tags_json or []),
+            "platforms": platforms,
+            "content_type": "CAMPAIGN",
+            "targets": [],
+        }
+        return campaign.business_id, campaign.location_id, 1, snap_hash, snap_json, None, None
+
     raise ValidationException(f"Unsupported target_type '{dto.target_type}'.")
 
 
@@ -2634,6 +2677,21 @@ async def _sync_linked_targets_after_transition(
                 ai_item.status = "READY_FOR_REVIEW"
             else:
                 ai_item.approved_version_number = None
+
+    if (
+        instance.target_type == ApprovalTargetType.CAMPAIGN.value
+        and instance.channel_entity_id is not None
+    ):
+        from app.modules.campaigns.service import handle_campaign_approval_transition
+
+        await handle_campaign_approval_transition(
+            db,
+            organization_id=instance.organization_id,
+            campaign_id=instance.channel_entity_id,
+            approval_status=new_status,
+            approval_instance_id=instance.id,
+            actor_user_id=actor_user_id,
+        )
 
     if instance.channel_provider_key and instance.channel_entity_id:
         mapped_ch_status = (

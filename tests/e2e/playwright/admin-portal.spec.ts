@@ -203,6 +203,41 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     });
     await saveEvidenceScreenshot(page, "06d-admin-ops-telemetry.png");
 
+    await page
+      .getByTestId("admin-ops-telemetry-panel")
+      .getByRole("button", { name: "Users, Roles & Integrations" })
+      .click();
+    await expect(page.getByTestId("admin-ops-telemetry-panel")).toContainText("Google Business Profile", {
+      timeout: 15_000,
+    });
+    await saveEvidenceScreenshot(page, "06e-admin-ops-users-integrations.png");
+
+    await page
+      .getByTestId("admin-ops-telemetry-panel")
+      .getByRole("button", { name: "Feature Flags & Support" })
+      .click();
+    await expect(page.getByTestId("admin-ops-telemetry-panel")).toContainText(
+      "Tenant Support & Diagnostic Cases",
+      { timeout: 15_000 }
+    );
+    const firstFlagToggle = page
+      .getByTestId("admin-ops-telemetry-panel")
+      .getByRole("button", { name: "Toggle" })
+      .first();
+    if (await firstFlagToggle.isVisible()) {
+      await firstFlagToggle.click();
+      await expect(page.getByTestId("admin-ops-telemetry-panel")).toContainText("Updated flag", {
+        timeout: 10_000,
+      });
+      await firstFlagToggle.click();
+    }
+    await saveEvidenceScreenshot(page, "06f-admin-ops-flags-support.png");
+
+    await page
+      .getByTestId("admin-ops-telemetry-panel")
+      .getByRole("button", { name: "Tests & Live Monitoring" })
+      .click();
+
     // ── Responsive Mobile Viewport Check ─────────────────────────────────────
     await page.setViewportSize({ width: 390, height: 844 });
     const menuBtn = page.locator('button[aria-label="Toggle Menu"]');

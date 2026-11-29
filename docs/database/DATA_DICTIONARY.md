@@ -275,3 +275,23 @@
 | `platform_feature_flags` | Global | Environment-scoped rollout feature flags unique per `(flag_key, environment_key)`. |
 | `platform_support_tickets` | Yes (`ENABLE + FORCE`) | Multi-tenant customer support & diagnostic cases (`ticket_number`, diagnostics JSONB, priority, status, resolution notes). |
 | `platform_ops_audit_logs` | Global | Immutable platform operations & release audit trail capturing actor role, action, resource & JSON details. |
+
+## 16. Campaign Management & Email OTP Tables (`20261129_0022`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `email_otp_challenges` | Global | Single-use, attempt-capped salted HMAC-SHA256 OTP verification & password-reset challenges (`otp_hash` only). |
+| `email_delivery_logs` | Global | Sanitized transactional email & OTP delivery telemetry (`provider_key`, `delivery_status`, redacted metadata). |
+| `campaigns` | Yes (`ENABLE + FORCE`) | Master omnichannel campaign entity (`11` lifecycle states, `12` objectives, KPIs, tags, wizard state, idempotency). |
+| `campaign_channels` | Yes (`ENABLE + FORCE`) | Channel bindings across social, GBP, WhatsApp, Google Ads & GA4 with verified capability statuses. |
+| `campaign_asset_links` | Yes (`ENABLE + FORCE`) | Attaches AI Creative Studio copy/media, publishing media & `ContentSchedule` posts to campaigns. |
+| `campaign_audience_segments` | Yes (`ENABLE + FORCE`) | Reusable consent-filtered audience segments evaluating `InboxContact` & `WhatsAppContact` opt-in/suppression counts. |
+| `campaign_audience_links` | Yes (`ENABLE + FORCE`) | Many-to-many campaign audience inclusions/exclusions with reach snapshots. |
+| `campaign_budgets` | Yes (`ENABLE + FORCE`) | Planned vs approved vs actual spend ledger with 80%/100% deduplicated alert timestamps. |
+| `campaign_budget_allocations` | Yes (`ENABLE + FORCE`) | Channel-level budget split, daily caps & channel spend tracking. |
+| `campaign_utm_configs` | Yes (`ENABLE + FORCE`) | Validated HTTP/HTTPS UTM attribution URLs attached to campaigns. |
+| `campaign_metric_snapshots` | Yes (`ENABLE + FORCE`) | Daily channel attribution snapshots across impressions, clicks, leads, conversions, spend & revenue. |
+| `campaign_status_history` | Yes (`ENABLE + FORCE`) | Immutable audit trail of all campaign lifecycle state transitions. |
+| `campaign_tasks` | Yes (`ENABLE + FORCE`) | Team launch checklist tasks assigned per campaign. |
+| `campaign_comments` | Yes (`ENABLE + FORCE`) | Internal team collaboration comments scoped cleanly under campaign RLS. |
+| `campaign_activities` | Yes (`ENABLE + FORCE`) | Chronological campaign collaboration and orchestration activity feed. |

@@ -23,6 +23,8 @@ import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
 import { XSocialPanel } from "@/components/XSocialPanel";
 import { YouTubePanel } from "@/components/YouTubePanel";
 import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
+import { CampaignsWorkspacePanel } from "@/components/campaigns/CampaignsWorkspacePanel";
+import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { UnifiedInboxPanel } from "@/components/inbox/UnifiedInboxPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
@@ -46,6 +48,7 @@ type CustomerTab =
   | "google_ads"
   | "google_analytics"
   | "billing"
+  | "campaigns"
   | "support";
 
 const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
@@ -128,6 +131,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "businesses", label: "Businesses & Brand", group: "Workspace" },
     { id: "workspace", label: "Workspace & Team", group: "Workspace" },
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
+    { id: "campaigns", label: "Campaigns", group: "Studio & Operations" },
     { id: "calendar", label: "Content Calendar", group: "Studio & Operations" },
     { id: "approvals", label: "Content Approvals", group: "Studio & Operations" },
     { id: "inbox", label: "Unified Inbox", group: "Studio & Operations" },
@@ -146,7 +150,7 @@ export default function CustomerPortalPage(): React.ReactElement {
 
   const mobileBottomTabs: Array<{ id: CustomerTab; label: string }> = [
     { id: "dashboard", label: "Home" },
-    { id: "integrations", label: "Accounts" },
+    { id: "campaigns", label: "Campaigns" },
     { id: "calendar", label: "Calendar" },
     { id: "approvals", label: "Approvals" },
     { id: "inbox", label: "Inbox" },
@@ -187,6 +191,14 @@ export default function CustomerPortalPage(): React.ReactElement {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            {user.is_verified ? (
+              <span
+                data-testid="email-verified-badge"
+                className="hidden rounded-[6px] bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 sm:inline dark:bg-emerald-900/50 dark:text-emerald-200"
+              >
+                Verified
+              </span>
+            ) : null}
             <span data-testid="customer-user-email" className="hidden text-xs font-bold opacity-80 sm:inline">
               {user.email}
             </span>
@@ -228,6 +240,8 @@ export default function CustomerPortalPage(): React.ReactElement {
         </div>
       </nav>
 
+      <EmailVerificationBanner />
+
       <main className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
         {activeTab === "dashboard" && <CustomerDashboardPanel onNavigate={navigateTab} />}
         {activeTab === "agency" && <AgencyDashboardPanel onNavigate={navigateTab} />}
@@ -255,6 +269,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "google_ads" && <GoogleAdsPanel />}
         {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
+        {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}

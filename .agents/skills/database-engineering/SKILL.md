@@ -51,6 +51,8 @@ flowchart TD
    ```
 4. **Connection Pool Sanitization:** Ensure connection checkout/checkin lifecycle hooks execute `DISCARD ALL` to prevent dirty `app.current_tenant_id` session settings across recycled pool connections.
 5. **Zero Data Loss Prohibition:** Never execute unconstrained `DELETE`, `DROP TABLE`, or `TRUNCATE` in migrations.
+6. **Pagination & Filtering Index Discipline:** Every tenant-scoped paginated table must index `(organization_id, created_at DESC)` alongside selective status/foreign-key indexes so `COUNT(*)` and keyset/offset sorting stay index-backed at scale.
+7. **Credential & OTP Challenge Hashing:** Never add plaintext OTP or token columns; OTP challenges must store `otp_hash` (`VARCHAR(128)`), `expires_at`, `attempts_count`, `max_attempts`, and `consumed_at`.
 
 ## Testing & Verification Commands
 - Generate migration: `uv run alembic revision --autogenerate -m "description"`

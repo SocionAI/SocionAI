@@ -78,11 +78,29 @@ def test_production_succeeds_with_valid_config():
         POSTGRES_PASSWORD="secure_production_password",
         REDIS_PASSWORD="secure_production_redis_password",
         ALLOWED_HOSTS=["api.production.com"],
+        EMAIL_PROVIDER="smtp",
+        SMTP_HOST="email-smtp.us-east-1.amazonaws.com",
     )
     assert settings.ENVIRONMENT == "production"
     assert settings.normalized_env_tier == "PROD"
     assert settings.DEBUG is False
     assert settings.ALLOWED_HOSTS == ["api.production.com"]
+
+
+def test_production_rejects_local_email_capture():
+    """Verifies PROD refuses to boot if email uses local_capture or localhost SMTP."""
+    with pytest.raises(ValueError, match="Production email configuration"):
+        Settings(
+            ENVIRONMENT="production",
+            DEBUG=False,
+            JWT_SECRET_KEY="super_secret_production_jwt_signing_key_12345",
+            AES_SECRET_KEY="c2VjdXJlX2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX3Byb2Q=",
+            POSTGRES_PASSWORD="secure_production_password",
+            REDIS_PASSWORD="secure_production_redis_password",
+            ALLOWED_HOSTS=["api.production.com"],
+            EMAIL_PROVIDER="local_capture",
+            SMTP_HOST="localhost",
+        )
 
 
 def test_qa_environment_rejects_dev_secrets_and_prod_targets():
@@ -113,6 +131,8 @@ def test_production_rejects_dev_or_qa_db_and_bucket_contamination():
             POSTGRES_PASSWORD="secure_production_password",
             REDIS_PASSWORD="secure_production_redis_password",
             ALLOWED_HOSTS=["api.production.com"],
+            EMAIL_PROVIDER="smtp",
+            SMTP_HOST="email-smtp.us-east-1.amazonaws.com",
             POSTGRES_DB="marketing_platform_qa",
         )
 
@@ -125,6 +145,8 @@ def test_production_rejects_dev_or_qa_db_and_bucket_contamination():
             POSTGRES_PASSWORD="secure_production_password",
             REDIS_PASSWORD="secure_production_redis_password",
             ALLOWED_HOSTS=["api.production.com"],
+            EMAIL_PROVIDER="smtp",
+            SMTP_HOST="email-smtp.us-east-1.amazonaws.com",
             S3_BUCKET_NAME="marketing-platform-media-dev",
         )
 

@@ -35,3 +35,7 @@ Every database mutation or authorization change must execute automated RLS isola
 
 ## 4. Regression & Bug Fix Verification
 - Every bug fix must be accompanied by a reproducing regression test that fails before the fix and passes after the fix.
+
+## 5. Email, OTP & Reusable UI Verification
+- Automated backend & E2E tests for verification OTPs, password resets, or transactional emails must capture messages via the local dev SMTP inbox (`http://localhost:8025/api/v1/messages`), parse the OTP/body dynamically, test expiry/invalid/max-attempt/resend-cooldown/rate-limit paths, and never send live customer emails or hardcode OTPs in app logic.
+- Reusable table/list modules must verify search, filter, sort preservation across page changes, configurable `page_size` (`10`/`20`/`50`/`100`), loading/empty/error states, and mobile responsiveness.

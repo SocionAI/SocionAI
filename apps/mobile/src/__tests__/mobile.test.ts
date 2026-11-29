@@ -171,10 +171,37 @@ describe("MobileApiError", () => {
 // 5. TypeScript contract smoke test — TS types from @damco/ts-types
 // ─────────────────────────────────────────────────────────────
 describe("@damco/ts-types contract", () => {
-  it("ApprovalWorkflowSummaryDTO shape resolves from package", async () => {
+  it("ApprovalWorkflowSummaryDTO & CampaignSummary shapes resolve from package", async () => {
     // Dynamic import to verify the ts-types package resolves from workspace
     const types = await import("@damco/ts-types");
     // The package must export something (index.ts re-exports)
     expect(typeof types).toBe("object");
+    const sampleCampaign: import("@damco/ts-types").CampaignSummary = {
+      id: "camp-1",
+      organization_id: "org-1",
+      business_id: "biz-1",
+      location_id: null,
+      owner_user_id: null,
+      code: "CMP-2026-001",
+      name: "Mobile Readiness Campaign",
+      objective: "BRAND_AWARENESS",
+      status: "DRAFT",
+      priority: "MEDIUM",
+      start_at: null,
+      end_at: null,
+      timezone: "UTC",
+      approval_required: true,
+      approval_status: "NONE",
+      planned_budget_cents: 10000,
+      actual_spend_cents: 0,
+      currency: "USD",
+      channels_count: 1,
+      channel_keys: ["linkedin"],
+      tags_json: [],
+      wizard_step: 1,
+      created_at: "2026-11-29T00:00:00Z",
+      updated_at: "2026-11-29T00:00:00Z",
+    };
+    expect(sampleCampaign.status).toBe("DRAFT");
   });
 });

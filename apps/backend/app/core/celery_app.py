@@ -28,6 +28,7 @@ celery_app = Celery(
         "app.modules.publishing.tasks",
         "app.modules.approvals.tasks",
         "app.modules.inbox.tasks",
+        "app.modules.campaigns.tasks",
     ],
 )
 
@@ -95,6 +96,7 @@ celery_app.conf.update(
         "app.modules.publishing.tasks.*": {"queue": "publishing"},
         "app.modules.approvals.tasks.*": {"queue": "publishing"},
         "app.modules.inbox.tasks.*": {"queue": "sync"},
+        "app.modules.campaigns.tasks.*": {"queue": "publishing"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
@@ -111,6 +113,10 @@ celery_app.conf.update(
         "inbox-sla-escalation-sweep": {
             "task": "app.modules.inbox.tasks.run_inbox_sla_sweep_task",
             "schedule": 180.0,
+        },
+        "campaigns-lifecycle-sweep": {
+            "task": "app.modules.campaigns.tasks.run_campaigns_lifecycle_sweep_task",
+            "schedule": 120.0,
         },
         "gbp-scheduled-posts-dispatch": {
             "task": "app.modules.integrations.gbp.tasks.run_gbp_scheduled_posts_sweep_task",

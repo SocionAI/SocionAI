@@ -149,13 +149,13 @@ async def _project_org_inbox_with_session(db: AsyncSession, org_uuid: uuid.UUID)
     return {"organization_id": str(org_uuid), "projected_items": count}
 
 
-@celery_app.task(name="app.modules.inbox.tasks.run_inbox_sla_sweep_task", queue="sync")
+@celery_app.task(name="app.modules.inbox.tasks.run_inbox_sla_sweep_task")
 def run_inbox_sla_sweep_task() -> dict[str, int]:
     """Periodic Celery Beat task evaluating SLA warnings & breach escalations across tenants."""
     return asyncio.run(_scan_all_org_slas_async())
 
 
-@celery_app.task(name="app.modules.inbox.tasks.sync_org_inbox_task", queue="sync")
+@celery_app.task(name="app.modules.inbox.tasks.sync_org_inbox_task")
 def sync_org_inbox_task(organization_id: str) -> dict[str, Any]:
     """Asynchronous Celery task projecting newly synced channel interactions into Unified Inbox."""
     org_uuid = uuid.UUID(organization_id)

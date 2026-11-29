@@ -81,7 +81,7 @@ async def register_user(
         password_hash=hash_password(dto.password),
         full_name=dto.full_name.strip(),
         is_active=True,
-        is_verified=settings.ENABLE_SANDBOX_MODE,
+        is_verified=False,
         is_platform_admin=is_platform_admin,
     )
     db.add(user)

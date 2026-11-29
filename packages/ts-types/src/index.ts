@@ -952,7 +952,9 @@ export interface XAnalyticsSnapshot {
   created_at: string;
 }
 
+export * from "./common";
 export * from "./channels_22_26";
 export * from "./ai_publishing";
 export * from "./approvals_inbox";
+export * from "./campaigns";
 export * from "./platform_ops";

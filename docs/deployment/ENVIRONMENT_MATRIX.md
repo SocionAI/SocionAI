@@ -24,6 +24,7 @@ Every environment operates with completely independent compute, PostgreSQL datab
 | **DEBUG Flag** | `true` | `false` | `false` (Startup fails if `true`) |
 | **Promotion Entry Gate** | PR CI green on `dev` | Passing DEV gate + Release Impact Assessment | **Mandatory manual reviewer approval + QA E2E pass + Pre-deploy DB backup + Immutable SHA promotion** |
 | **UI Environment Banner** | Blue/Neutral `[DEV]` | Amber `[QA]` | High-visibility Crimson Guard `[PROD]` |
+| **Email & Mail Capture** | `local_capture` (`:1025` / Web `:8025` native or `mailpit`) | `smtp` (Isolated QA SMTP relay; no Mailpit) | `smtp` (Verified Production ESP; `local_capture`/`mailpit` blocked) |
 
 ---
 
@@ -32,7 +33,7 @@ Every environment operates with completely independent compute, PostgreSQL datab
 Enforced in [`apps/backend/app/core/config.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/core/config.py):
 
 1. **`production` Fail-Safe:**
-   - Rejects `DEBUG=true`, `dev_*` JWT keys, default dev AES/PostgreSQL/Redis credentials, wildcard `ALLOWED_HOSTS` or `OAUTH_ALLOWED_REDIRECT_URIS`, and any database URL or S3 bucket containing `_dev`, `-dev`, `_qa`, `-qa`, or `_test`.
+   - Rejects `DEBUG=true`, `dev_*` JWT keys, default dev AES/PostgreSQL/Redis credentials, wildcard `ALLOWED_HOSTS` or `OAUTH_ALLOWED_REDIRECT_URIS`, `EMAIL_PROVIDER=local_capture` / local SMTP hosts (`localhost`, `127.0.0.1`, `mailpit`), and any database URL or S3 bucket containing `_dev`, `-dev`, `_qa`, `-qa`, or `_test`.
 2. **`qa` Fail-Safe:**
    - Rejects `dev_*` JWT keys, local dev AES/Postgres/Redis secrets, and any database URL or S3 bucket containing `_prod` or `-prod`.
 3. **`development` / `testing` Fail-Safe:**

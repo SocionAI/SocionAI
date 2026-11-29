@@ -508,6 +508,36 @@ async def _seed_billing_and_taxonomy(db) -> None:
             "INBOX",
             "templates",
         ),
+        (
+            "campaigns.max",
+            "Omnichannel Marketing Campaigns",
+            "CAMPAIGNS",
+            "campaigns",
+        ),
+        (
+            "campaigns.active.max",
+            "Concurrent Active Marketing Campaigns",
+            "CAMPAIGNS",
+            "campaigns",
+        ),
+        (
+            "campaigns.budget_controls.enabled",
+            "Campaign Budget Ledger & Spend Threshold Alerts",
+            "CAMPAIGNS",
+            "boolean",
+        ),
+        (
+            "campaigns.analytics.enabled",
+            "Campaign Attribution & ROI Analytics",
+            "CAMPAIGNS",
+            "boolean",
+        ),
+        (
+            "campaigns.export.enabled",
+            "Campaign CSV & JSON Report Export",
+            "CAMPAIGNS",
+            "boolean",
+        ),
     ]
     for f_key, f_name, f_cat, f_unit in catalogue_items:
         exists = (
@@ -771,6 +801,17 @@ async def _seed_billing_and_taxonomy(db) -> None:
                 "inbox.saved_replies.max",
                 25 if p["plan_type"] == PlanType.STANDARD.value else 250,
             ),
+            (
+                "campaigns.max",
+                30 if p["plan_type"] == PlanType.STANDARD.value else 250,
+            ),
+            (
+                "campaigns.active.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            ("campaigns.budget_controls.enabled", 1),
+            ("campaigns.analytics.enabled", 1),
+            ("campaigns.export.enabled", 1),
         ):
             existing_pf = (
                 await db.execute(

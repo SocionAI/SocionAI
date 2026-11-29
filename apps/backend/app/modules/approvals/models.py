@@ -81,6 +81,7 @@ class ApprovalTargetType(str, enum.Enum):
     AI_CONTENT = "AI_CONTENT"
     CHANNEL_POST = "CHANNEL_POST"
     INBOX_REPLY = "INBOX_REPLY"
+    CAMPAIGN = "CAMPAIGN"
 
 
 class RejectionBehavior(str, enum.Enum):

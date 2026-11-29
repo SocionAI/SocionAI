@@ -139,6 +139,15 @@ class Permission(str, Enum):
     SUPPORT_VIEW = "support:view"
     SUPPORT_MANAGE = "support:manage"
 
+    # Campaign Management & Orchestration (Prompt 32)
+    CAMPAIGNS_VIEW = "campaigns:view"
+    CAMPAIGNS_MANAGE = "campaigns:manage"
+    CAMPAIGNS_APPROVE = "campaigns:approve"
+    CAMPAIGNS_PUBLISH = "campaigns:publish"
+    CAMPAIGNS_BUDGET_MANAGE = "campaigns:budget_manage"
+    CAMPAIGNS_ANALYTICS_VIEW = "campaigns:analytics_view"
+    CAMPAIGNS_EXPORT = "campaigns:export"
+
 
 class PlatformAdminRole(str, Enum):
     SUPER_ADMIN = "SUPER_ADMIN"
@@ -337,6 +346,13 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_AUDIT_READ.value,
         Permission.SUPPORT_VIEW.value,
         Permission.SUPPORT_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "ADMIN": {
         Permission.ORG_VIEW.value,
@@ -433,6 +449,13 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_AUDIT_READ.value,
         Permission.SUPPORT_VIEW.value,
         Permission.SUPPORT_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "MEMBER": {
         Permission.ORG_VIEW.value,
@@ -490,6 +513,10 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_CONTACTS_MANAGE.value,
         Permission.SUPPORT_VIEW.value,
         Permission.SUPPORT_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
     "COLLABORATOR": {
         Permission.ORG_VIEW.value,
@@ -523,6 +550,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_AI_ASSIST.value,
         Permission.SUPPORT_VIEW.value,
         Permission.SUPPORT_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
     },
     "VIEWER": {
         Permission.ORG_VIEW.value,
@@ -546,6 +575,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.AI_VIEW.value,
         Permission.APPROVALS_WORKFLOWS_VIEW.value,
         Permission.INBOX_VIEW.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
 }
 
@@ -633,6 +664,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_AI_ASSIST.value,
         Permission.INBOX_CONTACTS_MANAGE.value,
         Permission.INBOX_AUDIT_READ.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "BUSINESS_ADMIN": {
         Permission.BUSINESS_VIEW.value,
@@ -707,6 +745,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_AI_ASSIST.value,
         Permission.INBOX_CONTACTS_MANAGE.value,
         Permission.INBOX_AUDIT_READ.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "BUSINESS_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -774,6 +819,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_LABELS_MANAGE.value,
         Permission.INBOX_AI_ASSIST.value,
         Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "BRANCH_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -825,6 +877,12 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_LABELS_MANAGE.value,
         Permission.INBOX_AI_ASSIST.value,
         Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "MARKETING_MANAGER": {
         Permission.BUSINESS_VIEW.value,
@@ -885,6 +943,13 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_LABELS_MANAGE.value,
         Permission.INBOX_AI_ASSIST.value,
         Permission.INBOX_CONTACTS_MANAGE.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
+        Permission.CAMPAIGNS_APPROVE.value,
+        Permission.CAMPAIGNS_PUBLISH.value,
+        Permission.CAMPAIGNS_BUDGET_MANAGE.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "CONTENT_CREATOR": {
         Permission.BUSINESS_VIEW.value,
@@ -913,6 +978,8 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.INBOX_VIEW.value,
         Permission.INBOX_NOTES_MANAGE.value,
         Permission.INBOX_AI_ASSIST.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_MANAGE.value,
     },
     "ANALYST": {
         Permission.BUSINESS_VIEW.value,
@@ -939,6 +1006,9 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.APPROVALS_AUDIT_READ.value,
         Permission.INBOX_VIEW.value,
         Permission.INBOX_AUDIT_READ.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
+        Permission.CAMPAIGNS_EXPORT.value,
     },
     "VIEWER": {
         Permission.BUSINESS_VIEW.value,
@@ -959,6 +1029,8 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.AI_VIEW.value,
         Permission.APPROVALS_WORKFLOWS_VIEW.value,
         Permission.INBOX_VIEW.value,
+        Permission.CAMPAIGNS_VIEW.value,
+        Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
 }
 

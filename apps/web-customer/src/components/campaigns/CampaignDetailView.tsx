@@ -1,0 +1,799 @@
+"use client";
+
+import type {
+  CampaignAudienceSegmentItem,
+  CampaignDetail,
+  CampaignStatus,
+  ChannelCapabilityDescriptor,
+} from "@damco/ts-types";
+import {
+  ApiClientError,
+  apiRequest,
+  FormErrorBanner,
+  FormSubmitButton,
+  PulseCard,
+  StatusBadge,
+} from "@damco/ui";
+import React, { useState } from "react";
+
+export interface CampaignDetailViewProps {
+  campaign: CampaignDetail;
+  accessToken: string;
+  organizationId: string;
+  channelCapabilities: ChannelCapabilityDescriptor[];
+  availableAudiences: CampaignAudienceSegmentItem[];
+  onBack: () => void;
+  onUpdated: (updated: CampaignDetail) => void;
+}
+
+type DetailSubTab = "overview" | "channels" | "audience_utm" | "budget" | "analytics" | "collaboration";
+
+export function CampaignDetailView({
+  campaign,
+  accessToken,
+  organizationId,
+  channelCapabilities,
+  availableAudiences,
+  onBack,
+  onUpdated,
+}: CampaignDetailViewProps): React.ReactElement {
+  const [subTab, setSubTab] = useState<DetailSubTab>("overview");
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  // Forms inside detail tabs
+  const [newProvider, setNewProvider] = useState("linkedin");
+  const [assetTitle, setAssetTitle] = useState("");
+  const [assetKind, setAssetKind] = useState("AI_COPY");
+  const [utmLabel, setUtmLabel] = useState("");
+  const [utmBaseUrl, setUtmBaseUrl] = useState("https://damco.example.com/landing");
+  const [utmSource, setUtmSource] = useState("linkedin");
+  const [utmMedium, setUtmMedium] = useState("organic_social");
+  const [selectedAudienceId, setSelectedAudienceId] = useState(availableAudiences[0]?.id ?? "");
+
+  const [plannedDollars, setPlannedDollars] = useState(
+    String(((campaign.budget?.planned_budget_cents ?? 0) / 100).toFixed(2))
+  );
+  const [actualDollars, setActualDollars] = useState(
+    String(((campaign.budget?.actual_spend_cents ?? 0) / 100).toFixed(2))
+  );
+  const [taskTitle, setTaskTitle] = useState("");
+  const [commentBody, setCommentBody] = useState("");
+
+  const refreshDetail = async (): Promise<void> => {
+    const res = await apiRequest<CampaignDetail>(`/api/v1/campaigns/${campaign.id}`, {
+      accessToken,
+      organizationId,
+    });
+    onUpdated(res.data);
+  };
+
+  const handleTransition = async (targetStatus: CampaignStatus): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await apiRequest<CampaignDetail>(`/api/v1/campaigns/${campaign.id}/transition`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { target_status: targetStatus, reason: `Portal action -> ${targetStatus}` },
+      });
+      onUpdated(res.data);
+      setInfoMsg(`Campaign status updated to ${res.data.status}.`);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Status transition blocked.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitApproval = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await apiRequest<CampaignDetail>(
+        `/api/v1/campaigns/${campaign.id}/submit-approval`,
+        {
+          method: "POST",
+          accessToken,
+          organizationId,
+          body: { submission_notes: `Approval requested for campaign ${campaign.code}` },
+        }
+      );
+      onUpdated(res.data);
+      setInfoMsg("Campaign submitted to approval workflow.");
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to submit approval.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClone = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await apiRequest<CampaignDetail>(`/api/v1/campaigns/${campaign.id}/clone`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+      });
+      onUpdated(res.data);
+      setInfoMsg(`Cloned campaign as draft ${res.data.code}.`);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to clone campaign.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAttachChannel = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/channels`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { provider_key: newProvider },
+      });
+      await refreshDetail();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to attach channel.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAttachAsset = async (): Promise<void> => {
+    if (!assetTitle.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/assets`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { asset_kind: assetKind, title: assetTitle.trim() },
+      });
+      setAssetTitle("");
+      await refreshDetail();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to link asset.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateUtm = async (): Promise<void> => {
+    if (!utmLabel.trim() || !utmBaseUrl.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/utms`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: {
+          label: utmLabel.trim(),
+          base_url: utmBaseUrl.trim(),
+          utm_source: utmSource.trim(),
+          utm_medium: utmMedium.trim(),
+          utm_campaign: campaign.code.toLowerCase(),
+        },
+      });
+      setUtmLabel("");
+      await refreshDetail();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Invalid UTM URL or parameters.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAttachAudience = async (): Promise<void> => {
+    const segId = selectedAudienceId || availableAudiences[0]?.id;
+    if (!segId) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await apiRequest<CampaignDetail>(
+        `/api/v1/campaigns/${campaign.id}/audiences/attach`,
+        {
+          method: "POST",
+          accessToken,
+          organizationId,
+          body: { segment_id: segId, is_exclusion: false },
+        }
+      );
+      onUpdated(res.data);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to attach audience.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveBudget = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const planned = Math.max(0, Math.round((Number.parseFloat(plannedDollars) || 0) * 100));
+      const actual = Math.max(0, Math.round((Number.parseFloat(actualDollars) || 0) * 100));
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/budget`, {
+        method: "PUT",
+        accessToken,
+        organizationId,
+        body: {
+          currency: campaign.currency || "USD",
+          planned_budget_cents: planned,
+          approved_budget_cents: planned,
+          actual_spend_cents: actual,
+          alert_threshold_pct: 80,
+          allocations: [],
+        },
+      });
+      await refreshDetail();
+      setInfoMsg("Campaign budget ledger updated.");
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to update budget.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSyncMetrics = async (): Promise<void> => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/metrics/sync`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+      });
+      await refreshDetail();
+      setInfoMsg("Attribution & sandbox channel metrics synchronized.");
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to sync metrics.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateTask = async (): Promise<void> => {
+    if (!taskTitle.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/tasks`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { title: taskTitle.trim(), priority: "MEDIUM" },
+      });
+      setTaskTitle("");
+      await refreshDetail();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to add task.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleTask = async (taskId: string, currentStatus: string): Promise<void> => {
+    setBusy(true);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/tasks/${taskId}`, {
+        method: "PATCH",
+        accessToken,
+        organizationId,
+        body: { status: currentStatus === "DONE" ? "TODO" : "DONE" },
+      });
+      await refreshDetail();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddComment = async (): Promise<void> => {
+    if (!commentBody.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/campaigns/${campaign.id}/comments`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { body: commentBody.trim(), is_internal: true },
+      });
+      setCommentBody("");
+      await refreshDetail();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to post comment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const bgt = campaign.budget;
+  const utilization = bgt?.utilization_pct ?? 0;
+
+  return (
+    <div data-testid="campaign-detail-view" className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#100D08]/10 bg-white p-4 dark:border-white/10 dark:bg-[#181410]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            data-testid="campaign-detail-back"
+            className="rounded-[6px] border border-[#100D08]/20 px-3 py-1.5 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-white/10"
+          >
+            ← Back to Campaigns
+          </button>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-[#94122C] dark:text-[#FF9408]">{campaign.code}</span>
+              <StatusBadge status={campaign.status} />
+              <StatusBadge status={`APPR: ${campaign.approval_status}`} />
+            </div>
+            <h2 className="text-lg font-bold">{campaign.name}</h2>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {campaign.status === "DRAFT" && (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="campaign-action-plan"
+              onClick={() => void handleTransition("PLANNED")}
+              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+            >
+              Mark Planned
+            </button>
+          )}
+          {(campaign.status === "DRAFT" || campaign.status === "PLANNED") && (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="campaign-action-submit-approval"
+              onClick={() => void handleSubmitApproval()}
+              className="rounded-[6px] bg-[#CA3F16] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+            >
+              Submit for Approval
+            </button>
+          )}
+          {(campaign.status === "PLANNED" || campaign.status === "PENDING_APPROVAL") && (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="campaign-action-approve"
+              onClick={() => void handleTransition("APPROVED")}
+              className="rounded-[6px] bg-emerald-700 px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-emerald-800"
+            >
+              Approve Launch
+            </button>
+          )}
+          {(campaign.status === "APPROVED" || campaign.status === "PAUSED") && (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="campaign-action-activate"
+              onClick={() => void handleTransition("ACTIVE")}
+              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+            >
+              Launch Active
+            </button>
+          )}
+          {campaign.status === "ACTIVE" && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="campaign-action-pause"
+                onClick={() => void handleTransition("PAUSED")}
+                className="rounded-[6px] bg-[#FF9408] px-3 py-1.5 text-xs font-bold uppercase text-[#100D08]"
+              >
+                Pause
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="campaign-action-complete"
+                onClick={() => void handleTransition("COMPLETED")}
+                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white"
+              >
+                Complete
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="campaign-action-clone"
+            onClick={() => void handleClone()}
+            className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+          >
+            Clone
+          </button>
+        </div>
+      </div>
+
+      <FormErrorBanner message={errorMsg} />
+      {infoMsg && (
+        <div role="status" className="rounded-[8px] border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
+          {infoMsg}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ["overview", "Overview & History"],
+            ["channels", `Channels & Assets (${campaign.channels.length}/${campaign.assets.length})`],
+            ["audience_utm", `Audiences & UTMs (${campaign.audiences.length}/${campaign.utms.length})`],
+            ["budget", "Budget Ledger"],
+            ["analytics", `Analytics (${campaign.metrics.length})`],
+            ["collaboration", `Tasks & Team (${campaign.tasks.length})`],
+          ] as Array<[DetailSubTab, string]>
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={`campaign-detail-tab-${id}`}
+            onClick={() => setSubTab(id)}
+            className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${
+              subTab === id
+                ? "bg-[#E32200] text-white"
+                : "bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:bg-[#1C1813] dark:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subTab === "overview" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <PulseCard variant="default" eyebrow="SPECIFICATION" title="Campaign Brief & Schedule">
+            <p className="text-sm">{campaign.description || "No campaign description provided."}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div><dt className="font-bold opacity-70">Objective</dt><dd>{campaign.objective}</dd></div>
+              <div><dt className="font-bold opacity-70">Priority</dt><dd>{campaign.priority}</dd></div>
+              <div><dt className="font-bold opacity-70">Start</dt><dd>{campaign.start_at ? campaign.start_at.slice(0, 10) : "Unscheduled"}</dd></div>
+              <div><dt className="font-bold opacity-70">End</dt><dd>{campaign.end_at ? campaign.end_at.slice(0, 10) : "Ongoing"}</dd></div>
+            </dl>
+          </PulseCard>
+          <PulseCard variant="default" eyebrow="AUDIT TRAIL" title="Lifecycle Transitions">
+            <ul className="space-y-2 text-xs">
+              {campaign.history.map((h) => (
+                <li key={h.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <span className="font-bold">{h.from_status ?? "INIT"} → {h.to_status}</span>
+                  {h.reason ? <p className="opacity-75">{h.reason}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+        </div>
+      )}
+
+      {subTab === "channels" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <PulseCard variant="default" eyebrow="CONNECTED CHANNELS" title="Active Channel Bindings">
+            <div className="mb-3 flex gap-2">
+              <select
+                value={newProvider}
+                onChange={(e) => setNewProvider(e.target.value)}
+                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              >
+                {channelCapabilities.map((c) => (
+                  <option key={c.provider_key} value={c.provider_key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <FormSubmitButton
+                type="button"
+                label="Attach Channel"
+                isSubmitting={busy}
+                onClick={() => void handleAttachChannel()}
+              />
+            </div>
+            <ul className="space-y-2 text-xs">
+              {campaign.channels.map((ch) => (
+                <li key={ch.id} className="rounded border border-[#100D08]/10 p-2.5 dark:border-white/10">
+                  <div className="flex items-center justify-between font-bold">
+                    <span>{ch.provider_key} ({ch.publishing_mode})</span>
+                    <StatusBadge status={ch.capability_status} />
+                  </div>
+                  {ch.capability_notes ? <p className="mt-1 opacity-75">{ch.capability_notes}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+
+          <PulseCard variant="default" eyebrow="CREATIVES & SCHEDULES" title="Linked Campaign Assets">
+            <div className="mb-3 flex gap-2">
+              <select
+                value={assetKind}
+                onChange={(e) => setAssetKind(e.target.value)}
+                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              >
+                <option value="AI_COPY">AI Copy</option>
+                <option value="AI_IMAGE">AI Image</option>
+                <option value="SCHEDULED_POST">Scheduled Post</option>
+              </select>
+              <input
+                value={assetTitle}
+                onChange={(e) => setAssetTitle(e.target.value)}
+                placeholder="Creative asset title..."
+                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <FormSubmitButton
+                type="button"
+                label="Link Asset"
+                isSubmitting={busy}
+                onClick={() => void handleAttachAsset()}
+              />
+            </div>
+            <ul className="space-y-2 text-xs">
+              {campaign.assets.map((a) => (
+                <li key={a.id} className="flex justify-between rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <span className="font-semibold">{a.title}</span>
+                  <span className="opacity-70">{a.asset_kind}</span>
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+        </div>
+      )}
+
+      {subTab === "audience_utm" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <PulseCard variant="default" eyebrow="CONSENT AUDIENCES" title="Targeted Segments">
+            <div className="mb-3 flex gap-2">
+              <select
+                value={selectedAudienceId}
+                onChange={(e) => setSelectedAudienceId(e.target.value)}
+                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              >
+                {availableAudiences.map((seg) => (
+                  <option key={seg.id} value={seg.id}>
+                    {seg.name} (Est. {seg.estimated_reach})
+                  </option>
+                ))}
+              </select>
+              <FormSubmitButton
+                type="button"
+                label="Attach Segment"
+                isSubmitting={busy}
+                disabled={availableAudiences.length === 0}
+                onClick={() => void handleAttachAudience()}
+              />
+            </div>
+            <ul className="space-y-2 text-xs">
+              {campaign.audiences.map((seg) => (
+                <li key={seg.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <p className="font-bold">{seg.name}</p>
+                  <p className="opacity-75">
+                    Reach: {seg.estimated_reach} · Opted-In: {seg.opted_in_count} · Suppressed: {seg.suppressed_count}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+
+          <PulseCard variant="default" eyebrow="ATTRIBUTION" title="UTM Tracking Builder">
+            <div className="mb-3 grid gap-2 sm:grid-cols-2">
+              <input
+                value={utmLabel}
+                onChange={(e) => setUtmLabel(e.target.value)}
+                placeholder="Link label (e.g., LinkedIn CTA)"
+                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <input
+                value={utmBaseUrl}
+                onChange={(e) => setUtmBaseUrl(e.target.value)}
+                placeholder="https://example.com"
+                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <input
+                value={utmSource}
+                onChange={(e) => setUtmSource(e.target.value)}
+                placeholder="utm_source"
+                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <input
+                value={utmMedium}
+                onChange={(e) => setUtmMedium(e.target.value)}
+                placeholder="utm_medium"
+                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+            </div>
+            <FormSubmitButton
+              type="button"
+              label="Generate Tracked UTM Link"
+              isSubmitting={busy}
+              onClick={() => void handleCreateUtm()}
+            />
+            <ul className="mt-3 space-y-2 text-xs">
+              {campaign.utms.map((u) => (
+                <li key={u.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <p className="font-bold">{u.label}</p>
+                  <code className="block break-all text-[11px] text-[#94122C] dark:text-[#FF9408]">
+                    {u.generated_url}
+                  </code>
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+        </div>
+      )}
+
+      {subTab === "budget" && (
+        <PulseCard variant="default" eyebrow="FINANCIAL GOVERNANCE" title="Planned vs Actual Budget Ledger">
+          <div className="mb-4">
+            <div className="mb-1 flex justify-between text-xs font-bold">
+              <span>Utilization: {utilization.toFixed(1)}%</span>
+              <span>
+                {((bgt?.actual_spend_cents ?? 0) / 100).toFixed(2)} /{" "}
+                {((bgt?.planned_budget_cents ?? 0) / 100).toFixed(2)} {campaign.currency}
+              </span>
+            </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[#100D08]/10 dark:bg-white/10">
+              <div
+                className={`h-full transition-all ${
+                  utilization >= 100 ? "bg-[#E32200]" : utilization >= 80 ? "bg-[#FF9408]" : "bg-emerald-600"
+                }`}
+                style={{ width: `${Math.min(100, utilization)}%` }}
+              />
+            </div>
+            {bgt?.alert_80_triggered_at ? (
+              <p className="mt-2 text-xs font-bold text-[#CA3F16] dark:text-[#FF9408]">
+                ⚠ Threshold Alert Dispatched ({bgt.alert_threshold_pct}% reached)
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              type="number"
+              step="0.01"
+              value={plannedDollars}
+              onChange={(e) => setPlannedDollars(e.target.value)}
+              aria-label="Planned Budget Dollars"
+              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#100D08]"
+            />
+            <input
+              type="number"
+              step="0.01"
+              value={actualDollars}
+              onChange={(e) => setActualDollars(e.target.value)}
+              aria-label="Actual Spend Dollars"
+              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#100D08]"
+            />
+            <FormSubmitButton
+              type="button"
+              label="Save Budget & Check Alerts"
+              isSubmitting={busy}
+              testId="save-campaign-budget-btn"
+              onClick={() => void handleSaveBudget()}
+            />
+          </div>
+        </PulseCard>
+      )}
+
+      {subTab === "analytics" && (
+        <PulseCard variant="default" eyebrow="CHANNEL ATTRIBUTION" title="Campaign Performance Snapshots">
+          <div className="mb-3 flex justify-end">
+            <FormSubmitButton
+              type="button"
+              label="Sync Channel & GA4 Metrics"
+              isSubmitting={busy}
+              testId="sync-campaign-metrics-btn"
+              onClick={() => void handleSyncMetrics()}
+            />
+          </div>
+          {campaign.metrics.length === 0 ? (
+            <p className="text-xs opacity-70">No metric snapshots recorded yet. Click Sync to collect latest channel & sandbox telemetry.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#100D08]/15 font-bold uppercase dark:border-white/15">
+                    <th className="py-2">Date</th>
+                    <th className="py-2">Channel</th>
+                    <th className="py-2">Impressions</th>
+                    <th className="py-2">Clicks</th>
+                    <th className="py-2">Leads</th>
+                    <th className="py-2">Conv.</th>
+                    <th className="py-2">Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {campaign.metrics.map((m) => (
+                    <tr key={m.id} className="border-b border-[#100D08]/10 dark:border-white/10">
+                      <td className="py-2">{m.metric_date}</td>
+                      <td className="py-2 font-bold">{m.provider_key}</td>
+                      <td className="py-2">{m.impressions}</td>
+                      <td className="py-2">{m.clicks}</td>
+                      <td className="py-2">{m.leads}</td>
+                      <td className="py-2">{m.conversions}</td>
+                      <td className="py-2">{m.source_type}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </PulseCard>
+      )}
+
+      {subTab === "collaboration" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <PulseCard variant="default" eyebrow="EXECUTION CHECKLIST" title="Campaign Tasks">
+            <div className="mb-3 flex gap-2">
+              <input
+                value={taskTitle}
+                onChange={(e) => setTaskTitle(e.target.value)}
+                placeholder="Add launch task..."
+                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <FormSubmitButton
+                type="button"
+                label="Add Task"
+                isSubmitting={busy}
+                onClick={() => void handleCreateTask()}
+              />
+            </div>
+            <ul className="space-y-2 text-xs">
+              {campaign.tasks.map((t) => (
+                <li key={t.id} className="flex items-center justify-between rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <span className={t.status === "DONE" ? "line-through opacity-60" : "font-semibold"}>
+                    {t.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleTask(t.id, t.status)}
+                    className="rounded bg-[#FBEEDB] px-2 py-1 text-[11px] font-bold text-[#100D08]"
+                  >
+                    {t.status}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+
+          <PulseCard variant="default" eyebrow="TEAM DISCUSSION" title="Internal Comments">
+            <div className="mb-3 flex gap-2">
+              <input
+                value={commentBody}
+                onChange={(e) => setCommentBody(e.target.value)}
+                placeholder="Post internal review note..."
+                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+              />
+              <FormSubmitButton
+                type="button"
+                label="Comment"
+                isSubmitting={busy}
+                onClick={() => void handleAddComment()}
+              />
+            </div>
+            <ul className="space-y-2 text-xs">
+              {campaign.comments.map((c) => (
+                <li key={c.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                  <p>{c.body}</p>
+                  <p className="mt-1 text-[10px] opacity-60">{c.created_at.slice(0, 16)}</p>
+                </li>
+              ))}
+            </ul>
+          </PulseCard>
+        </div>
+      )}
+    </div>
+  );
+}

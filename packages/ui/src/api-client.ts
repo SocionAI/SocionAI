@@ -1,3 +1,5 @@
+import type { PaginatedResponse, PaginationMeta } from "@damco/ts-types";
+
 export interface StandardEnvelope<T> {
   success: boolean;
   data: T;
@@ -31,10 +33,30 @@ export class ApiClientError extends Error {
 
 export interface RequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
+  query?: Record<string, unknown>;
   baseUrl?: string;
   organizationId?: string | null;
   accessToken?: string | null;
   includeIdempotencyKey?: boolean;
+  retries?: number;
+  retryDelayMs?: number;
+}
+
+export function buildQueryString(params?: Record<string, unknown>): string {
+  if (!params) return "";
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    if (Array.isArray(value)) {
+      if (value.length > 0) {
+        search.set(key, value.join(","));
+      }
+    } else {
+      search.set(key, String(value));
+    }
+  }
+  const encoded = search.toString();
+  return encoded ? `?${encoded}` : "";
 }
 
 export function resolveApiBaseUrl(): string {
@@ -100,14 +122,25 @@ export async function apiRequest<T>(
 ): Promise<StandardEnvelope<T>> {
   const {
     body,
+    query,
     baseUrl: baseUrlOverride,
     organizationId,
     accessToken,
     includeIdempotencyKey = false,
+    retries = 0,
+    retryDelayMs = 250,
     headers: customHeaders,
     method = "GET",
+    signal: rawSignal,
     ...rest
   } = options;
+
+  const nativeSignal =
+    rawSignal &&
+    typeof globalThis.AbortSignal === "function" &&
+    rawSignal instanceof globalThis.AbortSignal
+      ? rawSignal
+      : undefined;
 
   const headers = new Headers(customHeaders);
   if (body !== undefined && !headers.has("Content-Type")) {
@@ -129,35 +162,99 @@ export async function apiRequest<T>(
 
   const resolvedBaseUrl = (baseUrlOverride ?? resolveApiBaseUrl()).replace(/\/+$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const response = await fetch(`${resolvedBaseUrl}${normalizedPath}`, {
-    method,
-    headers,
-    credentials: "include",
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    ...rest,
-  });
+  const qs = buildQueryString(query);
+  const fullUrl = `${resolvedBaseUrl}${normalizedPath}${qs}`;
 
-  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  let attempt = 0;
+  while (true) {
+    try {
+      const response = await fetch(fullUrl, {
+        method,
+        headers,
+        credentials: "include",
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        ...rest,
+        ...(nativeSignal ? { signal: nativeSignal } : {}),
+      });
 
-  if (!response.ok) {
-    const errObj = payload?.error as Partial<ApiErrorDetail> | undefined;
-    throw new ApiClientError(
-      response.status,
-      errObj?.code || `HTTP_${response.status}`,
-      errObj?.message ||
-        (typeof payload?.detail === "string" ? payload.detail : response.statusText) ||
-        "Request failed",
-      errObj?.details
-    );
+      const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+
+      if (!response.ok) {
+        if (
+          attempt < retries &&
+          [502, 503, 504].includes(response.status) &&
+          !rawSignal?.aborted
+        ) {
+          attempt += 1;
+          await new Promise((r) => setTimeout(r, retryDelayMs * attempt));
+          continue;
+        }
+        const errObj = payload?.error as Partial<ApiErrorDetail> | undefined;
+        throw new ApiClientError(
+          response.status,
+          errObj?.code || `HTTP_${response.status}`,
+          errObj?.message ||
+            (typeof payload?.detail === "string" ? payload.detail : response.statusText) ||
+            "Request failed",
+          errObj?.details
+        );
+      }
+
+      if (payload && "success" in payload && "data" in payload) {
+        return payload as unknown as StandardEnvelope<T>;
+      }
+
+      return {
+        success: true,
+        data: payload as T,
+        meta: null,
+      };
+    } catch (err) {
+      if (err instanceof ApiClientError || rawSignal?.aborted || attempt >= retries) {
+        throw err;
+      }
+      attempt += 1;
+      await new Promise((r) => setTimeout(r, retryDelayMs * attempt));
+    }
+  }
+}
+
+export async function paginatedRequest<TItem>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<PaginatedResponse<TItem>> {
+  const envelope = await apiRequest<
+    TItem[] | { items?: TItem[]; pagination?: PaginationMeta }
+  >(path, { method: "GET", ...options });
+
+  const rawData = envelope.data;
+  const metaPagination = envelope.meta?.pagination as PaginationMeta | undefined;
+
+  if (Array.isArray(rawData)) {
+    return {
+      items: rawData,
+      pagination: metaPagination ?? {
+        page: 1,
+        page_size: rawData.length || 20,
+        total_items: rawData.length,
+        total_pages: rawData.length > 0 ? 1 : 0,
+        has_next: false,
+        has_previous: false,
+      },
+    };
   }
 
-  if (payload && "success" in payload && "data" in payload) {
-    return payload as unknown as StandardEnvelope<T>;
-  }
+  const items = Array.isArray(rawData?.items) ? rawData.items : [];
+  const pagination =
+    metaPagination ??
+    rawData?.pagination ?? {
+      page: 1,
+      page_size: items.length || 20,
+      total_items: items.length,
+      total_pages: items.length > 0 ? 1 : 0,
+      has_next: false,
+      has_previous: false,
+    };
 
-  return {
-    success: true,
-    data: payload as T,
-    meta: null,
-  };
+  return { items, pagination };
 }

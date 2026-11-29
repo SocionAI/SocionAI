@@ -92,6 +92,15 @@ services:
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:3001","http://localhost:8081"]}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
+      OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
+      OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
+      OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
       S3_ENDPOINT_URL: http://minio:9000
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
@@ -133,6 +142,15 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
+      OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
+      OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
+      OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
       S3_ENDPOINT_URL: http://minio:9000
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
@@ -174,6 +192,15 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
+      OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
+      OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
+      OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
       S3_ENDPOINT_URL: http://minio:9000
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
@@ -196,6 +223,27 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    networks:
+      - marketing-network
+
+  # ── 5c. Local DEV Email Capture & Web Inbox (Disabled in QA & PROD) ─────────
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: marketing_platform_mailpit
+    restart: unless-stopped
+    ports:
+      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
     networks:
       - marketing-network
 

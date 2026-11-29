@@ -15,6 +15,9 @@ services:
   minio:
     container_name: damco_dev_minio
 
+  mailpit:
+    container_name: damco_dev_mailpit
+
   backend:
     container_name: damco_dev_backend
     environment:

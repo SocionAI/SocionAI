@@ -51,6 +51,8 @@ flowchart TD
 4. **Push Notifications & Deep Linking:**
    - Handle review alerts and campaign approval requests via Expo Notifications.
    - Deep link scheme `marketingapp://reviews/{id}` directly launches the review response interface.
+5. **Bottom Tab Navigation & Reusable Mobile Fetching:**
+   - Primary workflows (Dashboard, Campaigns, Approvals, Inbox, Calendar, Accounts) live cleanly under `apps/mobile/app/(tabs)/` using shared `apiClient.ts` (`paginatedRequest`, `AbortSignal`) and lightweight lazy/infinite list pagination without importing DOM-dependent `@damco/ui`.
 
 ## Testing & Quality Gates
 - Run mobile tests: `pnpm --filter mobile test`
