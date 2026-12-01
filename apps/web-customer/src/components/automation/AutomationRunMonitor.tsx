@@ -70,16 +70,18 @@ export function AutomationRunMonitor({
     enabled: Boolean(
       user && activeOrgId && runId && capabilities.permissions.view,
     ),
-    queryFn: async ({ signal }) =>
+    queryFn: async () =>
       (
         await apiRequest<AutomationRunDetailDTO>(
           `/api/v1/automations/runs/${encodeURIComponent(runId)}`,
-          { accessToken, organizationId: activeOrgId, signal },
+          { accessToken, organizationId: activeOrgId },
         )
       ).data,
     refetchInterval: (query) => {
       const status = query.state.data?.run.status;
-      return query.state.error ||
+      return control ||
+        busy ||
+        query.state.error ||
         (status &&
           (automationTerminalStatuses.has(status) || status === "PAUSED"))
         ? false

@@ -40,7 +40,7 @@ test("Customer authors every automation step, validates revisions and manages li
 }, testInfo) => {
   const context = await customerSetup(page, realApi, "authoring");
   const name = `Browser authored workflow ${Date.now()}`;
-  const workflow = await authorWorkflow(page, context, name);
+  const workflow = await authorWorkflow(page, realApi, context, name);
   expect(new Set(workflow.draft_graph.nodes.map((node) => node.type))).toEqual(
     new Set([
       "TRIGGER",
@@ -67,9 +67,12 @@ test("Customer authors every automation step, validates revisions and manages li
     () => page.getByRole("button", { name: "Save draft", exact: true }).click(),
   );
   expect(edited.revision).toBe(workflow.revision + 1);
+  await realApi.idle();
   const active = await lifecycle(page, workflow.id, "activate");
   expect(active.active_revision).toBe(edited.revision);
+  await realApi.idle();
   expect((await lifecycle(page, workflow.id, "pause")).status).toBe("PAUSED");
+  await realApi.idle();
   await page.getByLabel("Theme preference").first().selectOption("light");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await captureEvidence(
@@ -97,9 +100,11 @@ test("Customer authors every automation step, validates revisions and manages li
   expect(duplicate.id).not.toBe(workflow.id);
   expect(duplicate.status).toBe("DRAFT");
   expect(duplicate.draft_graph.nodes).toHaveLength(7);
+  await realApi.idle();
   expect((await lifecycle(page, duplicate.id, "archive")).status).toBe(
     "ARCHIVED",
   );
+  await realApi.idle();
   expect(
     (
       await publicApi<AutomationWorkflowDTO>(
@@ -119,10 +124,12 @@ test("Customer executes both branches, approves the real waiting task and retrie
   const context = await customerSetup(page, realApi, "execution");
   const workflow = await authorWorkflow(
     page,
+    realApi,
     context,
     `Browser approval execution ${Date.now()}`,
   );
   await lifecycle(page, workflow.id, "activate");
+  await realApi.idle();
   const started = await startRun(page, workflow.id, 5);
   const runUrl = page.url();
   const delayed = await waitForRun(page, context, started.id, "WAITING");
@@ -154,8 +161,10 @@ test("Customer executes both branches, approves the real waiting task and retrie
   );
   await page.getByTestId("customer-nav-approvals").click();
   await expect(page.getByTestId("approvals-panel")).toBeVisible();
+  await realApi.idle();
   await page.getByTestId(`open-review-btn-${instanceId}`).click();
   await expect(page.getByTestId("content-review-drawer")).toBeVisible();
+  await realApi.idle();
   await page
     .getByTestId("review-action-comment-input")
     .fill("Approved in the isolated browser verification.");
@@ -166,7 +175,9 @@ test("Customer executes both branches, approves the real waiting task and retrie
     () => page.getByTestId("review-approve-btn").click(),
   );
   await page.getByTestId("close-review-drawer").click();
+  await realApi.idle();
   await page.goto(runUrl);
+  await realApi.idle();
   const completed = await waitForRun(page, context, started.id, "COMPLETED");
   expect(completed.run.workflow_revision).toBe(workflow.revision);
   expect(
@@ -223,11 +234,13 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
   const context = await customerSetup(page, realApi, "controls", false);
   const workflow = await authorWorkflow(
     page,
+    realApi,
     context,
     `Browser controlled execution ${Date.now()}`,
     "delay",
   );
   await lifecycle(page, workflow.id, "activate");
+  await realApi.idle();
   const started = await startRun(page, workflow.id, 5);
   const runUrl = page.url();
   const waiting = await waitForRun(page, context, started.id, "WAITING");
@@ -243,7 +256,14 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     ),
   ).toBe(true);
   expect((await controlRun(page, started.id, "pause")).status).toBe("PAUSED");
+  await expect(
+    page
+      .getByTestId("automation-run-monitor")
+      .getByText("PAUSED", { exact: true }),
+  ).toBeVisible();
+  await realApi.idle();
   await page.reload();
+  await realApi.idle();
   await expect(
     page
       .getByTestId("automation-run-monitor")
@@ -261,7 +281,12 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     () => page.getByRole("button", { name: "Save draft", exact: true }).click(),
   );
   expect(edited.revision).toBe(workflow.revision + 1);
+  await expect(
+    page.getByTestId("automation-workflow-editor"),
+  ).toContainText(`Saved revision ${edited.revision}`);
+  await realApi.idle();
   await page.goto(runUrl);
+  await realApi.idle();
   const snapshot = await publicApi<AutomationRunDetailDTO>(
     page,
     context.organizationId,
@@ -279,10 +304,17 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     monitor.getByText("New draft delay label", { exact: true }),
   ).toHaveCount(0);
   expect((await controlRun(page, started.id, "resume")).status).toBe("QUEUED");
+  await expect(
+    monitor.getByRole("button", { name: "Cancel run", exact: true }),
+  ).toBeVisible();
+  await realApi.idle();
   expect((await controlRun(page, started.id, "cancel")).status).toBe(
     "CANCELLED",
   );
+  await expect(monitor.getByText("CANCELLED", { exact: true })).toBeVisible();
+  await realApi.idle();
   await page.reload();
+  await realApi.idle();
   await expect(
     page
       .getByTestId("automation-run-monitor")

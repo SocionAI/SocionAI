@@ -396,6 +396,7 @@ async function addStep(page: Page, type: string, label: string): Promise<void> {
 
 export async function authorWorkflow(
   page: Page,
+  runtime: PortalRuntime,
   context: AutomationBrowserContext,
   name: string,
   mode: "approval" | "delay" = "approval",
@@ -405,7 +406,9 @@ export async function authorWorkflow(
       "An actual approval workflow is required for this browser journey.",
     );
   await page.getByTestId("customer-nav-automations").click();
+  await runtime.idle();
   await page.getByRole("button", { name: "New workflow", exact: true }).click();
+  await runtime.idle();
   const editor = page.getByTestId("automation-workflow-editor");
   await editor.locator("#automation-workflow-name").fill(name);
   const businessSearch = page
@@ -420,6 +423,7 @@ export async function authorWorkflow(
     .getByLabel("Search businesses", { exact: true })
     .fill(context.businessName);
   expect((await businessSearch)?.status() ?? 0).toBe(200);
+  await runtime.idle();
   await editor
     .locator("#automation-workflow-business")
     .selectOption(context.businessId);
@@ -517,6 +521,7 @@ export async function authorWorkflow(
   await expect
     .poll(() => new URL(page.url()).searchParams.get("workflow"))
     .toBe(workflow.id);
+  await runtime.idle();
   return workflow;
 }
 

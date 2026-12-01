@@ -899,11 +899,19 @@ passed; both Next.js type-generation commands and subsequent portal checks
 passed. Next.js selects the compatibility package classic checker for its own
 build validation. These focused checks precede the final combined checkpoint.
 
-The next stabilization checkpoint additionally includes explicit native migration
-and configuration-file binding, capture-only sandbox email, a bounded Redis
-scheduler lease, atomic campaign lifecycle claims, popup recovery and shared
-confirmation-dialog focus management. The interrupted checkpoint is not a final
-green result. ADRs 0025–0027 state the guarantees and limits. Both PowerShell
-engines passed 86 focused operation cases; full source-bound validation and real
-services/browser evidence remain required. No Marketing Automation implementation
-has begun while those critical prerequisites await verification.
+## 25. Milestone 25 — Platform Stabilization, Audit Evidence & Durable Marketing Automation (Prompt 33)
+
+### 25.1 Key Capabilities Delivered
+- **Stabilization & Hardening (ADRs 0014–0027):**
+  - Restricted runtime PostgreSQL application role (`NOSUPERUSER NOBYPASSRLS`, `init-app-role.sh`), atomic transaction-local RLS context across registration/checkout/webhooks, and tenant-independent sequential invoice identifiers (`INV-{YYYY}-{seq}`).
+  - Strict `HttpOnly`/`SameSite=Strict` cookie authentication, Argon2id password hashing with login-time upgrade, and protected `POST /api/v1/integrations/oauth/callback/{provider_id}` OAuth browser-return handoff (`OAuthReturnPanel.tsx`) with `FOR UPDATE` single-use state consumption.
+  - Bounded Redis leader lease (`app/core/scheduler.py` `LeaseScheduler`) for Celery Beat, atomic campaign lifecycle/budget threshold claims, capture-only sandbox email transport, fail-closed non-sandbox billing refusal (`BILLING_PROVIDER_UNAVAILABLE` HTTP 503), and release deployment/restore truth (pending status until real execution).
+  - Updated runtime baseline (`Python 3.15.2`, `Node.js 26.13.1 LTS`, `pnpm 12.25.1`, `Next.js 16.4.6`, `React 19.3.1`, `Vitest 5.1.2`, `Expo SDK 58`), shared `AppShell`/accessible `ConfirmDialog`/theme persistence (`packages/ui`), and explicit local target checks across `enterprise.ps1`, `Enterprise.Operations.ps1`, and all 12 Git-tracked `.ps1` scripts.
+- **Durable Marketing Automation (`apps/backend/app/modules/automation/`, Migration `20261201_0024`):**
+  - Transactional domain event bus (`app/common/events.py`), immutable published workflow versions, graph validator (bounded AND/OR conditions, allowlisted `$event.contact_id`/`$event.campaign_id` bindings, finite DAG & loop protection), Celery `automation-sweep` + `dispatch_organization_task` with locked worker claims, durable delays, Approval Engine waiting nodes, and safe retry/pause/resume/cancel controls.
+  - Customer Portal visual workflow editor & run monitor (`apps/web-customer/src/components/automation/`), Admin aggregate monitor (`AdminAutomationMonitorPanel.tsx`), and Mobile automation routes (`apps/mobile/app/automations/`).
+  - Resolved post-mutation `AutomationRunMonitor.tsx` polling/invalidation race and Playwright synchronization (`automation-browser-helpers.ts`, `automation-workflows.spec.ts`) so all 10 isolated portal + automation browser journeys pass with zero `net::ERR_ABORTED` errors.
+
+### 25.2 Honest Verification Summary (DEV Sandbox Scope)
+- **Provenance-Bound Audit & Verification Tooling:** `scripts/testing/run_platform_checks.py` (14 suites), `build_container_images.py`, `verify_portal_themes.ps1`, `verify_backend_services.ps1 -VerifyPortals` (restricted `audit_app` role, real Postgres/Redis/Silo/Mailpit/Worker/Beat + Playwright), `verify_compose_services.py`, and `platform_audit.py`.
+- **Scope Limits:** DEV/sandbox mode only (`ENABLE_SANDBOX_MODE=true`); live external providers, live Stripe/Razorpay payments, native mobile APK/IPA device runs, and QA/PROD promotions remain gated/untested until explicit authorization and credentials.

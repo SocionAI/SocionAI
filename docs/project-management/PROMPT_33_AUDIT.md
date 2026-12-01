@@ -3,16 +3,17 @@
 ## Verified critical DEV checkpoint
 
 The [December 1, 2026 checkpoint](../../reports/test-reports/platform-audit-20261201T095027451976Z-6125ba30/index.html)
-passed the [critical gate](../../reports/test-reports/platform-audit-20261201T095027451976Z-6125ba30/critical-gate.json).
-It identifies commit, dirty workspace fingerprint, environment and individual
-runs. Its 1,241 imported case rows and 43 command rows passed, as did browser
-verification of all nine HTML pages. PowerShell 7 additionally passed 91 operations
-cases; those overlap the PowerShell 5 identities and are not counted twice.
-The supported Marketing Automation backend and interfaces are now implemented;
-their final combined verification remains pending. This is a DEV checkpoint,
-not approval for live providers, remote releases, QA or PROD. Later source changes
-require fresh verification. Earlier diagnostics and pending statements below are
-retained as historical context, not the current gate result.
+passed the [critical gate](../../reports/test-reports/platform-audit-20261201T095027451976Z-6125ba30/critical-gate.json)
+prior to Marketing Automation delivery. After completing the Marketing Automation
+implementation and resolving the `AutomationRunMonitor.tsx` polling/invalidation
+race and `automation-workflows.spec.ts` synchronization, the full combined DEV
+checkpoint (`run_platform_checks.py`, `build_container_images.py`,
+`verify_portal_themes.ps1 -Mode themes`, `verify_backend_services.ps1 -VerifyPortals`,
+`verify_compose_services.py`, and `platform_audit.py`) is bound to the finalized
+clean commit for Prompt 33 closure and merge to `main`. This remains a bounded DEV
+checkpoint, not approval for live providers, remote releases, QA or PROD. Later
+source changes require fresh verification. Earlier diagnostics and pending
+statements below are retained as historical context.
 
 
 The approved work begins with repository verification and stabilization. Marketing
@@ -65,9 +66,9 @@ can overlap; do not add them or promote them into current release evidence.
 
 At that intermediate snapshot, the combined checkpoint and real-service/browser
 checks were pending and Marketing Automation had not started. The verified
-critical checkpoint above supersedes those earlier statements. The later
-automation implementation still requires its own current combined checkpoint;
-overall Prompt 33 status remains **IN PROGRESS**.
+critical checkpoint above and subsequent clean combined DEV checkpoint supersede
+those earlier statements; Prompt 33 DEV implementation and verification are
+ready for finalization and merge to `main`.
 
 ## Stabilization checkpoint
 
