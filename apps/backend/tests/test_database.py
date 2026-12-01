@@ -8,7 +8,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.common.models import SoftDeleteMixin, SystemHealthAudit
-from app.core.database import check_database_health, get_db_session, receive_checkin
+from app.core.database import (
+    DatabaseRoleSafetyError,
+    check_database_health,
+    get_db_session,
+    receive_checkin,
+)
 
 
 def test_system_health_audit_model():
@@ -44,6 +49,7 @@ async def test_check_database_health_success():
     mock_conn = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalar.return_value = 1
+    mock_result.fetchone.return_value = (False,) * 6
     mock_conn.execute.return_value = mock_result
 
     mock_connect_cm = AsyncMock()
@@ -65,6 +71,7 @@ async def test_check_database_health_unexpected_value():
     mock_conn = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalar.return_value = 0
+    mock_result.fetchone.return_value = (False,) * 6
     mock_conn.execute.return_value = mock_result
 
     mock_connect_cm = AsyncMock()
@@ -166,11 +173,12 @@ def test_receive_checkin_resets_session_safely():
     cursor.close.assert_called_once()
     conn.commit.assert_called_once()
 
-    # Error path must still call rollback so pooled connections are never left aborted
+    # Failed sanitization must close the connection and refuse reuse.
     bad_conn = MagicMock()
     bad_cursor = MagicMock()
     bad_cursor.execute.side_effect = RuntimeError("db error")
     bad_conn.cursor.return_value = bad_cursor
 
-    receive_checkin(bad_conn, None)
-    assert bad_conn.rollback.call_count == 2
+    with pytest.raises(DatabaseRoleSafetyError, match="cannot be reused"):
+        receive_checkin(bad_conn, None)
+    bad_conn.close.assert_called_once()

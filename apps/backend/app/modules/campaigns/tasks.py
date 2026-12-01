@@ -47,13 +47,15 @@ async def process_org_campaigns_lifecycle(
     due_scheduled = list(
         (
             await db.execute(
-                select(Campaign).where(
+                select(Campaign)
+                .where(
                     Campaign.organization_id == organization_id,
                     Campaign.is_deleted.is_(False),
                     Campaign.status == CampaignStatus.SCHEDULED.value,
                     Campaign.start_at.is_not(None),
                     Campaign.start_at <= current_time,
                 )
+                .with_for_update(of=Campaign, skip_locked=True)
             )
         )
         .scalars()
@@ -93,13 +95,15 @@ async def process_org_campaigns_lifecycle(
     due_complete = list(
         (
             await db.execute(
-                select(Campaign).where(
+                select(Campaign)
+                .where(
                     Campaign.organization_id == organization_id,
                     Campaign.is_deleted.is_(False),
                     Campaign.status == CampaignStatus.ACTIVE.value,
                     Campaign.end_at.is_not(None),
                     Campaign.end_at <= current_time,
                 )
+                .with_for_update(of=Campaign, skip_locked=True)
             )
         )
         .scalars()
@@ -141,6 +145,8 @@ async def process_org_campaigns_lifecycle(
                     Campaign.status.in_([CampaignStatus.ACTIVE.value, CampaignStatus.PAUSED.value]),
                     CampaignBudget.planned_budget_cents > 0,
                 )
+                .with_for_update(of=CampaignBudget, skip_locked=True)
+                .execution_options(populate_existing=True)
             )
         )
         .scalars()

@@ -29,7 +29,7 @@ import { ReviewsReputationView } from "./ReviewsReputationView";
 type InboxSubView = "inbox" | "reputation" | "capabilities" | "sla" | "audit";
 
 export function UnifiedInboxPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const authOpts = { accessToken, organizationId: activeOrgId };
 
@@ -65,7 +65,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const capabilitiesQuery = useQuery({
     queryKey: ["inbox-capabilities", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<InboxCapabilityMatrixItemDTO[]>("/api/v1/inbox/capabilities", authOpts))
         .data,
@@ -73,14 +73,14 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const businessesQuery = useQuery({
     queryKey: ["inbox-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<Business[]>("/api/v1/businesses", authOpts)).data || [],
   });
 
   const membersQuery = useQuery({
     queryKey: ["inbox-org-members", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<OrganizationMember[]>(
@@ -92,7 +92,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const teamsQuery = useQuery({
     queryKey: ["inbox-org-teams", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<Team[]>(`/api/v1/organizations/${activeOrgId}/teams`, authOpts)).data ||
       [],
@@ -100,28 +100,28 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const labelsQuery = useQuery({
     queryKey: ["inbox-labels", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<InboxLabelDTO[]>("/api/v1/inbox/labels", authOpts)).data || [],
   });
 
   const savedViewsQuery = useQuery({
     queryKey: ["inbox-saved-views", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<InboxSavedViewDTO[]>("/api/v1/inbox/saved-views", authOpts)).data || [],
   });
 
   const savedRepliesQuery = useQuery({
     queryKey: ["inbox-saved-replies", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<InboxSavedReplyDTO[]>("/api/v1/inbox/saved-replies", authOpts)).data || [],
   });
 
   const contactsQuery = useQuery({
     queryKey: ["inbox-contacts", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<InboxContactSummaryDTO[]>("/api/v1/inbox/contacts", authOpts)).data || [],
   });
@@ -137,7 +137,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
       labelFilter,
       searchQuery,
     ],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (platformFilter) qs.set("platform", platformFilter);
@@ -164,7 +164,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const detailQuery = useQuery({
     queryKey: ["inbox-detail", activeOrgId, selectedConversationId],
-    enabled: Boolean(accessToken && activeOrgId && selectedConversationId),
+    enabled: Boolean(user && activeOrgId && selectedConversationId),
     queryFn: async () =>
       (
         await apiRequest<InboxConversationDetailDTO>(
@@ -176,7 +176,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const reputationQuery = useQuery({
     queryKey: ["inbox-reputation", activeOrgId, businessFilter],
-    enabled: Boolean(accessToken && activeOrgId && subView === "reputation"),
+    enabled: Boolean(user && activeOrgId && subView === "reputation"),
     queryFn: async () => {
       const qs = businessFilter ? `?business_id=${encodeURIComponent(businessFilter)}` : "";
       return (
@@ -190,14 +190,14 @@ export function UnifiedInboxPanel(): React.ReactElement {
 
   const slaQuery = useQuery({
     queryKey: ["inbox-sla-policies", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId && subView === "sla"),
+    enabled: Boolean(user && activeOrgId && subView === "sla"),
     queryFn: async () =>
       (await apiRequest<InboxSlaPolicyDTO[]>("/api/v1/inbox/sla-policies", authOpts)).data || [],
   });
 
   const auditQuery = useQuery({
     queryKey: ["inbox-audit", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId && subView === "audit"),
+    enabled: Boolean(user && activeOrgId && subView === "audit"),
     queryFn: async () =>
       (await apiRequest<InboxAuditLogDTO[]>("/api/v1/inbox/audit-logs", authOpts)).data || [],
   });

@@ -50,3 +50,31 @@ The platform implements fine-grained, hierarchy-aware RBAC:
 | `reviews:reply_publish` | ✅ | ✅ | ✅ | ❌ | ✅ |
 | `billing:manage` | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `audit_logs:read` | ✅ | ✅ | ❌ | ❌ | ❌ |
+
+
+## Browser session persistence
+
+Web portals store credentials only in HttpOnly cookies. Local storage retains
+only the selected organization ID and never access or refresh tokens. Session
+restoration uses the existing /auth/me and /auth/refresh endpoints; request guards
+and query keys use verified user identity. Native mobile continues to use
+SecureStore. Same-page cookie refresh and logout operations are ordered, and
+confirmed logout clears cached user data. See
+[ADR-0016](../adr/0016-browser-cookie-session-persistence.md).
+
+
+## Authorized organization session lifetime
+
+After membership, delegation or other explicit authority checks, the backend binds
+the verified organization UUID to its owned database session. Each new transaction
+reapplies a transaction-local database setting. Session close, reset and invalidate
+clear the authorized scope, while connection reset and role guards remain active.
+Generic audit logging cannot choose a tenant. Registration binds its server-created
+organization and commits account, organization and audit atomically. See
+[ADR-0018](../adr/0018-trusted-organization-tenant-context.md) and
+[ADR-0019](../adr/0019-authorized-organization-session-context.md).
+
+Verified provider webhooks bind persistent session scope only after signature,
+replay-window and database routing checks. The organization UUID comes from the
+routing record, rather than an unchecked payload. Temporary local context for
+signing-secret lookup does not establish remembered authorization.

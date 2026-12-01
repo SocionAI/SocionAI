@@ -671,12 +671,9 @@ async def renew_subscription(
 
 # ── Invoicing Services ────────────────────────────────────────────────────────
 async def generate_invoice_number(db: AsyncSession) -> str:
-    """Generates sequential, unique tax invoice number: INV-{YYYY}-{count:06d}."""
+    """Generates a tenant-independent invoice identifier without a visible-row counter."""
     year = datetime.now(timezone.utc).year
-    prefix = f"INV-{year}-"
-    stmt = select(func.count(Invoice.id)).where(Invoice.invoice_number.like(f"{prefix}%"))
-    count = (await db.execute(stmt)).scalar() or 0
-    return f"{prefix}{count + 1:06d}"
+    return f"INV-{year}-{uuid.uuid4().hex}"
 
 
 async def generate_invoice(
@@ -692,7 +689,7 @@ async def generate_invoice(
     period_end: datetime | None = None,
 ) -> Invoice:
     """
-    Generates a sequential tax invoice with exact decimal arithmetic and line items.
+    Generates a uniquely identified invoice with exact decimal arithmetic and line items.
     """
     subtotal = Decimal("0.00")
     for item in line_items_data:
@@ -813,6 +810,8 @@ async def record_usage_event(
     organization_id: uuid.UUID,
     dto: UsageRecordCreateDTO,
     actor_user_id: uuid.UUID | None = None,
+    *,
+    auto_commit: bool = True,
 ) -> UsageRecord:
     """
     Records an atomic consumption event in the immutable usage ledger.
@@ -866,7 +865,10 @@ async def record_usage_event(
     else:
         agg.units_consumed += dto.units_consumed
 
-    await db.commit()
+    if auto_commit:
+        await db.commit()
+    else:
+        await db.flush()
     await db.refresh(record)
     return record
 

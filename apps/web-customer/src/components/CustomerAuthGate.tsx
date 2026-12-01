@@ -5,11 +5,18 @@ import type {
   PasswordResetConfirmResult,
   PasswordResetRequestResult,
 } from "@damco/ts-types";
-import { apiRequest, ApiClientError, BrandLogo, PulseCard, ThemeToggle } from "@damco/ui";
-import React, { useState } from "react";
+import {
+  apiRequest,
+  ApiClientError,
+  BrandLogo,
+  PulseCard,
+  ThemeToggle,
+} from "@damco/ui";
+import React, { useId, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function CustomerAuthGate(): React.ReactElement {
+  const formId = useId();
   const setSession = useCustomerSessionStore((s) => s.setSession);
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
 
@@ -25,7 +32,9 @@ export function CustomerAuthGate(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
@@ -35,7 +44,7 @@ export function CustomerAuthGate(): React.ReactElement {
         if (!resetRequested) {
           const res = await apiRequest<PasswordResetRequestResult>(
             "/api/v1/auth/password-reset/request",
-            { method: "POST", body: { email } }
+            { method: "POST", body: { email } },
           );
           setResetRequested(true);
           setSuccessMsg(res.data.message);
@@ -46,7 +55,7 @@ export function CustomerAuthGate(): React.ReactElement {
           {
             method: "POST",
             body: { email, otp_code: resetOtp, new_password: newPassword },
-          }
+          },
         );
         setSuccessMsg(res.data.message);
         setMode("login");
@@ -57,7 +66,8 @@ export function CustomerAuthGate(): React.ReactElement {
         return;
       }
 
-      const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
+      const endpoint =
+        mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
       const payload =
         mode === "login"
           ? { email, password }
@@ -112,8 +122,9 @@ export function CustomerAuthGate(): React.ReactElement {
           }
         >
           <p className="mb-6 text-base text-[#100D08]/80 dark:text-white/80">
-            Manage multi-tenant organizations, omnichannel campaigns, teams, business locations,
-            brand identity, and subscription billing from a single portal.
+            Manage multi-tenant organizations, omnichannel campaigns, teams,
+            business locations, brand identity, and subscription billing from a
+            single portal.
           </p>
 
           <div className="mb-6 flex flex-wrap gap-2">
@@ -190,10 +201,15 @@ export function CustomerAuthGate(): React.ReactElement {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  <label
+                    htmlFor={`${formId}-name`}
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                  >
                     Full Name
                   </label>
                   <input
+                    id={`${formId}-name`}
+                    autoComplete="name"
                     type="text"
                     required
                     minLength={2}
@@ -206,10 +222,15 @@ export function CustomerAuthGate(): React.ReactElement {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                    <label
+                      htmlFor={`${formId}-organization`}
+                      className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                    >
                       Organization Name
                     </label>
                     <input
+                      id={`${formId}-organization`}
+                      autoComplete="organization"
                       type="text"
                       required
                       minLength={2}
@@ -221,13 +242,19 @@ export function CustomerAuthGate(): React.ReactElement {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                    <label
+                      htmlFor={`${formId}-workspace-type`}
+                      className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                    >
                       Workspace Type
                     </label>
                     <select
+                      id={`${formId}-workspace-type`}
                       data-testid="customer-register-orgtype"
                       value={orgType}
-                      onChange={(e) => setOrgType(e.target.value as "STANDARD" | "AGENCY")}
+                      onChange={(e) =>
+                        setOrgType(e.target.value as "STANDARD" | "AGENCY")
+                      }
                       className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
                     >
                       <option value="STANDARD">Standard Business</option>
@@ -239,14 +266,21 @@ export function CustomerAuthGate(): React.ReactElement {
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+              <label
+                htmlFor={`${formId}-email`}
+                className="mb-1 block text-xs font-bold uppercase tracking-wider"
+              >
                 Work Email
               </label>
               <input
+                id={`${formId}-email`}
+                autoComplete="username"
                 type="email"
                 required
                 data-testid={
-                  mode === "login" ? "customer-login-email" : "customer-register-email"
+                  mode === "login"
+                    ? "customer-login-email"
+                    : "customer-register-email"
                 }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -257,15 +291,24 @@ export function CustomerAuthGate(): React.ReactElement {
 
             {mode !== "reset" && (
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                <label
+                  htmlFor={`${formId}-password`}
+                  className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                >
                   Password
                 </label>
                 <input
+                  id={`${formId}-password`}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
                   type="password"
                   required
                   minLength={8}
                   data-testid={
-                    mode === "login" ? "customer-login-password" : "customer-register-password"
+                    mode === "login"
+                      ? "customer-login-password"
+                      : "customer-register-password"
                   }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -278,10 +321,17 @@ export function CustomerAuthGate(): React.ReactElement {
             {mode === "reset" && resetRequested && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  <label
+                    htmlFor={`${formId}-reset-code`}
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                  >
                     6-Digit Email OTP
                   </label>
                   <input
+                    id={`${formId}-reset-code`}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
                     type="text"
                     required
                     minLength={6}
@@ -294,10 +344,15 @@ export function CustomerAuthGate(): React.ReactElement {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  <label
+                    htmlFor={`${formId}-new-password`}
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                  >
                     New Password
                   </label>
                   <input
+                    id={`${formId}-new-password`}
+                    autoComplete="new-password"
                     type="password"
                     required
                     minLength={8}

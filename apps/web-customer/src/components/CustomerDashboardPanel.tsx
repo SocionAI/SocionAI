@@ -14,11 +14,12 @@ export function CustomerDashboardPanel({
   onNavigate,
 }: CustomerDashboardPanelProps): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
 
   const dashboardQuery = useQuery({
-    queryKey: ["customer-dashboard-summary", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-dashboard-summary", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<CustomerDashboardSummaryDTO>("/api/v1/platform/dashboard/customer", {

@@ -9,12 +9,12 @@ import asyncio
 import uuid
 from typing import Any
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.celery_app import celery_app
 from app.core.config import get_settings
+from app.core.database import OrganizationAsyncSession, bind_organization_context
 from app.core.logging import get_logger
 
 logger = get_logger("damco.integrations.tasks")
@@ -27,21 +27,19 @@ async def _with_tenant_async_session(
     Creates a task-scoped async engine (NullPool) safe for repeated asyncio.run() invocations
     inside Celery workers and injects PostgreSQL RLS organization context.
     """
+    organization_id = uuid.UUID(str(organization_id_str))
     settings = get_settings()
     task_engine = create_async_engine(settings.DATABASE_URL, poolclass=NullPool)
     session_factory = async_sessionmaker(
         bind=task_engine,
-        class_=AsyncSession,
+        class_=OrganizationAsyncSession,
         expire_on_commit=False,
         autocommit=False,
         autoflush=False,
     )
     try:
         async with session_factory() as db:
-            await db.execute(
-                text("SELECT set_config('app.current_organization_id', :org_id, true);"),
-                {"org_id": str(organization_id_str)},
-            )
+            await bind_organization_context(db, organization_id)
             result = await coro_fn(db)
             await db.commit()
             return result

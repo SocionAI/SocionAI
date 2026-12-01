@@ -2,17 +2,22 @@
  * Tab navigator layout — bottom tabs: Dashboard, Approvals, Inbox, Calendar, Accounts.
  */
 import { Tabs } from "expo-router";
+import { useNativeTheme } from "../../src/theme/nativeTheme";
 
 export default function TabLayout() {
+  const { colors } = useNativeTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: true,
-        tabBarStyle: { backgroundColor: "#0f172a", borderTopColor: "#1e293b" },
-        tabBarActiveTintColor: "#3b82f6",
-        tabBarInactiveTintColor: "#64748b",
-        headerStyle: { backgroundColor: "#0f172a" },
-        headerTintColor: "#f8fafc",
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+        },
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textSecondary,
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.text,
       }}
     >
       <Tabs.Screen

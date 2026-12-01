@@ -71,6 +71,14 @@ def test_production_fails_with_wildcard_host():
 def test_production_succeeds_with_valid_config():
     """Verifies Settings succeeds in production when all security controls are satisfied."""
     settings = Settings(
+        _env_file=None,
+        DEFAULT_PAYMENT_PROVIDER="mock",
+        STRIPE_SECRET_KEY="",
+        STRIPE_WEBHOOK_SECRET="",
+        STRIPE_PUBLISHABLE_KEY="",
+        RAZORPAY_KEY_ID="",
+        RAZORPAY_KEY_SECRET="",
+        RAZORPAY_WEBHOOK_SECRET="",
         ENVIRONMENT="production",
         DEBUG=False,
         JWT_SECRET_KEY="super_secret_production_jwt_signing_key_12345",

@@ -38,3 +38,12 @@ flowchart TD
    - *Phase 1 (Detect & Triage):* Automated alert dispatched to SecOps team within 5 minutes.
    - *Phase 2 (Containment):* Session invalidation via Redis token blocklist; compromised OAuth tokens revoked.
    - *Phase 3 (Remediation & Notification):* Patch deployment and required stakeholder notification within regulatory windows (GDPR 72-hour window).
+
+## HTTP access log privacy
+
+Server access logs omit query strings, including legacy OAuth callback values,
+before handler formatting. Method, encoded path, protocol and response status
+remain available; request processing still receives the original query. Unknown
+access-record formats are not emitted. This does not verify independently
+configured reverse-proxy or managed ingress logs. See
+[ADR-0022](../adr/0022-private-http-access-logging.md).

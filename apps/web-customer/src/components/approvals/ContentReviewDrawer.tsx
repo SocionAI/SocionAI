@@ -41,7 +41,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
 
   const detailQuery = useQuery({
     queryKey: ["approval-instance-detail", activeOrgId, instanceId],
-    enabled: Boolean(accessToken && activeOrgId && instanceId),
+    enabled: Boolean(user && activeOrgId && instanceId),
     queryFn: async () => {
       const res = await apiRequest<ApprovalInstanceDetailDTO>(
         `/api/v1/approvals/instances/${instanceId}`,
@@ -55,7 +55,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
 
   const mentionsQuery = useQuery({
     queryKey: ["approval-mention-candidates", activeOrgId, detail?.business_id],
-    enabled: Boolean(accessToken && activeOrgId && detail?.business_id),
+    enabled: Boolean(user && activeOrgId && detail?.business_id),
     queryFn: async () => {
       const res = await apiRequest<ApprovalMentionCandidateDTO[]>(
         `/api/v1/approvals/mentions/candidates?business_id=${detail?.business_id}`,
@@ -68,7 +68,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
   const diffQuery = useQuery({
     queryKey: ["approval-version-diff", activeOrgId, instanceId, fromVer, toVer],
     enabled: Boolean(
-      accessToken &&
+      user &&
         activeOrgId &&
         instanceId &&
         tab === "versions" &&

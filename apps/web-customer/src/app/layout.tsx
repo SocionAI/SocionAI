@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import React from "react";
+import { ThemeScript } from "@damco/ui/server";
 import { QueryProvider } from "@/components/QueryProvider";
 import "./globals.css";
+import "@damco/ui/theme.css";
 
 export const metadata: Metadata = {
-  title: "DAMCO Business Growth & Agency Portal",
+  title: "GBS AI Workspace",
   description:
-    "Enterprise AI Business Growth & Marketing Automation — Multi-Tenant Business, Agency & Billing Portal",
+    "GBS AI enterprise marketing, business, agency and billing workspace",
 };
 
 export default function RootLayout({
@@ -14,6 +16,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>): React.ReactElement {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="min-h-screen antialiased">
         <QueryProvider>{children}</QueryProvider>
       </body>

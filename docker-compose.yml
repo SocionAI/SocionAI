@@ -1,6 +1,6 @@
 # ==============================================================================
 # Enterprise AI Business Growth & Marketing Automation Platform
-# Core Docker Compose Specification (Production-Grade & Local Compatible)
+# Local DEV Docker Compose Specification (remote releases use governed workflows)
 # Architecture: Option C (Dual Enterprise Internal + Multi-Tenant SaaS + Sandbox)
 # ==============================================================================
 
@@ -14,12 +14,16 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_postgres_secret}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      APP_POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      APP_POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/20-app-role.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-marketing_platform}"]
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$POSTGRES_PASSWORD\" pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-marketing_platform}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -34,7 +38,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-dev_redis_secret}
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -56,8 +60,8 @@ services:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
     ports:
-      - "${MINIO_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${MINIO_PORT:-9000}:9000"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -69,6 +73,23 @@ services:
     networks:
       - marketing-network
 
+  # Database administrator credentials are confined to this one-shot migration job.
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    restart: "no"
+    command: ["sh", "-c", "case \"$$ENVIRONMENT\" in development|testing|sandbox) exec alembic -c /app/apps/backend/alembic.ini upgrade head ;; *) echo 'Remote environment migrations require the governed release workflow.' >&2; exit 1 ;; esac"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      ENABLE_SANDBOX_MODE: "true"
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - marketing-network
+
   # ── 4. Python FastAPI Modular Monolith Backend ──────────────────────────────
   backend:
     build:
@@ -76,27 +97,46 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.backend
     container_name: marketing_platform_backend
     restart: unless-stopped
-    command: sh -c "alembic -c /app/apps/backend/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
+      AES_KEY_VERSION: ${AES_KEY_VERSION:-v1}
+      AES_ROTATION_KEYS: ${AES_ROTATION_KEYS:-{}}
+      INTEGRATION_KMS_PROVIDER: ${INTEGRATION_KMS_PROVIDER:-local_env}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:3001","http://localhost:8081"]}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      DEFAULT_PAYMENT_PROVIDER: ${DEFAULT_PAYMENT_PROVIDER:-mock}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
@@ -107,6 +147,8 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-marketing-platform-media}
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -129,24 +171,43 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.backend
     container_name: marketing_platform_worker
     restart: unless-stopped
-    command: celery -A app.core.celery_app worker -l info -Q default,publishing,ai_gen,sync
+    command: celery -A app.core.celery_app worker -l info -Q default,publishing,ai_gen,sync --concurrency ${CELERY_WORKER_CONCURRENCY:-2}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
+      AES_KEY_VERSION: ${AES_KEY_VERSION:-v1}
+      AES_ROTATION_KEYS: ${AES_ROTATION_KEYS:-{}}
+      INTEGRATION_KMS_PROVIDER: ${INTEGRATION_KMS_PROVIDER:-local_env}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      DEFAULT_PAYMENT_PROVIDER: ${DEFAULT_PAYMENT_PROVIDER:-mock}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
@@ -157,6 +218,8 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-marketing-platform-media}
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -184,19 +247,38 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only}
       AES_SECRET_KEY: ${AES_SECRET_KEY:-ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=}
+      AES_KEY_VERSION: ${AES_KEY_VERSION:-v1}
+      AES_ROTATION_KEYS: ${AES_ROTATION_KEYS:-{}}
+      INTEGRATION_KMS_PROVIDER: ${INTEGRATION_KMS_PROVIDER:-local_env}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
+      DEFAULT_PAYMENT_PROVIDER: ${DEFAULT_PAYMENT_PROVIDER:-mock}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-local_capture}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DAMCO Platform}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
@@ -207,6 +289,8 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-marketing-platform-media}
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -217,7 +301,7 @@ services:
           "CMD",
           "python",
           "-c",
-          "import pathlib; p=pathlib.Path('/tmp/celerybeat.pid'); raise SystemExit(0 if p.exists() and pathlib.Path(f'/proc/{p.read_text().strip()}/cmdline').exists() else 1)",
+          "from pathlib import Path; from app.core.scheduler import check_scheduler_health; p=Path('/tmp/celerybeat.pid'); value=p.read_text().strip() if p.exists() else ''; raise SystemExit(0 if value.isdigit() and check_scheduler_health(int(value))[0] else 1)",
         ]
       interval: 20s
       timeout: 5s
@@ -228,14 +312,16 @@ services:
 
   # ── 5c. Local DEV Email Capture & Web Inbox (Disabled in QA & PROD) ─────────
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.0
     container_name: marketing_platform_mailpit
     restart: unless-stopped
     ports:
-      - "${SMTP_PORT:-1025}:1025"
-      - "${MAILPIT_PORT:-8025}:8025"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${SMTP_PORT:-1025}:1025"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${MAILPIT_PORT:-8025}:8025"
     environment:
       MP_MAX_MESSAGES: 500
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1,mailpit
+      MP_DISABLE_VERSION_CHECK: "true"
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
     healthcheck:
@@ -254,10 +340,11 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.web-admin
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-DEV}
     container_name: marketing_platform_web_admin
     restart: unless-stopped
     ports:
-      - "${ADMIN_PORT:-3000}:3000"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${ADMIN_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -281,10 +368,11 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.web-customer
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-DEV}
     container_name: marketing_platform_web_customer
     restart: unless-stopped
     ports:
-      - "${CUSTOMER_PORT:-3001}:3001"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${CUSTOMER_PORT:-3001}:3001"
     environment:
       NODE_ENV: production
       PORT: 3001

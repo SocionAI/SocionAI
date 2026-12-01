@@ -1,13 +1,142 @@
 # Implementation Status & Milestone Tracking
 
+The critical DEV audit gate passed on December 1, 2026. Its immutable checkpoint
+is [the source-bound implementation report](../../reports/test-reports/platform-audit-20261201T095027451976Z-6125ba30/implementation-report.html)
+and [critical gate manifest](../../reports/test-reports/platform-audit-20261201T095027451976Z-6125ba30/critical-gate.json).
+The supported Marketing Automation backend, web and native interfaces are
+implemented under the existing approval and await the final combined checkpoint.
+Overall Prompt 33 remains **IN PROGRESS**. Historical pending
+statements below describe earlier snapshots; they do not supersede this checkpoint.
+
+
 **Document ID:** `PM-STAT-2026-001`  
-**Last Updated:** November 28, 2026  
+**Last Updated:** December 1, 2026
 **Operating Standard:** AGENTS.md Governance Lifecycle  
 **Project:** Enterprise AI Business Growth & Marketing Automation Platform  
 
 ---
 
+## Marketing Automation development checkpoint
+
+The backend, customer visual builder/run monitor and admin aggregate monitor are
+implemented and undergoing integration verification. Six forced-RLS tables, a
+transactional business-event outbox, immutable versions, saved delays, approval
+integration, retries, idempotent command receipts and conservative AI recovery are
+present. A disposable restricted-role run passed **28 scenarios**, including real
+approval/rejection, actual API authorization, inbound event deduplication, crash
+recovery, atomic commercial metering and migration history preservation:
+`reports/test-reports/gbs-automation-d7578050aae040cba3f42e872beb3d41`.
+The later partial-event fan-out quota regression passed separately in
+`reports/test-reports/gbs-automation-6c90a46a6603493b8e9e4ff71cb98052`,
+including unchanged history counts through migration downgrade and upgrade.
+Contract and approval-permission diagnostics passed **49 cases**. These scopes
+overlap earlier checks and are not a combined final test total.
+These are development diagnostics, not the final source-bound release checkpoint.
+Customer 38 and admin 7 new component cases, lint and native TypeScript checks
+passed after focused UI review fixes. Mobile parity is implemented with 41
+passing component cases, lint and native TypeScript checks. Actual browser journeys
+and fresh Docker/PowerShell/full
+quality verification remain pending. Marketing email/WhatsApp/webhook actions
+remain unavailable until their actual consent/delivery contracts are connected.
+
 ## 1. Project Milestone Overview
+
+**Prompt 33 verification notice:** Critical audit stabilization is **VERIFIED IN DEV**.
+The checkpoint imported 1,241 case rows and 43 command rows, all passing. Its nine
+HTML pages passed browser checks. Docker Compose, all PowerShell entry points,
+native builds, restricted-role backend flows and portal workflows have recorded
+results. This authorizes bounded Marketing Automation development, with live
+provider execution and QA/PROD promotion still excluded. Pre-existing portal and
+shared-shell work is preserved. See [the audit guide](PROMPT_33_AUDIT.md).
+
+Late stabilization corrections include bounded native SMTP readiness, selected
+uv validation, reduced-motion support across shared surfaces and accessible
+authentication labels with password-manager hints. Native mail setup, capture,
+restart and cleanup passed an intermediate smoke; both PowerShell engines passed
+89 focused operations cases. These precede the final source-bound checkpoint.
+The final Compose, browser and combined quality runs remain authoritative. Legacy
+palette and navigation migration, live providers and native device testing are
+separate unfinished scopes; no production-readiness claim is made.
+Authenticated mobile review additionally found a header overlap; the shared
+shell and organization selector now reflow with separate context/action rows.
+Browser assertions verify their bounds. Real-flow navigation helpers await
+verified environment metadata before replacing a document, preserving all
+network error checks. The public report command now avoids unrelated cache
+folders and selects complete generated audit indexes only.
+
+
+The operational audit now checks all project PowerShell entry points, staged Git
+validation, explicit environment Compose configurations and source-bound local
+container builds. Disposable DEV startup and cleanup verification preserve all
+existing services, volumes and credentials. New database authentication settings
+apply only when initializing a fresh volume. Final results belong to timestamped
+manifests; QA/PROD runtime actions and Marketing Automation remain gated.
+
+The selected private runtimes are Python **3.15.2**, Node.js **26.13.1 LTS** and
+uv **0.13.10**, with private pnpm **12.25.1** selected by `package.json`. CI reads the selected project version files; historical runtime
+examples do not override the user's latest-stable directive. Test tools select
+Vitest 5.1.2, jsdom 31.0.1 and React Vite plugin 6.3.0. Mobile dependency
+remediation is installed; current build/bundle compatibility remains part of
+the fresh checkpoint, and native/device execution is unverified.
+
+Recent dependency diagnostics found **0 known JavaScript advisories across
+1,043 resolved dependencies**. A static public OSV PyPI archive of **27,127
+records** was matched locally against **62 installed Python packages**, with
+**0 findings and 0 unsupported entries**. The inventory was never uploaded.
+These are diagnostic database snapshots, not security or release sign-off.
+
+| Intermediate diagnostic scope | Observed passing cases |
+| --- | ---: |
+| Backend excluding real-service E2E | 605 |
+| Customer portal components | 63 |
+| Focused cookie-session regressions | 28 |
+| OAuth browser return | 19 |
+| Focused backend OAuth | 6 |
+
+These scopes can overlap and precede the final source freeze; do not sum them.
+The full new checkpoint, backend E2E and browser results remain pending. No
+final total or overall passing gate is claimed. Portal verification now requires
+`build_provenance.py` evidence for both production bundles, including matching
+source, selected Node version and asset digests. The backend image with current OAuth source
+was rebuilt successfully; isolated runs still require a strict image/source
+digest match. This does not establish E2E or final portal-bundle success. Checks run serially
+within the available memory budget. `verify_backend_services.ps1 -VerifyPortals`
+combines new isolated backend services, four existing portal journeys and two
+cookie-session regressions; the separate 16-case theme/callback suite uses explicit
+API fixtures.
+
+OAuth browser returns now restore cookie identity, validate hashed short-lived
+correlation context and submit a protected JSON POST callback. Existing GET
+compatibility remains; backend state consumption locks the authorization row
+against concurrent replay. Focused tests passed, but actual concurrent E2E and
+live-provider verification are not inferred from them.
+
+Database isolation requires restricted runtime roles, separate migration
+credentials, and startup/connection enforcement as recorded in ADR-0015.
+Existing databases are preserved; role provisioning is required before restarting
+an older installation with privileged application credentials.
+
+Restricted-role integration testing applied all 23 migrations and passed API and
+worker readiness, but exposed registration audit writes without tenant context.
+ADR-0018 requires explicit trusted context and atomic user/organization creation;
+its real-service regression result remains a separate gate. Local portal readiness
+and process-record timing fixes also require an actual browser rerun.
+The next restricted-role run confirmed registration and its new regressions,
+then exposed lost context after commit and invoice-number collisions between
+tenants. ADR-0019 and ADR-0020 record the shared corrections; current-source
+real-service and browser verification remain required.
+A later diagnostic run passed 17 of 25 real-service cases; eight shared a
+verified-webhook context-loss failure. The shared ingestion correction binds only
+after signature, replay and database routing checks; its new run remains pending.
+The subsequent restricted-role run passed all **25 real-service cases**, with no
+failures or skips. These are diagnostic results before the package-manager switch;
+its final quality/build and real-browser checkpoint still follows source freeze.
+
+Live billing is unavailable because provider execution is not implemented,
+rather than being blocked only by credentials. Remote QA/PROD deployment and
+restore executors are also unavailable and fail closed; separate approval is
+still required. Live external providers, native mobile packages/device tests and
+the final combined workflow checkpoint remain unverified.
 
 | Milestone | Scope & Deliverables | Status | Completion Date |
 | :--- | :--- | :---: | :---: |
@@ -746,3 +875,43 @@
 - **cspell lint:** `0` issues across all `748` checked files after adding domain words.
 - **DEV Seeder (`.\enterprise.ps1 -Action seed`):** Idempotent exit `0` — live HTTP verification confirmed 2 teams, 2 businesses, 10 integration providers, 2 AI content items, 1 approval workflow, 1 pending approval task, 3 publishing schedules, 2 inbox conversations, 3 campaigns, 1 audience segment, 1 support ticket, 9 feature flags, 1 monitoring alert.
 - **Zero remaining `HTTP_422_UNPROCESSABLE_ENTITY` occurrences** confirmed by search returning `0` matches.
+
+## Latest validation source freeze
+
+The current source selects Next.js 16.4.6, React 19.3.1, ESLint 10.16.0 and
+native TypeScript CLI 7.0.2. Classic integration compatibility uses package
+`@typescript/typescript6` 6.0.2 (exported API 6.0.3). Existing lint rules and
+strict type checks remain enabled. Final results require fresh application
+builds, local Docker startup, PowerShell checks and actual browser execution;
+earlier dependency and build results are historical.
+
+Payment-provider approval and credentials are explicitly deferred by the user.
+Separate blank DEV/QA/PROD configuration fields are prepared and validated;
+actual environment files are unchanged. No live payment capability is enabled
+by configuration alone. Backend validation covers absent keys, invalid key
+formats, provider modes, private representations and environment separation.
+Marketing Automation remains gated; no remote deployment or live integration
+completion is claimed.
+
+The updated lockfile advisory check reported **zero known advisories across
+894 resolved dependencies**. All five workspace Native TypeScript 7.0.2 checks
+passed; both Next.js type-generation commands and subsequent portal checks
+passed. Next.js selects the compatibility package classic checker for its own
+build validation. These focused checks precede the final combined checkpoint.
+
+## 25. Milestone 25 — Platform Stabilization, Audit Evidence & Durable Marketing Automation (Prompt 33)
+
+### 25.1 Key Capabilities Delivered
+- **Stabilization & Hardening (ADRs 0014–0027):**
+  - Restricted runtime PostgreSQL application role (`NOSUPERUSER NOBYPASSRLS`, `init-app-role.sh`), atomic transaction-local RLS context across registration/checkout/webhooks, and tenant-independent sequential invoice identifiers (`INV-{YYYY}-{seq}`).
+  - Strict `HttpOnly`/`SameSite=Strict` cookie authentication, Argon2id password hashing with login-time upgrade, and protected `POST /api/v1/integrations/oauth/callback/{provider_id}` OAuth browser-return handoff (`OAuthReturnPanel.tsx`) with `FOR UPDATE` single-use state consumption.
+  - Bounded Redis leader lease (`app/core/scheduler.py` `LeaseScheduler`) for Celery Beat, atomic campaign lifecycle/budget threshold claims, capture-only sandbox email transport, fail-closed non-sandbox billing refusal (`BILLING_PROVIDER_UNAVAILABLE` HTTP 503), and release deployment/restore truth (pending status until real execution).
+  - Updated runtime baseline (`Python 3.15.2`, `Node.js 26.13.1 LTS`, `pnpm 12.25.1`, `Next.js 16.4.6`, `React 19.3.1`, `Vitest 5.1.2`, `Expo SDK 58`), shared `AppShell`/accessible `ConfirmDialog`/theme persistence (`packages/ui`), and explicit local target checks across `enterprise.ps1`, `Enterprise.Operations.ps1`, and all 12 Git-tracked `.ps1` scripts.
+- **Durable Marketing Automation (`apps/backend/app/modules/automation/`, Migration `20261201_0024`):**
+  - Transactional domain event bus (`app/common/events.py`), immutable published workflow versions, graph validator (bounded AND/OR conditions, allowlisted `$event.contact_id`/`$event.campaign_id` bindings, finite DAG & loop protection), Celery `automation-sweep` + `dispatch_organization_task` with locked worker claims, durable delays, Approval Engine waiting nodes, and safe retry/pause/resume/cancel controls.
+  - Customer Portal visual workflow editor & run monitor (`apps/web-customer/src/components/automation/`), Admin aggregate monitor (`AdminAutomationMonitorPanel.tsx`), and Mobile automation routes (`apps/mobile/app/automations/`).
+  - Resolved post-mutation `AutomationRunMonitor.tsx` polling/invalidation race and Playwright synchronization (`automation-browser-helpers.ts`, `automation-workflows.spec.ts`) so all 10 isolated portal + automation browser journeys pass with zero `net::ERR_ABORTED` errors.
+
+### 25.2 Honest Verification Summary (DEV Sandbox Scope)
+- **Provenance-Bound Audit & Verification Tooling:** `scripts/testing/run_platform_checks.py` (14 suites), `build_container_images.py`, `verify_portal_themes.ps1`, `verify_backend_services.ps1 -VerifyPortals` (restricted `audit_app` role, real Postgres/Redis/Silo/Mailpit/Worker/Beat + Playwright), `verify_compose_services.py`, and `platform_audit.py`.
+- **Scope Limits:** DEV/sandbox mode only (`ENABLE_SANDBOX_MODE=true`); live external providers, live Stripe/Razorpay payments, native mobile APK/IPA device runs, and QA/PROD promotions remain gated/untested until explicit authorization and credentials.

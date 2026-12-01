@@ -22,6 +22,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.authorization import Permission, PermissionDeniedException
 from app.core.config import get_settings
+from app.core.database import bind_organization_context
 from app.core.entitlements import (
     EntitlementDeniedException,
     QuotaExhaustedException,
@@ -759,8 +760,10 @@ async def handle_oauth_callback(
     provider = await resolve_provider(db, provider_id_or_key)
     state_hash = hash_token(state)
 
-    session_stmt = select(OAuthAuthorizationSession).where(
-        OAuthAuthorizationSession.state_hash == state_hash
+    session_stmt = (
+        select(OAuthAuthorizationSession)
+        .where(OAuthAuthorizationSession.state_hash == state_hash)
+        .with_for_update()
     )
     oauth_session = (await db.execute(session_stmt)).scalar_one_or_none()
     if not oauth_session:
@@ -2139,6 +2142,8 @@ async def ingest_provider_webhook(
 
     if routing is None:
         raise ResourceNotFoundException("WebhookRoutingTarget", str(verification.route_key or ""))
+
+    await bind_organization_context(db, routing.organization_id)
 
     if await _is_redis_webhook_duplicate(provider.provider_key, verification.event_id):
         return {

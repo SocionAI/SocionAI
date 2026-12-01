@@ -7,11 +7,14 @@ import hmac
 import json
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.exceptions import BasePlatformException
 from app.main import app
+from app.modules.billing.gateways import factory
 from app.modules.billing.gateways.factory import get_payment_gateway
 from app.modules.billing.gateways.mock import SandboxMockPaymentGatewayAdapter
 from app.modules.billing.gateways.razorpay import RazorpayPaymentGatewayAdapter
@@ -63,16 +66,35 @@ async def test_sandbox_mock_payment_gateway() -> None:
     assert adapter.verify_webhook_signature(payload, "invalid_sig") is False
 
 
-def test_payment_gateway_factory() -> None:
-    """Factory correctly resolves appropriate gateway port adapter."""
-    mock_gw = get_payment_gateway("mock")
-    assert isinstance(mock_gw, SandboxMockPaymentGatewayAdapter)
+@pytest.mark.parametrize("provider", ["mock", "stripe", "razorpay"])
+@pytest.mark.parametrize("environment", ["development", "testing", "sandbox"])
+def test_payment_gateway_factory(
+    provider: str, environment: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every DEV/test provider selection is isolated from live billing adapters."""
+    monkeypatch.setattr(
+        factory, "settings", SimpleNamespace(ENVIRONMENT=environment, ENABLE_SANDBOX_MODE=False)
+    )
+    assert isinstance(get_payment_gateway(provider), SandboxMockPaymentGatewayAdapter)
 
-    stripe_gw = get_payment_gateway("stripe")
-    assert isinstance(stripe_gw, StripePaymentGatewayAdapter)
 
-    razorpay_gw = get_payment_gateway("razorpay")
-    assert isinstance(razorpay_gw, RazorpayPaymentGatewayAdapter)
+@pytest.mark.parametrize("provider", ["mock", "stripe", "razorpay"])
+def test_live_billing_never_fabricates_provider_success(
+    provider: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        factory, "settings", SimpleNamespace(ENVIRONMENT="production", ENABLE_SANDBOX_MODE=False)
+    )
+    with pytest.raises(BasePlatformException) as error:
+        get_payment_gateway(provider)
+    assert error.value.status_code == 503
+
+
+def test_explicit_sandbox_mode_remains_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        factory, "settings", SimpleNamespace(ENVIRONMENT="qa", ENABLE_SANDBOX_MODE=True)
+    )
+    assert isinstance(get_payment_gateway("stripe"), SandboxMockPaymentGatewayAdapter)
 
 
 def test_webhook_invalid_signature_rejected(client: TestClient) -> None:

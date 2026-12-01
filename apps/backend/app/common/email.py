@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import html
+import ipaddress
+import re
 import smtplib
+import socket
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -22,6 +25,44 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 
 logger = get_logger("damco.email")
+
+
+class _CaptureTransportRefused(ValueError):
+    """A sandbox transport must never fall back to an external SMTP relay."""
+
+
+def _capture_address(host: str, port: int) -> str:
+    """Resolve an approved capture host once and pin the SMTP connection to it."""
+    name = host.lower().rstrip(".").strip("[]")
+    local = name in {"localhost", "127.0.0.1", "::1"}
+    container = name in {"mailpit", "dev-mail"} or bool(
+        re.fullmatch(r"gbs-e2e-[0-9a-f]{32}-mail", name)
+    )
+    if not local and not container:
+        raise _CaptureTransportRefused
+    addresses = socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)
+    private_networks = (
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+        ipaddress.ip_network("fc00::/7"),
+    )
+    pinned: list[str] = []
+    for address in addresses:
+        value = address[4][0]
+        ip = ipaddress.ip_address(value)
+        if not ip.is_loopback and (
+            local
+            or not any(
+                ip.version == network.version and ip in network for network in private_networks
+            )
+        ):
+            raise _CaptureTransportRefused
+        pinned.append(value)
+    if not pinned:
+        raise _CaptureTransportRefused
+    # The native capture server binds IPv4; retain IPv6-only capture support.
+    return min(pinned, key=lambda value: ipaddress.ip_address(value).version)
 
 
 @dataclass(slots=True)
@@ -56,14 +97,14 @@ def _wrap_damco_html(*, eyebrow: str, heading: str, body_html: str) -> str:
   <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:10px;border:1px solid #e6d7c3;overflow:hidden;">
     <div style="background:#100D08;padding:18px 24px;border-bottom:4px solid #E32200;">
       <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#FF9408;text-transform:uppercase;">{html.escape(eyebrow)}</div>
-      <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin-top:4px;">DAMCO Growth & Marketing Platform</div>
+      <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin-top:4px;">GBS AI</div>
     </div>
     <div style="padding:24px;">
       <h1 style="margin:0 0 12px;font-size:20px;color:#100D08;">{html.escape(heading)}</h1>
       <div style="font-size:15px;line-height:1.55;color:#100D08;">{body_html}</div>
     </div>
     <div style="background:#FBEEDB;padding:14px 24px;font-size:12px;color:#6b5c4d;">
-      DAMCO — Ensuring Your Success, Always. Automated platform notification.
+      GBS AI · Automated platform notification.
     </div>
   </div>
 </body>
@@ -76,12 +117,12 @@ def render_otp_email(
     """Renders (subject, text_body, html_body) for OTP verification or password reset."""
     safe_name = full_name.strip() or "there"
     if purpose == "PASSWORD_RESET":
-        subject = "DAMCO Password Reset Verification Code"
+        subject = "GBS AI Password Reset Verification Code"
         eyebrow = "ACCOUNT SECURITY"
         heading = "Reset Your Password"
         action_copy = "Use the single-use verification code below to authorize your password reset:"
     else:
-        subject = "Verify Your Email Address — DAMCO Platform"
+        subject = "Verify Your Email Address — GBS AI"
         eyebrow = "EMAIL VERIFICATION"
         heading = "Confirm Your Email Address"
         action_copy = "Enter this single-use verification code to verify your email address:"
@@ -113,7 +154,7 @@ def render_notification_email(
     *, title: str, message: str, category: str = "NOTIFICATION", severity: str = "INFO"
 ) -> tuple[str, str, str]:
     """Renders (subject, text_body, html_body) for workflow, campaign, billing, or security alerts."""
-    subject = f"[DAMCO {severity}] {title}"
+    subject = f"[GBS AI {severity}] {title}"
     text_body = f"{title}\n\n{message}\n\nCategory: {category}\nSeverity: {severity}\n"
     html_body = _wrap_damco_html(
         eyebrow=f"{category} · {severity}",
@@ -128,7 +169,7 @@ def render_welcome_email(
 ) -> tuple[str, str, str]:
     """Renders welcome onboarding email."""
     org_line = f" for {organization_name}" if organization_name else ""
-    subject = "Welcome to DAMCO Business Growth & Marketing Platform"
+    subject = "Welcome to GBS AI"
     text_body = (
         f"Welcome {full_name}{org_line}!\n\n"
         "Your workspace is ready. Connect social accounts, collaborate on approvals, "
@@ -136,7 +177,7 @@ def render_welcome_email(
     )
     html_body = _wrap_damco_html(
         eyebrow="WELCOME",
-        heading="Welcome to DAMCO",
+        heading="Welcome to GBS AI",
         body_html=(
             f"<p>Hello {html.escape(full_name)},</p>"
             f"<p>Your workspace{html.escape(org_line)} has been provisioned cleanly.</p>"
@@ -159,7 +200,12 @@ def _dispatch_smtp_sync(
     text_body: str,
     html_body: str | None,
     message_id: str,
+    capture_only: bool = False,
 ) -> None:
+    if capture_only:
+        if username or password or use_tls:
+            raise _CaptureTransportRefused
+        host = _capture_address(host, port)
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = formataddr((from_name, from_email))
@@ -213,6 +259,13 @@ class EmailService:
             status = "SKIPPED_NOOP"
         else:
             try:
+                capture_only = (
+                    settings.ENABLE_SANDBOX_MODE
+                    or settings.ENVIRONMENT in {"development", "testing", "sandbox"}
+                    or provider == "local_capture"
+                )
+                if capture_only and provider != "local_capture":
+                    raise _CaptureTransportRefused
                 await asyncio.to_thread(
                     _dispatch_smtp_sync,
                     host=settings.SMTP_HOST,
@@ -227,14 +280,17 @@ class EmailService:
                     text_body=req.text_body,
                     html_body=req.html_body,
                     message_id=msg_id,
+                    capture_only=capture_only,
+                )
+            except _CaptureTransportRefused:
+                status = "FAILED"
+                error_message = (
+                    "Sandbox email requires the local capture inbox or disabled delivery."
                 )
             except Exception as exc:
                 status = "FAILED"
-                error_message = f"{type(exc).__name__}: {str(exc)[:240]}"
-                logger.warning(
-                    f"Email delivery failed (category={req.category}, recipient={recipients[0]}): "
-                    f"{error_message}"
-                )
+                error_message = "Email delivery is unavailable. Please try again later."
+                logger.warning("Email delivery failed (error_type=%s).", type(exc).__name__)
 
         if db is not None and record_log:
             try:

@@ -82,6 +82,7 @@ class ApprovalTargetType(str, enum.Enum):
     CHANNEL_POST = "CHANNEL_POST"
     INBOX_REPLY = "INBOX_REPLY"
     CAMPAIGN = "CAMPAIGN"
+    AUTOMATION_STEP = "AUTOMATION_STEP"
 
 
 class RejectionBehavior(str, enum.Enum):

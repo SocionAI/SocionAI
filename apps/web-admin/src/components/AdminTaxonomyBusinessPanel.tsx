@@ -15,6 +15,7 @@ interface TaxonomyItem {
 
 export function AdminTaxonomyBusinessPanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const activeOrgId = useAdminSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
 
@@ -22,22 +23,22 @@ export function AdminTaxonomyBusinessPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const categoriesQuery = useQuery({
-    queryKey: ["admin-categories", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-categories", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (await apiRequest<TaxonomyItem[]>("/api/v1/businesses/categories")).data,
   });
 
   const industriesQuery = useQuery({
-    queryKey: ["admin-industries", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-industries", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (await apiRequest<TaxonomyItem[]>("/api/v1/businesses/industries")).data,
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["admin-org-businesses", accessToken, activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["admin-org-businesses", user?.id, activeOrgId],
+    enabled: Boolean(user?.is_platform_admin && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -48,7 +49,7 @@ export function AdminTaxonomyBusinessPanel(): React.ReactElement {
   });
 
   const seedTaxonomy = async (): Promise<void> => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user?.is_platform_admin || !activeOrgId) return;
     setMsg(null);
     setErrorMsg(null);
     try {

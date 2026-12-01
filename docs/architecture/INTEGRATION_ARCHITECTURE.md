@@ -98,3 +98,12 @@ sequenceDiagram
    - *Closed:* Normal operation; all outbound calls permitted.
    - *Open:* If failure rate exceeds 50% over a 2-minute rolling window, trip circuit. Outbound calls fail immediately with cached/sandbox fallback.
    - *Half-Open:* After 60 seconds, allow canary requests through to verify remote service recovery.
+
+
+## Browser return completion
+
+The customer /integrations/callback page correlates a short-lived initiation
+record, restores its protected-cookie identity and completes through the protected
+JSON POST callback. It never exposes a public tenant-state lookup. See
+[ADR-0017](../adr/0017-authenticated-browser-oauth-returns.md). Live provider
+configuration remains separately verified; sandbox success is insufficient.

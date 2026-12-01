@@ -9,12 +9,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.database import assert_application_database_role
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import CorrelationIdMiddleware, RequestSizeLimitMiddleware
 from app.core.redis import close_redis_pool
 from app.modules.ai_engine.router import router as ai_engine_router
 from app.modules.approvals.router import router as approvals_router
+from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
 from app.modules.campaigns.router import router as campaigns_router
@@ -47,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info(
         f"Starting {settings.APP_NAME} [Environment: {settings.ENVIRONMENT}, Debug: {settings.DEBUG}]"
     )
+    await assert_application_database_role()
     yield
     logger.info(f"Shutting down {settings.APP_NAME}...")
     await close_redis_pool()
@@ -117,6 +120,7 @@ def create_application() -> FastAPI:
     app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
     app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
     app.include_router(campaigns_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(automation_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
 

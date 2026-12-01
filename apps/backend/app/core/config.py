@@ -3,10 +3,12 @@ Centralized Application Configuration & Environment Settings via Pydantic v2.
 """
 
 import json
+import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +20,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     # ── Platform Operating Mode ───────────────────────────────────────────────
@@ -27,7 +30,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     DEBUG: bool = True
     ENABLE_SANDBOX_MODE: bool = True
-    APP_NAME: str = "Enterprise AI Business Growth Platform"
+    APP_NAME: str = "GBS AI"
     APP_VERSION: str = "1.31.0"
     APP_COMMIT_SHA: str = "local-dev"
     APP_RELEASE_ID: str | None = None
@@ -56,6 +59,7 @@ class Settings(BaseSettings):
     DATABASE_URL_SYNC: str = (
         "postgresql://postgres:dev_postgres_secret@localhost:5432/marketing_platform"
     )
+    MIGRATION_DATABASE_URL: str | None = Field(default=None, repr=False, exclude=True)
     DB_POOL_SIZE: int = 20
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_TIMEOUT: int = 30
@@ -75,12 +79,21 @@ class Settings(BaseSettings):
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "no-reply@damco-platform.local"
-    SMTP_FROM_NAME: str = "DAMCO Business Growth Platform"
+    SMTP_FROM_NAME: str = "GBS AI"
     EMAIL_USE_TLS: bool = False
     MAILPIT_WEB_URL: str = "http://localhost:8025"
     OTP_EXPIRY_MINUTES: int = 10
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
     OTP_MAX_ATTEMPTS: int = 5
+
+    # Payment configuration alone does not enable unfinished live adapters.
+    DEFAULT_PAYMENT_PROVIDER: Literal["mock", "stripe", "razorpay"] = "mock"
+    STRIPE_SECRET_KEY: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    STRIPE_WEBHOOK_SECRET: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    STRIPE_PUBLISHABLE_KEY: str = ""
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    RAZORPAY_WEBHOOK_SECRET: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
 
     # ── Cryptography & Security ───────────────────────────────────────────────
     JWT_SECRET_KEY: str = "dev_jwt_secret_key_minimum_32_bytes_random_hex_string_for_local_only"
@@ -259,6 +272,17 @@ class Settings(BaseSettings):
         return v
 
     @property
+    def alembic_database_url(self) -> str:
+        """Select a migration-only connection, requiring explicit isolation outside DEV."""
+        if self.MIGRATION_DATABASE_URL and self.MIGRATION_DATABASE_URL.strip():
+            return self.MIGRATION_DATABASE_URL.strip()
+        if self.ENVIRONMENT in {"development", "testing", "sandbox"}:
+            return self.DATABASE_URL
+        raise ValueError(
+            "MIGRATION_DATABASE_URL must be configured explicitly for QA and PROD migrations."
+        )
+
+    @property
     def normalized_env_tier(self) -> str:
         """Returns normalized platform environment badge tier (DEV | QA | PROD | SANDBOX | TEST)."""
         if self.ENVIRONMENT == "production":
@@ -274,7 +298,9 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_configuration(self) -> "Settings":
         """Fails fast on insecure secrets or cross-environment resource contamination."""
-        db_lower = f"{self.POSTGRES_DB} {self.DATABASE_URL}".lower()
+        db_lower = (
+            f"{self.POSTGRES_DB} {self.DATABASE_URL} {self.MIGRATION_DATABASE_URL or ''}".lower()
+        )
         bucket_lower = self.S3_BUCKET_NAME.lower()
 
         if self.ENVIRONMENT == "production":
@@ -333,9 +359,11 @@ class Settings(BaseSettings):
                 raise ValueError("QA database configuration must not target PROD resources")
             if any(marker in bucket_lower for marker in ("-prod", "_prod")):
                 raise ValueError("QA S3 bucket must not target PROD storage buckets")
-        elif self.ENVIRONMENT in ("development", "testing"):
-            if any(marker in db_lower for marker in ("_prod", "-prod")):
-                raise ValueError("DEV/TEST database configuration must not target PROD resources")
+        elif self.ENVIRONMENT in ("development", "testing", "sandbox"):
+            if any(marker in db_lower for marker in ("_prod", "-prod", "_qa", "-qa")):
+                raise ValueError(
+                    "DEV/TEST/SANDBOX database configuration must not target QA or PROD resources"
+                )
             if any(marker in bucket_lower for marker in ("-prod", "_prod")):
                 raise ValueError("DEV/TEST S3 bucket must not target PROD storage buckets")
         return self
@@ -348,10 +376,42 @@ class Settings(BaseSettings):
     S3_BUCKET_NAME: str = "marketing-platform-media"
     S3_REGION: str = "us-east-1"
 
+    @model_validator(mode="after")
+    def validate_payment_configuration(self) -> "Settings":
+        """Reject supplied cross-environment keys without validating provider access."""
+        mode = "live" if self.ENVIRONMENT == "production" else "test"
+        prefixes = {
+            "STRIPE_SECRET_KEY": (f"sk_{mode}_", f"rk_{mode}_"),
+            "STRIPE_PUBLISHABLE_KEY": (f"pk_{mode}_",),
+            "RAZORPAY_KEY_ID": (f"rzp_{mode}_",),
+        }
+        for name, allowed in prefixes.items():
+            configured = getattr(self, name)
+            value = (
+                configured.get_secret_value() if isinstance(configured, SecretStr) else configured
+            )
+            if value and not any(
+                value.startswith(prefix) and len(value) > len(prefix) for prefix in allowed
+            ):
+                raise ValueError(f"{name} must use an environment-appropriate {mode} key prefix.")
+        webhook = self.STRIPE_WEBHOOK_SECRET.get_secret_value()
+        if webhook and (not webhook.startswith("whsec_") or len(webhook) <= len("whsec_")):
+            raise ValueError("STRIPE_WEBHOOK_SECRET must be a separate whsec_ signing secret.")
+        if self.RAZORPAY_KEY_SECRET.get_secret_value() and not self.RAZORPAY_KEY_ID:
+            raise ValueError(
+                "RAZORPAY_KEY_SECRET requires RAZORPAY_KEY_ID to identify its environment."
+            )
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
     """Provides cached singleton application configuration."""
+    selected_file = os.environ.get("GBS_ENV_FILE")
+    if selected_file is not None:
+        if not selected_file.strip() or not Path(selected_file).is_file():
+            raise ValueError("The explicitly selected application environment file is unavailable.")
+        return Settings(_env_file=Path(selected_file))
     return Settings()
 
 

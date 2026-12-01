@@ -134,10 +134,10 @@ async def test_accept_invitation_success():
     )
 
     db = create_mock_db_session()
-    # 1. Find invitation -> invite
-    # 2. Check existing membership -> None
+    # Find invitation, bind its verified organization, then check existing membership.
     db.execute.side_effect = [
         create_mock_result(scalar=invite),
+        create_mock_result(),
         create_mock_result(scalar=None),
     ]
 

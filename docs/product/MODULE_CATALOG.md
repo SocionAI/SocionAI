@@ -100,3 +100,20 @@ flowchart TD
 - **Module 14 (`app/modules/health/` & `app/modules/sample_jobs/`):** Liveness/readiness probes across Postgres, Redis, Silo S3, and Celery worker ping plus validation worker jobs (`10` combined OpenAPI operations).
 
 > For full endpoint counts, Celery Beat schedules, Docker Compose services, Next.js Admin/Customer portal panels, Expo Mobile tabs, `@damco/ui` shared components/hooks, and seeded DEV accounts, see [SERVICES_AND_APPS_CATALOG.md](../architecture/SERVICES_AND_APPS_CATALOG.md).
+
+
+## Marketing Automation (Prompt 33)
+
+Implementation is undergoing final DEV verification after the critical audit gate.
+The `automation` module owns versioned workflow graphs, runs, steps and command
+receipts. Common transactional business facts connect existing producers without
+cross-module queries. Published versions are immutable and execution rechecks the
+activating actor's current business and action permissions.
+
+Customer and native interfaces provide workflow authoring and execution monitoring;
+platform administrators receive aggregate monitoring. Supported nodes are triggers,
+conditions, actions, delays, human approvals, completion and failure. Six actions
+reuse public campaign, contact, notification, AI and publishing services. The
+existing approval engine owns reviewer decisions. Unsupported external and consent
+capabilities remain unavailable. See [the acceptance plan](MARKETING_AUTOMATION.md)
+and [ADR 0028](../adr/0028-durable-marketing-workflows.md).

@@ -1,6 +1,6 @@
 "use client";
 
-import { BrandLogo, EnvironmentBanner, ThemeToggle, apiRequest } from "@damco/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, ThemeToggle, logoutCookieSession } from "@damco/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { AgencyDashboardPanel } from "@/components/AgencyDashboardPanel";
@@ -24,6 +24,7 @@ import { XSocialPanel } from "@/components/XSocialPanel";
 import { YouTubePanel } from "@/components/YouTubePanel";
 import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
 import { CampaignsWorkspacePanel } from "@/components/campaigns/CampaignsWorkspacePanel";
+import { AutomationWorkspacePanel } from "@/components/automation/AutomationWorkspacePanel";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { UnifiedInboxPanel } from "@/components/inbox/UnifiedInboxPanel";
 import { useCustomerSessionStore } from "@/store/session";
@@ -49,6 +50,7 @@ type CustomerTab =
   | "google_analytics"
   | "billing"
   | "campaigns"
+  | "automations"
   | "support";
 
 const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
@@ -67,7 +69,6 @@ const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
 
 export default function CustomerPortalPage(): React.ReactElement {
   const {
-    accessToken,
     user,
     organizations,
     activeOrgId,
@@ -78,42 +79,76 @@ export default function CustomerPortalPage(): React.ReactElement {
   } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<CustomerTab>("dashboard");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [automationDirty, setAutomationDirty] = useState(false);
+  const [automationLeave, setAutomationLeave] = useState<{ tab?: CustomerTab; organizationId?: string } | null>(null);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   useEffect(() => {
     hydrateFromStorage();
   }, [hydrateFromStorage]);
 
+  useEffect(() => {
+    const restoreAutomationTab = (): void => {
+      if (new URL(window.location.href).searchParams.get("tab") === "automations") setActiveTab("automations");
+    };
+    restoreAutomationTab();
+    window.addEventListener("popstate", restoreAutomationTab);
+    return () => window.removeEventListener("popstate", restoreAutomationTab);
+  }, []);
+
   const activeOrg = organizations.find((o) => o.organization_id === activeOrgId);
 
   const handleOrgChange = async (orgId: string): Promise<void> => {
+    if (activeTab === "automations" && automationDirty) {
+      setAutomationLeave({ organizationId: orgId });
+      return;
+    }
     setActiveOrgId(orgId);
     await queryClient.invalidateQueries();
   };
 
   const handleLogout = async (): Promise<void> => {
+    if (isSigningOut) return;
+    setLogoutError(null);
+    setIsSigningOut(true);
     try {
-      await apiRequest("/api/v1/auth/logout", { method: "POST", accessToken });
+      await logoutCookieSession();
     } catch {
-      // Clear local session regardless of remote response
+      setLogoutError("We couldn't confirm sign-out. Select Sign Out to try again.");
+      return;
+    } finally {
+      setIsSigningOut(false);
     }
+    queryClient.clear();
     clearSession();
   };
 
   const navigateTab = (tabId: string): void => {
+    if (activeTab === "automations" && automationDirty && tabId !== "automations") {
+      setAutomationLeave({ tab: tabId as CustomerTab });
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (tabId === "automations") url.searchParams.set("tab", "automations");
+    else if (url.searchParams.get("tab") === "automations") {
+      for (const key of ["tab", "workflow", "run"]) url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
     setActiveTab(tabId as CustomerTab);
-    setMobileMenuOpen(false);
   };
 
   if (!hydrated) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#FBEEDB] text-[#100D08] dark:bg-[#100D08] dark:text-white">
-        <p className="text-base font-bold">Loading Customer Portal...</p>
-      </main>
+      <PageLoader
+        fullscreen
+        title="Loading Customer Portal..."
+        subtitle="Restoring your session"
+      />
     );
   }
 
-  if (!accessToken || !user) {
+  if (!user) {
     return (
       <>
         <EnvironmentBanner />
@@ -132,6 +167,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "workspace", label: "Workspace & Team", group: "Workspace" },
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
     { id: "campaigns", label: "Campaigns", group: "Studio & Operations" },
+    { id: "automations", label: "Marketing Automation", group: "Studio & Operations" },
     { id: "calendar", label: "Content Calendar", group: "Studio & Operations" },
     { id: "approvals", label: "Content Approvals", group: "Studio & Operations" },
     { id: "inbox", label: "Unified Inbox", group: "Studio & Operations" },
@@ -148,101 +184,65 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "support", label: "Support", group: "Account" },
   ];
 
-  const mobileBottomTabs: Array<{ id: CustomerTab; label: string }> = [
-    { id: "dashboard", label: "Home" },
-    { id: "campaigns", label: "Campaigns" },
-    { id: "calendar", label: "Calendar" },
-    { id: "approvals", label: "Approvals" },
-    { id: "inbox", label: "Inbox" },
-  ];
-
   return (
-    <div className="min-h-screen bg-[#FBEEDB]/40 pb-16 text-[#100D08] md:pb-0 dark:bg-[#100D08] dark:text-white">
-      <EnvironmentBanner />
-
-      <header className="border-b-2 border-[#E32200] bg-white px-4 py-3 md:px-6 md:py-4 dark:bg-[#181410]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Toggle Menu"
-              data-testid="customer-mobile-menu-toggle"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1.5 text-xs font-bold md:hidden dark:border-white/20"
+    <AppShell
+      productEyebrow="Customer Portal"
+      productTitle={activeOrg?.organization_name ?? "Workspace"}
+      navAriaLabel="Customer Portal Navigation"
+      navTestIdPrefix="customer-nav"
+      items={tabs}
+      activeId={activeTab}
+      onNavigate={navigateTab}
+      banner={<EnvironmentBanner />}
+      leading={
+        <>
+          <BrandLogo size="standard" />
+          {organizations.length > 0 && (
+            <select
+              aria-label="Active Organization"
+              data-testid="customer-org-switcher"
+              value={activeOrgId ?? ""}
+              onChange={(e) => void handleOrgChange(e.target.value)}
+              className="max-w-[240px] min-h-10 min-w-0 flex-1 rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
             >
-              {mobileMenuOpen ? "Close" : "Menu"}
-            </button>
-            <BrandLogo size="standard" />
-            {organizations.length > 0 && (
-              <select
-                aria-label="Active Organization"
-                data-testid="customer-org-switcher"
-                value={activeOrgId ?? ""}
-                onChange={(e) => void handleOrgChange(e.target.value)}
-                className="max-w-[240px] rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 py-1.5 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
-              >
-                {organizations.map((org) => (
-                  <option key={org.organization_id} value={org.organization_id}>
-                    {org.organization_name} ({org.role})
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            {user.is_verified ? (
-              <span
-                data-testid="email-verified-badge"
-                className="hidden rounded-[6px] bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 sm:inline dark:bg-emerald-900/50 dark:text-emerald-200"
-              >
-                Verified
-              </span>
-            ) : null}
-            <span data-testid="customer-user-email" className="hidden text-xs font-bold opacity-80 sm:inline">
-              {user.email}
+              {organizations.map((org) => (
+                <option key={org.organization_id} value={org.organization_id}>
+                  {org.organization_name} ({org.role})
+                </option>
+              ))}
+            </select>
+          )}
+        </>
+      }
+      trailing={
+        <>
+          {user.is_verified ? (
+            <span
+              data-testid="email-verified-badge"
+              className="hidden rounded-[6px] bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 sm:inline dark:bg-emerald-900/50 dark:text-emerald-200"
+            >
+              Verified
             </span>
-            <ThemeToggle />
-            <button
-              type="button"
-              data-testid="customer-logout-btn"
-              onClick={() => void handleLogout()}
-              className="rounded-[6px] bg-[#100D08] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <nav
-        aria-label="Customer Portal Navigation"
-        className={`${
-          mobileMenuOpen ? "block" : "hidden md:block"
-        } border-b border-[#100D08]/10 bg-white px-4 md:px-6 dark:border-white/10 dark:bg-[#14100C]`}
-      >
-        <div className="mx-auto flex max-w-7xl flex-wrap gap-1.5 py-2.5">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              data-testid={`customer-nav-${tab.id}`}
-              onClick={() => navigateTab(tab.id)}
-              className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
-                activeTab === tab.id
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white dark:hover:bg-[#E32200]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </nav>
-
+          ) : null}
+          <span data-testid="customer-user-email" className="hidden text-xs font-bold opacity-80 sm:inline">
+            {user.email}
+          </span>
+          <ThemeToggle />
+          <button
+            type="button"
+            data-testid="customer-logout-btn"
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
+            onClick={() => void handleLogout()}
+            className="min-h-10 rounded-[6px] bg-[#100D08] px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
+          >
+            {isSigningOut ? "Signing out..." : "Sign Out"}
+          </button>
+        </>
+      }
+    >
+      <FormErrorBanner message={logoutError} />
       <EmailVerificationBanner />
-
-      <main className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
         {activeTab === "dashboard" && <CustomerDashboardPanel onNavigate={navigateTab} />}
         {activeTab === "agency" && <AgencyDashboardPanel onNavigate={navigateTab} />}
         {activeTab === "integrations" && (
@@ -270,29 +270,24 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
+        {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}
         {activeTab === "support" && <CustomerReportsAndSupportPanel />}
-      </main>
-
-      <nav
-        aria-label="Mobile Quick Navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 flex justify-around border-t border-[#E5DDD2] bg-white px-2 py-2 md:hidden dark:border-[#3A322C] dark:bg-[#181410]"
-      >
-        {mobileBottomTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => navigateTab(item.id)}
-            className={`rounded px-2 py-1 text-[11px] font-bold uppercase ${
-              activeTab === item.id ? "bg-[#E32200] text-white" : "opacity-80"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-    </div>
+        <ConfirmDialog open={automationLeave !== null} title="Discard unsaved workflow changes?" description="Your saved draft will remain available. Unsaved changes will be discarded when you leave this workspace." confirmLabel="Discard changes" destructive onCancel={() => setAutomationLeave(null)} onConfirm={() => {
+          const destination = automationLeave;
+          setAutomationLeave(null); setAutomationDirty(false);
+          if (destination?.organizationId) {
+            setActiveOrgId(destination.organizationId);
+            void queryClient.invalidateQueries();
+          } else if (destination?.tab) {
+            const url = new URL(window.location.href);
+            for (const key of ["tab", "workflow", "run"]) url.searchParams.delete(key);
+            window.history.replaceState(null, "", url);
+            setActiveTab(destination.tab);
+          }
+        }} />
+    </AppShell>
   );
 }

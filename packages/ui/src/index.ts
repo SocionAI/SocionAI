@@ -1,4 +1,5 @@
 export * from "./api-client";
+export * from "./components/AppShell";
 export * from "./components/BrandLogo";
 export * from "./components/ConfirmDialog";
 export * from "./components/DataTable";
@@ -10,4 +11,5 @@ export * from "./components/LoadingStates";
 export * from "./components/PulseCard";
 export * from "./components/StatusBadge";
 export * from "./components/ThemeToggle";
+export * from "./components/ThemeScript";
 export * from "./hooks";

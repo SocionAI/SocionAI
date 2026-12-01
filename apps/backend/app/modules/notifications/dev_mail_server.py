@@ -350,7 +350,7 @@ async def _handle_smtp_client(
             else:
                 writer.write(b"250 OK\r\n")
             await writer.drain()
-    except (ConnectionResetError, BrokenPipeError, EOFError):
+    except ConnectionResetError, BrokenPipeError, EOFError:
         pass
     finally:
         writer.close()

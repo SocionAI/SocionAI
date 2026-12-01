@@ -11,7 +11,7 @@ services:
     environment:
       DEBUG: "true"
       LOG_LEVEL: "DEBUG"
-    command: sh -c "alembic -c /app/apps/backend/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
   worker:
     volumes:
@@ -21,6 +21,11 @@ services:
       LOG_LEVEL: "DEBUG"
 
   web-admin:
+    build:
+      target: builder
+    working_dir: /app
+    environment:
+      NODE_ENV: development
     volumes:
       - ./apps/web-admin:/app/apps/web-admin
       - /app/apps/web-admin/.next
@@ -28,6 +33,11 @@ services:
     command: pnpm --filter web-admin dev --port 3000
 
   web-customer:
+    build:
+      target: builder
+    working_dir: /app
+    environment:
+      NODE_ENV: development
     volumes:
       - ./apps/web-customer:/app/apps/web-customer
       - /app/apps/web-customer/.next

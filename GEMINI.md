@@ -1,5 +1,10 @@
 # GEMINI.md — Gemini CLI & Google Antigravity Agent Configuration
 
+Current directives: GBS AI identity and latest stable software versions override
+historical naming/version examples. Verify maintainer releases and record actual
+compatibility results. Follow the [Prompt 33 audit guide](docs/project-management/PROMPT_33_AUDIT.md).
+Historical test and deployment claims do not establish current verification.
+
 > **Project:** Enterprise AI Business Growth & Marketing Automation Platform  
 > **Master AI Engineering Charter:** [AGENTS.md](./AGENTS.md)  
 > **Architecture Directory:** [docs/architecture/](./docs/architecture/)  

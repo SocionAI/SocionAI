@@ -37,7 +37,8 @@ interface CampaignFilters extends Record<string, string | undefined> {
 }
 
 export function CampaignsWorkspacePanel(): React.ReactElement {
-  const accessToken = useCustomerSessionStore((s) => s.accessToken) ?? "";
+  const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId) ?? "";
 
   const [section, setSection] = useState<WorkspaceSection>("campaigns");
@@ -56,7 +57,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
   const listQuery = usePaginatedQuery<CampaignSummary, CampaignFilters>({
     path: "/api/v1/campaigns",
     requestOptions: { accessToken, organizationId: activeOrgId },
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     initialPageSize: 10,
     defaultSortBy: "created_at",
     defaultSortOrder: "desc",
@@ -64,7 +65,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
   });
 
   const loadWorkspaceContext = useCallback(async () => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     try {
       const [catRes, dashRes, audRes] = await Promise.all([
         apiRequest<{
@@ -87,14 +88,14 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
     } catch {
       // Handled smoothly inside individual views
     }
-  }, [accessToken, activeOrgId]);
+  }, [accessToken, user, activeOrgId]);
 
   useEffect(() => {
     void loadWorkspaceContext();
   }, [loadWorkspaceContext]);
 
   useEffect(() => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     if (section === "calendar") {
       void apiRequest<CampaignCalendarEventItem[]>("/api/v1/campaigns/calendar", {
         accessToken,
@@ -110,7 +111,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
         .then((res) => setAnalytics(res.data))
         .catch(() => setAnalytics(null));
     }
-  }, [section, accessToken, activeOrgId]);
+  }, [section, accessToken, user, activeOrgId]);
 
   const openCampaignDetail = async (id: string): Promise<void> => {
     try {
@@ -146,8 +147,9 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
     const base =
       process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
     void fetch(`${base}/api/v1/campaigns/analytics/export?export_format=${fmt}`, {
+      credentials: "include",
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         "X-Organization-ID": activeOrgId,
       },
     })

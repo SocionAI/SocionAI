@@ -602,6 +602,15 @@ async def create_business(
         payload={"name": dto.name, "slug": slug},
     )
 
+    from app.common.events import stage_business_event
+
+    stage_business_event(
+        db,
+        organization_id=dto.organization_id,
+        business_id=business.id,
+        event_type="business.created",
+        facts={"business_id": str(business.id), "status": business.status},
+    )
     await db.commit()
     await db.refresh(business)
     return business
@@ -2075,3 +2084,42 @@ async def get_admin_business_summary(db: AsyncSession) -> dict[str, Any]:
         "total_branches": loc_total,
         "pending_verifications": verif_pending,
     }
+
+
+async def automation_business_scope(
+    db: AsyncSession,
+    tenant_context: TenantContext,
+    permission: str,
+) -> list[uuid.UUID]:
+    """Automation owns business-wide workflows; branch-only grants cannot broaden scope."""
+    if not tenant_context.has_permission(permission):
+        raise PermissionDeniedException(permission)
+    stmt = select(Business.id).where(
+        Business.organization_id == tenant_context.organization.id, Business.is_deleted.is_(False)
+    )
+    if tenant_context.is_agency_delegate:
+        if tenant_context.restricted_business_ids:
+            stmt = stmt.where(
+                Business.id.in_([uuid.UUID(str(v)) for v in tenant_context.restricted_business_ids])
+            )
+    elif not getattr(
+        tenant_context.user, "is_platform_admin", False
+    ) and tenant_context.role not in {"OWNER", "ADMIN"}:
+        from app.core.authorization import BUSINESS_ROLE_PERMISSIONS
+
+        roles = [
+            role
+            for role in BUSINESS_ROLE_PERMISSIONS
+            if business_role_has_permission(role, permission)
+        ]
+        stmt = stmt.where(
+            Business.id.in_(
+                select(BusinessMemberAssignment.business_id).where(
+                    BusinessMemberAssignment.user_id == tenant_context.user.id,
+                    BusinessMemberAssignment.is_active.is_(True),
+                    BusinessMemberAssignment.location_id.is_(None),
+                    BusinessMemberAssignment.role.in_(roles),
+                )
+            )
+        )
+    return list((await db.execute(stmt)).scalars())

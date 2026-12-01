@@ -3,7 +3,7 @@
  * Mocks: react-native, expo-secure-store, expo-constants, expo-router,
  *        expo-status-bar, expo-linking are aliased in vitest.config.ts.
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { __reset as resetStore } from "./mocks/expo-secure-store";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -14,6 +14,10 @@ import {
   MobileApiError,
 } from "../services/apiClient";
 import { useMobileSessionStore } from "../store/session";
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 // ─────────────────────────────────────────────────────────────
 // 1. formatEnvTier helper
@@ -137,7 +141,34 @@ describe("useMobileSessionStore", () => {
     expect(state.user).toBeNull();
   });
 
-  it("rehydrate restores accessToken from SecureStore", async () => {
+  it("rehydrate verifies the stored token and restores its actual user and organizations", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          success: true,
+          data: {
+            user: {
+              id: "restored-user",
+              email: "owner@example.com",
+              full_name: "Restored Owner",
+              is_active: true,
+              is_verified: true,
+              is_platform_admin: false,
+            },
+            organizations: [
+              {
+                organization_id: "restored-org",
+                organization_name: "Restored workspace",
+                org_type: "STANDARD",
+                role: "OWNER",
+                status: "ACTIVE",
+              },
+            ],
+          },
+        }),
+      ),
+    );
     await setMobileSession({
       accessToken: "persisted-tok",
       refreshToken: "persisted-ref",
@@ -146,6 +177,8 @@ describe("useMobileSessionStore", () => {
     const state = useMobileSessionStore.getState();
     expect(state.accessToken).toBe("persisted-tok");
     expect(state.hydrated).toBe(true);
+    expect(state.user?.id).toBe("restored-user");
+    expect(state.activeOrgId).toBe("restored-org");
   });
 });
 

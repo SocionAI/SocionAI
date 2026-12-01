@@ -1,5 +1,10 @@
 # Data Dictionary
 
+Prompt 33 revision `20261130_0023` changes the default of
+`platform_deployments.status` from SUCCEEDED to QUEUED. Historical rows remain
+unchanged. `started_at` remains required and records request creation/dispatch;
+`completed_at` stays null until execution is verified. No tenant policy changes.
+
 **Document ID:** `DB-DICT-001`  
 **Classification:** Comprehensive Column-Level Database Specification  
 **Database Engine:** PostgreSQL 16  
@@ -295,3 +300,29 @@
 | `campaign_tasks` | Yes (`ENABLE + FORCE`) | Team launch checklist tasks assigned per campaign. |
 | `campaign_comments` | Yes (`ENABLE + FORCE`) | Internal team collaboration comments scoped cleanly under campaign RLS. |
 | `campaign_activities` | Yes (`ENABLE + FORCE`) | Chronological campaign collaboration and orchestration activity feed. |
+
+
+## 17. Invoice reference generation during audit stabilization
+
+`invoices.invoice_number` remains a globally unique, indexed `VARCHAR(50)`. New
+values follow `INV-{UTC year}-{full UUID4 hex}` (41 characters), generated without
+querying another tenant. Existing numbers are preserved. This changes generation
+behavior without a schema migration; see
+[ADR-0020](../adr/0020-tenant-independent-invoice-identifiers.md).
+
+
+## Marketing Automation
+
+| Table | Owned records and important fields |
+| --- | --- |
+| domain_events | Transactional facts: event key/type, business, root event, depth, scalar payload, dispatch time |
+| automation_workflows | Editable draft, business, activating actor, status, draft/active revisions and next due time |
+| automation_versions | Immutable published graph, workflow revision and publisher |
+| automation_runs | Version/event/actor, cursor, status, due time, private claim lease, completion and safe failure code |
+| automation_steps | Stable run/node identity, type, attempts, safe output/failure, start/end times |
+| automation_commands | Tenant/actor/request-bound idempotency receipts |
+
+All six tables include `organization_id`, matching `tenant_id`, UUID primary key
+and UTC creation/update times. Runtime and reporting contracts omit private leases.
+`AUTOMATION_STEP` is an additional target of the existing approval engine; it uses
+that engine's reviewer, decision and audit records.

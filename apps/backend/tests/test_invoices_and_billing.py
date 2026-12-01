@@ -78,15 +78,18 @@ def test_get_and_update_billing_profile(client: TestClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_sequential_invoice_number_generation() -> None:
-    """Verifies that invoice numbers follow INV-{YYYY}-{count:06d} sequence."""
+async def test_invoice_number_generation_preserves_full_uuid_identity() -> None:
+    """Invoice identifiers fit the existing field and need no tenant-visible counter."""
     mock_db = create_mock_db_session()
-    # Count returns 41 existing invoices this year
-    mock_db.execute.return_value = create_mock_result(scalar=41)
-
     inv_num = await services.generate_invoice_number(mock_db)
-    assert inv_num.startswith("INV-")
-    assert inv_num.endswith("-000042")
+    prefix, year, identifier = inv_num.split("-")
+    assert prefix == "INV"
+    assert len(year) == 4 and year.isdecimal()
+    assert len(inv_num) == 41
+    parsed = uuid.UUID(hex=identifier)
+    assert parsed.version == 4
+    assert parsed.hex == identifier
+    mock_db.execute.assert_not_awaited()
 
 
 @pytest.mark.asyncio

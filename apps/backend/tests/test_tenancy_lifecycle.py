@@ -2,6 +2,7 @@
 Tests for Organization Lifecycle, Ownership Transfer, Settings & API Endpoints.
 """
 
+import uuid
 from unittest.mock import patch
 
 import pytest
@@ -41,6 +42,7 @@ async def test_create_organization_service():
 
     org = await services.create_organization(db, dto, user)
 
+    assert isinstance(org.id, uuid.UUID)
     assert org.name == "Damco Solutions Org"
     assert org.legal_name == "Damco Solutions Inc."
     assert org.created_by == user.id

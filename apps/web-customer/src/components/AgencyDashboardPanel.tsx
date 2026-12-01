@@ -14,14 +14,15 @@ export function AgencyDashboardPanel({
   onNavigate,
 }: AgencyDashboardPanelProps): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
   const organizations = useCustomerSessionStore((s) => s.organizations);
   const setActiveOrgId = useCustomerSessionStore((s) => s.setActiveOrgId);
   const queryClient = useQueryClient();
 
   const agencyQuery = useQuery({
-    queryKey: ["agency-dashboard-summary", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["agency-dashboard-summary", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<AgencyDashboardSummaryDTO>("/api/v1/platform/dashboard/agency", {

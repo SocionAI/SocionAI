@@ -6,6 +6,11 @@ always_on: true
 
 # Development Governance Rules
 
+Active user policy: select the latest stable software verified from official
+maintainers, test compatibility and record actual installed versions. This
+supersedes historical runtime and framework version examples below. Do not
+silently fall back to an older interpreter during environment creation.
+
 ## 1. Backend Standards (Python + FastAPI)
 - **Runtime:** Python 3.12 managed strictly via `uv`. Never use global system Python.
 - **Framework:** FastAPI with asynchronous route handlers (`async def`).

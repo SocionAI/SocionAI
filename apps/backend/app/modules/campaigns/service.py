@@ -665,6 +665,19 @@ async def create_campaign(
         summary=f"Created campaign '{camp.name}' ({camp.code}).",
         details={"objective": camp.objective, "channels_count": len(payload.channels)},
     )
+    from app.common.events import stage_business_event
+
+    stage_business_event(
+        db,
+        organization_id=org_id,
+        business_id=camp.business_id,
+        event_type="campaign.created",
+        facts={
+            "business_id": str(camp.business_id),
+            "campaign_id": str(camp.id),
+            "status": camp.status,
+        },
+    )
     await db.flush()
     return await get_campaign_detail(db, tenant_context=tenant_context, campaign_id=camp.id)
 
@@ -1023,6 +1036,20 @@ async def transition_campaign_status(
         activity_type="CAMPAIGN_STATUS_CHANGED",
         summary=f"Campaign status moved from {prev} to {target}.",
         details={"reason": dto.reason},
+    )
+    from app.common.events import stage_business_event
+
+    stage_business_event(
+        db,
+        organization_id=org_id,
+        business_id=camp.business_id,
+        event_type="campaign.status_changed",
+        facts={
+            "business_id": str(camp.business_id),
+            "campaign_id": str(camp.id),
+            "status": target,
+            "previous_status": prev,
+        },
     )
     await db.flush()
     return await get_campaign_detail(db, tenant_context=tenant_context, campaign_id=camp.id)
@@ -1935,6 +1962,7 @@ async def create_campaign_task(
     tenant_context: TenantContext,
     campaign_id: uuid.UUID,
     dto: CampaignTaskCreateDTO,
+    operation_id: uuid.UUID | None = None,
 ) -> CampaignTaskResponseDTO:
     org_id = tenant_context.organization.id
     camp = await _load_campaign_or_404(db, organization_id=org_id, campaign_id=campaign_id)
@@ -1942,7 +1970,7 @@ async def create_campaign_task(
         db, tenant_context, camp.business_id, Permission.CAMPAIGNS_MANAGE.value, camp.location_id
     )
     row = CampaignTask(
-        id=uuid.uuid4(),
+        id=operation_id or uuid.uuid4(),
         organization_id=org_id,
         campaign_id=camp.id,
         assignee_user_id=dto.assignee_user_id,
@@ -2035,3 +2063,47 @@ async def add_campaign_comment(
     )
     await db.flush()
     return CampaignCommentResponseDTO.model_validate(row)
+
+
+async def create_automation_task(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    business_id: uuid.UUID,
+    campaign_id: uuid.UUID,
+    operation_id: uuid.UUID,
+    dto: CampaignTaskCreateDTO,
+) -> CampaignTaskResponseDTO:
+    """Create a task with a stable operation identity for durable workflow recovery."""
+    camp = await _load_campaign_or_404(
+        db, organization_id=tenant_context.organization.id, campaign_id=campaign_id
+    )
+    if camp.business_id != business_id:
+        raise ValidationException("Task campaign must belong to the workflow business.")
+    await authorize_business_access(
+        db, tenant_context, camp.business_id, Permission.CAMPAIGNS_MANAGE.value, camp.location_id
+    )
+    existing = (
+        await db.execute(
+            select(CampaignTask).where(
+                CampaignTask.id == operation_id,
+                CampaignTask.organization_id == tenant_context.organization.id,
+                CampaignTask.campaign_id == campaign_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing:
+        return CampaignTaskResponseDTO.model_validate(existing)
+    if dto.assignee_user_id:
+        from app.modules.tenancy.services import require_active_organization_member
+
+        await require_active_organization_member(
+            db, organization_id=tenant_context.organization.id, user_id=dto.assignee_user_id
+        )
+    return await create_campaign_task(
+        db,
+        tenant_context=tenant_context,
+        campaign_id=campaign_id,
+        dto=dto,
+        operation_id=operation_id,
+    )

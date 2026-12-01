@@ -9,7 +9,7 @@ describe("Admin Session Store", () => {
     useAdminSessionStore.getState().clearSession();
   });
 
-  it("persists and clears admin JWT session state", () => {
+  it("keeps admin credentials in cookies and clears client session state", () => {
     useAdminSessionStore.getState().setSession({
       accessToken: "admin-jwt",
       refreshToken: "admin-refresh",
@@ -34,7 +34,11 @@ describe("Admin Session Store", () => {
     });
 
     const state = useAdminSessionStore.getState();
-    expect(state.accessToken).toBe("admin-jwt");
+    expect(state.accessToken).toBeNull();
+    expect(state.refreshToken).toBeNull();
+    expect(window.localStorage.getItem("damco_admin_session")).toBe(
+      JSON.stringify({ activeOrgId: "org-1" }),
+    );
     expect(state.user?.is_platform_admin).toBe(true);
     expect(state.activeOrgId).toBe("org-1");
 

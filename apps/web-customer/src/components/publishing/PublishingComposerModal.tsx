@@ -60,7 +60,7 @@ export function PublishingComposerModal({
   onSelectProvider,
   defaultBusinessId,
 }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const authOpts = { accessToken, organizationId: activeOrgId };
 
@@ -90,7 +90,7 @@ export function PublishingComposerModal({
 
   const bizQuery = useQuery({
     queryKey: ["publishing-businesses", activeOrgId],
-    enabled: open && Boolean(accessToken && activeOrgId),
+    enabled: open && Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
       return Array.isArray(res.data) ? res.data : [];
@@ -107,7 +107,7 @@ export function PublishingComposerModal({
 
   const locQuery = useQuery({
     queryKey: ["publishing-locations", activeOrgId, businessId],
-    enabled: open && Boolean(accessToken && activeOrgId && businessId),
+    enabled: open && Boolean(user && activeOrgId && businessId),
     queryFn: async () => {
       const res = await apiRequest<BusinessLocation[]>(
         `/api/v1/businesses/${businessId}/locations`,
@@ -126,7 +126,7 @@ export function PublishingComposerModal({
 
   const membersQuery = useQuery({
     queryKey: ["publishing-members", activeOrgId],
-    enabled: open && Boolean(accessToken && activeOrgId),
+    enabled: open && Boolean(user && activeOrgId),
     queryFn: async () => {
       try {
         const res = await apiRequest<Array<{ user_id: string; full_name?: string; email?: string }>>(
@@ -146,7 +146,7 @@ export function PublishingComposerModal({
 
   const destQuery = useQuery({
     queryKey: ["publishing-destinations", activeOrgId],
-    enabled: open && Boolean(accessToken && activeOrgId),
+    enabled: open && Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<PublishingDestinationDTO[]>(
         "/api/v1/publishing/destinations",
@@ -162,7 +162,7 @@ export function PublishingComposerModal({
 
   const aiContentsQuery = useQuery({
     queryKey: ["publishing-ai-contents", activeOrgId, businessId],
-    enabled: open && Boolean(accessToken && activeOrgId),
+    enabled: open && Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = businessId ? `?business_id=${encodeURIComponent(businessId)}` : "";
       const res = await apiRequest<AiGeneratedContentDTO[]>(`/api/v1/ai/contents${qs}`, authOpts);
@@ -172,7 +172,7 @@ export function PublishingComposerModal({
 
   const aiMediaQuery = useQuery({
     queryKey: ["publishing-ai-media", activeOrgId, businessId],
-    enabled: open && Boolean(accessToken && activeOrgId),
+    enabled: open && Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = businessId ? `?business_id=${encodeURIComponent(businessId)}` : "";
       const res = await apiRequest<AiGeneratedMediaAssetDTO[]>(

@@ -1,5 +1,24 @@
 # AGENTS.md — Universal AI Engineering Charter & Operating Standard
 
+## Active product and version directives
+
+- Product-facing identity is **GBS AI**. Preserve tenant branding and internal
+  package/API compatibility identifiers while sharing tokens and components.
+- Use latest stable software verified from official maintainers. This user
+  instruction supersedes historical Python 3.12, Node.js 22 and framework version
+  examples below. Record compatibility blockers; do not call an older installed
+  version latest or count a preview as stable.
+- Operational scripts and Compose changes require automated regression checks,
+  syntax checks of every Git-visible PowerShell script, explicit environment
+  configuration checks, and disposable DEV runtime verification. Syntax alone
+  does not prove startup. Preserve existing services and volumes; QA/PROD runtime
+  actions still require explicit approval.
+- Prompt 33 evidence must identify environment, commit, workspace and run.
+  Historical reports are discovery inputs, not current verification. Read
+  [the audit guide](docs/project-management/PROMPT_33_AUDIT.md).
+- Marketing Automation remains gated on resolution and verification of critical
+  audit findings. QA and PROD still require separate explicit approval.
+
 > **Target Systems:** Google Antigravity IDE, OpenAI Codex, Gemini CLI, Claude Code, Cursor, and Agent Skills-compatible tools.  
 > **Repository:** Enterprise AI Business Growth & Marketing Automation Platform  
 > **Architecture Model:** Polyglot Monorepo & In-Process Modular Monolith  

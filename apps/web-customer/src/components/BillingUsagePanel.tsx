@@ -14,6 +14,7 @@ import { useCustomerSessionStore } from "@/store/session";
 
 export function BillingUsagePanel(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
 
@@ -29,8 +30,8 @@ export function BillingUsagePanel(): React.ReactElement {
   });
 
   const subQuery = useQuery({
-    queryKey: ["customer-subscription", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-subscription", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Subscription | null>("/api/v1/subscriptions/current", {
@@ -41,8 +42,8 @@ export function BillingUsagePanel(): React.ReactElement {
   });
 
   const usageQuery = useQuery({
-    queryKey: ["customer-usage-summary", activeOrgId, accessToken, subQuery.data?.id],
-    enabled: Boolean(accessToken && activeOrgId && subQuery.data),
+    queryKey: ["customer-usage-summary", activeOrgId, user?.id, subQuery.data?.id],
+    enabled: Boolean(user && activeOrgId && subQuery.data),
     queryFn: async () =>
       (
         await apiRequest<UsageSummary>("/api/v1/usage/summary", {
@@ -53,8 +54,8 @@ export function BillingUsagePanel(): React.ReactElement {
   });
 
   const profileQuery = useQuery({
-    queryKey: ["customer-billing-profile", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-billing-profile", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<BillingProfile | null>("/api/v1/billing/profile", {
@@ -65,8 +66,8 @@ export function BillingUsagePanel(): React.ReactElement {
   });
 
   const invoicesQuery = useQuery({
-    queryKey: ["customer-invoices", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-invoices", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Invoice[]>("/api/v1/invoices", {
@@ -77,7 +78,7 @@ export function BillingUsagePanel(): React.ReactElement {
   });
 
   const handleCheckout = async (plan: SubscriptionPlan): Promise<void> => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -109,7 +110,7 @@ export function BillingUsagePanel(): React.ReactElement {
     e: React.FormEvent<HTMLFormElement>
   ): Promise<void> => {
     e.preventDefault();
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -130,7 +131,7 @@ export function BillingUsagePanel(): React.ReactElement {
   };
 
   const handleCancelSubscription = async (): Promise<void> => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -316,15 +317,15 @@ export function BillingUsagePanel(): React.ReactElement {
             {(invoicesQuery.data ?? []).map((inv) => (
               <li
                 key={inv.id}
-                className="flex items-center justify-between rounded-[6px] border border-[#100D08]/15 px-3 py-2 dark:border-white/15"
+                className="flex items-center justify-between gap-3 rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] px-3 py-2"
               >
-                <div>
-                  <div className="font-mono font-bold">{inv.invoice_number}</div>
+                <div className="min-w-0">
+                  <div className="break-all font-mono font-bold">{inv.invoice_number}</div>
                   <div className="text-xs opacity-75">
                     {inv.currency} {inv.total_amount}
                   </div>
                 </div>
-                <StatusBadge status={inv.status} />
+                <StatusBadge status={inv.status} className="shrink-0" />
               </li>
             ))}
             {(invoicesQuery.data ?? []).length === 0 && (

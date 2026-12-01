@@ -14,7 +14,8 @@
   },
   "devDependencies": {
     "@damco/config": "workspace:*",
-    "eslint": "^9.26.0",
-    "typescript": "^5.8.3"
+    "eslint": "10.16.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-native": "npm:typescript@7.0.2"
   }
 }

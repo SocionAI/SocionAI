@@ -13,6 +13,8 @@
 # Environment Variables & Secrets (CRITICAL SECURITY)
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
 *.pem
 *.key
@@ -21,6 +23,16 @@
 credentials.json
 token.json
 secrets/
+**/secrets/
+.aws/
+**/.aws/
+.codex/
+**/.codex/
+**/*.pem
+**/*.key
+**/*.pfx
+**/credentials.json
+**/token.json
 
 # Python Virtual Environments, Bytecode & Caches
 __pycache__/
@@ -41,6 +53,7 @@ htmlcov/
 
 # Node.js, pnpm & Monorepo Caches
 node_modules/
+**/node_modules/
 .pnpm-store/
 .turbo/
 npm-debug.log*
@@ -49,9 +62,16 @@ pnpm-debug.log*
 
 # Next.js & Frontend Build Artifacts
 .next/
+**/.next/
 out/
 build/
 dist/
+**/dist/
+**/.turbo/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.expo/
 
 # React Native & Mobile
 .expo/
@@ -73,6 +93,7 @@ logs/
 *.log
 *.tsbuildinfo
 reports/
+**/reports/
 tmp/
 temp/
 scratch/

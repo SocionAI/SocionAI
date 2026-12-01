@@ -250,12 +250,12 @@ async def test_require_permission_dependency():
 
 # ── Security & Cryptography Tests ────────────────────────────────────────────
 def test_password_hashing_and_verification():
-    """Verifies PBKDF2-HMAC-SHA256 password hashing with salt."""
+    """Verifies Argon2id password hashing with a fresh salt."""
     raw_password = "DamcoSecurePass2026!#"
     hashed = hash_password(raw_password)
 
     assert hashed != raw_password
-    assert hashed.startswith("pbkdf2_sha256$")
+    assert hashed.startswith("$argon2id$")
     assert verify_password(raw_password, hashed) is True
     assert verify_password("WrongPassword123!", hashed) is False
 

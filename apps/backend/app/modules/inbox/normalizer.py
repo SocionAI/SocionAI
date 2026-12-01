@@ -193,6 +193,21 @@ async def upsert_inbox_contact(
         )
         db.add(contact)
         await db.flush()
+        if business_id:
+            from app.common.events import stage_business_event
+
+            stage_business_event(
+                db,
+                organization_id=organization_id,
+                business_id=business_id,
+                event_type="contact.created",
+                facts={
+                    "business_id": str(business_id),
+                    "contact_id": str(contact.id),
+                    "platform": platform,
+                },
+            )
+
     else:
         if display_name and (not contact.display_name or contact.display_name == ext_uid):
             contact.display_name = display_name[:255]
@@ -475,6 +490,54 @@ async def upsert_normalized_interaction(
             )
         )
         await db.flush()
+    if direction == InboxDirection.INBOUND.value and conv.business_id:
+        from app.common.events import stage_business_event
+
+        facts = {
+            "business_id": str(conv.business_id),
+            "conversation_id": str(conv.id),
+            "contact_id": str(contact.id),
+            "record_id": str(item.id),
+            "platform": platform,
+            "message_type": item_type,
+            "lead_status": conv.lead_status,
+            "occurred_at": occ.isoformat(),
+        }
+        if conv.location_id:
+            facts["location_id"] = str(conv.location_id)
+        if star_rating is not None:
+            facts["rating"] = star_rating
+        stage_business_event(
+            db,
+            organization_id=organization_id,
+            business_id=conv.business_id,
+            event_type="inbox.message_received",
+            facts=facts,
+        )
+        if star_rating is not None:
+            stage_business_event(
+                db,
+                organization_id=organization_id,
+                business_id=conv.business_id,
+                event_type="review.received",
+                facts=facts,
+            )
+        elif "COMMENT" in interaction_type.upper():
+            stage_business_event(
+                db,
+                organization_id=organization_id,
+                business_id=conv.business_id,
+                event_type="inbox.comment_received",
+                facts=facts,
+            )
+        if conv_created and is_lead:
+            stage_business_event(
+                db,
+                organization_id=organization_id,
+                business_id=conv.business_id,
+                event_type="lead.created",
+                facts=facts,
+            )
     return conv, item
 
 

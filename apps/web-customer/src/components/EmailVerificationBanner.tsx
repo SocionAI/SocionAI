@@ -16,7 +16,7 @@ export function EmailVerificationBanner(): React.ReactElement | null {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  if (!user || user.is_verified || !accessToken) {
+  if (!user || user.is_verified) {
     return null;
   }
 
@@ -62,7 +62,7 @@ export function EmailVerificationBanner(): React.ReactElement | null {
     <section
       aria-label="Email Verification"
       data-testid="email-verification-banner"
-      className="mx-auto mt-4 max-w-7xl px-4 md:px-6"
+      className="mt-4 w-full px-4 md:px-6"
     >
       <div className="rounded-[8px] border-2 border-[#FF9408] bg-[#FBEEDB] p-4 text-[#100D08] dark:border-[#FF9408]/60 dark:bg-[#241C14] dark:text-white">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

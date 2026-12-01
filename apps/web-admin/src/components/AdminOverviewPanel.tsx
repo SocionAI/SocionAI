@@ -14,9 +14,10 @@ export function AdminOverviewPanel({
   onNavigate,
 }: AdminOverviewPanelProps): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const overviewQuery = useQuery({
-    queryKey: ["admin-platform-overview", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-platform-overview", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (await apiRequest<PlatformAdminOverviewDTO>("/api/v1/platform/admin/overview", { accessToken }))
         .data,

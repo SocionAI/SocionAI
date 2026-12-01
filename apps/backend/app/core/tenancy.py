@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, Header, Request, status
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization import (
@@ -15,7 +15,7 @@ from app.core.authorization import (
     platform_role_has_permission,
     role_has_permission,
 )
-from app.core.database import get_db_session
+from app.core.database import bind_organization_context, get_db_session
 from app.core.exceptions import BasePlatformException
 from app.core.security import decode_access_token
 from app.modules.identity.models import User
@@ -181,6 +181,37 @@ async def get_current_tenant_context(
                 status_code=status.HTTP_403_FORBIDDEN,
             )
 
+    return await resolve_tenant_context_for_user(db, user=user, target_org_id=target_org_id)
+
+
+async def resolve_active_tenant_context(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> TenantContext:
+    """Resolve a worker actor from current identity and membership; never cache grants."""
+    user = (
+        await db.execute(
+            select(User).where(
+                User.id == user_id,
+                User.is_deleted.is_(False),
+                User.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if user is None:
+        raise PermissionDeniedException("automation:active_actor")
+    return await resolve_tenant_context_for_user(db, user=user, target_org_id=organization_id)
+
+
+async def resolve_tenant_context_for_user(
+    db: AsyncSession,
+    *,
+    user: User,
+    target_org_id: uuid.UUID,
+) -> TenantContext:
+    """Shared authorization for verified API identities and freshly resolved worker actors."""
     # 1. Fetch organization record
     org_stmt = select(Organization).where(
         Organization.id == target_org_id,
@@ -206,10 +237,7 @@ async def get_current_tenant_context(
     membership = direct_res.scalar_one_or_none()
 
     if membership:
-        await db.execute(
-            text("SELECT set_config('app.current_organization_id', :org_id, true);"),
-            {"org_id": str(target_org_id)},
-        )
+        await bind_organization_context(db, target_org_id)
         return TenantContext(
             user=user,
             organization=org,
@@ -236,10 +264,7 @@ async def get_current_tenant_context(
 
     if agency_row:
         assignment, relationship = agency_row
-        await db.execute(
-            text("SELECT set_config('app.current_organization_id', :org_id, true);"),
-            {"org_id": str(target_org_id)},
-        )
+        await bind_organization_context(db, target_org_id)
         return TenantContext(
             user=user,
             organization=org,

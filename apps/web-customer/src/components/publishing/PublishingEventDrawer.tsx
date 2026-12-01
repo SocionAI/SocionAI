@@ -35,7 +35,7 @@ function formatDateTimeInputLocal(isoStr?: string | null): string {
 }
 
 export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [rescheduleLocal, setRescheduleLocal] = useState("");
   const [rescheduleTz, setRescheduleTz] = useState("Asia/Kolkata");
@@ -47,7 +47,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
 
   const schedQuery = useQuery({
     queryKey: ["publishing-schedule-detail", activeOrgId, scheduleId ?? ""],
-    enabled: Boolean(scheduleId && accessToken && activeOrgId),
+    enabled: Boolean(scheduleId && user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<ContentScheduleDTO>(
         `/api/v1/publishing/schedules/${scheduleId}`,

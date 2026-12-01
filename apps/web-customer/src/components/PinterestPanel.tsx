@@ -37,7 +37,7 @@ type PinterestMediaSourceOption =
 type PinterestPublishMode = "PUBLISH_NOW" | "SCHEDULE" | "DRAFT" | "APPROVAL";
 
 export function PinterestPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   // Selection & Mapping
@@ -117,8 +117,8 @@ export function PinterestPanel(): React.ReactElement {
   // ── Queries ─────────────────────────────────────────────────────────────────
 
   const statusQuery = useQuery({
-    queryKey: ["pinterest-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestStatus>("/api/v1/integrations/pinterest/status", {
@@ -129,8 +129,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const capabilitiesQuery = useQuery({
-    queryKey: ["pinterest-capabilities", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["pinterest-capabilities", user?.id],
+    enabled: Boolean(user),
     queryFn: async () =>
       (
         await apiRequest<ProviderCapability[]>("/api/v1/integrations/pinterest/capabilities", {
@@ -141,8 +141,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses-for-pinterest", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses-for-pinterest", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -153,8 +153,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const accountsQuery = useQuery({
-    queryKey: ["pinterest-accounts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-accounts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestAccount[]>("/api/v1/integrations/pinterest/accounts", {
@@ -167,8 +167,8 @@ export function PinterestPanel(): React.ReactElement {
   const activeMapBizId = mapBusinessId || businessesQuery.data?.[0]?.id || "";
 
   const locationsQuery = useQuery({
-    queryKey: ["pinterest-map-locations", activeMapBizId, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activeMapBizId),
+    queryKey: ["pinterest-map-locations", activeMapBizId, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && activeMapBizId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(
@@ -179,8 +179,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["pinterest-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestBusinessMapping[]>("/api/v1/integrations/pinterest/mappings", {
@@ -191,8 +191,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const boardsQuery = useQuery({
-    queryKey: ["pinterest-boards", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-boards", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestBoard[]>("/api/v1/integrations/pinterest/boards", {
@@ -203,8 +203,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const mediaQuery = useQuery({
-    queryKey: ["pinterest-media", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-media", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestMediaUpload[]>("/api/v1/integrations/pinterest/media", {
@@ -215,8 +215,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const pinsQuery = useQuery({
-    queryKey: ["pinterest-pins", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-pins", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestPin[]>("/api/v1/integrations/pinterest/pins", {
@@ -227,8 +227,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const analyticsRecordsQuery = useQuery({
-    queryKey: ["pinterest-analytics", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-analytics", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestAnalyticsRecord[]>(
@@ -239,8 +239,8 @@ export function PinterestPanel(): React.ReactElement {
   });
 
   const syncLogsQuery = useQuery({
-    queryKey: ["pinterest-sync-logs", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["pinterest-sync-logs", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<PinterestSyncLog[]>("/api/v1/integrations/pinterest/sync/logs", {

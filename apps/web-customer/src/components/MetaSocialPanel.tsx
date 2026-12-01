@@ -17,7 +17,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function MetaSocialPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [authFlow, setAuthFlow] = useState<"FACEBOOK_LOGIN" | "INSTAGRAM_LOGIN">(
@@ -57,8 +57,8 @@ export function MetaSocialPanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["meta-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaStatusSummary>("/api/v1/integrations/meta/status", {
@@ -69,8 +69,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const fbPagesQuery = useQuery({
-    queryKey: ["meta-fb-pages", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-fb-pages", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaFacebookPage[]>("/api/v1/integrations/meta/facebook/pages", {
@@ -81,8 +81,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const igAccountsQuery = useQuery({
-    queryKey: ["meta-ig-accounts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-ig-accounts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaInstagramAccount[]>("/api/v1/integrations/meta/instagram/accounts", {
@@ -93,8 +93,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -105,8 +105,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const branchesQuery = useQuery({
-    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && mapBusinessId),
+    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && mapBusinessId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(`/api/v1/businesses/${mapBusinessId}/locations`, {
@@ -117,8 +117,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["meta-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaBusinessMapping[]>("/api/v1/integrations/meta/mappings", {
@@ -129,8 +129,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const postsQuery = useQuery({
-    queryKey: ["meta-posts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-posts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaSocialPost[]>("/api/v1/integrations/meta/posts", {
@@ -141,8 +141,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const commentsQuery = useQuery({
-    queryKey: ["meta-comments", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-comments", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaComment[]>("/api/v1/integrations/meta/comments", {
@@ -153,8 +153,8 @@ export function MetaSocialPanel(): React.ReactElement {
   });
 
   const insightsQuery = useQuery({
-    queryKey: ["meta-insights", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["meta-insights", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<MetaInsightSnapshot[]>("/api/v1/integrations/meta/insights", {

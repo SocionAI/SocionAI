@@ -2,6 +2,11 @@
 
 import type { UserOrganizationSummary, UserProfile } from "@damco/ts-types";
 import { create } from "zustand";
+import {
+  persistBrowserSessionOrganization,
+  readBrowserSessionOrganization,
+  restoreCookieSessionProfile,
+} from "@damco/ui";
 
 interface CustomerSessionState {
   accessToken: string | null;
@@ -17,124 +22,106 @@ interface CustomerSessionState {
     organizations: UserOrganizationSummary[];
     activeOrgId?: string | null;
   }) => void;
-  setOrganizations: (organizations: UserOrganizationSummary[], activeOrgId?: string | null) => void;
+  setOrganizations: (
+    organizations: UserOrganizationSummary[],
+    activeOrgId?: string | null,
+  ) => void;
   setActiveOrgId: (orgId: string | null) => void;
   setUser: (user: UserProfile) => void;
   clearSession: () => void;
-  hydrateFromStorage: () => void;
+  hydrateFromStorage: () => Promise<void>;
 }
 
 const STORAGE_KEY = "damco_customer_session";
 
-export const useCustomerSessionStore = create<CustomerSessionState>((set) => ({
+let sessionRevision = 0;
+let pendingHydration: Promise<void> | null = null;
+
+const anonymousSession = {
   accessToken: null,
   refreshToken: null,
   activeOrgId: null,
   user: null,
   organizations: [],
+};
+
+export const useCustomerSessionStore = create<CustomerSessionState>((set) => ({
+  ...anonymousSession,
   hydrated: false,
-  setSession: ({ accessToken, refreshToken, user, organizations, activeOrgId }) => {
+  setSession: ({ user, organizations, activeOrgId }) => {
+    sessionRevision += 1;
     const chosenOrg =
-      activeOrgId ?? organizations[0]?.organization_id ?? null;
-    const snapshot = {
-      accessToken,
-      refreshToken,
-      activeOrgId: chosenOrg,
+      organizations.find((org) => org.organization_id === activeOrgId)
+        ?.organization_id ??
+      organizations[0]?.organization_id ??
+      null;
+    persistBrowserSessionOrganization(STORAGE_KEY, chosenOrg);
+    set({
+      ...anonymousSession,
       user,
       organizations,
-    };
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-    }
-    set({
-      ...snapshot,
+      activeOrgId: chosenOrg,
       hydrated: true,
     });
   },
   setOrganizations: (organizations, activeOrgId) =>
     set((state) => {
-      const nextOrgId =
-        activeOrgId ?? state.activeOrgId ?? organizations[0]?.organization_id ?? null;
-      if (typeof window !== "undefined" && state.accessToken) {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            accessToken: state.accessToken,
-            refreshToken: state.refreshToken,
-            activeOrgId: nextOrgId,
-            user: state.user,
-            organizations,
-          })
-        );
-      }
-      return { organizations, activeOrgId: nextOrgId };
+      const requestedOrg = activeOrgId ?? state.activeOrgId;
+      const chosenOrg =
+        organizations.find((org) => org.organization_id === requestedOrg)
+          ?.organization_id ??
+        organizations[0]?.organization_id ??
+        null;
+      persistBrowserSessionOrganization(STORAGE_KEY, chosenOrg);
+      return { organizations, activeOrgId: chosenOrg };
     }),
-  setActiveOrgId: (orgId) =>
-    set((state) => {
-      if (typeof window !== "undefined" && state.accessToken) {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            accessToken: state.accessToken,
-            refreshToken: state.refreshToken,
-            activeOrgId: orgId,
-            user: state.user,
-            organizations: state.organizations,
-          })
-        );
-      }
-      return { activeOrgId: orgId };
-    }),
-  setUser: (user) =>
-    set((state) => {
-      if (typeof window !== "undefined" && state.accessToken) {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            accessToken: state.accessToken,
-            refreshToken: state.refreshToken,
-            activeOrgId: state.activeOrgId,
-            user,
-            organizations: state.organizations,
-          })
-        );
-      }
-      return { user };
-    }),
+  setActiveOrgId: (activeOrgId) => {
+    persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
+    set({ activeOrgId });
+  },
+  setUser: (user) => set({ user }),
   clearSession: () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-    set({
-      accessToken: null,
-      refreshToken: null,
-      activeOrgId: null,
-      user: null,
-      organizations: [],
-      hydrated: true,
-    });
+    sessionRevision += 1;
+    persistBrowserSessionOrganization(STORAGE_KEY, null);
+    set({ ...anonymousSession, hydrated: true });
   },
   hydrateFromStorage: () => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        set({ hydrated: true });
-        return;
-      }
-      const parsed = JSON.parse(raw) as Partial<CustomerSessionState>;
-      set({
-        accessToken: parsed.accessToken ?? null,
-        refreshToken: parsed.refreshToken ?? null,
-        activeOrgId: parsed.activeOrgId ?? null,
-        user: parsed.user ?? null,
-        organizations: parsed.organizations ?? [],
-        hydrated: true,
+    if (typeof window === "undefined") return Promise.resolve();
+    if (pendingHydration) return pendingHydration;
+    const revision = sessionRevision;
+    const preferredOrgId = readBrowserSessionOrganization(STORAGE_KEY);
+    set({ hydrated: false });
+    const operation = restoreCookieSessionProfile()
+      .then(({ user, organizations }) => {
+        if (revision !== sessionRevision) return;
+        if (!user.is_active) {
+          persistBrowserSessionOrganization(STORAGE_KEY, null);
+          set({ ...anonymousSession, hydrated: true });
+          return;
+        }
+        const activeOrgId =
+          organizations.find((org) => org.organization_id === preferredOrgId)
+            ?.organization_id ??
+          organizations[0]?.organization_id ??
+          null;
+        persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
+        set({
+          ...anonymousSession,
+          user,
+          organizations,
+          activeOrgId,
+          hydrated: true,
+        });
+      })
+      .catch(() => {
+        if (revision !== sessionRevision) return;
+        persistBrowserSessionOrganization(STORAGE_KEY, null);
+        set({ ...anonymousSession, hydrated: true });
+      })
+      .finally(() => {
+        if (pendingHydration === operation) pendingHydration = null;
       });
-    } catch {
-      set({ hydrated: true });
-    }
+    pendingHydration = operation;
+    return operation;
   },
 }));

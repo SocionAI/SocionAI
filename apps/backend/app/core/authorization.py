@@ -139,6 +139,10 @@ class Permission(str, Enum):
     SUPPORT_VIEW = "support:view"
     SUPPORT_MANAGE = "support:manage"
 
+    AUTOMATION_VIEW = "automation:view"
+    AUTOMATION_MANAGE = "automation:manage"
+    AUTOMATION_EXECUTE = "automation:execute"
+
     # Campaign Management & Orchestration (Prompt 32)
     CAMPAIGNS_VIEW = "campaigns:view"
     CAMPAIGNS_MANAGE = "campaigns:manage"
@@ -1033,6 +1037,18 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
 }
+
+
+# Automation follows existing campaign visibility/management for each established role.
+# Every action still checks its own atomic permission and current business scope.
+for _permission_matrix in (ROLE_PERMISSIONS, BUSINESS_ROLE_PERMISSIONS):
+    for _role_permissions in _permission_matrix.values():
+        if Permission.CAMPAIGNS_VIEW.value in _role_permissions:
+            _role_permissions.add(Permission.AUTOMATION_VIEW.value)
+        if Permission.CAMPAIGNS_MANAGE.value in _role_permissions:
+            _role_permissions.update(
+                {Permission.AUTOMATION_MANAGE.value, Permission.AUTOMATION_EXECUTE.value}
+            )
 
 
 def business_role_has_permission(role: str, permission: str) -> bool:

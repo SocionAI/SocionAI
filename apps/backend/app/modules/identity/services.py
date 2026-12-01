@@ -3,6 +3,7 @@ Identity Authentication Services: Registration, Login, Token Refresh & Profile L
 """
 
 import uuid
+from asyncio import to_thread
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -78,15 +79,15 @@ async def register_user(
     user = User(
         id=uuid.uuid4(),
         email=normalized_email,
-        password_hash=hash_password(dto.password),
+        password_hash=await to_thread(hash_password, dto.password),
         full_name=dto.full_name.strip(),
         is_active=True,
         is_verified=False,
         is_platform_admin=is_platform_admin,
     )
     db.add(user)
-    await db.commit()
-    await db.refresh(user)
+    # Keep the account, initial organization, membership and audit in one transaction.
+    await db.flush()
 
     if dto.organization_name:
         org_dto = OrganizationCreateDTO(
@@ -94,9 +95,11 @@ async def register_user(
             org_type=dto.org_type,
             primary_email=normalized_email,
         )
-        await tenancy_services.create_organization(db, org_dto, user)
+        await tenancy_services.create_organization(db, org_dto, user, commit=False)
 
     orgs = await list_user_organization_summaries(db, user.id)
+    await db.commit()
+    await db.refresh(user)
     return user, orgs
 
 
@@ -130,14 +133,14 @@ async def authenticate_user(
     db: AsyncSession,
     dto: UserLoginDTO,
 ) -> tuple[User, list[UserOrganizationSummaryDTO]]:
-    """Authenticates user credentials via PBKDF2 verification."""
+    """Authenticate credentials and upgrade legacy password hashes after success."""
     normalized_email = dto.email.strip().lower()
     stmt = select(User).where(
         func.lower(User.email) == normalized_email,
         User.is_deleted.is_(False),
     )
     user = (await db.execute(stmt)).scalar_one_or_none()
-    if not user or not verify_password(dto.password, user.password_hash):
+    if not user or not await to_thread(verify_password, dto.password, user.password_hash):
         raise BasePlatformException(
             message="Invalid email or password.",
             code="UNAUTHORIZED",
@@ -149,6 +152,8 @@ async def authenticate_user(
             code="ACCOUNT_DISABLED",
             status_code=403,
         )
+    if not user.password_hash.startswith("$argon2id$"):
+        user.password_hash = await to_thread(hash_password, dto.password)
     orgs = await list_user_organization_summaries(db, user.id)
     return user, orgs
 

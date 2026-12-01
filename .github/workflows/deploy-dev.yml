@@ -32,14 +32,19 @@ jobs:
       name: dev
       url: ${{ vars.DEV_APP_URL }}
     steps:
+      - name: Block incomplete remote deployment
+        run: |
+          echo "::error::Remote DEV deployment is BLOCKED. This workflow has no artifact delivery or verified completion integration. Local DEV remains available through enterprise.ps1."
+          exit 1
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.commit_sha || github.sha }}
 
-      - name: Set up Python 3.12
+      - name: Set up selected Python runtime
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
 
       - name: Install uv & backend
         run: |
@@ -56,23 +61,32 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/apps/backend
         run: alembic -c apps/backend/alembic.ini upgrade head
 
+      - name: Set up selected Node.js runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
       - name: Build & verify web portals for DEV
         if: vars.DEV_API_URL != ''
         env:
           NEXT_PUBLIC_APP_ENV: DEV
           NEXT_PUBLIC_API_URL: ${{ vars.DEV_API_URL }}
         run: |
-          corepack enable
-          npx pnpm@11.25.0 install --frozen-lockfile
-          npx pnpm@11.25.0 build
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: E2E smoke test (DEV)
         env:
           API_URL: ${{ vars.DEV_API_URL }}
         run: |
           if [ -z "$API_URL" ]; then
-            echo "DEV_API_URL not configured in GitHub repository variables; skipping remote HTTP smoke check."
-            exit 0
+            echo "::error::DEV_API_URL is required for deployment verification."
+            exit 1
           fi
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"

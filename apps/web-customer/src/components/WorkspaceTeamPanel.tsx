@@ -15,7 +15,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function WorkspaceTeamPanel(): React.ReactElement {
-  const { accessToken, activeOrgId, setOrganizations } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId, setOrganizations } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [newOrgName, setNewOrgName] = useState("");
@@ -29,8 +29,8 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const orgQuery = useQuery({
-    queryKey: ["customer-org-detail", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-org-detail", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Organization>(`/api/v1/organizations/${activeOrgId}`, {
@@ -41,8 +41,8 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   });
 
   const membersQuery = useQuery({
-    queryKey: ["customer-org-members", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-org-members", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<OrganizationMember[]>(
@@ -53,8 +53,8 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   });
 
   const invitationsQuery = useQuery({
-    queryKey: ["customer-org-invitations", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-org-invitations", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<OrganizationInvitation[]>(
@@ -65,15 +65,15 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   });
 
   const myInvitationsQuery = useQuery({
-    queryKey: ["customer-my-invitations", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["customer-my-invitations", user?.id],
+    enabled: Boolean(user),
     queryFn: async () =>
       (await apiRequest<OrganizationInvitation[]>("/api/v1/invitations/me", { accessToken })).data,
   });
 
   const teamsQuery = useQuery({
-    queryKey: ["customer-org-teams", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-org-teams", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Team[]>(`/api/v1/organizations/${activeOrgId}/teams`, {
@@ -84,8 +84,8 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   });
 
   const agencyRequestsQuery = useQuery({
-    queryKey: ["customer-agency-requests", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-agency-requests", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<AgencyAccessRequest[]>(
@@ -96,7 +96,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
   });
 
   const refreshMe = async (preferredOrgId?: string): Promise<void> => {
-    if (!accessToken) return;
+    if (!user) return;
     const me = await apiRequest<UserMeData>("/api/v1/auth/me", { accessToken });
     setOrganizations(me.data.organizations, preferredOrgId);
   };

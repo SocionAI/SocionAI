@@ -47,7 +47,7 @@ const DEFAULT_STAGE: StageDraft = {
 };
 
 export function WorkflowBuilderView() {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const authOpts = { accessToken, organizationId: activeOrgId };
 
@@ -67,7 +67,7 @@ export function WorkflowBuilderView() {
 
   const workflowsQuery = useQuery({
     queryKey: ["approval-workflows", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<ApprovalWorkflowResponseDTO[]>(
         "/api/v1/approvals/workflows",
@@ -79,7 +79,7 @@ export function WorkflowBuilderView() {
 
   const templatesQuery = useQuery({
     queryKey: ["approval-workflow-templates", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<WorkflowTemplateDTO[]>(
         "/api/v1/approvals/workflows/templates",
@@ -91,7 +91,7 @@ export function WorkflowBuilderView() {
 
   const businessesQuery = useQuery({
     queryKey: ["approval-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
       return Array.isArray(res.data) ? res.data : [];
@@ -100,7 +100,7 @@ export function WorkflowBuilderView() {
 
   const membersQuery = useQuery({
     queryKey: ["approval-members", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<OrganizationMember[]>(
         `/api/v1/organizations/${activeOrgId}/members`,
@@ -112,7 +112,7 @@ export function WorkflowBuilderView() {
 
   const teamsQuery = useQuery({
     queryKey: ["approval-teams", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Team[]>(
         `/api/v1/organizations/${activeOrgId}/teams`,

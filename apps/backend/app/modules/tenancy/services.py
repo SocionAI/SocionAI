@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.database import bind_organization_context
 from app.core.exceptions import (
     ResourceNotFoundException,
     ValidationException,
@@ -52,6 +53,11 @@ from app.modules.tenancy.schemas import (
 )
 
 
+async def _bind_organization_transaction(db: AsyncSession, organization_id: uuid.UUID) -> None:
+    """Bind a trusted organization for the current transaction and later session work."""
+    await bind_organization_context(db, organization_id)
+
+
 # ── Audit Service Helper ───────────────────────────────────────────────────────
 async def record_audit_log(
     db: AsyncSession,
@@ -82,6 +88,8 @@ async def create_organization(
     db: AsyncSession,
     dto: OrganizationCreateDTO,
     creator: User,
+    *,
+    commit: bool = True,
 ) -> Organization:
     """Creates a new organization and assigns the creator as OWNER."""
     org = Organization(
@@ -102,6 +110,8 @@ async def create_organization(
     )
     db.add(org)
     await db.flush()
+    # This new boundary is server generated; public registration has no prior membership.
+    await _bind_organization_transaction(db, org.id)
 
     # Create default settings
     settings = OrganizationSettings(
@@ -129,7 +139,10 @@ async def create_organization(
         payload={"name": org.name, "org_type": org.org_type},
     )
 
-    await db.commit()
+    if commit:
+        await db.commit()
+    else:
+        await db.flush()
     await db.refresh(org)
     return org
 
@@ -522,6 +535,9 @@ async def accept_invitation(
 
     if invite.email.lower() != user.email.lower():
         raise ValidationException("Invitation was issued to a different email address.")
+
+    # The invitation and authenticated recipient establish this new membership boundary.
+    await _bind_organization_transaction(db, invite.organization_id)
 
     # Check for existing membership record
     mem_stmt = select(OrganizationMembership).where(
@@ -1182,6 +1198,7 @@ async def ensure_org_owner_or_platform_admin(
 ) -> None:
     """Verifies actor is a platform admin or active OWNER of organization (works even when suspended)."""
     if getattr(actor, "is_platform_admin", False):
+        await _bind_organization_transaction(db, organization_id)
         return
     stmt = select(OrganizationMembership).where(
         OrganizationMembership.organization_id == organization_id,
@@ -1194,6 +1211,7 @@ async def ensure_org_owner_or_platform_admin(
         from app.core.authorization import PermissionDeniedException
 
         raise PermissionDeniedException("org:suspend")
+    await _bind_organization_transaction(db, organization_id)
 
 
 async def get_admin_tenancy_summary(db: AsyncSession) -> dict[str, Any]:
@@ -1244,3 +1262,27 @@ async def get_admin_tenancy_summary(db: AsyncSession) -> dict[str, Any]:
         "agency_organizations": agency_orgs,
         "active_agency_client_links": active_links,
     }
+
+
+async def require_active_organization_member(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> None:
+    """Public assignment guard for domain services; no cross-module membership queries."""
+    member = (
+        await db.execute(
+            select(OrganizationMembership.id)
+            .join(User, User.id == OrganizationMembership.user_id)
+            .where(
+                OrganizationMembership.organization_id == organization_id,
+                OrganizationMembership.user_id == user_id,
+                OrganizationMembership.status == "ACTIVE",
+                User.is_active.is_(True),
+                User.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if member is None:
+        raise ValidationException("The assigned person must be an active member of this workspace.")

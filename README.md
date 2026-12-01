@@ -1,4 +1,10 @@
-# Enterprise AI Business Growth & Marketing Automation Platform
+# GBS AI — Enterprise Business Growth & Marketing Automation
+
+Prompt 33 audit and stabilization are in progress. Read the
+[audit and reporting guide](docs/project-management/PROMPT_33_AUDIT.md).
+Earlier reports are historical claims. Remote deployment workflows are blocked
+before migrations while artifact delivery and verified completion are absent.
+Local DEV remains supported. Internal package names remain compatible.
 
 > **Architecture:** Polyglot Monorepo & Modular Monolith  
 > **Tenancy Model:** Option C — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
@@ -16,6 +22,33 @@
 
 ---
 
+## Selected Current Stack
+
+Selected stable versions for the December 1, 2026 migration are listed below.
+Version selection does not establish that the final combined checkpoint passed.
+
+| Component                             | Selected version and role                                                                         |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------ |
+| Python / uv                           | Python **3.15.2** from `.python-version`; uv **0.13.10**                                          |
+| Node.js / pnpm                        | Node.js **26.13.1 LTS** from `.node-version`; pnpm **12.25.1** from the root `packageManager` pin |
+| Web portals                           | Next.js **16.4.6**, React / React DOM **19.3.1**                                                  |
+| Linting                               | ESLint **10.16.0**, `@next/eslint-plugin-next` **16.4.6**, shared TypeScript rules                |
+| Native compiler CLI                   | TypeScript **7.0.2**, installed as `typescript-native: npm:typescript@7.0.2`                      |
+| JavaScript compiler API compatibility | `typescript: npm:@typescript/typescript6@6.0.2`; that package exports API version **6.0.3**       |
+| Database compatibility hold           | PostgreSQL **16** with pgvector; retained data format, **not the latest major version**           |
+
+Workspace type checks use native CLI 7.0.2. Next.js 16's built-in checker
+resolves the compatibility package's `bin/tsc6`; its exported JavaScript API
+reports 6.0.3. Record these as separate tool paths. The unused `eslint-config-next` dependency was
+removed; both portals retain the shared Next plugin rules and library rules.
+This migration uses stable packages without forcing incompatible peers through
+version overrides. Existing PostgreSQL volumes require a preserving, verified
+upgrade before changing the database major version or data-directory layout.
+See [ADR-0024](docs/adr/0024-latest-web-compiler-tooling.md) for the decision,
+official references and validation requirements.
+
+---
+
 ## Monorepo Structure
 
 ```text
@@ -28,9 +61,9 @@ Social_Media_Tool/
 ├── docker-compose.yml       # Full 7-service Compose stack (Postgres, Redis, Silo S3, Backend, Worker, Portals)
 │
 ├── apps/
-│   ├── backend/             # Python 3.12 + FastAPI + SQLAlchemy 2.0 + Celery
-│   ├── web-admin/           # Next.js 15 + React 19 + TypeScript (Admin Console, :3000)
-│   └── web-customer/        # Next.js 15 + React 19 + TypeScript (Customer & Agency Portal, :3001)
+│   ├── backend/             # Python 3.15.2 + FastAPI + SQLAlchemy 2.0 + Celery
+│   ├── web-admin/           # Next.js 16.4.6 + React 19.3.1 + TypeScript (Admin Console, :3000)
+│   └── web-customer/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Agency Portal, :3001)
 │
 ├── packages/
 │   ├── ui/                  # Shared UI Design System (Tailwind CSS v4 + DAMCO Identity)
@@ -48,8 +81,8 @@ Social_Media_Tool/
 ## Quickstart & Local Development
 
 ### Prerequisites
-- **Python 3.12+** & **uv package manager**
-- **Node.js 22+** & **pnpm 11+** (`npm install -g pnpm@11.25.0`)
+- **Python 3.15.2** (`.python-version`) and **uv 0.13.10**
+- **Node.js 26.13.1 LTS** (`.node-version`) and **pnpm 12.25.1** (`package.json` packageManager). Prefer the verified private copies under `.local/tools` to preserve shared global installations.
 - **Docker Engine / Docker Desktop**
 - **Git for Windows**
 
@@ -154,3 +187,9 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 - **Vercel Deployment Guide:** [`docs/deployment/VERCEL_DEPLOYMENT_GUIDE.md`](./docs/deployment/VERCEL_DEPLOYMENT_GUIDE.md)
 - **VPS Deployment Guide:** [`docs/deployment/VPS_DEPLOYMENT_GUIDE.md`](./docs/deployment/VPS_DEPLOYMENT_GUIDE.md)
 - **Implementation Status:** [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md)
+
+For an explicitly selected DEV configuration, use
+`./local_setup.ps1 -Service all -EnvFile .env.dev -SkipInstall -NoBrowser`.
+The file must contain the explicit routing and capture-mail fields documented in
+[ADR-0025](docs/adr/0025-explicit-local-operation-targets.md); example files contain
+placeholders, and private files are not rewritten automatically.

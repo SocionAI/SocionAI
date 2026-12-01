@@ -1,31 +1,3 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["esnext"],
-    "module": "commonjs",
-    "moduleResolution": "node",
-    "strict": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "expo-secure-store": ["./src/__tests__/mocks/expo-secure-store.ts"],
-      "expo-constants": ["./src/__tests__/mocks/expo-constants.ts"],
-      "expo-router": ["./src/__tests__/mocks/expo-router.ts"],
-      "expo-status-bar": ["./src/__tests__/mocks/expo-status-bar.ts"],
-      "expo-linking": ["./src/__tests__/mocks/expo-linking.ts"],
-      "react-native": ["./src/__tests__/mocks/react-native.ts"],
-      "zustand": ["./node_modules/zustand/index.d.ts"],
-      "@damco/ts-types": ["../../packages/ts-types/src/index.ts"]
-    }
-  },
-  "include": [
-    "src/services/**/*.ts",
-    "src/store/**/*.ts",
-    "src/__tests__/**/*.ts",
-    "app.config.ts"
-  ],
-  "exclude": ["node_modules"]
+  "extends": "./tsconfig.json"
 }

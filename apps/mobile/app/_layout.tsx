@@ -5,15 +5,18 @@
 import { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useMobileSessionStore } from "../src/store/session";
+import { useNativeThemeStore } from "../src/theme/nativeTheme";
 
 export default function RootLayout() {
   const { accessToken, hydrated, rehydrate } = useMobileSessionStore();
   const router = useRouter();
   const segments = useSegments();
+  const hydrateTheme = useNativeThemeStore((state) => state.hydrate);
 
   useEffect(() => {
     void rehydrate();
-  }, [rehydrate]);
+    void hydrateTheme();
+  }, [rehydrate, hydrateTheme]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -29,6 +32,7 @@ export default function RootLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="automations" />
     </Stack>
   );
 }

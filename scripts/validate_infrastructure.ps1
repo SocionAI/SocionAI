@@ -1,147 +1,163 @@
 <#
 .SYNOPSIS
-    Automated Infrastructure & DevOps Verification Test Suite.
+    Check repository PowerShell syntax, template presence and Compose configuration.
 .DESCRIPTION
-    Validates:
-    1. PowerShell scripts syntax (AST parsing).
-    2. Docker Compose configuration syntax (docker compose config).
-    3. Master environment template consistency (.env.example).
-    4. Required directory structures, Dockerfiles, and E2E automation tooling.
+    Configuration checks use explicit example files for DEV, QA and PROD. They do
+    not start services, install tools or verify application behavior or deployment.
 #>
+[CmdletBinding()]
+param([string]$ReportPath='')
 
-$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$ErrorActionPreference='Stop'
+$repositoryRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$runId=[Guid]::NewGuid().ToString('N')
+$started=[DateTime]::UtcNow.ToString('o')
+$checks=New-Object 'System.Collections.Generic.List[object]'
+$inputs=@{}
 
-Write-Host '=================================================================' -ForegroundColor Cyan
-Write-Host '[DevOps Test Suite] Commencing Infrastructure Verification...' -ForegroundColor Cyan
-Write-Host '=================================================================' -ForegroundColor Cyan
-
-$allPassed = $true
-
-# 1. PowerShell Script AST Syntax Parsing
-Write-Host "`n[Check 1/4] Validating PowerShell Script Syntax (AST Parsing)..." -ForegroundColor Cyan
-$psScripts = @(
-    'enterprise.ps1',
-    'scripts/validate_infrastructure.ps1',
-    'scripts/hooks/pre-commit.ps1',
-    'scripts/hooks/pre-release-check.ps1'
-)
-
-Write-Host "`n[Check 1b/4] Checking Environment Templates & Compose Overlays..." -ForegroundColor Cyan
-$envArtifacts = @(
-    '.env.dev.example',
-    '.env.qa.example',
-    '.env.production.example',
-    'infrastructure/docker/docker-compose.dev.yml',
-    'infrastructure/docker/docker-compose.qa.yml',
-    'infrastructure/docker/docker-compose.prod.yml'
-)
-foreach ($ea in $envArtifacts) {
-    if (Test-Path $ea) {
-        Write-Host "  [PASS] Env artifact present: $ea" -ForegroundColor Green
-    } else {
-        Write-Host "  [FAIL] Missing env artifact: $ea" -ForegroundColor Red
-        $allPassed = $false
-    }
+function Add-ValidationCheck {
+    param([string]$Name,[ValidateSet('PASSED','FAILED','BLOCKED')][string]$Status,[string]$Detail)
+    $checks.Add(@{name=$Name;status=$Status;detail=$Detail})
+    Write-Host "[$Status] $Name - $Detail"
 }
 
-foreach ($script in $psScripts) {
-    if (Test-Path $script) {
-        $errors = $null
-        $tokens = $null
-        $null = [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path $script).Path,
-            [ref]$tokens,
-            [ref]$errors
-        )
-        if ($errors.Count -eq 0) {
-            Write-Host "  [PASS] Syntax valid: $script" -ForegroundColor Green
-        } else {
-            Write-Host "  [FAIL] Syntax errors in $script`: $($errors.Message -join '; ')" -ForegroundColor Red
-            $allPassed = $false
+function Get-ValidationFile {
+    param([string]$RelativePath)
+    $path=Join-Path $repositoryRoot $RelativePath
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    $hash=Get-ValidationHash $path
+    if (-not $inputs.ContainsKey($RelativePath)) { $inputs[$RelativePath]=$hash }
+    elseif ($inputs[$RelativePath] -ne $hash) { Add-ValidationCheck "input-stability:$RelativePath" 'BLOCKED' 'A checked input changed during validation.' }
+    return $path
+}
+
+function Get-ValidationHash {
+    param([string]$Path)
+    $algorithm=[Security.Cryptography.SHA256]::Create()
+    $stream=[IO.File]::OpenRead($Path)
+    try { return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-','').ToLowerInvariant() }
+    finally { $stream.Dispose(); $algorithm.Dispose() }
+}
+
+function Test-ComposeTemplate {
+    param([string]$EnvironmentName,[object]$DockerCommand)
+    $overlay="infrastructure/docker/docker-compose.$($EnvironmentName.ToLowerInvariant()).yml"
+    $template=if ($EnvironmentName -eq 'PROD') { '.env.production.example' } else { ".env.$($EnvironmentName.ToLowerInvariant()).example" }
+    $basePath=Get-ValidationFile 'docker-compose.yml'
+    $overlayPath=Get-ValidationFile $overlay
+    $templatePath=Get-ValidationFile $template
+    if (-not $basePath -or -not $overlayPath -or -not $templatePath) {
+        Add-ValidationCheck "compose:$EnvironmentName" 'BLOCKED' 'A required base, overlay or example environment file is missing.'
+        return
+    }
+    if (-not $DockerCommand) {
+        Add-ValidationCheck "compose:$EnvironmentName" 'BLOCKED' 'Docker CLI is unavailable; configuration was not tested.'
+        return
+    }
+    # Shell variables override --env-file. Remove interpolation inputs only in
+    # this process while validating examples, then restore inherited values.
+    $variableNames=@('COMPOSE_FILE','COMPOSE_PROJECT_NAME','COMPOSE_PROFILES','COMPOSE_ENV_FILES','COMPOSE_DISABLE_ENV_FILE','COMPOSE_PATH_SEPARATOR')
+    foreach ($path in @($basePath,$overlayPath,$templatePath)) {
+        $content=[IO.File]::ReadAllText($path)
+        foreach ($match in [regex]::Matches($content,'\$\{([A-Za-z_][A-Za-z0-9_]*)')) { $variableNames+=$match.Groups[1].Value }
+        foreach ($match in [regex]::Matches($content,'(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=')) { $variableNames+=$match.Groups[1].Value }
+    }
+    $previous=@{}
+    try {
+        foreach ($name in ($variableNames | Select-Object -Unique)) {
+            $previous[$name]=[Environment]::GetEnvironmentVariable($name,'Process')
+            [Environment]::SetEnvironmentVariable($name,$null,'Process')
         }
-    } else {
-        Write-Host "  [FAIL] Missing script: $script" -ForegroundColor Red
-        $allPassed = $false
+        $arguments=@('compose','--project-directory',$repositoryRoot,'--env-file',$templatePath,'-f',$basePath,'-f',$overlayPath,'config','--quiet')
+        $global:LASTEXITCODE=0
+        $previousPreference=$ErrorActionPreference
+        $ErrorActionPreference='Continue'
+        try { $null=& $DockerCommand @arguments 2>&1; $code=$LASTEXITCODE }
+        finally { $ErrorActionPreference=$previousPreference }
+        if ($code -eq 0) {
+            Add-ValidationCheck "compose:$EnvironmentName" 'PASSED' 'Base plus selected overlay parsed using its explicit example environment.'
+        } else {
+            Add-ValidationCheck "compose:$EnvironmentName" 'FAILED' "Compose configuration returned exit code $code; output withheld to protect configuration values."
+        }
+    } catch {
+        Add-ValidationCheck "compose:$EnvironmentName" 'BLOCKED' 'Compose configuration could not execute; output withheld to protect configuration values.'
+    } finally {
+        foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name,$previous[$name],'Process') }
     }
 }
 
-# 2. Docker Compose Configuration Validation
-Write-Host "`n[Check 2/4] Validating Docker Compose Configuration..." -ForegroundColor Cyan
-if (Get-Command docker -ErrorAction SilentlyContinue) {
-    $composeValidation = docker compose config --quiet 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host '  [PASS] docker-compose.yml configuration is 100% valid.' -ForegroundColor Green
-    } else {
-        Write-Host "  [FAIL] Docker Compose validation error: $composeValidation" -ForegroundColor Red
-        $allPassed = $false
-    }
-} else {
-    Write-Host '  [NOTICE] Docker CLI not installed or running. Docker syntax check skipped.' -ForegroundColor Yellow
-}
+$commit=$null
+$scripts=@()
+Push-Location $repositoryRoot
+try {
+    Write-Host '[Infrastructure] Static syntax, file presence and template configuration checks only.'
+    try {
+        $inventoryText=(& git -C $repositoryRoot ls-files --cached --others --exclude-standard -z -- '*.ps1' 2>$null | Out-String)
+        if ($LASTEXITCODE -ne 0) { throw 'Git inventory failed.' }
+        $scripts=@($inventoryText.TrimEnd([char]13,[char]10).Split([char[]]@([char]0),[StringSplitOptions]::RemoveEmptyEntries) | Sort-Object -Unique)
+        if (-not $scripts.Count) { throw 'No PowerShell scripts found.' }
+        foreach ($script in $scripts) {
+            $path=Get-ValidationFile $script
+            if (-not $path) { Add-ValidationCheck "syntax:$script" 'FAILED' 'Inventory entry is missing.'; continue }
+            $tokens=$null; $parseErrors=$null
+            $null=[Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$parseErrors)
+            $status=if ($parseErrors.Count) { 'FAILED' } else { 'PASSED' }
+            Add-ValidationCheck "syntax:$script" $status "AST parsing only; $($parseErrors.Count) syntax errors."
+        }
+    } catch { Add-ValidationCheck 'syntax:inventory' 'BLOCKED' 'Git script inventory could not be read; syntax coverage is unverified.' }
 
-# 3. Environment Variable Consistency Check
-Write-Host "`n[Check 3/4] Validating Master .env.example Template..." -ForegroundColor Cyan
-if (Test-Path '.env.example') {
-    $envContent = Get-Content '.env.example' -Raw
-    $criticalVars = @(
-        'DATABASE_URL',
-        'REDIS_URL',
-        'JWT_SECRET_KEY',
-        'AES_SECRET_KEY',
-        'CORS_ORIGINS',
-        'ENABLE_SANDBOX_MODE',
-        'EMAIL_PROVIDER',
-        'SMTP_HOST',
-        'SMTP_PORT',
-        'OTP_EXPIRY_MINUTES',
-        'S3_ENDPOINT_URL'
+    $master=Get-ValidationFile '.env.example'
+    $requiredVariables=@('DATABASE_URL','REDIS_URL','JWT_SECRET_KEY','AES_SECRET_KEY','CORS_ORIGINS','ENABLE_SANDBOX_MODE','EMAIL_PROVIDER','SMTP_HOST','SMTP_PORT','OTP_EXPIRY_MINUTES','S3_ENDPOINT_URL')
+    foreach ($name in $requiredVariables) {
+        $present=$master -and ([IO.File]::ReadAllText($master) -match ('(?m)^\s*'+[regex]::Escape($name)+'\s*='))
+        $status=if ($present) { 'PASSED' } else { 'FAILED' }
+        Add-ValidationCheck "template-key:$name" $status 'Checks active key presence only; values are not printed.'
+    }
+
+    $requiredFiles=@(
+        'infrastructure/docker/Dockerfile.backend','infrastructure/docker/Dockerfile.web-admin',
+        'infrastructure/docker/Dockerfile.web-customer','apps/mobile/package.json','apps/mobile/eas.json',
+        '.github/workflows/pr-validation.yml','.github/workflows/deploy-dev.yml',
+        '.github/workflows/promote-qa.yml','.github/workflows/deploy-prod.yml','playwright.config.ts',
+        'scripts/testing/ensure_e2e_admin.py','scripts/testing/generate_e2e_report.py'
     )
-    foreach ($v in $criticalVars) {
-        if ($envContent -match "$v=") {
-            Write-Host "  [PASS] Required variable defined: $v" -ForegroundColor Green
-        } else {
-            Write-Host "  [FAIL] Missing required variable: $v" -ForegroundColor Red
-            $allPassed = $false
+    foreach ($name in $requiredFiles) {
+        $status=if (Get-ValidationFile $name) { 'PASSED' } else { 'FAILED' }
+        Add-ValidationCheck "presence:$name" $status 'File presence only; behavior is not verified.'
+    }
+    $dockerCommand=Get-Command docker -ErrorAction SilentlyContinue
+    foreach ($environmentName in @('DEV','QA','PROD')) { Test-ComposeTemplate $environmentName $dockerCommand }
+    if ($scripts.Count) {
+        $latestInventory=(& git -C $repositoryRoot ls-files --cached --others --exclude-standard -z -- '*.ps1' 2>$null | Out-String)
+        $latestScripts=@($latestInventory.TrimEnd([char]13,[char]10).Split([char[]]@([char]0),[StringSplitOptions]::RemoveEmptyEntries) | Sort-Object -Unique)
+        if ($LASTEXITCODE -ne 0 -or ($latestScripts -join [char]0) -ne ($scripts -join [char]0)) {
+            Add-ValidationCheck 'syntax:inventory-stability' 'BLOCKED' 'Script inventory changed or became unavailable during validation.'
         }
     }
-} else {
-    Write-Host '  [FAIL] .env.example missing from repository root!' -ForegroundColor Red
-    $allPassed = $false
-}
+    try {
+        $candidate=(& git -C $repositoryRoot rev-parse --verify HEAD 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0) { $commit=$candidate }
+    } catch { $commit=$null }
+} catch { Add-ValidationCheck 'validator' 'FAILED' 'Static validation could not finish; internal command output withheld.' }
+finally { Pop-Location }
 
-# 4. Multi-Stage Dockerfile & E2E Tooling Validation
-Write-Host "`n[Check 4/4] Validating Dockerfiles & E2E Automation Files..." -ForegroundColor Cyan
-$requiredFiles = @(
-    'infrastructure/docker/Dockerfile.backend',
-    'infrastructure/docker/Dockerfile.web-admin',
-    'infrastructure/docker/Dockerfile.web-customer',
-    'apps/mobile/package.json',
-    'apps/mobile/eas.json',
-    '.github/workflows/pr-validation.yml',
-    '.github/workflows/deploy-dev.yml',
-    '.github/workflows/promote-qa.yml',
-    '.github/workflows/deploy-prod.yml',
-    'playwright.config.ts',
-    'scripts/testing/ensure_e2e_admin.py',
-    'scripts/testing/generate_e2e_report.py'
-)
-
-foreach ($rf in $requiredFiles) {
-    if (Test-Path $rf) {
-        Write-Host "  [PASS] Verified: $rf" -ForegroundColor Green
-    } else {
-        Write-Host "  [FAIL] Missing required file: $rf" -ForegroundColor Red
-        $allPassed = $false
-    }
-}
-
-Write-Host "`n=================================================================" -ForegroundColor Cyan
-if ($allPassed) {
-    Write-Host '[DevOps Test Suite] ALL INFRASTRUCTURE CHECKS PASSED!' -ForegroundColor Green
-    Write-Host '=================================================================' -ForegroundColor Cyan
-    exit 0
-} else {
-    Write-Host '[DevOps Test Suite] VERIFICATION FAILED! Please resolve reported errors.' -ForegroundColor Red
-    Write-Host '=================================================================' -ForegroundColor Cyan
-    exit 1
-}
+$changed=@($inputs.Keys | Where-Object {
+    $path=Join-Path $repositoryRoot $_
+    -not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-ValidationHash $path) -ne $inputs[$_]
+})
+if ($changed.Count) { Add-ValidationCheck 'input-stability' 'BLOCKED' 'A checked input changed during validation.' }
+if (-not $ReportPath) { $ReportPath="reports/test-reports/infrastructure-$runId.json" }
+$absoluteReport=if ([IO.Path]::IsPathRooted($ReportPath)) { [IO.Path]::GetFullPath($ReportPath) } else { [IO.Path]::GetFullPath((Join-Path $repositoryRoot $ReportPath)) }
+New-Item -ItemType Directory -Path (Split-Path $absoluteReport -Parent) -Force | Out-Null
+@{
+    schema_version=1
+    scope='Static syntax, file/key presence and DEV/QA/PROD example Compose configuration only; no application, service or release verification.'
+    provenance=@{repository_root=$repositoryRoot;git_commit=$commit;run_id=$runId;started_at=$started;completed_at=[DateTime]::UtcNow.ToString('o')}
+    input_sha256=$inputs
+    checks=@($checks.ToArray())
+} | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath $absoluteReport -Encoding UTF8
+Write-Host "Evidence: $absoluteReport"
+if (@($checks | Where-Object {$_.status -ne 'PASSED'}).Count) { exit 1 }
+Write-Host '[Infrastructure] Requested static checks passed; application behavior remains outside this check.'
+exit 0
