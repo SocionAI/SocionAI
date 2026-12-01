@@ -18,7 +18,7 @@ export interface BusinessesPanelProps {
 export function BusinessesPanel({
   onNavigateBilling,
 }: BusinessesPanelProps): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [bizName, setBizName] = useState("");
@@ -40,8 +40,8 @@ export function BusinessesPanel({
   const [needsPlan, setNeedsPlan] = useState(false);
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -52,8 +52,8 @@ export function BusinessesPanel({
   });
 
   const locationsQuery = useQuery({
-    queryKey: ["customer-business-locations", selectedBiz?.id, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && selectedBiz?.id),
+    queryKey: ["customer-business-locations", selectedBiz?.id, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && selectedBiz?.id),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(
@@ -64,8 +64,8 @@ export function BusinessesPanel({
   });
 
   const brandQuery = useQuery({
-    queryKey: ["customer-business-brand", selectedBiz?.id, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && selectedBiz?.id),
+    queryKey: ["customer-business-brand", selectedBiz?.id, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && selectedBiz?.id),
     queryFn: async () =>
       (
         await apiRequest<BrandProfile>(`/api/v1/businesses/${selectedBiz?.id}/brand`, {
@@ -76,8 +76,8 @@ export function BusinessesPanel({
   });
 
   const verificationHistoryQuery = useQuery({
-    queryKey: ["customer-business-verif-history", selectedBiz?.id, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && selectedBiz?.id),
+    queryKey: ["customer-business-verif-history", selectedBiz?.id, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && selectedBiz?.id),
     queryFn: async () =>
       (
         await apiRequest<VerificationHistoryEntry[]>(

@@ -47,11 +47,17 @@ services:
       ENABLE_SANDBOX_MODE: "false"
 
   web-admin:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: PROD
     container_name: damco_prod_web_admin
     environment:
       NEXT_PUBLIC_APP_ENV: PROD
 
   web-customer:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: PROD
     container_name: damco_prod_web_customer
     environment:
       NEXT_PUBLIC_APP_ENV: PROD

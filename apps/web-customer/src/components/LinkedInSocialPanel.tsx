@@ -17,7 +17,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function LinkedInSocialPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [authProfile, setAuthProfile] = useState<"COMMUNITY_MANAGEMENT" | "MEMBER_SHARE_OIDC">(
@@ -59,8 +59,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["linkedin-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInStatusSummary>("/api/v1/integrations/linkedin/status", {
@@ -71,8 +71,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const membersQuery = useQuery({
-    queryKey: ["linkedin-members", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-members", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInMemberProfile[]>("/api/v1/integrations/linkedin/members", {
@@ -83,8 +83,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const orgsQuery = useQuery({
-    queryKey: ["linkedin-orgs", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-orgs", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInOrganization[]>("/api/v1/integrations/linkedin/organizations", {
@@ -95,8 +95,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -107,8 +107,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const branchesQuery = useQuery({
-    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && mapBusinessId),
+    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && mapBusinessId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(`/api/v1/businesses/${mapBusinessId}/locations`, {
@@ -119,8 +119,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["linkedin-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInBusinessMapping[]>("/api/v1/integrations/linkedin/mappings", {
@@ -131,8 +131,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const postsQuery = useQuery({
-    queryKey: ["linkedin-posts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-posts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInPost[]>("/api/v1/integrations/linkedin/posts", {
@@ -143,8 +143,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const commentsQuery = useQuery({
-    queryKey: ["linkedin-comments", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-comments", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInComment[]>("/api/v1/integrations/linkedin/comments", {
@@ -155,8 +155,8 @@ export function LinkedInSocialPanel(): React.ReactElement {
   });
 
   const analyticsQuery = useQuery({
-    queryKey: ["linkedin-analytics", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["linkedin-analytics", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<LinkedInAnalyticsSnapshot[]>(

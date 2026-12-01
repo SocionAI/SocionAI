@@ -958,3 +958,91 @@ export * from "./ai_publishing";
 export * from "./approvals_inbox";
 export * from "./campaigns";
 export * from "./platform_ops";
+
+/** Protected OAuth completion body; server validates and consumes the state once. */
+export interface OAuthCallbackRequestDTO {
+  state: string;
+  code?: string | null;
+  error?: string | null;
+  error_description?: string | null;
+  redirect_uri?: string | null;
+}
+
+/** Tenant-scoped marketing automation contracts; capabilities authorize UI actions. */
+export type AutomationNodeType = "TRIGGER" | "CONDITION" | "ACTION" | "DELAY" | "APPROVAL" | "COMPLETE" | "FAIL";
+export interface AutomationNodeDTO {
+  id: string;
+  type: AutomationNodeType;
+  label: string;
+  config: Record<string, unknown>;
+  next?: string;
+  on_true?: string;
+  on_false?: string;
+  on_failure?: string;
+}
+export interface AutomationGraphDTO { trigger: string; nodes: AutomationNodeDTO[] }
+export interface AutomationCapabilityDTO { key: string; label: string; available: boolean; reason?: string | null }
+export interface AutomationCapabilitiesDTO {
+  triggers: AutomationCapabilityDTO[];
+  actions: AutomationCapabilityDTO[];
+  permissions: { view: boolean; manage: boolean; execute: boolean };
+  limits: { max_nodes: number; max_attempts: number; workflows?: number; runs_per_day?: number; concurrent_runs?: number };
+}
+export interface AutomationWorkflowDTO {
+  id: string;
+  business_id: string;
+  name: string;
+  description: string;
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
+  revision: number;
+  active_revision: number | null;
+  draft_graph: AutomationGraphDTO;
+  owner_user_id: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface AutomationRunDTO {
+  id: string;
+  workflow_id: string;
+  status: string;
+  cursor: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  error_code: string | null;
+  retry_count: number;
+  created_at: string;
+  workflow_revision?: number;
+}
+export interface AutomationRunStepDTO {
+  node_id: string;
+  node_label?: string;
+  node_type: AutomationNodeType;
+  status: string;
+  attempts: number;
+  error_code: string | null;
+  output: unknown;
+  started_at: string | null;
+  completed_at: string | null;
+}
+export interface AutomationRunDetailDTO { run: AutomationRunDTO; steps: AutomationRunStepDTO[] }
+export interface AutomationDashboardDTO {
+  workflows: number;
+  total_runs: number;
+  active_workflows: number;
+  failed_runs: number;
+  pending_approvals: number;
+  completed_runs: number;
+  recent_runs: AutomationRunDTO[];
+}
+/** Platform operations receive aggregate counts, without tenant execution records. */
+export interface AutomationAdminOverviewDTO {
+  workflows: number;
+  total_runs: number;
+  active_workflows: number;
+  failed_runs: number;
+  pending_approvals: number;
+  completed_runs: number;
+  queued_runs: number;
+  organizations_scanned: number;
+  partial: boolean;
+}

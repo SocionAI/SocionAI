@@ -10,15 +10,20 @@
  *  6. Organizations Panel: Multi-tenant directory, Audit Logs drawer, Suspend & Reinstate lifecycle
  *  7. Sign Out & Session Clear: returns cleanly to Auth Gate with zero console/page errors
  */
-import { expect, test } from "@playwright/test";
 import {
+  expect,
+  test,
   ADMIN_URL,
   API_URL,
   adminLogin,
   attachRuntimeErrorGuard,
   BOOTSTRAP_ADMIN,
   saveEvidenceScreenshot,
+  sensitivePortalOptions,
 } from "./fixtures";
+
+test.use(sensitivePortalOptions);
+test.describe.configure({ retries: 0 });
 
 test.describe("Admin Portal — Complete Platform Governance E2E", () => {
   test("1. Brand identity, light/dark knockout logo switch, and sign-in gate", async ({ page }) => {
@@ -31,8 +36,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.locator("img")).toHaveAttribute("src", /logo\.png$/);
-    await expect(logo.locator("img")).toHaveAttribute("alt", /DAMCO/i);
+    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "01-admin-auth-light.png");
 
@@ -41,7 +45,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.locator("img")).toHaveAttribute("src", /damco-logo-white\.png$/);
+    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "02-admin-auth-dark.png");
 
@@ -238,14 +242,17 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
       .getByRole("button", { name: "Tests & Live Monitoring" })
       .click();
 
-    // ── Responsive Mobile Viewport Check ─────────────────────────────────────
+    // Responsive: phone footer holds every admin section; desktop docks the same nav under the header.
     await page.setViewportSize({ width: 390, height: 844 });
-    const menuBtn = page.locator('button[aria-label="Toggle Menu"]');
-    await expect(menuBtn).toBeVisible();
-    await menuBtn.click();
+    const mobileNav = page.getByTestId("app-shell-nav");
+    await expect(mobileNav).toBeVisible();
     await expect(page.getByTestId("admin-nav-overview")).toBeVisible();
-    await menuBtn.click();
+    await expect(page.getByTestId("admin-nav-taxonomy")).toBeVisible();
+    const mobilePosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
+    expect(mobilePosition).toBe("fixed");
     await page.setViewportSize({ width: 1280, height: 800 });
+    const desktopPosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
+    expect(desktopPosition).toBe("static");
 
     // ── Sign Out ─────────────────────────────────────────────────────────────
     await page.click('[data-testid="admin-logout-btn"]');

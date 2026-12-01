@@ -12,13 +12,13 @@ interface Props {
 }
 
 export function PublishingHistoryView({ businessId, providerFilter }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const [days, setDays] = useState<number>(30);
   const authOpts = { accessToken, organizationId: activeOrgId };
 
   const historyQuery = useQuery({
     queryKey: ["publishing-history", activeOrgId, businessId ?? "", providerFilter ?? "", days],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = new URLSearchParams({ days: String(days) });
       if (businessId) qs.set("business_id", businessId);
@@ -50,7 +50,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
 
   const auditQuery = useQuery({
     queryKey: ["publishing-audit-logs", activeOrgId, businessId ?? ""],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = businessId ? `?business_id=${encodeURIComponent(businessId)}` : "";
       const res = await apiRequest<PublishingAuditLogDTO[]>(

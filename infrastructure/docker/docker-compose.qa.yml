@@ -45,11 +45,17 @@ services:
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
 
   web-admin:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: QA
     container_name: damco_qa_web_admin
     environment:
       NEXT_PUBLIC_APP_ENV: QA
 
   web-customer:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: QA
     container_name: damco_qa_web_customer
     environment:
       NEXT_PUBLIC_APP_ENV: QA

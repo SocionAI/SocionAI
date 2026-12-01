@@ -16,6 +16,7 @@ import type {
 } from "@damco/ts-types";
 import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
@@ -83,7 +84,7 @@ const IMAGE_FORMATS = [
 ] as const;
 
 export function AiCreativeStudioPanel(): React.ReactElement {
-  const { accessToken, activeOrgId, organizations } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId, organizations } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const currentOrgRole =
@@ -177,7 +178,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const businessesQuery = useQuery({
     queryKey: ["ai-studio-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => (await apiRequest<Business[]>("/api/v1/businesses", authOpts)).data,
   });
 
@@ -190,7 +191,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const locationsQuery = useQuery({
     queryKey: ["ai-studio-locations", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId && selectedBusinessId),
+    enabled: Boolean(user && activeOrgId && selectedBusinessId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(
@@ -208,7 +209,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
       selectedLocationId,
       selectedVoiceId,
     ],
-    enabled: Boolean(accessToken && activeOrgId && selectedBusinessId),
+    enabled: Boolean(user && activeOrgId && selectedBusinessId),
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (selectedLocationId) qs.set("location_id", selectedLocationId);
@@ -225,14 +226,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const providersQuery = useQuery({
     queryKey: ["ai-studio-providers", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<AiProviderDTO[]>("/api/v1/ai/providers", authOpts)).data,
   });
 
   const brandVoicesQuery = useQuery({
     queryKey: ["ai-studio-voices", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = selectedBusinessId ? `?business_id=${selectedBusinessId}` : "";
       return (
@@ -243,7 +244,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const promptsQuery = useQuery({
     queryKey: ["ai-studio-prompts", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = selectedBusinessId ? `?business_id=${selectedBusinessId}` : "";
       return (await apiRequest<AiPromptSummaryDTO[]>(`/api/v1/ai/prompts${qs}`, authOpts)).data;
@@ -252,7 +253,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const foldersQuery = useQuery({
     queryKey: ["ai-studio-folders", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (await apiRequest<AiContentFolderDTO[]>("/api/v1/ai/folders", authOpts)).data,
   });
@@ -267,7 +268,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
       libraryPlatformFilter,
       libraryFavoriteOnly,
     ],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (selectedBusinessId) qs.set("business_id", selectedBusinessId);
@@ -286,7 +287,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const contentVersionsQuery = useQuery({
     queryKey: ["ai-studio-content-versions", activeOrgId, activeDraft?.id],
-    enabled: Boolean(accessToken && activeOrgId && activeDraft?.id),
+    enabled: Boolean(user && activeOrgId && activeDraft?.id),
     queryFn: async () =>
       (
         await apiRequest<AiContentVersionDTO[]>(
@@ -298,7 +299,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const mediaQuery = useQuery({
     queryKey: ["ai-studio-media", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = selectedBusinessId ? `?business_id=${selectedBusinessId}` : "";
       return (
@@ -309,7 +310,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   const usageQuery = useQuery({
     queryKey: ["ai-studio-usage", activeOrgId, selectedBusinessId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = selectedBusinessId ? `?business_id=${selectedBusinessId}` : "";
       return (await apiRequest<AiUsageSummaryDTO>(`/api/v1/ai/usage${qs}`, authOpts)).data;
@@ -1291,9 +1292,12 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     data-testid={`ai-media-item-${m.id}`}
                   >
                     {m.presigned_url && (
-                      <img
+                      <Image
                         src={m.presigned_url}
                         alt={m.title}
+                        width={m.width}
+                        height={m.height}
+                        unoptimized
                         className="mb-2 h-36 w-full rounded object-cover border border-[#E5DDD5]"
                       />
                     )}

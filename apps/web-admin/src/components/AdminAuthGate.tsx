@@ -1,33 +1,47 @@
 "use client";
 
 import type { AuthSessionData, HealthResponse } from "@damco/ts-types";
-import { apiRequest, ApiClientError, BrandLogo, PulseCard, StatusBadge, ThemeToggle } from "@damco/ui";
+import {
+  apiRequest,
+  ApiClientError,
+  BrandLogo,
+  PulseCard,
+  StatusBadge,
+  ThemeToggle,
+} from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 
 export function AdminAuthGate(): React.ReactElement {
+  const formId = useId();
   const setSession = useAdminSessionStore((s) => s.setSession);
   const [mode, setMode] = useState<"login" | "bootstrap">("login");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [orgName, setOrgName] = useState("DAMCO Platform Administration");
+  const [orgName, setOrgName] = useState("GBS AI Platform Administration");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const healthQuery = useQuery({
     queryKey: ["admin-auth-health"],
-    queryFn: async () => (await apiRequest<HealthResponse>("/api/v1/health/ready")).data,
+    queryFn: async () =>
+      (await apiRequest<HealthResponse>("/api/v1/health/ready")).data,
   });
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/bootstrap-admin";
+      const endpoint =
+        mode === "login"
+          ? "/api/v1/auth/login"
+          : "/api/v1/auth/bootstrap-admin";
       const payload =
         mode === "login"
           ? { email, password }
@@ -46,7 +60,7 @@ export function AdminAuthGate(): React.ReactElement {
 
       if (!res.data.user.is_platform_admin) {
         setErrorMsg(
-          "This account is not a Platform Administrator. Sign in on the Customer Portal (:3001) or bootstrap a platform admin."
+          "This account is not a Platform Administrator. Sign in through your Customer Portal, or ask an administrator for access.",
         );
         return;
       }
@@ -81,7 +95,9 @@ export function AdminAuthGate(): React.ReactElement {
           variant="hero"
           eyebrow="PLATFORM ADMINISTRATION CONSOLE"
           title={
-            mode === "login" ? "Administrator Sign In" : "Bootstrap Initial Platform Administrator"
+            mode === "login"
+              ? "Administrator Sign In"
+              : "Bootstrap Initial Platform Administrator"
           }
           actions={
             healthQuery.data ? (
@@ -92,8 +108,8 @@ export function AdminAuthGate(): React.ReactElement {
           }
         >
           <p className="mb-6 text-base text-[#100D08]/80 dark:text-white/80">
-            Govern multi-tenant organizations, subscription entitlements, promo coupons, business
-            verifications, and Celery/S3 infrastructure.
+            Govern multi-tenant organizations, subscription entitlements, promo
+            coupons, business verifications, and Celery/S3 infrastructure.
           </p>
 
           <div className="mb-6 flex gap-2">
@@ -143,10 +159,15 @@ export function AdminAuthGate(): React.ReactElement {
             {mode === "bootstrap" && (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  <label
+                    htmlFor={`${formId}-name`}
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                  >
                     Full Name
                   </label>
                   <input
+                    id={`${formId}-name`}
+                    autoComplete="name"
                     type="text"
                     required
                     minLength={2}
@@ -158,10 +179,15 @@ export function AdminAuthGate(): React.ReactElement {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+                  <label
+                    htmlFor={`${formId}-organization`}
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider"
+                  >
                     Platform Organization Name
                   </label>
                   <input
+                    id={`${formId}-organization`}
+                    autoComplete="organization"
                     type="text"
                     required
                     minLength={2}
@@ -175,30 +201,48 @@ export function AdminAuthGate(): React.ReactElement {
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+              <label
+                htmlFor={`${formId}-email`}
+                className="mb-1 block text-xs font-bold uppercase tracking-wider"
+              >
                 Admin Email
               </label>
               <input
+                id={`${formId}-email`}
+                autoComplete="username"
                 type="email"
                 required
-                data-testid={mode === "login" ? "admin-login-email" : "admin-bootstrap-email"}
+                data-testid={
+                  mode === "login"
+                    ? "admin-login-email"
+                    : "admin-bootstrap-email"
+                }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@damco.example.com"
+                placeholder="admin@example.com"
                 className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2.5 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
+              <label
+                htmlFor={`${formId}-password`}
+                className="mb-1 block text-xs font-bold uppercase tracking-wider"
+              >
                 Password
               </label>
               <input
+                id={`${formId}-password`}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
                 type="password"
                 required
                 minLength={8}
                 data-testid={
-                  mode === "login" ? "admin-login-password" : "admin-bootstrap-password"
+                  mode === "login"
+                    ? "admin-login-password"
+                    : "admin-bootstrap-password"
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -210,7 +254,11 @@ export function AdminAuthGate(): React.ReactElement {
             <button
               type="submit"
               disabled={submitting}
-              data-testid={mode === "login" ? "admin-login-submit" : "admin-bootstrap-submit"}
+              data-testid={
+                mode === "login"
+                  ? "admin-login-submit"
+                  : "admin-bootstrap-submit"
+              }
               className="w-full rounded-[6px] bg-[#E32200] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#94122C] disabled:opacity-50"
             >
               {submitting

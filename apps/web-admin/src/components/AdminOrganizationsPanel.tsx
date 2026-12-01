@@ -8,6 +8,7 @@ import { useAdminSessionStore } from "@/store/session";
 
 export function AdminOrganizationsPanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
@@ -15,8 +16,8 @@ export function AdminOrganizationsPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const orgsQuery = useQuery({
-    queryKey: ["admin-organizations", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-organizations", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<Organization[]>("/api/v1/admin/organizations", {
@@ -26,8 +27,8 @@ export function AdminOrganizationsPanel(): React.ReactElement {
   });
 
   const auditQuery = useQuery({
-    queryKey: ["admin-org-audit", selectedOrgId, accessToken],
-    enabled: Boolean(accessToken && selectedOrgId),
+    queryKey: ["admin-org-audit", selectedOrgId, user?.id],
+    enabled: Boolean(user?.is_platform_admin && selectedOrgId),
     queryFn: async () =>
       (
         await apiRequest<AuditLogEntry[]>(
@@ -41,7 +42,7 @@ export function AdminOrganizationsPanel(): React.ReactElement {
   });
 
   const toggleOrgStatus = async (org: Organization): Promise<void> => {
-    if (!accessToken) return;
+    if (!user?.is_platform_admin) return;
     setErrorMsg(null);
     setActionMsg(null);
     const isSuspended = org.status === "SUSPENDED";

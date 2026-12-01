@@ -1,4 +1,4 @@
-import type { PaginatedResponse, PaginationMeta } from "@damco/ts-types";
+import type { PaginatedResponse, PaginationMeta, UserMeData } from "@damco/ts-types";
 
 export interface StandardEnvelope<T> {
   success: boolean;
@@ -257,4 +257,84 @@ export async function paginatedRequest<TItem>(
     };
 
   return { items, pagination };
+}
+
+let cookieSessionQueue: Promise<void> = Promise.resolve();
+
+function queueCookieSessionOperation<TResult>(
+  operation: () => Promise<TResult>,
+): Promise<TResult> {
+  const result = cookieSessionQueue.then(operation);
+  cookieSessionQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+/** Restore web identity from HttpOnly cookies; never return credential tokens. */
+export function restoreCookieSessionProfile(): Promise<UserMeData> {
+  return queueCookieSessionOperation(async () => {
+    try {
+      return (await apiRequest<UserMeData>("/api/v1/auth/me")).data;
+    } catch (error) {
+      if (!(error instanceof ApiClientError) || error.status !== 401)
+        throw error;
+      await apiRequest("/api/v1/auth/refresh", {
+        method: "POST",
+        includeIdempotencyKey: true,
+      });
+      return (await apiRequest<UserMeData>("/api/v1/auth/me")).data;
+    }
+  });
+}
+
+/** Complete prior refresh responses before the server clears HttpOnly cookies. */
+export function logoutCookieSession(): Promise<void> {
+  return queueCookieSessionOperation(async () => {
+    await apiRequest("/api/v1/auth/logout", {
+      method: "POST",
+      includeIdempotencyKey: true,
+    });
+  });
+}
+
+/** Only a non-secret organization preference may survive a browser restart. */
+export function persistBrowserSessionOrganization(
+  storageKey: string,
+  activeOrgId: string | null,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(storageKey);
+    if (activeOrgId)
+      window.localStorage.setItem(storageKey, JSON.stringify({ activeOrgId }));
+  } catch {
+    // Browser storage restrictions must not prevent cookie authentication.
+  }
+}
+
+/** Whitelist the preference and synchronously remove any legacy JWT snapshot. */
+export function readBrowserSessionOrganization(
+  storageKey: string,
+): string | null {
+  if (typeof window === "undefined") return null;
+  let activeOrgId: string | null = null;
+  try {
+    const parsed: unknown = JSON.parse(
+      window.localStorage.getItem(storageKey) ?? "null",
+    );
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "activeOrgId" in parsed &&
+      typeof parsed.activeOrgId === "string"
+    ) {
+      activeOrgId = parsed.activeOrgId;
+    }
+  } catch {
+    // Corrupt or inaccessible legacy storage cannot establish an identity.
+  }
+  persistBrowserSessionOrganization(storageKey, activeOrgId);
+  return activeOrgId;
 }

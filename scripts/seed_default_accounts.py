@@ -13,7 +13,7 @@ and portals, plus baseline public subscription plans, coupon, and taxonomy:
     - Partner Agency Org ("DAMCO Partner Agency") OWNER
 
 Security Guardrail:
-  Refuses execution when ENVIRONMENT == "production".
+  Requires DEV/testing/sandbox, sandbox mode and an explicit migration connection.
 """
 
 from __future__ import annotations
@@ -22,16 +22,17 @@ import asyncio
 import json
 import sys
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(__file__).resolve().parents[1]
 BACKEND_DIR = ROOT_DIR / "apps" / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import get_settings
-from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.modules.billing.models import (
     BillingCycle,
@@ -55,6 +56,8 @@ from app.modules.tenancy.models import (
     OrgType,
 )
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
@@ -539,6 +542,14 @@ async def _seed_billing_and_taxonomy(db) -> None:
             "boolean",
         ),
     ]
+    catalogue_items.append(
+        (
+            "automation.runs.monthly",
+            "Monthly Automation Executions",
+            "AUTOMATION",
+            "executions",
+        )
+    )
     for f_key, f_name, f_cat, f_unit in catalogue_items:
         exists = (
             await db.execute(
@@ -812,6 +823,10 @@ async def _seed_billing_and_taxonomy(db) -> None:
             ("campaigns.budget_controls.enabled", 1),
             ("campaigns.analytics.enabled", 1),
             ("campaigns.export.enabled", 1),
+            (
+                "automation.runs.monthly",
+                2000 if p["plan_type"] == PlanType.STANDARD.value else 20000,
+            ),
         ):
             existing_pf = (
                 await db.execute(
@@ -853,15 +868,42 @@ async def _seed_billing_and_taxonomy(db) -> None:
         )
 
 
-async def seed_all() -> dict[str, object]:
-    """Seeds all non-production role accounts, baseline plans, coupon, and taxonomy."""
+@asynccontextmanager
+async def seed_database_session() -> AsyncIterator[AsyncSession]:
+    """Use an explicit temporary administrative connection only for controlled DEV seeding."""
     settings = get_settings()
-    if settings.ENVIRONMENT == "production":
+    if (
+        settings.ENVIRONMENT not in {"development", "testing", "sandbox"}
+        or not settings.ENABLE_SANDBOX_MODE
+    ):
         raise RuntimeError(
-            "Refusing to seed default development credentials in production environment."
+            "Default account seeding requires DEV/testing/sandbox with sandbox mode enabled."
         )
+    if (
+        not settings.MIGRATION_DATABASE_URL
+        or not settings.MIGRATION_DATABASE_URL.strip()
+    ):
+        raise RuntimeError(
+            "Default account seeding requires an explicit MIGRATION_DATABASE_URL."
+        )
+    seed_engine = create_async_engine(
+        settings.MIGRATION_DATABASE_URL.strip(), poolclass=NullPool, echo=False
+    )
+    try:
+        session_factory = async_sessionmaker(bind=seed_engine, expire_on_commit=False)
+        async with session_factory() as session:
+            try:
+                yield session
+            except Exception:
+                await session.rollback()
+                raise
+    finally:
+        await seed_engine.dispose()
 
-    async with AsyncSessionLocal() as db:
+
+async def seed_all() -> dict[str, object]:
+    """Seed DEV role accounts and catalogues using the isolated administrative session."""
+    async with seed_database_session() as db:
         users_by_email: dict[str, User] = {}
         for acct in DEFAULT_ROLES:
             u = await _get_or_create_user(

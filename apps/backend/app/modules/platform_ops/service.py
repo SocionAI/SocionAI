@@ -574,11 +574,14 @@ async def create_promotion_request(
     passed_runs_stmt = select(PlatformTestRun).where(
         PlatformTestRun.environment_key == dto.from_env,
         PlatformTestRun.status == TestRunStatus.PASSED.value,
+        PlatformTestRun.release_id == rel.id,
+        PlatformTestRun.commit_sha == rel.commit_sha,
+        PlatformTestRun.passed_tests > 0,
+        PlatformTestRun.failed_tests == 0,
+        PlatformTestRun.total_tests == PlatformTestRun.passed_tests + PlatformTestRun.skipped_tests,
     )
     if dto.test_run_ids:
         passed_runs_stmt = passed_runs_stmt.where(PlatformTestRun.id.in_(dto.test_run_ids))
-    else:
-        passed_runs_stmt = passed_runs_stmt.where(PlatformTestRun.release_id == rel.id)
     passed_runs = list((await db.execute(passed_runs_stmt)).scalars().all())
     test_gate_passed = len(passed_runs) > 0
 
@@ -594,9 +597,7 @@ async def create_promotion_request(
                 select(PlatformBackupRecord)
                 .where(
                     PlatformBackupRecord.environment_key == "PROD",
-                    PlatformBackupRecord.status.in_(
-                        [BackupStatus.CREATED.value, BackupStatus.VERIFIED.value]
-                    ),
+                    PlatformBackupRecord.status == BackupStatus.VERIFIED.value,
                 )
                 .order_by(desc(PlatformBackupRecord.created_at))
                 .limit(1)
@@ -809,11 +810,12 @@ async def trigger_deployment(
                 select(PlatformBackupRecord).where(
                     PlatformBackupRecord.id == dto.pre_deploy_backup_id,
                     PlatformBackupRecord.environment_key == "PROD",
+                    PlatformBackupRecord.status == BackupStatus.VERIFIED.value,
                 )
             )
         ).scalar_one_or_none()
         if backup is None:
-            raise ValidationException("Provided pre_deploy_backup_id not found for PROD.")
+            raise ValidationException("Provided pre_deploy_backup_id is not VERIFIED for PROD.")
 
     now = datetime.now(timezone.utc)
     steps: list[dict[str, Any]] = [
@@ -845,7 +847,7 @@ async def trigger_deployment(
         steps.append(
             {
                 "step": "github_actions_workflow_dispatch",
-                "status": "DISPATCHED" if dispatched else "NOT_CONFIGURED_LOCAL_ONLY",
+                "status": "DISPATCHED" if dispatched else "BLOCKED",
                 "detail": ext_url
                 or "GITHUB_DISPATCH_REPO / token not configured; recorded locally.",
             }
@@ -857,9 +859,7 @@ async def trigger_deployment(
         release_id=rel.id,
         promotion_request_id=promo.id if promo else None,
         deployment_type=dto.deployment_type,
-        status=DeploymentStatus.DISPATCHED.value
-        if dispatched
-        else DeploymentStatus.SUCCEEDED.value,
+        status=DeploymentStatus.DISPATCHED.value if dispatched else DeploymentStatus.QUEUED.value,
         commit_sha=rel.commit_sha,
         triggered_by_user_id=actor.id,
         trigger_source="GITHUB_ACTIONS" if dispatched else "ADMIN_CONSOLE",
@@ -867,27 +867,15 @@ async def trigger_deployment(
         steps_log_json=steps,
         external_run_url=ext_url,
         started_at=now,
-        completed_at=now,
+        completed_at=None,
     )
-    env.current_release_id = rel.id
-    env.current_version = rel.version
-    env.current_commit_sha = rel.commit_sha
-    env.last_deployed_at = now
-
-    if promo is not None:
-        promo.status = PromotionRequestStatus.DEPLOYED.value
-        promo.executed_at = now
-    if env.env_key == "QA":
-        rel.status = ReleaseLifecycleStatus.DEPLOYED_QA.value
-    elif env.env_key == "PROD":
-        rel.status = ReleaseLifecycleStatus.DEPLOYED_PROD.value
 
     db.add(dep)
     _record_ops_audit(
         db,
         environment_key=env.env_key,
         actor=actor,
-        action="platform.deployment.executed",
+        action="platform.deployment.requested",
         resource_type="PlatformDeployment",
         resource_id=str(dep.id),
         details={
@@ -925,7 +913,6 @@ async def trigger_rollback(
     if target_rel is None:
         raise ResourceNotFoundException("PlatformRelease", str(dto.target_release_id))
 
-    now = datetime.now(timezone.utc)
     if dto.backup_id is not None:
         backup = (
             await db.execute(
@@ -934,8 +921,10 @@ async def trigger_rollback(
         ).scalar_one_or_none()
         if backup is None:
             raise ResourceNotFoundException("PlatformBackupRecord", str(dto.backup_id))
-        backup.status = BackupStatus.RESTORED.value
-        backup.restored_at = now
+        if backup.environment_key != env.env_key or backup.status != BackupStatus.VERIFIED.value:
+            raise ValidationException(
+                "Rollback requires a VERIFIED backup for the target environment."
+            )
 
     prev_dep = (
         await db.execute(
@@ -951,7 +940,7 @@ async def trigger_rollback(
         environment_key=env.env_key,
         release_id=target_rel.id,
         deployment_type=DeploymentType.ROLLBACK.value,
-        status=DeploymentStatus.ROLLED_BACK.value,
+        status=DeploymentStatus.QUEUED.value,
         commit_sha=target_rel.commit_sha,
         triggered_by_user_id=actor.id,
         trigger_source="ADMIN_CONSOLE",
@@ -964,21 +953,22 @@ async def trigger_rollback(
                 "detail": target_rel.commit_sha,
             },
             {"step": "rollback_reason_recorded", "status": "PASSED", "detail": dto.reason},
+            {
+                "step": "restore_execution",
+                "status": "BLOCKED",
+                "detail": "Awaiting a configured restore executor and verified completion evidence.",
+            },
         ],
-        started_at=now,
-        completed_at=now,
+        started_at=datetime.now(timezone.utc),
+        completed_at=None,
     )
-    env.current_release_id = target_rel.id
-    env.current_version = target_rel.version
-    env.current_commit_sha = target_rel.commit_sha
-    env.last_deployed_at = now
 
     db.add(dep)
     _record_ops_audit(
         db,
         environment_key=env.env_key,
         actor=actor,
-        action="platform.rollback.executed",
+        action="platform.rollback.requested",
         resource_type="PlatformDeployment",
         resource_id=str(dep.id),
         details={"target_release_tag": target_rel.release_tag, "reason": dto.reason},

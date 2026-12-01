@@ -9,6 +9,13 @@ export const Pressable = "Pressable";
 export const ScrollView = "ScrollView";
 export const FlatList = "FlatList";
 export const ActivityIndicator = "ActivityIndicator";
+export const useColorScheme = () => "light" as const;
+export const AppState = {
+  currentState: "active",
+  addEventListener: (_event: string, _listener: (state: string) => void) => ({
+    remove: () => undefined,
+  }),
+};
 export const Alert = { alert: (_title: string, _msg?: string) => {} };
 export const Image = "Image";
 export const SafeAreaView = "SafeAreaView";

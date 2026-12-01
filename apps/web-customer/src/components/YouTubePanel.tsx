@@ -25,7 +25,7 @@ function formatShortLabel(ratio: string, durationSec: number): boolean {
 }
 
 export function YouTubePanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [includeAnalyticsScope, setIncludeAnalyticsScope] = useState(true);
@@ -105,8 +105,8 @@ export function YouTubePanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["youtube-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeStatusSummary>("/api/v1/integrations/youtube/status", {
@@ -117,8 +117,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const capabilitiesQuery = useQuery({
-    queryKey: ["youtube-capabilities", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["youtube-capabilities", user?.id],
+    enabled: Boolean(user),
     queryFn: async () =>
       (
         await apiRequest<ProviderCapability[]>("/api/v1/integrations/youtube/capabilities", {
@@ -129,8 +129,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses-for-yt", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses-for-yt", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -141,8 +141,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const channelsQuery = useQuery({
-    queryKey: ["youtube-channels", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-channels", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeChannel[]>("/api/v1/integrations/youtube/channels", {
@@ -153,8 +153,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["youtube-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeBusinessMapping[]>("/api/v1/integrations/youtube/mappings", {
@@ -165,8 +165,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const uploadSessionsQuery = useQuery({
-    queryKey: ["youtube-upload-sessions", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-upload-sessions", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeUploadSession[]>("/api/v1/integrations/youtube/media/sessions", {
@@ -177,8 +177,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const videosQuery = useQuery({
-    queryKey: ["youtube-videos", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-videos", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeVideo[]>("/api/v1/integrations/youtube/videos", {
@@ -189,8 +189,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const commentsQuery = useQuery({
-    queryKey: ["youtube-comments", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-comments", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeComment[]>("/api/v1/integrations/youtube/comments", {
@@ -201,8 +201,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const playlistsQuery = useQuery({
-    queryKey: ["youtube-playlists", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-playlists", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubePlaylist[]>("/api/v1/integrations/youtube/playlists", {
@@ -218,8 +218,8 @@ export function YouTubePanel(): React.ReactElement {
   const activeVideoBizId = videoBusinessId || businessesQuery.data?.[0]?.id || "";
 
   const playlistItemsQuery = useQuery({
-    queryKey: ["youtube-playlist-items", activeOrgId, activePlaylistId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activePlaylistId),
+    queryKey: ["youtube-playlist-items", activeOrgId, activePlaylistId, user?.id],
+    enabled: Boolean(user && activeOrgId && activePlaylistId),
     queryFn: async () =>
       (
         await apiRequest<YouTubePlaylistItem[]>(
@@ -230,8 +230,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const analyticsQuery = useQuery({
-    queryKey: ["youtube-analytics", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-analytics", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeAnalyticsRecord[]>(
@@ -242,8 +242,8 @@ export function YouTubePanel(): React.ReactElement {
   });
 
   const syncLogsQuery = useQuery({
-    queryKey: ["youtube-sync-logs", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["youtube-sync-logs", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<YouTubeSyncLog[]>("/api/v1/integrations/youtube/sync-logs", {

@@ -2266,6 +2266,7 @@ async def update_contact(
     contact_id: uuid.UUID,
     dto: InboxContactUpdateDTO,
     tenant_context: TenantContext,
+    operation_id: uuid.UUID | None = None,
 ) -> InboxContact:
     if not tenant_context.has_permission(Permission.INBOX_CONTACTS_MANAGE.value):
         raise PermissionDeniedException(Permission.INBOX_CONTACTS_MANAGE.value)
@@ -2300,6 +2301,32 @@ async def update_contact(
         resource_type="inbox_contact",
         resource_id=str(ct.id),
     )
+    if ct.business_id:
+        from app.common.events import stage_business_event
+
+        stage_business_event(
+            db,
+            organization_id=tenant_context.organization.id,
+            business_id=ct.business_id,
+            event_type="contact.updated",
+            facts={
+                "business_id": str(ct.business_id),
+                "contact_id": str(ct.id),
+                "lead_status": ct.lead_status,
+                "lead_score": ct.lead_score,
+                "is_vip": ct.is_vip,
+            },
+        )
+    if operation_id is not None:
+        from app.common.events import record_domain_effect
+
+        record_domain_effect(
+            db,
+            organization_id=tenant_context.organization.id,
+            business_id=ct.business_id,
+            operation_id=operation_id,
+            facts={"contact_id": str(ct.id), "lead_status": ct.lead_status},
+        )
     await db.commit()
     await db.refresh(ct)
     return ct
@@ -2835,3 +2862,55 @@ async def get_org_inbox_dashboard_metrics(
             for c in urgent_rows
         ],
     }
+
+
+async def update_automation_contact(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    business_id: uuid.UUID,
+    contact_id: uuid.UUID,
+    lead_status: str,
+    operation_id: uuid.UUID,
+) -> InboxContact:
+    """Use the contact service after enforcing the workflow's specific business scope."""
+    from app.modules.business.services import authorize_business_access
+
+    await authorize_business_access(
+        db, tenant_context, business_id, Permission.INBOX_CONTACTS_MANAGE.value
+    )
+    contact = (
+        await db.execute(
+            select(InboxContact).where(
+                InboxContact.id == contact_id,
+                InboxContact.organization_id == tenant_context.organization.id,
+                InboxContact.business_id == business_id,
+                InboxContact.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if contact is None:
+        raise ResourceNotFoundException("Contact")
+    from app.common.events import domain_effect_recorded, record_domain_effect
+
+    if await domain_effect_recorded(
+        db, organization_id=tenant_context.organization.id, operation_id=operation_id
+    ):
+        return contact
+    if contact.lead_status == lead_status:
+        record_domain_effect(
+            db,
+            organization_id=tenant_context.organization.id,
+            business_id=business_id,
+            operation_id=operation_id,
+            facts={"contact_id": str(contact.id), "lead_status": contact.lead_status},
+        )
+        await db.flush()
+        return contact
+    return await update_contact(
+        db,
+        tenant_context=tenant_context,
+        contact_id=contact_id,
+        dto=InboxContactUpdateDTO(lead_status=lead_status),
+        operation_id=operation_id,
+    )

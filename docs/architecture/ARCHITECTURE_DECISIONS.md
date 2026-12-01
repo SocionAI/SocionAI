@@ -1,5 +1,9 @@
 # Architecture Decision Records (ADR Master Log)
 
+Current decision: [ADR-0014: Audit evidence and release execution truth](../adr/0014-audit-evidence-and-release-execution-truth.md).
+Earlier deployment statements are historical claims. Request recording and
+workflow dispatch do not establish successful deployment.
+
 **Document ID:** `ARCH-DEC-001`  
 **Classification:** Enterprise Architecture Governance & Decision History  
 
@@ -91,3 +95,93 @@
 - **Decision:** Add `apps/backend/app/modules/campaigns/` (`20261129_0022`, `13` RLS tables, `11`-state lifecycle, `ApprovalTargetType.CAMPAIGN`), reusable backend pagination (`app/common/pagination.py`) and `@damco/ui` tables/filters/loaders/hooks (`packages/ui/`), dual-mode native/Docker DEV mail capture (`:1025`/`:8025`) with PROD startup rejection, and salted HMAC-SHA256 OTP flows (`/api/v1/auth/verify-email/*`, `/password-reset/*`).
 - **Consequences:** All campaign orchestration reuses verified channel, approval, inbox contact, AI creative, billing entitlement, and email services cleanly with zero code duplication across portals.
 
+
+
+### ADR-0014: Audit evidence and release execution truth
+
+[ADR-0014](../adr/0014-audit-evidence-and-release-execution-truth.md) requires
+source-bound verification and refuses to claim deployment, rollback or live
+billing completion without the corresponding implementation and execution evidence.
+
+### ADR-0015: Application database role isolation
+
+[ADR-0015](../adr/0015-application-database-role-isolation.md) separates migration
+administration from restricted runtime DML, enforces role safety for API and
+background connections, and preserves existing databases during migration.
+
+
+### ADR-0016: Protected browser cookie sessions
+
+[ADR-0016](../adr/0016-browser-cookie-session-persistence.md) removes persistent
+web bearer tokens, restores user state through protected cookies, and orders
+refresh/logout operations without changing native credential storage.
+
+
+### ADR-0017: Authenticated browser OAuth returns
+
+[ADR-0017](../adr/0017-authenticated-browser-oauth-returns.md) supplies the missing
+browser return page, protected JSON callback and atomic state consumption.
+
+
+### ADR-0018: Trusted organization tenant context
+
+[ADR-0018](../adr/0018-trusted-organization-tenant-context.md) binds new organization
+bootstrap and verified identity entry points explicitly, preserves RLS, and makes
+registration atomic across user, organization and audit creation.
+
+
+### ADR-0019: Authorized session context across transactions
+
+[ADR-0019](../adr/0019-authorized-organization-session-context.md) reapplies trusted
+organization context in each transaction and clears it when a session ends,
+without relaxing tenant policies or pooled connection cleanup.
+
+### ADR-0020: Tenant-independent invoice identifiers
+
+[ADR-0020](../adr/0020-tenant-independent-invoice-identifiers.md) replaces tenant
+row counting with UUID-based new invoice references while preserving existing
+numbers and the global uniqueness constraint.
+
+### ADR-0021: Captured portal compilation inputs
+
+[ADR-0021](../adr/0021-portal-build-input-provenance.md) preserves original build
+provenance and rejects changed compilation inputs while allowing unchanged
+portal assets after unrelated documentation, backend or test-fixture edits.
+
+### ADR-0022: Private HTTP access logging
+
+[ADR-0022](../adr/0022-private-http-access-logging.md) omits queries at server
+access-log emission, preserves request handling and ordinary access metadata,
+and keeps proxy logging verification as a separate deployment obligation.
+
+### ADR-0023: Payment configuration readiness
+
+[ADR-0023](../adr/0023-payment-configuration-readiness.md) prepares separate,
+inactive provider settings for each environment, accepts deferred credentials,
+and keeps live billing unavailable until real adapter execution is verified.
+
+### ADR-0024: Current web and compiler tooling
+
+[ADR-0024](../adr/0024-latest-web-compiler-tooling.md) records the Next.js 16,
+ESLint 10 and native TypeScript 7 migration with a separate classic compiler API
+compatibility package. Latest stable tools require fresh source-bound checks.
+
+### ADR-0025: Explicit local operation targets
+
+[ADR-0025](../adr/0025-explicit-local-operation-targets.md) binds native settings
+to the exact validated DEV file, verifies actual protocols and routes E2E through
+disposable services.
+
+### ADR-0026: Scheduler coordination and campaign claims
+
+[ADR-0026](../adr/0026-scheduler-leases-and-idempotent-claims.md) adds bounded
+single-Redis scheduler leadership and transaction-held campaign row claims while
+preserving at-least-once delivery and explicit production failover limits.
+
+### ADR-0027: Sandbox email capture boundary
+
+[ADR-0027](../adr/0027-sandbox-email-capture-boundary.md) prevents inherited
+SMTP configuration or unsafe DNS results from sending real sandbox email.
+
+
+- [ADR 0028: Durable tenant-scoped marketing workflows](../adr/0028-durable-marketing-workflows.md) — immutable versions, transactional facts, current actor authorization, bounded recovery and data-preserving rollback.

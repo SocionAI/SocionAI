@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function PublishingNotificationsBar({ businessId }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function PublishingNotificationsBar({ businessId }: Props) {
 
   const notifQuery = useQuery({
     queryKey: ["publishing-notifications", activeOrgId, businessId ?? ""],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = businessId ? `?business_id=${encodeURIComponent(businessId)}` : "";
       const res = await apiRequest<PublishingNotificationsResponseDTO>(

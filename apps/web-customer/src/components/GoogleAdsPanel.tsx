@@ -18,7 +18,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function GoogleAdsPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [selectedAccountId, setSelectedAccountId] = useState("");
@@ -107,8 +107,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["gads-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsStatusSummary>("/api/v1/integrations/google-ads/status", {
@@ -119,8 +119,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["gads-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -131,8 +131,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const accountsQuery = useQuery({
-    queryKey: ["gads-accounts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-accounts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsAccount[]>("/api/v1/integrations/google-ads/accounts", {
@@ -143,8 +143,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["gads-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsBusinessMapping[]>(
@@ -155,8 +155,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const campaignsQuery = useQuery({
-    queryKey: ["gads-campaigns", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-campaigns", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsCampaign[]>("/api/v1/integrations/google-ads/campaigns", {
@@ -167,8 +167,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const adGroupsQuery = useQuery({
-    queryKey: ["gads-ad-groups", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-ad-groups", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsAdGroup[]>("/api/v1/integrations/google-ads/ad-groups", {
@@ -179,8 +179,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const adsQuery = useQuery({
-    queryKey: ["gads-ads", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-ads", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsAd[]>("/api/v1/integrations/google-ads/ads", {
@@ -191,8 +191,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const keywordsQuery = useQuery({
-    queryKey: ["gads-keywords", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-keywords", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsKeyword[]>("/api/v1/integrations/google-ads/keywords", {
@@ -203,8 +203,8 @@ export function GoogleAdsPanel(): React.ReactElement {
   });
 
   const conversionsQuery = useQuery({
-    queryKey: ["gads-conversions", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gads-conversions", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GoogleAdsConversionAction[]>(
@@ -366,7 +366,7 @@ export function GoogleAdsPanel(): React.ReactElement {
       );
       setSelectedAdGroupId(agRes.data.id);
       queryClient.setQueryData<GoogleAdsAdGroup[]>(
-        ["gads-ad-groups", activeOrgId, accessToken],
+        ["gads-ad-groups", activeOrgId, user?.id],
         (prev) =>
           prev
             ? [agRes.data, ...prev.filter((g) => g.id !== agRes.data.id)]

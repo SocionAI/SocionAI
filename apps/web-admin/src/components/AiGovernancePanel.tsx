@@ -8,6 +8,7 @@ import { useAdminSessionStore } from "@/store/session";
 
 export function AiGovernancePanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const activeOrgId = useAdminSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
 
@@ -21,8 +22,8 @@ export function AiGovernancePanel(): React.ReactElement {
   const [testingKey, setTestingKey] = useState<string | null>(null);
 
   const overviewQuery = useQuery({
-    queryKey: ["admin-ai-governance-overview", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-ai-governance-overview", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<AiAdminOverviewDTO>("/api/v1/ai/admin/overview", {

@@ -3,13 +3,15 @@ Test Helpers & Mock Entities for Tenancy and Security Suites.
 """
 
 import uuid
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 from fastapi import FastAPI
+from sqlalchemy import Uuid, inspect
+from sqlalchemy.orm import InstanceState
 
 from app.core.database import get_db_session
 from app.core.security import create_access_token
@@ -49,7 +51,29 @@ def create_mock_result(
 def create_mock_db_session() -> AsyncMock:
     """Creates a mock AsyncSession with synchronous add and asynchronous commit/flush/refresh."""
     db = AsyncMock()
-    db.add = MagicMock()
+    pending: list[object] = []
+
+    def flush(objects: Sequence[object] | None = None) -> None:
+        targets = (
+            pending.copy()
+            if objects is None
+            else [item for item in pending if any(item is requested for requested in objects)]
+        )
+        for instance in targets:
+            state = inspect(instance, raiseerr=False)
+            if not isinstance(state, InstanceState):
+                continue
+            for column in state.mapper.primary_key:
+                if not isinstance(column.type, Uuid) or column.default is None:
+                    continue
+                key = state.mapper.get_property_by_column(column).key
+                if getattr(instance, key) is None and column.default.is_callable:
+                    setattr(instance, key, column.default.arg(None))
+        pending[:] = [item for item in pending if not any(item is target for target in targets)]
+
+    db.add = MagicMock(side_effect=pending.append)
+    db.add_all = MagicMock(side_effect=pending.extend)
+    db.flush = AsyncMock(side_effect=flush)
     return db
 
 

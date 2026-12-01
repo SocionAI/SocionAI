@@ -22,7 +22,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function WhatsAppPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [pinInput, setPinInput] = useState("246810");
@@ -75,8 +75,8 @@ export function WhatsAppPanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["wa-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppStatusSummary>("/api/v1/integrations/whatsapp/status", {
@@ -87,8 +87,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["wa-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -99,8 +99,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const wabasQuery = useQuery({
-    queryKey: ["wa-wabas", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-wabas", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppAccount[]>("/api/v1/integrations/whatsapp/wabas", {
@@ -111,8 +111,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const phonesQuery = useQuery({
-    queryKey: ["wa-phones", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-phones", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppPhoneNumber[]>("/api/v1/integrations/whatsapp/phone-numbers", {
@@ -123,8 +123,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["wa-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppBusinessMapping[]>("/api/v1/integrations/whatsapp/mappings", {
@@ -135,8 +135,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const templatesQuery = useQuery({
-    queryKey: ["wa-templates", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-templates", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppTemplate[]>("/api/v1/integrations/whatsapp/templates", {
@@ -147,8 +147,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const contactsQuery = useQuery({
-    queryKey: ["wa-contacts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-contacts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppContact[]>("/api/v1/integrations/whatsapp/contacts", {
@@ -159,8 +159,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const conversationsQuery = useQuery({
-    queryKey: ["wa-conversations", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-conversations", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppConversation[]>("/api/v1/integrations/whatsapp/conversations", {
@@ -176,8 +176,8 @@ export function WhatsAppPanel(): React.ReactElement {
     null;
 
   const messagesQuery = useQuery({
-    queryKey: ["wa-messages", activeOrgId, activeConversation?.id, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activeConversation?.id),
+    queryKey: ["wa-messages", activeOrgId, activeConversation?.id, user?.id],
+    enabled: Boolean(user && activeOrgId && activeConversation?.id),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppMessage[]>(
@@ -188,8 +188,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const campaignsQuery = useQuery({
-    queryKey: ["wa-campaigns", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-campaigns", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppCampaign[]>("/api/v1/integrations/whatsapp/campaigns", {
@@ -200,8 +200,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const walletQuery = useQuery({
-    queryKey: ["wa-wallet", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-wallet", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<{
@@ -215,8 +215,8 @@ export function WhatsAppPanel(): React.ReactElement {
   });
 
   const notificationsQuery = useQuery({
-    queryKey: ["wa-notifications", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["wa-notifications", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<WhatsAppNotification[]>("/api/v1/integrations/whatsapp/notifications", {

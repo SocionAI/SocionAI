@@ -1,4 +1,5 @@
 {
   "cSpell.enabled": true,
-  "cSpell.configFile": "cspell.json"
+  "cSpell.configFile": "cspell.json",
+  "python.terminal.useEnvFile": true
 }

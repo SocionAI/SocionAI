@@ -85,18 +85,25 @@ export function TableSkeleton({
 export interface PageLoaderProps {
   title?: string;
   subtitle?: string;
+  /** Covers the viewport while a session or route is hydrating. */
+  fullscreen?: boolean;
 }
 
 export function PageLoader({
   title = "Loading workspace...",
   subtitle = "Fetching latest platform telemetry",
+  fullscreen = false,
 }: PageLoaderProps): React.ReactElement {
   return (
     <div
       data-testid="page-loader"
       role="status"
       aria-live="polite"
-      className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[10px] border border-[#100D08]/10 bg-white p-8 text-center dark:border-white/10 dark:bg-[#100D08]"
+      className={
+        fullscreen
+          ? "flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-[#FBEEDB] p-8 text-center text-[#100D08] dark:bg-[#100D08] dark:text-white"
+          : "flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[10px] border border-[#100D08]/10 bg-white p-8 text-center dark:border-white/10 dark:bg-[#100D08]"
+      }
     >
       <LoadingSpinner size="lg" label={title} />
       <p className="text-base font-bold text-[#100D08] dark:text-white">{title}</p>

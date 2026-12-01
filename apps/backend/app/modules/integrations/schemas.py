@@ -76,6 +76,16 @@ class OAuthAuthorizeRequestDTO(BaseModel):
     byok_client_secret: str | None = Field(default=None, max_length=512)
 
 
+class OAuthCallbackRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    state: str = Field(min_length=10, max_length=2048)
+    code: str | None = Field(default=None, max_length=8192)
+    error: str | None = Field(default=None, max_length=256)
+    error_description: str | None = Field(default=None, max_length=1024)
+    redirect_uri: str | None = Field(default=None, min_length=8, max_length=500)
+
+
 class OAuthAuthorizeResponseDTO(BaseModel):
     provider_key: str
     authorization_url: str

@@ -14,6 +14,7 @@ import hmac
 import os
 import secrets
 import uuid
+from asyncio import to_thread
 from datetime import datetime, timedelta, timezone
 
 from fastapi import status
@@ -428,7 +429,7 @@ async def confirm_password_reset_otp(
         purpose=EmailOtpPurpose.PASSWORD_RESET,
         otp_code=otp_code,
     )
-    user.password_hash = hash_password(new_password)
+    user.password_hash = await to_thread(hash_password, new_password)
     user.is_verified = True
     await db.flush()
 

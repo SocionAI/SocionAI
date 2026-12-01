@@ -15,6 +15,7 @@ import { useAdminSessionStore } from "@/store/session";
 
 export function AdminOpsTelemetryPanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
   const [subView, setSubView] = useState<
@@ -24,8 +25,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const monitoringQuery = useQuery({
-    queryKey: ["admin-monitoring", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-monitoring", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<{
@@ -39,8 +40,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   });
 
   const testsQuery = useQuery({
-    queryKey: ["admin-tests", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-tests", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<{
@@ -51,8 +52,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   });
 
   const usersQuery = useQuery({
-    queryKey: ["admin-users-dir", accessToken],
-    enabled: Boolean(accessToken && subView === "users_integrations"),
+    queryKey: ["admin-users-dir", user?.id],
+    enabled: Boolean(user?.is_platform_admin && subView === "users_integrations"),
     queryFn: async () =>
       (
         await apiRequest<PlatformUserDirectoryDTO>("/api/v1/platform/admin/users", {
@@ -62,8 +63,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   });
 
   const integrationsQuery = useQuery({
-    queryKey: ["admin-integrations-summary", accessToken],
-    enabled: Boolean(accessToken && subView === "users_integrations"),
+    queryKey: ["admin-integrations-summary", user?.id],
+    enabled: Boolean(user?.is_platform_admin && subView === "users_integrations"),
     queryFn: async () =>
       (
         await apiRequest<{
@@ -85,8 +86,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   });
 
   const flagsQuery = useQuery({
-    queryKey: ["admin-feature-flags", accessToken],
-    enabled: Boolean(accessToken && subView === "support_flags"),
+    queryKey: ["admin-feature-flags", user?.id],
+    enabled: Boolean(user?.is_platform_admin && subView === "support_flags"),
     queryFn: async () =>
       (
         await apiRequest<PlatformFeatureFlagDTO[]>("/api/v1/platform/feature-flags", {
@@ -96,8 +97,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
   });
 
   const supportQuery = useQuery({
-    queryKey: ["admin-support-tickets", accessToken],
-    enabled: Boolean(accessToken && subView === "support_flags"),
+    queryKey: ["admin-support-tickets", user?.id],
+    enabled: Boolean(user?.is_platform_admin && subView === "support_flags"),
     queryFn: async () =>
       (
         await apiRequest<SupportTicketDTO[]>("/api/v1/platform/admin/support-tickets", {

@@ -1,5 +1,15 @@
 # API Architecture & Contract Standards
 
+Prompt 33 billing correction: non-sandbox subscription checkout and payment
+webhook processing return `503 BILLING_PROVIDER_UNAVAILABLE` while live provider
+execution is absent. DEV/testing/sandbox provider selections always use the mock
+gateway. No successful external payment or refund is synthesized through the API.
+
+Prompt 33 correction: `/api/v1/platform/deployments` and `/rollbacks` record
+pending requests. QUEUED and DISPATCHED do not prove execution. No environment,
+promotion, release or backup is marked complete without verified execution.
+See [ADR-0014](../adr/0014-audit-evidence-and-release-execution-truth.md).
+
 **Document ID:** `ARCH-API-001`  
 **Classification:** Backend RESTful Interface & Communication Specification  
 **Framework:** FastAPI + OpenAPI 3.1 + Pydantic v2  
@@ -237,3 +247,52 @@ Mounted under `apps/backend/app/modules/integrations/google_analytics/router.py`
 
 - **Identity OTP & Delivery Audit (`/api/v1/auth/*`):** `POST /api/v1/auth/verify-email/send`, `POST /api/v1/auth/verify-email/confirm`, `POST /api/v1/auth/password-reset/request`, `POST /api/v1/auth/password-reset/confirm`, `GET /api/v1/auth/email-logs`.
 - **Campaign Orchestration (`/api/v1/campaigns/*`):** `GET /objectives`, `GET /dashboard`, `GET /campaigns` (reusing `ListQueryParams` `page_size` `10`/`20`/`50`/`100`, allowlist sorting & filters), `POST /campaigns` (`Idempotency-Key`), `GET/PATCH/DELETE /{campaign_id}`, `POST /{campaign_id}/clone`, `POST /{campaign_id}/transition`, `POST /{campaign_id}/submit-approval`, `POST/DELETE /{campaign_id}/channels*`, `POST/DELETE /{campaign_id}/assets*`, `GET/POST /audiences`, `POST /{campaign_id}/audiences/attach`, `PUT /{campaign_id}/budget`, `POST /{campaign_id}/utms`, `GET /calendar`, `POST /{campaign_id}/metrics/sync`, `GET /{campaign_id}/analytics`, `GET /analytics/summary`, `GET /analytics/export` (`csv|json`), `POST/PATCH /{campaign_id}/tasks*`, `POST /{campaign_id}/comments`.
+
+
+## Protected browser OAuth completion
+
+POST /api/v1/integrations/oauth/callback/{provider_id} accepts the strict
+OAuthCallbackRequestDTO JSON body (state, optional code/error/error_description
+and redirect_uri) with protected-cookie authentication, an organization context
+and an idempotency key. The existing GET remains compatible. State is consumed
+under a row lock; the browser uses the customer /integrations/callback page.
+See [ADR-0017](../adr/0017-authenticated-browser-oauth-returns.md).
+
+
+### Organization bootstrap transaction boundaries
+
+Registration creates the user, organization, membership and initial audit record
+in one transaction. Organization creation binds its server-generated identifier
+before tenant-scoped writes. Invitation acceptance and lifecycle actions bind
+only after token/recipient or owner/admin authorization checks. These internal
+service corrections preserve existing API response contracts and RLS policies;
+see [ADR-0018](../adr/0018-trusted-organization-tenant-context.md).
+
+## HTTP access log privacy
+
+Server access logs omit query strings, including legacy OAuth callback values,
+before handler formatting. Method, encoded path, protocol and response status
+remain available; request processing still receives the original query. Unknown
+access-record formats are not emitted. This does not verify independently
+configured reverse-proxy or managed ingress logs. See
+[ADR-0022](../adr/0022-private-http-access-logging.md).
+
+
+## Marketing Automation contract (Prompt 33, DEV verification in progress)
+
+`/api/v1/automations` requires a verified identity and selected organization.
+Tenant view/manage/execute permissions also enforce business-wide access; branch-only
+assignments cannot broaden their scope. Agency operations require explicit delegated
+permissions. `Idempotency-Key: <UUID>` is required for POST and PUT; successful
+command receipts bind actor, body and operation and reject conflicting key reuse.
+
+- GET `capabilities`, `dashboard`, `workflows`, `workflows/{id}`, `runs`, `runs/{id}`.
+- POST `validate`, `workflows`, `workflows/{id}/lifecycle`, `workflows/{id}/runs`,
+  `runs/{id}/control`; PUT `workflows/{id}` with expected revision.
+- GET `admin/overview` requires `platform:monitoring_read`. It returns aggregate
+  counts only, scans up to 500 organizations and explicitly identifies partial results.
+
+Collection endpoints reuse common pagination/sorting and return `meta.pagination`.
+Runs pin a published workflow version; step labels come from that version.
+Mutation errors use the common friendly error envelope; internal exception messages,
+lease tokens and credentials are excluded. See [the acceptance plan](../product/MARKETING_AUTOMATION.md).

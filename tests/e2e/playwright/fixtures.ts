@@ -5,6 +5,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Page, type APIRequestContext } from "@playwright/test";
+import {
+  isolatedPortalWorkflows,
+  observeRealApi,
+  runtimeErrors,
+  seedAccount,
+  settlePortalPage,
+  type PortalRuntime,
+} from "./portal-runtime";
 
 export { expect };
 
@@ -18,44 +26,55 @@ export const CUSTOMER_URL = process.env.CUSTOMER_URL ?? "http://localhost:3001";
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 export const SCREENSHOT_DIR = path.resolve(
   process.cwd(),
-  "reports/e2e/evidence/screenshots"
+  process.env.E2E_REPORT_DIR ?? "reports/e2e/evidence",
+  "screenshots"
 );
 
+const seededAdmin = isolatedPortalWorkflows() ? seedAccount("admin") : undefined;
 export const BOOTSTRAP_ADMIN: AdminCredentials = {
-  email: process.env.E2E_ADMIN_EMAIL ?? "admin@damco.example.com",
-  password: process.env.E2E_ADMIN_PASSWORD ?? "AdminPass123!",
+  email: process.env.E2E_ADMIN_EMAIL ?? seededAdmin?.email ?? "admin@damco.example.com",
+  password: process.env.E2E_ADMIN_PASSWORD ?? seededAdmin?.password ?? "AdminPass123!",
 };
 
 /** Ensure screenshot directory exists and capture full-viewport evidence PNG. */
 export async function saveEvidenceScreenshot(page: Page, filename: string): Promise<void> {
+  await settlePortalPage(page);
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   await page.screenshot({
     path: path.join(SCREENSHOT_DIR, filename),
     fullPage: true,
+    animations: "disabled",
   });
 }
 
 /** Attach listeners failing if uncaught page errors or console errors appear. */
 export function attachRuntimeErrorGuard(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => {
-    errors.push(`pageerror: ${err.message}`);
-  });
-  page.on("console", (msg) => {
-    if (msg.type() === "error") {
-      errors.push(`console.error: ${msg.text()}`);
-    }
-  });
-  return errors;
+  return runtimeErrors(page);
+}
+
+export async function fillCredentialInput(page: Page, selector: string, value: string): Promise<void> {
+  try {
+    await page.evaluate(({ selector, value }) => {
+      const input = document.querySelector<HTMLInputElement>(selector);
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      if (!input || !setter) throw new Error("Credential control is unavailable.");
+      setter.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, { selector, value });
+  } catch {
+    throw new Error("Credential entry failed; sensitive action details were removed.");
+  }
 }
 
 /** Navigate to Admin Portal and sign in as Platform Administrator. */
 export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<void> {
+  await settlePortalPage(page);
   await page.goto(ADMIN_URL);
   await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
   await page.click('[data-testid="admin-tab-login"]');
-  await page.fill('[data-testid="admin-login-email"]', creds.email);
-  await page.fill('[data-testid="admin-login-password"]', creds.password);
+  await fillCredentialInput(page, '[data-testid="admin-login-email"]', creds.email);
+  await fillCredentialInput(page, '[data-testid="admin-login-password"]', creds.password);
   await page.click('[data-testid="admin-login-submit"]');
   await page.waitForSelector('[data-testid="admin-logout-btn"]', { timeout: 20_000 });
 }
@@ -75,6 +94,7 @@ export async function registerCustomerPortalAccount(
   const fullName = opts.fullName ?? "Priya Sharma";
   const orgName = opts.orgName ?? `E2E Org ${Date.now()}`;
 
+  await settlePortalPage(page);
   await page.goto(CUSTOMER_URL);
   await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
   await page.click('[data-testid="customer-tab-register"]');
@@ -84,7 +104,7 @@ export async function registerCustomerPortalAccount(
     await page.selectOption('[data-testid="customer-register-orgtype"]', opts.orgType);
   }
   await page.fill('[data-testid="customer-register-email"]', opts.email);
-  await page.fill('[data-testid="customer-register-password"]', password);
+  await fillCredentialInput(page, '[data-testid="customer-register-password"]', password);
   await page.click('[data-testid="customer-register-submit"]');
   await page.waitForSelector('[data-testid="customer-logout-btn"]', { timeout: 20_000 });
 }
@@ -386,4 +406,18 @@ export async function ensurePublicPlanAndCoupon(
   return { planCode, couponCode };
 }
 
-export const test = base;
+export const sensitivePortalOptions = {
+  trace: "off",
+  video: "off",
+  screenshot: "off",
+  serviceWorkers: "block",
+} as const;
+
+export const test = base.extend<{ realApi: PortalRuntime }>({
+  realApi: [async ({ context, page }, use) => {
+    const runtime = await observeRealApi(context, page);
+    await use(runtime);
+    await runtime.idle();
+    runtime.assertHealthy();
+  }, { auto: true }],
+});

@@ -20,7 +20,7 @@ type XPostTypeOption = "SINGLE" | "MEDIA" | "REPLY" | "QUOTE" | "THREAD";
 type XMediaCatOption = "tweet_image" | "tweet_gif" | "tweet_video";
 
 export function XSocialPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [useByokOnConnect, setUseByokOnConnect] = useState(false);
@@ -67,8 +67,8 @@ export function XSocialPanel(): React.ReactElement {
   };
 
   const statusQuery = useQuery({
-    queryKey: ["x-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XStatusSummary>("/api/v1/integrations/x/status", {
@@ -79,8 +79,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const accountsQuery = useQuery({
-    queryKey: ["x-accounts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-accounts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XAccount[]>("/api/v1/integrations/x/accounts", {
@@ -91,8 +91,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -103,8 +103,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const branchesQuery = useQuery({
-    queryKey: ["x-branches", mapBusinessId, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && mapBusinessId),
+    queryKey: ["x-branches", mapBusinessId, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && mapBusinessId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(`/api/v1/businesses/${mapBusinessId}/locations`, {
@@ -115,8 +115,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const mappingsQuery = useQuery({
-    queryKey: ["x-mappings", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-mappings", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XBusinessMapping[]>("/api/v1/integrations/x/mappings", {
@@ -127,8 +127,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const postsQuery = useQuery({
-    queryKey: ["x-posts", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-posts", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XPost[]>("/api/v1/integrations/x/posts", {
@@ -139,8 +139,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const mentionsQuery = useQuery({
-    queryKey: ["x-mentions", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-mentions", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XMentionItem[]>("/api/v1/integrations/x/mentions", {
@@ -151,8 +151,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const monitorsQuery = useQuery({
-    queryKey: ["x-monitors", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-monitors", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XSearchMonitor[]>("/api/v1/integrations/x/search/monitors", {
@@ -163,8 +163,8 @@ export function XSocialPanel(): React.ReactElement {
   });
 
   const analyticsQuery = useQuery({
-    queryKey: ["x-analytics", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["x-analytics", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<XAnalyticsSnapshot[]>("/api/v1/integrations/x/analytics", {

@@ -13,6 +13,18 @@ import {
 } from "react-native";
 import { apiGet } from "../../src/services/apiClient";
 import { useMobileSessionStore } from "../../src/store/session";
+import { useRouter } from "expo-router";
+import type { ConnectionsOverviewDTO } from "@damco/ts-types";
+import {
+  NativeButton,
+  NativeChoice,
+  NativeMessage,
+} from "../../src/components/automation/NativeAutomationControls";
+import {
+  nativeTokens as tokens,
+  useNativeTheme,
+  type NativeThemeColors,
+} from "../../src/theme/nativeTheme";
 
 interface ConnectedAccount {
   id: string;
@@ -29,25 +41,61 @@ interface ConnectionsOverview {
   accounts: ConnectedAccount[];
 }
 
-const STATUS_COLOR: Record<string, string> = {
-  active: "#10b981",
-  connected: "#10b981",
-  expired: "#f59e0b",
-  error: "#ef4444",
-  revoked: "#ef4444",
-};
-
 export default function AccountsScreen() {
   const [overview, setOverview] = useState<ConnectionsOverview | null>(null);
   const [loading, setLoading] = useState(true);
-  const { user, logout } = useMobileSessionStore();
+  const { user, logout, activeOrgId, organizations, setActiveOrg } =
+    useMobileSessionStore();
+  const router = useRouter();
+  const { colors } = useNativeTheme();
+  const styles = accountStyles(colors);
+  const [loadError, setLoadError] = useState(false);
+  const [reload, setReload] = useState(0);
+  const statusColors: Record<string, string> = {
+    active: colors.success,
+    connected: colors.success,
+    expired: colors.warning,
+    error: colors.error,
+    revoked: colors.error,
+  };
 
   useEffect(() => {
-    apiGet<ConnectionsOverview>("/api/v1/integrations/overview")
-      .then((data) => setOverview(data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    const controller = new AbortController();
+    setLoading(true);
+    setOverview(null);
+    setLoadError(false);
+    apiGet<ConnectionsOverviewDTO>("/api/v1/integrations/overview", {
+      organizationId: activeOrgId,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const accounts = data.providers.flatMap((provider) =>
+          provider.connections.map((connection) => ({
+            id: connection.id,
+            platform: provider.provider_key,
+            account_name: connection.display_label,
+            connection_status: connection.status.toLowerCase(),
+            expires_at: connection.token_expires_at ?? null,
+          })),
+        );
+        setOverview({
+          connected: data.summary.connected_accounts_count,
+          expired: accounts.filter(
+            (account) => account.connection_status === "expired",
+          ).length,
+          error: data.summary.attention_required_count,
+          accounts,
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [activeOrgId, reload]);
 
   async function handleLogout() {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
@@ -75,14 +123,56 @@ export default function AccountsScreen() {
         </View>
       )}
 
+      <View style={styles.tools}>
+        <NativeChoice
+          label="Workspace"
+          value={activeOrgId ?? ""}
+          options={organizations.map((organization) => ({
+            value: organization.id,
+            label: organization.name,
+          }))}
+          onChange={setActiveOrg}
+        />
+        <NativeButton
+          label="Marketing automation"
+          onPress={() => router.push("/automations")}
+          testID="mobile-open-automations"
+        />
+      </View>
       <Text style={styles.sectionTitle}>Connected Accounts</Text>
-      {loading && <ActivityIndicator color="#3b82f6" style={styles.spinner} />}
+      {loading && (
+        <ActivityIndicator color={colors.primary} style={styles.spinner} />
+      )}
+      {loadError && (
+        <>
+          <NativeMessage
+            message="We couldn't load connected accounts. Refresh to try again."
+            error
+          />
+          <NativeButton
+            label="Refresh connected accounts"
+            onPress={() => setReload((value) => value + 1)}
+          />
+        </>
+      )}
       {overview && (
         <>
           <View style={styles.summaryRow}>
-            <SumBadge label="Active" value={overview.connected} color="#10b981" />
-            <SumBadge label="Expired" value={overview.expired} color="#f59e0b" />
-            <SumBadge label="Error" value={overview.error} color="#ef4444" />
+            <SumBadge
+              label="Active"
+              value={overview.connected}
+              color={colors.success}
+            />
+            <SumBadge
+              label="Expired"
+              value={overview.expired}
+              color={colors.warning}
+            />
+            <SumBadge
+              label="Attention"
+              value={overview.error}
+              color={colors.error}
+            />
           </View>
           {overview.accounts.map((acc) => (
             <View key={acc.id} style={styles.accountCard}>
@@ -91,7 +181,8 @@ export default function AccountsScreen() {
                   styles.statusDot,
                   {
                     backgroundColor:
-                      STATUS_COLOR[acc.connection_status] ?? "#64748b",
+                      statusColors[acc.connection_status] ??
+                      colors.textSecondary,
                   },
                 ]}
               />
@@ -123,6 +214,8 @@ function SumBadge({
   value: number;
   color: string;
 }) {
+  const { colors } = useNativeTheme();
+  const styles = accountStyles(colors);
   return (
     <View style={[styles.sumBadge, { borderColor: color }]}>
       <Text style={[styles.sumValue, { color }]}>{value}</Text>
@@ -131,77 +224,117 @@ function SumBadge({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0f172a" },
-  content: { padding: 16, paddingBottom: 40 },
-  profileCard: {
-    flexDirection: "row",
-    backgroundColor: "#1e293b",
-    borderRadius: 12,
-    padding: 16,
-    gap: 14,
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#1d4ed8",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarText: { color: "#fff", fontSize: 22, fontWeight: "700" },
-  profileInfo: { flex: 1, gap: 2 },
-  profileName: { fontSize: 16, fontWeight: "700", color: "#f1f5f9" },
-  profileEmail: { fontSize: 13, color: "#94a3b8" },
-  rolePill: {
-    fontSize: 11,
-    color: "#60a5fa",
-    backgroundColor: "#1e3a5f",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-    alignSelf: "flex-start",
-    marginTop: 4,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#f1f5f9",
-    marginBottom: 12,
-  },
-  spinner: { marginVertical: 20 },
-  summaryRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
-  sumBadge: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: "center",
-  },
-  sumValue: { fontSize: 22, fontWeight: "700" },
-  sumLabel: { fontSize: 11, color: "#94a3b8", marginTop: 2 },
-  accountCard: {
-    flexDirection: "row",
-    backgroundColor: "#1e293b",
-    borderRadius: 8,
-    padding: 12,
-    gap: 10,
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
-  accountInfo: { flex: 1 },
-  accountName: { fontSize: 14, fontWeight: "600", color: "#f1f5f9" },
-  accountPlatform: { fontSize: 12, color: "#64748b", textTransform: "capitalize" },
-  accountStatus: { fontSize: 12, color: "#64748b", textTransform: "capitalize" },
-  logoutBtn: {
-    backgroundColor: "#7f1d1d",
-    borderRadius: 8,
-    padding: 14,
-    alignItems: "center",
-    marginTop: 32,
-  },
-  logoutText: { color: "#fca5a5", fontWeight: "700", fontSize: 15 },
-});
+function accountStyles(colors: NativeThemeColors) {
+  return StyleSheet.create({
+    tools: { gap: tokens.space.md, marginBottom: tokens.space.xl },
+    root: { flex: 1, backgroundColor: colors.background },
+    content: { padding: tokens.space.lg, paddingBottom: tokens.space.xxl },
+    profileCard: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderRadius: tokens.radius.surface,
+      padding: tokens.space.lg,
+      gap: tokens.space.md,
+      alignItems: "center",
+      marginBottom: tokens.space.xl,
+    },
+    avatar: {
+      width: tokens.controlHeight,
+      height: tokens.controlHeight,
+      borderRadius: tokens.space.xl,
+      backgroundColor: colors.primary,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    avatarText: {
+      color: colors.onPrimary,
+      fontSize: tokens.font.title,
+      fontWeight: tokens.weight.strong,
+    },
+    profileInfo: { flex: 1, gap: tokens.space.xs },
+    profileName: {
+      fontSize: tokens.font.section,
+      fontWeight: tokens.weight.strong,
+      color: colors.text,
+    },
+    profileEmail: { fontSize: tokens.font.body, color: colors.textSecondary },
+    rolePill: {
+      fontSize: tokens.font.caption,
+      color: colors.primary,
+      backgroundColor: colors.surfaceSecondary,
+      paddingHorizontal: tokens.space.sm,
+      paddingVertical: tokens.space.xs,
+      borderRadius: tokens.radius.control,
+      alignSelf: "flex-start",
+      marginTop: tokens.space.xs,
+    },
+    sectionTitle: {
+      fontSize: tokens.font.section,
+      fontWeight: tokens.weight.strong,
+      color: colors.text,
+      marginBottom: tokens.space.md,
+    },
+    spinner: { marginVertical: tokens.space.xl },
+    summaryRow: {
+      flexDirection: "row",
+      gap: tokens.space.md,
+      marginBottom: tokens.space.lg,
+    },
+    sumBadge: {
+      flex: 1,
+      borderWidth: tokens.borderWidth,
+      borderRadius: tokens.radius.control,
+      padding: tokens.space.md,
+      alignItems: "center",
+    },
+    sumValue: { fontSize: tokens.font.title, fontWeight: tokens.weight.strong },
+    sumLabel: {
+      fontSize: tokens.font.caption,
+      color: colors.textSecondary,
+      marginTop: tokens.space.xs,
+    },
+    accountCard: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderRadius: tokens.radius.control,
+      padding: tokens.space.md,
+      gap: tokens.space.md,
+      alignItems: "center",
+      marginBottom: tokens.space.sm,
+    },
+    statusDot: {
+      width: tokens.space.md,
+      height: tokens.space.md,
+      borderRadius: tokens.radius.control,
+    },
+    accountInfo: { flex: 1 },
+    accountName: {
+      fontSize: tokens.font.body,
+      fontWeight: tokens.weight.medium,
+      color: colors.text,
+    },
+    accountPlatform: {
+      fontSize: tokens.font.caption,
+      color: colors.textSecondary,
+      textTransform: "capitalize",
+    },
+    accountStatus: {
+      fontSize: tokens.font.caption,
+      color: colors.textSecondary,
+      textTransform: "capitalize",
+    },
+    logoutBtn: {
+      backgroundColor: colors.surface,
+      borderRadius: tokens.radius.control,
+      padding: tokens.space.lg,
+      alignItems: "center",
+      marginTop: tokens.space.xxl,
+      minHeight: tokens.controlHeight,
+    },
+    logoutText: {
+      color: colors.error,
+      fontWeight: tokens.weight.strong,
+      fontSize: tokens.font.body,
+    },
+  });
+}

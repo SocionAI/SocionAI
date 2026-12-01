@@ -30,7 +30,7 @@ const TASK_CATEGORIES: Array<{ id: string; label: string }> = [
 ];
 
 export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: string | null }) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const authOpts = { accessToken, organizationId: activeOrgId };
 
@@ -48,7 +48,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
   const metricsQuery = useQuery({
     queryKey: ["approval-metrics", activeOrgId, businessFilter],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = businessFilter ? `?business_id=${encodeURIComponent(businessFilter)}` : "";
       const res = await apiRequest<ApprovalMetricsResponseDTO>(
@@ -61,7 +61,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
   const businessesQuery = useQuery({
     queryKey: ["approval-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
       return Array.isArray(res.data) ? res.data : [];
@@ -70,7 +70,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
   const tasksQuery = useQuery({
     queryKey: ["approval-tasks", activeOrgId, taskCategory, businessFilter, platformFilter],
-    enabled: Boolean(accessToken && activeOrgId && sectionTab === "tasks"),
+    enabled: Boolean(user && activeOrgId && sectionTab === "tasks"),
     queryFn: async () => {
       const qs = new URLSearchParams({ category: taskCategory });
       if (businessFilter) qs.set("business_id", businessFilter);
@@ -85,7 +85,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
   const instancesQuery = useQuery({
     queryKey: ["approval-instances", activeOrgId, businessFilter],
-    enabled: Boolean(accessToken && activeOrgId && sectionTab === "submissions"),
+    enabled: Boolean(user && activeOrgId && sectionTab === "submissions"),
     queryFn: async () => {
       const qs = businessFilter ? `?business_id=${encodeURIComponent(businessFilter)}` : "";
       const res = await apiRequest<ApprovalInstanceSummaryDTO[]>(
@@ -98,7 +98,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
   const auditQuery = useQuery({
     queryKey: ["approval-audit-logs", activeOrgId, businessFilter],
-    enabled: Boolean(accessToken && activeOrgId && sectionTab === "audit"),
+    enabled: Boolean(user && activeOrgId && sectionTab === "audit"),
     queryFn: async () => {
       const qs = businessFilter ? `?business_id=${encodeURIComponent(businessFilter)}` : "";
       const res = await apiRequest<ApprovalAuditLogDTO[]>(

@@ -16,6 +16,7 @@ import {
   useUnsavedChangesWarning,
 } from "@damco/ui";
 import React, { useEffect, useState } from "react";
+import { useCustomerSessionStore } from "@/store/session";
 
 interface BusinessOption {
   id: string;
@@ -39,7 +40,7 @@ interface IntegrationProviderOption {
 
 export interface CampaignWizardModalProps {
   open: boolean;
-  accessToken: string;
+  accessToken: string | null;
   organizationId: string;
   objectives: CampaignObjectiveDescriptor[];
   channelCapabilities: ChannelCapabilityDescriptor[];
@@ -65,6 +66,7 @@ export function CampaignWizardModal({
   onClose,
   onCreated,
 }: CampaignWizardModalProps): React.ReactElement | null {
+  const user = useCustomerSessionStore((state) => state.user);
   const [step, setStep] = useState(1);
   const [businesses, setBusinesses] = useState<BusinessOption[]>([]);
   const [connections, setConnections] = useState<IntegrationConnOption[]>([]);
@@ -91,7 +93,7 @@ export function CampaignWizardModal({
   useUnsavedChangesWarning(isDirty);
 
   useEffect(() => {
-    if (!open || !accessToken || !organizationId) return;
+    if (!open || (!user && !accessToken) || !organizationId) return;
     let active = true;
     void (async () => {
       try {
@@ -132,7 +134,7 @@ export function CampaignWizardModal({
     return () => {
       active = false;
     };
-  }, [open, accessToken, organizationId, businessId]);
+  }, [open, accessToken, user, organizationId, businessId]);
 
   if (!open) return null;
 

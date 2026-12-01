@@ -12,7 +12,7 @@ import type {
   GoogleAnalyticsProperty,
   GoogleAnalyticsStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -57,7 +57,7 @@ const AVAILABLE_CUSTOM_METRICS = [
 ] as const;
 
 export function GoogleAnalyticsPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [subView, setSubView] = useState<GA4SubView>("overview");
@@ -102,7 +102,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const statusQuery = useQuery({
     queryKey: ["ga4-status", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<GoogleAnalyticsStatusSummary>(
         "/api/v1/integrations/google-analytics/status",
@@ -114,7 +114,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const accountsQuery = useQuery({
     queryKey: ["ga4-accounts", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<GoogleAnalyticsAccount[]>(
         "/api/v1/integrations/google-analytics/accounts",
@@ -126,7 +126,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const propertiesQuery = useQuery({
     queryKey: ["ga4-properties", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<GoogleAnalyticsProperty[]>(
         "/api/v1/integrations/google-analytics/properties",
@@ -138,7 +138,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const businessesQuery = useQuery({
     queryKey: ["customer-businesses-for-ga4", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", {
         accessToken,
@@ -150,7 +150,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const mappingsQuery = useQuery({
     queryKey: ["ga4-mappings", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<GoogleAnalyticsBusinessMapping[]>(
         "/api/v1/integrations/google-analytics/mappings",
@@ -162,7 +162,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const definitionsQuery = useQuery({
     queryKey: ["ga4-definitions", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<GA4ReportDefinition[]>(
         "/api/v1/integrations/google-analytics/reports/definitions",
@@ -180,7 +180,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
   const streamsQuery = useQuery({
     queryKey: ["ga4-streams", activeOrgId, activePropertyDbId],
-    enabled: Boolean(accessToken && activeOrgId && activePropertyDbId),
+    enabled: Boolean(user && activeOrgId && activePropertyDbId),
     queryFn: async () => {
       const res = await apiRequest<GoogleAnalyticsDataStream[]>(
         `/api/v1/integrations/google-analytics/properties/${activePropertyDbId}/streams`,
@@ -433,12 +433,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
   const handleExportCsv = (): void => {
     void handleAction(async () => {
       const res = await fetch(
-        `/api/v1/integrations/google-analytics/exports/csv${
+        `${resolveApiBaseUrl()}/api/v1/integrations/google-analytics/exports/csv${
           activePropertyDbId ? `?property_db_id=${activePropertyDbId}` : ""
         }`,
         {
+          credentials: "include",
           headers: {
-            Authorization: `Bearer ${accessToken ?? ""}`,
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
             "X-Organization-Id": activeOrgId ?? "",
           },
         }

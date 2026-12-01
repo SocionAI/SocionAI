@@ -1,4 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import path from "node:path";
+
+const reportDirectory = process.env.E2E_REPORT_DIR ?? "reports";
 
 /**
  * Playwright E2E test configuration.
@@ -18,7 +21,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests/e2e/playwright",
-  outputDir: "./reports/playwright-artifacts",
+  outputDir: path.join(reportDirectory, "playwright-artifacts"),
   timeout: 60_000,
   retries: 1,
   workers: 1, // sequential to keep deterministic shared DB state
@@ -26,8 +29,8 @@ export default defineConfig({
 
   reporter: [
     ["list"],
-    ["html", { outputFolder: "reports/playwright-html", open: "never" }],
-    ["json", { outputFile: "reports/playwright-results.json" }],
+    ["html", { outputFolder: path.join(reportDirectory, "playwright-html"), open: "never" }],
+    ["json", { outputFile: path.join(reportDirectory, "playwright-results.json") }],
   ],
 
   use: {

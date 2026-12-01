@@ -16,7 +16,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function GoogleBusinessPanel(): React.ReactElement {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
 
   const [selectedGbpLocId, setSelectedGbpLocId] = useState<string>("");
@@ -35,8 +35,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const statusQuery = useQuery({
-    queryKey: ["gbp-status", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gbp-status", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GBPStatusSummary>("/api/v1/integrations/google-business-profile/status", {
@@ -47,8 +47,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const locationsQuery = useQuery({
-    queryKey: ["gbp-locations", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gbp-locations", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GBPLocation[]>("/api/v1/integrations/google-business-profile/locations", {
@@ -59,8 +59,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const businessesQuery = useQuery({
-    queryKey: ["customer-businesses", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-businesses", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Business[]>("/api/v1/businesses", {
@@ -71,8 +71,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const branchesQuery = useQuery({
-    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && mapBusinessId),
+    queryKey: ["customer-business-locations", mapBusinessId, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && mapBusinessId),
     queryFn: async () =>
       (
         await apiRequest<BusinessLocation[]>(`/api/v1/businesses/${mapBusinessId}/locations`, {
@@ -86,8 +86,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
     locationsQuery.data?.find((l) => l.id === selectedGbpLocId) ?? locationsQuery.data?.[0] ?? null;
 
   const diffQuery = useQuery({
-    queryKey: ["gbp-location-diff", activeGbpLoc?.id, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activeGbpLoc?.active_mapping),
+    queryKey: ["gbp-location-diff", activeGbpLoc?.id, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && activeGbpLoc?.active_mapping),
     queryFn: async () =>
       (
         await apiRequest<GBPLocationDiff>(
@@ -98,8 +98,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const reviewsQuery = useQuery({
-    queryKey: ["gbp-reviews", activeGbpLoc?.id, unrepliedOnly, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activeGbpLoc?.id),
+    queryKey: ["gbp-reviews", activeGbpLoc?.id, unrepliedOnly, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && activeGbpLoc?.id),
     queryFn: async () =>
       (
         await apiRequest<GBPReview[]>(
@@ -110,8 +110,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const postsQuery = useQuery({
-    queryKey: ["gbp-posts", activeGbpLoc?.id, activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId && activeGbpLoc?.id),
+    queryKey: ["gbp-posts", activeGbpLoc?.id, activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId && activeGbpLoc?.id),
     queryFn: async () =>
       (
         await apiRequest<GBPPost[]>(
@@ -122,8 +122,8 @@ export function GoogleBusinessPanel(): React.ReactElement {
   });
 
   const syncLogsQuery = useQuery({
-    queryKey: ["gbp-sync-logs", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["gbp-sync-logs", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<GBPSyncLog[]>("/api/v1/integrations/google-business-profile/sync-logs", {

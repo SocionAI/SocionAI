@@ -158,7 +158,7 @@ function normalizeLegacyItem(raw: UnifiedCalendarItem, tz: string): PublishingCa
 }
 
 export function ContentCalendarPanel({ onSelectProvider }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const [sectionTab, setSectionTab] = useState<MainSectionTab>("calendar");
   const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
   const [anchorDate, setAnchorDate] = useState<string>(todayIsoDate);
@@ -182,7 +182,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
 
   const businessesQuery = useQuery({
     queryKey: ["cal-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
       if (!Array.isArray(res.data)) return [];
@@ -194,7 +194,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
 
   const locationsQuery = useQuery({
     queryKey: ["cal-locations", activeOrgId, businessFilter],
-    enabled: Boolean(accessToken && activeOrgId && businessFilter),
+    enabled: Boolean(user && activeOrgId && businessFilter),
     queryFn: async () => {
       const res = await apiRequest<BusinessLocation[]>(
         `/api/v1/businesses/${businessFilter}/locations`,
@@ -210,7 +210,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
 
   const destinationsQuery = useQuery({
     queryKey: ["cal-destinations", activeOrgId, businessFilter, providerFilter],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (businessFilter) qs.set("business_id", businessFilter);
@@ -229,7 +229,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
 
   const membersQuery = useQuery({
     queryKey: ["cal-members", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       try {
         const res = await apiRequest<Array<{ user_id: string; full_name?: string; email?: string }>>(
@@ -265,7 +265,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
       campaignFilter,
       searchText,
     ],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async (): Promise<PublishingCalendarResponseDTO> => {
       const qs = new URLSearchParams({
         view_mode: viewMode,

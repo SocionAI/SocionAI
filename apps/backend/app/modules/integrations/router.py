@@ -32,6 +32,7 @@ from app.modules.integrations.schemas import (
     KeyRotationResponseDTO,
     OAuthAuthorizeRequestDTO,
     OAuthAuthorizeResponseDTO,
+    OAuthCallbackRequestDTO,
     OAuthCallbackResultDTO,
     ProviderCapabilityDTO,
     ProviderDetailDTO,
@@ -184,6 +185,29 @@ async def oauth_callback_endpoint(
             discovered_accounts_count=result["discovered_accounts_count"],
             message=result["message"],
         )
+    )
+
+
+@router.post(
+    "/oauth/callback/{provider_id}",
+    response_model=StandardResponseEnvelope[OAuthCallbackResultDTO],
+    summary="Complete OAuth Authorization With a Protected JSON Body",
+)
+async def oauth_callback_post_endpoint(
+    provider_id: str,
+    dto: OAuthCallbackRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[OAuthCallbackResultDTO]:
+    return await oauth_callback_endpoint(
+        provider_id=provider_id,
+        tenant_context=tenant_context,
+        db=db,
+        state=dto.state,
+        code=dto.code,
+        error=dto.error,
+        error_description=dto.error_description,
+        redirect_uri=dto.redirect_uri,
     )
 
 

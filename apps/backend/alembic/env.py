@@ -12,8 +12,10 @@ from alembic import context
 # Ensure app is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import app.common.events  # noqa: F401
 import app.modules.ai_engine.models  # noqa: F401
 import app.modules.approvals.models  # noqa: F401
+import app.modules.automation.models  # noqa: F401
 import app.modules.billing.models  # noqa: F401
 import app.modules.business.models  # noqa: F401
 import app.modules.campaigns.models  # noqa: F401
@@ -46,9 +48,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
-def get_url():
+def get_url() -> str:
     settings = get_settings()
-    return settings.DATABASE_URL
+    return settings.alembic_database_url
 
 
 def run_migrations_offline() -> None:
@@ -82,10 +84,11 @@ async def run_async_migrations() -> None:
         poolclass=pool.NullPool,
     )
 
-    async with connectable.connect() as connection:
-        await connection.run_sync(do_run_migrations)
-
-    await connectable.dispose()
+    try:
+        async with connectable.connect() as connection:
+            await connection.run_sync(do_run_migrations)
+    finally:
+        await connectable.dispose()
 
 
 def run_migrations_online() -> None:

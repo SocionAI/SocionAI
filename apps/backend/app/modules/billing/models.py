@@ -315,7 +315,7 @@ class BillingAddress(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class Invoice(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Sequential tax invoices with line items and exact decimal amounts."""
+    """Invoices with unique references, line items and exact decimal amounts."""
 
     __tablename__ = "invoices"
 

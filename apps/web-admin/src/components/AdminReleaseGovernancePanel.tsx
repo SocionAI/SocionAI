@@ -14,6 +14,7 @@ import { useAdminSessionStore } from "@/store/session";
 
 export function AdminReleaseGovernancePanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
   const [releaseTag, setReleaseTag] = useState(`v1.31.1-rc`);
@@ -38,23 +39,23 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const envsQuery = useQuery({
-    queryKey: ["admin-envs", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-envs", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (await apiRequest<PlatformEnvironmentDTO[]>("/api/v1/platform/environments", { accessToken }))
         .data,
   });
 
   const releasesQuery = useQuery({
-    queryKey: ["admin-releases", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-releases", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (await apiRequest<PlatformReleaseDTO[]>("/api/v1/platform/releases", { accessToken })).data,
   });
 
   const promosQuery = useQuery({
-    queryKey: ["admin-promotions", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-promotions", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<ReleasePromotionRequestDTO[]>("/api/v1/platform/promotions", {
@@ -64,8 +65,8 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
   });
 
   const deploymentsQuery = useQuery({
-    queryKey: ["admin-deployments", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-deployments", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<PlatformDeploymentDTO[]>("/api/v1/platform/deployments", { accessToken })
@@ -73,8 +74,8 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
   });
 
   const backupsQuery = useQuery({
-    queryKey: ["admin-backups", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["admin-backups", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
       (
         await apiRequest<PlatformBackupRecordDTO[]>("/api/v1/platform/backups", { accessToken })

@@ -18,7 +18,7 @@ import React, { useState } from "react";
 
 export interface CampaignDetailViewProps {
   campaign: CampaignDetail;
-  accessToken: string;
+  accessToken: string | null;
   organizationId: string;
   channelCapabilities: ChannelCapabilityDescriptor[];
   availableAudiences: CampaignAudienceSegmentItem[];

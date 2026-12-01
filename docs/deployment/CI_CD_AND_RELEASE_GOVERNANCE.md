@@ -1,5 +1,21 @@
 # CI/CD Pipelines & Release Governance Architecture
 
+## Prompt 33 verification correction — November 30, 2026
+
+The workflows below are historical scaffolding. Remote artifact delivery, exact
+artifact promotion and authenticated completion verification are absent. Remote
+DEV, QA and PROD workflows now fail before migrations. Missing verification URLs
+are failures. Local DEV remains supported.
+
+API deployment/rollback requests stay QUEUED, or DISPATCHED after dispatch
+acceptance, without a completion timestamp. They preserve current environment,
+release, promotion and backup completion state. See
+[ADR-0014](../adr/0014-audit-evidence-and-release-execution-truth.md).
+
+Promotion evidence must match release ID and commit even when selected by ID;
+zero-test and failed runs do not qualify. PROD schema changes require a VERIFIED
+backup. No QA or PROD deployment approval is granted by this correction.
+
 **Document ID:** `ENG-CICD-001`  
 **Effective Milestone:** Prompt 31 — Enterprise Environment Management, CI/CD & Release Governance  
 **Workflows:** `.github/workflows/pr-validation.yml`, `deploy-dev.yml`, `promote-qa.yml`, `deploy-prod.yml`

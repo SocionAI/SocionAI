@@ -3,5 +3,14 @@ packages:
   - "apps/web-customer"
   - "apps/mobile"
   - "packages/*"
+autoInstallPeers: true
+strictPeerDependencies: false
+shamefullyHoist: false
+pmOnFail: ignore
 allowBuilds:
   esbuild: true
+enableGlobalVirtualStore: false
+verifyDepsBeforeRun: error
+overrides:
+  postcss: ^8.5.34
+  "@expo/fingerprint@0.22.0>minimatch": ^11.0.9

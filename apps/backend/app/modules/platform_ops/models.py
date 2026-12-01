@@ -299,7 +299,7 @@ class PlatformDeployment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         String(32), default=DeploymentType.MANUAL_TRIGGER.value, nullable=False
     )
     status: Mapped[str] = mapped_column(
-        String(32), default=DeploymentStatus.SUCCEEDED.value, nullable=False, index=True
+        String(32), default=DeploymentStatus.QUEUED.value, nullable=False, index=True
     )
     commit_sha: Mapped[str] = mapped_column(String(64), nullable=False)
     triggered_by_user_id: Mapped[uuid.UUID | None] = mapped_column(

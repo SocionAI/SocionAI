@@ -15,7 +15,7 @@ const bundleSuffix = envTier === "PROD" ? "" : `.${envTier.toLowerCase()}`;
 
 export default ({ config = {} }: ExpoConfigInput = {}): Record<string, unknown> => ({
   ...config,
-  name: envTier === "PROD" ? "DAMCO Growth" : `DAMCO Growth (${envTier})`,
+  name: envTier === "PROD" ? "GBS AI" : `GBS AI (${envTier})`,
   slug: "damco-growth-mobile",
   version: process.env.EXPO_PUBLIC_APP_VERSION || "1.31.0",
   scheme: "damco-growth",

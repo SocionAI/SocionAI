@@ -5,10 +5,13 @@
   "files": [
     "tsconfig.nextjs.json",
     "tsconfig.library.json",
-    "eslint.library.mjs"
+    "eslint.library.mjs",
+    "eslint.nextjs.mjs",
+    "tsconfig.base.json"
   ],
   "dependencies": {
     "@typescript-eslint/eslint-plugin": "^8.32.0",
-    "@typescript-eslint/parser": "^8.32.0"
+    "@typescript-eslint/parser": "^8.32.0",
+    "@next/eslint-plugin-next": "16.4.6"
   }
 }

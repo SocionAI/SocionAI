@@ -11,7 +11,7 @@ import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function DelegationsView() {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const authOpts = { accessToken, organizationId: activeOrgId };
 
@@ -24,7 +24,7 @@ export function DelegationsView() {
 
   const delegationsQuery = useQuery({
     queryKey: ["approval-delegations", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<ApprovalDelegationResponseDTO[]>(
         "/api/v1/approvals/delegations",
@@ -36,7 +36,7 @@ export function DelegationsView() {
 
   const membersQuery = useQuery({
     queryKey: ["approval-members", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<OrganizationMember[]>(
         `/api/v1/organizations/${activeOrgId}/members`,
@@ -48,7 +48,7 @@ export function DelegationsView() {
 
   const businessesQuery = useQuery({
     queryKey: ["approval-businesses", activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const res = await apiRequest<Business[]>("/api/v1/businesses", authOpts);
       return Array.isArray(res.data) ? res.data : [];

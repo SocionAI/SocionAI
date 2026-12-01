@@ -8,6 +8,7 @@ import { useAdminSessionStore } from "@/store/session";
 
 export function AdminBillingPanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
   const activeOrgId = useAdminSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
 
@@ -32,8 +33,8 @@ export function AdminBillingPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const plansQuery = useQuery({
-    queryKey: ["admin-plans", accessToken, activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["admin-plans", user?.id, activeOrgId],
+    enabled: Boolean(user?.is_platform_admin && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<SubscriptionPlan[]>("/api/v1/admin/plans", {
@@ -44,8 +45,8 @@ export function AdminBillingPanel(): React.ReactElement {
   });
 
   const featuresQuery = useQuery({
-    queryKey: ["admin-feature-catalogue", accessToken, activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["admin-feature-catalogue", user?.id, activeOrgId],
+    enabled: Boolean(user?.is_platform_admin && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<FeatureCatalogueItem[]>("/api/v1/admin/feature-catalogue", {
@@ -56,8 +57,8 @@ export function AdminBillingPanel(): React.ReactElement {
   });
 
   const couponsQuery = useQuery({
-    queryKey: ["admin-coupons", accessToken, activeOrgId],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["admin-coupons", user?.id, activeOrgId],
+    enabled: Boolean(user?.is_platform_admin && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<Coupon[]>("/api/v1/admin/coupons", {
@@ -69,7 +70,7 @@ export function AdminBillingPanel(): React.ReactElement {
 
   const handleCreatePlan = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!accessToken || !activeOrgId) return;
+    if (!user?.is_platform_admin || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -124,7 +125,7 @@ export function AdminBillingPanel(): React.ReactElement {
   };
 
   const handleTogglePlan = async (plan: SubscriptionPlan): Promise<void> => {
-    if (!accessToken || !activeOrgId) return;
+    if (!user?.is_platform_admin || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -143,7 +144,7 @@ export function AdminBillingPanel(): React.ReactElement {
 
   const handleCreateFeature = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!accessToken || !activeOrgId) return;
+    if (!user?.is_platform_admin || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -168,7 +169,7 @@ export function AdminBillingPanel(): React.ReactElement {
 
   const handleCreateCoupon = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!accessToken || !activeOrgId) return;
+    if (!user?.is_platform_admin || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {

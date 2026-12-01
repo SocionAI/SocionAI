@@ -30,6 +30,11 @@ jobs:
     name: Pre-Deploy Safety Validation
     runs-on: ubuntu-latest
     steps:
+      - name: Block incomplete remote deployment
+        run: |
+          echo "::error::PROD deployment is BLOCKED. Remote artifact delivery, verified QA evidence and completion integration are not implemented. No production migration or deployment is authorized by this workflow."
+          exit 1
+
       - name: Verify pre-deploy backup confirmation
         if: ${{ !inputs.backup_verified }}
         run: |
@@ -84,10 +89,10 @@ jobs:
         with:
           ref: ${{ inputs.commit_sha }}
 
-      - name: Set up Python 3.12
+      - name: Set up selected Python runtime
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
 
       - name: Install uv & backend
         run: |
@@ -108,15 +113,15 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/apps/backend
         run: alembic -c apps/backend/alembic.ini upgrade head
 
-      - name: Set up Node.js 22
+      - name: Set up selected Node.js runtime
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version-file: ".node-version"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 11.25.0
+          version: 12.25.1
 
       - name: Install dependencies & build PROD portals
         env:
@@ -131,8 +136,8 @@ jobs:
           API_URL: ${{ vars.PROD_API_URL }}
         run: |
           if [ -z "$API_URL" ]; then
-            echo "PROD_API_URL not configured; skipping remote HTTP probe."
-            exit 0
+            echo "::error::PROD_API_URL is required for deployment verification."
+            exit 1
           fi
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"

@@ -29,7 +29,7 @@ export function PublishingQueueView({
   providerFilter,
   onInspectSchedule,
 }: Props) {
-  const { accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [statusTab, setStatusTab] = useState<string>("");
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function PublishingQueueView({
 
   const queueQuery = useQuery({
     queryKey: ["publishing-queue", activeOrgId, businessId ?? "", providerFilter ?? "", statusTab],
-    enabled: Boolean(accessToken && activeOrgId),
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (businessId) qs.set("business_id", businessId);

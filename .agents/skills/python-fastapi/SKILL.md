@@ -5,6 +5,10 @@ description: Guides development of the Python 3.12 FastAPI backend, Pydantic v2 
 
 # Python FastAPI Backend Engineering Skill
 
+The active user instruction requires the latest stable Python verified from its
+maintainer. Older version examples below describe the historical baseline;
+they must not cause a silent downgrade or unsupported latest-version claim.
+
 ## Purpose
 Enforces architectural patterns, asynchronous standards, validation conventions, and testing practices for the `apps/backend/` modular monolith.
 

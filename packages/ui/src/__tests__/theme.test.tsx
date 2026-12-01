@@ -1,0 +1,228 @@
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BrandLogo } from "../components/BrandLogo";
+import { ThemeScript } from "../components/ThemeScript";
+import { ThemeToggle } from "../components/ThemeToggle";
+import {
+  THEME_INITIALIZATION_SCRIPT,
+  getThemePreference,
+  setThemePreference,
+} from "../theme";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("shared theme preference", () => {
+  let root: Root | undefined;
+  let container: HTMLDivElement;
+  let systemDark = false;
+  let media: EventTarget;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.cookie = "gbs-ai-theme=; Max-Age=0; Path=/";
+    document.documentElement.removeAttribute("data-theme-preference");
+    document.documentElement.removeAttribute("data-theme-session-preference");
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.className = "";
+    systemDark = false;
+    media = new EventTarget();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        get matches() {
+          return systemDark;
+        },
+        addEventListener: media.addEventListener.bind(media),
+        removeEventListener: media.removeEventListener.bind(media),
+      })),
+    );
+    container = document.createElement("div");
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    root = undefined;
+    container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.cookie = "gbs-ai-theme=; Max-Age=0; Path=/";
+    window.localStorage.clear();
+  });
+
+  function mount(
+    content = (
+      <>
+        <ThemeToggle />
+        <ThemeToggle />
+        <BrandLogo />
+      </>
+    ),
+  ): void {
+    act(() => {
+      root = createRoot(container);
+      root.render(content);
+    });
+  }
+
+  it("applies a quick switch immediately to every control and logo, and preserves it on remount", async () => {
+    mount();
+    const buttons = container.querySelectorAll<HTMLButtonElement>(
+      '[data-testid="theme-toggle"]',
+    );
+    await act(async () => buttons[0]?.click());
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(window.localStorage.getItem("gbs-ai-theme-v1")).toBe("dark");
+    expect(document.cookie).toContain("gbs-ai-theme=dark");
+    expect(buttons[1]?.textContent).toContain("Dark Mode");
+    expect(
+      container
+        .querySelector('[data-logo-variant="dark-knockout"] img')
+        ?.getAttribute("alt"),
+    ).toBe("GBS AI");
+    act(() => root?.unmount());
+    mount();
+    expect(container.querySelector("select")?.value).toBe("dark");
+  });
+
+  it("follows system changes only while System is selected", async () => {
+    mount();
+    await act(async () => {
+      systemDark = true;
+      media.dispatchEvent(new Event("change"));
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    const select = container.querySelector("select");
+    expect(select?.labels?.[0]?.textContent).toBe("Theme preference");
+    await act(async () => {
+      if (select) select.value = "light";
+      select?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(document.documentElement.dataset.theme).toBe("light");
+    await act(async () => media.dispatchEvent(new Event("change")));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    await act(async () => {
+      if (select) select.value = "system";
+      select?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("synchronizes same-host portal preferences when focus returns", async () => {
+    mount();
+    await act(async () => {
+      document.cookie = "gbs-ai-theme=dark; Path=/";
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("synchronizes shared cookie changes without relying on a focus event", async () => {
+    const cookieStore = new EventTarget();
+    const remove = vi.spyOn(cookieStore, "removeEventListener");
+    vi.stubGlobal("cookieStore", cookieStore);
+    mount();
+    await act(async () => {
+      document.cookie = "gbs-ai-theme=dark; Path=/";
+      cookieStore.dispatchEvent(new Event("change"));
+    });
+    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    act(() => root?.unmount());
+    root = undefined;
+    expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+  });
+
+  it("initializes the document before hydration using the shared preference", () => {
+    window.localStorage.setItem("gbs-ai-theme-v1", "light");
+    document.cookie = "gbs-ai-theme=dark; Path=/";
+    window.eval(THEME_INITIALIZATION_SCRIPT);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
+    const markup = renderToStaticMarkup(<ThemeScript nonce="test-nonce" />);
+    expect(markup).toContain('nonce="test-nonce"');
+    expect(markup).toContain("gbs-ai-theme-v1");
+  });
+
+  it("uses the system preference for invalid storage and tolerates unavailable storage", () => {
+    systemDark = true;
+    window.localStorage.setItem("gbs-ai-theme-v1", "invalid");
+    window.eval(THEME_INITIALIZATION_SCRIPT);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+    expect(() => setThemePreference("light")).not.toThrow();
+    expect(getThemePreference()).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("ignores an invalid shared cookie and initializes from the saved portal preference", () => {
+    document.cookie = "gbs-ai-theme=invalid; Path=/";
+    window.localStorage.setItem("gbs-ai-theme-v1", "dark");
+    window.eval(THEME_INITIALIZATION_SCRIPT);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(getThemePreference()).toBe("dark");
+  });
+
+  it("keeps the selected theme when stale cookies remain readable but persistence is rejected", async () => {
+    document.cookie = "gbs-ai-theme=light; Path=/";
+    window.localStorage.setItem("gbs-ai-theme-v1", "light");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+    vi.spyOn(document, "cookie", "get").mockReturnValue("gbs-ai-theme=light");
+    vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    mount();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>("button")?.click(),
+    );
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(getThemePreference()).toBe("dark");
+    expect(
+      Array.from(
+        container.querySelectorAll("select"),
+        (select) => select.value,
+      ),
+    ).toEqual(["dark", "dark"]);
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    act(() => root?.unmount());
+    mount();
+    expect(container.querySelector("select")?.value).toBe("dark");
+  });
+
+  it("includes the visible current theme in the quick switch accessible name", async () => {
+    mount();
+    const button = container.querySelector<HTMLButtonElement>("button");
+    expect(button?.getAttribute("aria-label")).toContain(
+      button?.textContent?.trim(),
+    );
+    expect(button?.getAttribute("aria-label")).toContain("Switch to Dark Mode");
+    await act(async () => button?.click());
+    expect(button?.textContent).toContain("Dark Mode");
+    expect(button?.getAttribute("aria-label")).toContain(
+      button?.textContent?.trim(),
+    );
+    expect(button?.getAttribute("aria-label")).toContain(
+      "Switch to Light Mode",
+    );
+  });
+
+  it("preserves the legacy controlled toggle callback", () => {
+    const onToggle = vi.fn();
+    mount(<ThemeToggle theme="light" onToggle={onToggle} />);
+    act(() => container.querySelector<HTMLButtonElement>("button")?.click());
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("select")).toBeNull();
+  });
+});

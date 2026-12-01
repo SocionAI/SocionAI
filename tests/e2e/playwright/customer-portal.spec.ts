@@ -11,14 +11,19 @@
  *  7. Cross-Tenant Isolation Proof in Browser: Register Tenant B -> Tenant A business strictly invisible
  *  8. Sign Out & Session Clear with zero console/page errors
  */
-import { expect, test } from "@playwright/test";
 import {
+  expect,
+  test,
   attachRuntimeErrorGuard,
   CUSTOMER_URL,
   ensurePublicPlanAndCoupon,
   registerCustomerPortalAccount,
   saveEvidenceScreenshot,
+  sensitivePortalOptions,
 } from "./fixtures";
+
+test.use(sensitivePortalOptions);
+test.describe.configure({ retries: 0 });
 
 test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
   test("1. Brand identity & knockout logo toggle on Customer auth gate", async ({ page }) => {
@@ -31,13 +36,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.locator("img")).toHaveAttribute("src", /logo\.png$/);
+    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
 
     const toggle = page.getByTestId("theme-toggle").first();
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.locator("img")).toHaveAttribute("src", /damco-logo-white\.png$/);
+    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "07-customer-auth-dark.png");
 
@@ -570,11 +575,17 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.click('[data-testid="campaigns-subtab-reports"]');
     await saveEvidenceScreenshot(page, "10m-customer-campaigns-reports.png");
 
-    // Responsive mobile viewport check
+    // Responsive: phone footer holds every section; desktop returns the same nav under the header.
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByTestId("customer-mobile-menu-toggle")).toBeVisible();
-    await expect(page.locator('nav[aria-label="Mobile Quick Navigation"]')).toBeVisible();
+    const mobileNav = page.getByTestId("app-shell-nav");
+    await expect(mobileNav).toBeVisible();
+    await expect(page.getByTestId("customer-nav-billing")).toBeVisible();
+    await expect(page.getByTestId("customer-nav-support")).toBeVisible();
+    const mobilePosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
+    expect(mobilePosition).toBe("fixed");
     await page.setViewportSize({ width: 1280, height: 800 });
+    const desktopPosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
+    expect(desktopPosition).toBe("static");
 
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await page.click('[data-testid="customer-nav-billing"]');

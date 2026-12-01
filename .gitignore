@@ -25,6 +25,9 @@ desktop.ini
 .env.*
 !.env.example
 !.env.test.example
+!.env.dev.example
+!.env.qa.example
+!.env.production.example
 *.pem
 *.key
 *.cert
@@ -147,3 +150,8 @@ reports/playwright-artifacts/
 reports/playwright-html/
 reports/playwright-results.json
 reports/e2e/evidence/
+
+**/reports/test-reports/
+
+# Local machine verification artifacts; keep credentials and diagnostics out of Git.
+reports/operations-runtime-alignment/

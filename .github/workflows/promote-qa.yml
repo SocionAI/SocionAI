@@ -21,6 +21,11 @@ jobs:
     name: Pre-Promotion Validation
     runs-on: ubuntu-latest
     steps:
+      - name: Block incomplete remote deployment
+        run: |
+          echo "::error::QA deployment is BLOCKED. No remote artifact delivery or verified completion integration exists. Do not run migrations against QA until this integration and release evidence checks are implemented."
+          exit 1
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.commit_sha }}
@@ -36,10 +41,10 @@ jobs:
             echo "origin/dev branch not present in remote; verified checkout SHA ${{ inputs.commit_sha }}."
           fi
 
-      - name: Set up Python 3.12
+      - name: Set up selected Python runtime
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
 
       - name: Install backend & analyze release impact
         env:
@@ -73,10 +78,10 @@ jobs:
         with:
           ref: ${{ inputs.commit_sha }}
 
-      - name: Set up Python 3.12
+      - name: Set up selected Python runtime
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
 
       - name: Install uv & backend
         run: |
@@ -95,15 +100,15 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/apps/backend
         run: alembic -c apps/backend/alembic.ini upgrade head
 
-      - name: Set up Node.js 22
+      - name: Set up selected Node.js runtime
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version-file: ".node-version"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 11.25.0
+          version: 12.25.1
 
       - name: Install frontend dependencies & build QA portals
         env:
@@ -118,8 +123,8 @@ jobs:
           API_URL: ${{ vars.QA_API_URL }}
         run: |
           if [ -z "$API_URL" ]; then
-            echo "QA_API_URL not configured; skipping remote HTTP smoke check."
-            exit 0
+            echo "::error::QA_API_URL is required for deployment verification."
+            exit 1
           fi
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"

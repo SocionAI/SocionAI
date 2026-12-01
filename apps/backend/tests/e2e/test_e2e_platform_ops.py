@@ -165,7 +165,7 @@ async def test_live_platform_ops_governance_dashboards_ai_vault_and_support_isol
         "POST",
         "/api/v1/platform/deployments",
         test_name=test_name,
-        summary="Execute approved QA deployment",
+        summary="Queue approved QA deployment without claiming remote execution",
         token=admin_token,
         json_body={
             "environment_key": "QA",
@@ -175,7 +175,8 @@ async def test_live_platform_ops_governance_dashboards_ai_vault_and_support_isol
         },
     )
     assert qa_deploy.status_code == 201, qa_deploy.text
-    assert qa_deploy.json()["data"]["status"] == "SUCCEEDED"
+    assert qa_deploy.json()["data"]["status"] == "QUEUED"
+    assert qa_deploy.json()["data"]["completed_at"] is None
 
     # 5. Admin AI Provider Vault Configuration + Zero Plaintext Leakage
     secret_key = f"AIzaSyE2EAdminKey{run_id}SecretValue"

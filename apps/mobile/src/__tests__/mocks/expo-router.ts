@@ -3,7 +3,12 @@ export const useRouter = () => ({
   push: (_href: string) => {},
   replace: (_href: string) => {},
   back: () => {},
+  setParams: (_params: Record<string, string | undefined>) => {},
 });
+export const useLocalSearchParams = () => ({});
+export const usePreventRemove =
+  (_prevent: boolean, _callback?: unknown) => () =>
+    undefined;
 export const useSegments = (): string[] => [];
 export const usePathname = (): string => "/";
 export const Link = ({ children }: { children: unknown }) => children;

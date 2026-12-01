@@ -1,35 +1,77 @@
 "use client";
 
-import React from "react";
+import React, { useId, useSyncExternalStore } from "react";
+import {
+  getThemeSnapshot,
+  setThemePreference,
+  subscribeToTheme,
+  type ThemePreference,
+} from "../theme";
 
 export interface ThemeToggleProps {
-  theme?: "light" | "dark";
+  theme?: ThemePreference;
   onToggle?: () => void;
+  onThemeChange?: (theme: ThemePreference) => void;
   className?: string;
 }
 
-export function ThemeToggle({ theme: themeProp, onToggle: onToggleProp, className = "" }: ThemeToggleProps) {
-  const [internalTheme, setInternalTheme] = React.useState<"light" | "dark">("light");
-  const theme = themeProp ?? internalTheme;
-  const onToggle = onToggleProp ?? (() => {
-    const next = theme === "dark" ? "light" : "dark";
-    setInternalTheme(next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-  });
-  const isDark = theme === "dark";
+const serverSnapshot = (): string => "system:light";
+
+export function ThemeToggle({
+  theme: themeProp,
+  onToggle,
+  onThemeChange,
+  className = "",
+}: ThemeToggleProps) {
+  const id = useId();
+  const snapshot = useSyncExternalStore(
+    subscribeToTheme,
+    getThemeSnapshot,
+    serverSnapshot,
+  );
+  const [savedPreference, resolved] = snapshot.split(":");
+  const preference = themeProp ?? (savedPreference as ThemePreference);
+  const isDark =
+    preference === "dark" || (preference === "system" && resolved === "dark");
+  const changeTheme = (next: ThemePreference): void => {
+    if (onThemeChange) onThemeChange(next);
+    else if (themeProp === undefined) setThemePreference(next);
+  };
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      data-testid="theme-toggle"
-      aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-      className={`inline-flex items-center gap-2 rounded-[8px] border border-[#E5DDD2] dark:border-[#3A2E25] bg-[#FBEEDB] dark:bg-[#100D08] px-3 py-1.5 text-sm font-bold text-[#100D08] dark:text-[#FFFFFF] hover:border-[#E32200] transition-colors cursor-pointer ${className}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`h-2.5 w-2.5 rounded-full ${isDark ? "bg-[#FF9408]" : "bg-[#E32200]"}`}
-      />
-      <span>{isDark ? "Dark Mode" : "Light Mode"}</span>
-    </button>
+    <div className={`gbs-theme-control ${className}`}>
+      <button
+        type="button"
+        onClick={onToggle ?? (() => changeTheme(isDark ? "light" : "dark"))}
+        data-testid="theme-toggle"
+        aria-label={
+          isDark
+            ? "Dark Mode. Switch to Light Mode"
+            : "Light Mode. Switch to Dark Mode"
+        }
+        className="gbs-theme-toggle"
+      >
+        <span aria-hidden="true" className="gbs-theme-indicator" />
+        <span>{isDark ? "Dark Mode" : "Light Mode"}</span>
+      </button>
+      {themeProp === undefined || onThemeChange ? (
+        <>
+          <label htmlFor={id} className="sr-only">
+            Theme preference
+          </label>
+          <select
+            id={id}
+            value={preference}
+            className="gbs-theme-select"
+            onChange={(event) =>
+              changeTheme(event.target.value as ThemePreference)
+            }
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
+          </select>
+        </>
+      ) : null}
+    </div>
   );
 }

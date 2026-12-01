@@ -2,11 +2,30 @@
 Celery Distributed Background Task Application Configuration.
 """
 
-from celery import Celery
+import asyncio
+
+from celery import Celery, signals
 
 from app.core.config import get_settings
+from app.core.database import assert_application_database_role
+from app.core.logging import get_logger
 
 settings = get_settings()
+logger = get_logger("worker_startup")
+
+
+@signals.worker_init.connect(weak=False)
+@signals.beat_init.connect(weak=False)
+def enforce_worker_database_role(**kwargs: object) -> None:
+    """Stop startup on unsafe/unknown roles; ordinary exceptions are swallowed by signals."""
+    try:
+        asyncio.run(assert_application_database_role())
+    except Exception:
+        logger.critical(
+            "Worker startup refused: application database role could not be verified as safe."
+        )
+        raise SystemExit(78) from None
+
 
 celery_app = Celery(
     "marketing_platform_worker",
@@ -29,6 +48,7 @@ celery_app = Celery(
         "app.modules.approvals.tasks",
         "app.modules.inbox.tasks",
         "app.modules.campaigns.tasks",
+        "app.modules.automation.tasks",
     ],
 )
 
@@ -39,6 +59,8 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="UTC",
     enable_utc=True,
+    beat_scheduler="app.core.scheduler:LeaseScheduler",
+    beat_max_loop_interval=5.0,
     task_track_started=True,
     task_time_limit=3600,  # 1 hour hard cap
     task_soft_time_limit=3000,
@@ -97,11 +119,16 @@ celery_app.conf.update(
         "app.modules.approvals.tasks.*": {"queue": "publishing"},
         "app.modules.inbox.tasks.*": {"queue": "sync"},
         "app.modules.campaigns.tasks.*": {"queue": "publishing"},
+        "app.modules.automation.tasks.*": {"queue": "default"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
     },
     beat_schedule={
+        "automation-sweep": {
+            "task": "app.modules.automation.tasks.run_automation_sweep_task",
+            "schedule": 15.0,
+        },
         "publishing-scheduler-sweep": {
             "task": "app.modules.publishing.tasks.run_publishing_scheduler_sweep_task",
             "schedule": 60.0,

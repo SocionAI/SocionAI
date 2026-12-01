@@ -13,7 +13,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from cryptography.exceptions import InvalidKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 from app.core.config import get_settings
 
@@ -101,19 +103,18 @@ def generate_oauth_token() -> tuple[str, str]:
 
 
 def hash_password(password: str) -> str:
-    """
-    Hashes password using PBKDF2-HMAC-SHA256 with cryptographically random salt
-    (600,000 iterations per OWASP password storage recommendations).
-    """
-    salt = os.urandom(16)
-    iterations = 600_000
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return f"pbkdf2_sha256${iterations}${salt.hex()}${dk.hex()}"
+    """SEC-001: Store new passwords as salted Argon2id PHC strings."""
+    return Argon2id(
+        salt=os.urandom(16), length=32, iterations=3, lanes=1, memory_cost=64 * 1024
+    ).derive_phc_encoded(password.encode("utf-8"))
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifies a plain password against the stored PBKDF2-HMAC-SHA256 hash."""
+    """Verify Argon2id and preserve access for existing PBKDF2 accounts."""
     try:
+        if hashed_password.startswith("$argon2id$"):
+            Argon2id.verify_phc_encoded(plain_password.encode("utf-8"), hashed_password)
+            return True
         parts = hashed_password.split("$")
         if len(parts) != 4 or parts[0] != "pbkdf2_sha256":
             return False
@@ -122,7 +123,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         expected_dk = bytes.fromhex(parts[3])
         actual_dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt, iterations)
         return hmac.compare_digest(actual_dk, expected_dk)
-    except Exception:
+    except InvalidKey, ValueError, TypeError, OverflowError:
         return False
 
 
@@ -171,7 +172,10 @@ def _decode_jwt(token: str) -> dict[str, Any] | None:
         parts = token.split(".")
         if len(parts) != 3:
             return None
-        _, p_b64, sig_b64 = parts
+        header_b64, p_b64, sig_b64 = parts
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
+        if not isinstance(header, dict) or header.get("alg") != "HS256":
+            return None
 
         signing_input = f"{parts[0]}.{p_b64}".encode("utf-8")
         expected_sig = hmac.new(
@@ -183,8 +187,12 @@ def _decode_jwt(token: str) -> dict[str, Any] | None:
             return None
 
         payload = json.loads(_b64url_decode(p_b64).decode("utf-8"))
+        if not isinstance(payload, dict):
+            return None
         exp = payload.get("exp")
-        if exp and int(time.time()) > exp:
+        if type(exp) is not int or exp <= int(time.time()):
+            return None
+        if not isinstance(payload.get("sub"), str) or not payload["sub"]:
             return None
         return payload
     except Exception:
@@ -216,7 +224,7 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
     payload = _decode_jwt(token)
     if not payload:
         return None
-    if payload.get("type") == "refresh":
+    if payload.get("type") != "access":
         return None
     return payload
 

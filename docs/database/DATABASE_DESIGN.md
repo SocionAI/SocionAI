@@ -1,5 +1,9 @@
 # Database Design & Schema Architecture
 
+Prompt 33 stabilization adds reversible migration `20261130_0023`, changing only
+the `platform_deployments.status` default to QUEUED. It preserves all existing
+records and RLS policies. See [ADR-0014](../adr/0014-audit-evidence-and-release-execution-truth.md).
+
 **Document ID:** `DB-DES-001`  
 **Classification:** Relational Data Model Specification  
 **Database Engine:** PostgreSQL 16 (with Row-Level Security & pgvector)  
@@ -131,3 +135,41 @@ erDiagram
 - **Campaign Tables Added (13 Tenant-Scoped Entities with `ENABLE + FORCE ROW LEVEL SECURITY`, total enforced RLS tables = **158**):**
   `campaigns`, `campaign_channels`, `campaign_asset_links`, `campaign_audience_segments`, `campaign_audience_links`, `campaign_budgets`, `campaign_budget_allocations`, `campaign_utm_configs`, `campaign_metric_snapshots`, `campaign_status_history`, `campaign_tasks`, `campaign_comments`, `campaign_activities`.
 - **Indexing & Integrity:** All 13 tables enforce `(organization_id, created_at DESC)` composite indexes, explicit FK B-tree indexes, unique `(organization_id, code)` and `(organization_id, idempotency_key)` on `campaigns`, unique `(campaign_id, provider_key, metric_date, source_type)` on `campaign_metric_snapshots`, and unique `(campaign_id)` on `campaign_budgets`.
+
+
+## 17. Application role enforcement
+
+Tenant policy flags are insufficient when connections use a PostgreSQL superuser
+or a role with BYPASSRLS. Application API and background connections now reject
+privileged or unverifiable role identities. Alembic uses a separate migration
+connection; the Compose migration job owns administrator credentials, while
+runtime services use a restricted DML role. See
+[ADR-0015](../adr/0015-application-database-role-isolation.md). Existing database
+volumes and roles are preserved; safely provision a restricted application role
+before restarting an installation that previously used administrator credentials.
+
+
+## 18. Authorized session context across transactions
+
+Owned API and shared worker sessions reapply their verified organization UUID
+through a transaction-local setting when each new transaction begins. Close, reset
+and invalidate clear that session authorization. Pool cleanup and restricted-role
+checks remain mandatory. This changes session lifecycle behavior without relaxing
+RLS policies or requiring a schema migration; see
+[ADR-0019](../adr/0019-authorized-organization-session-context.md).
+
+
+## Marketing Automation additive schema
+
+Migration `20261201_0024` adds `domain_events`, `automation_workflows`,
+`automation_versions`, `automation_runs`, `automation_steps` and
+`automation_commands`. Each stores organization and tenant UUIDs constrained to
+match, forces RLS for reads/writes, and indexes tenant/organization creation order.
+Tenant/parent composite foreign keys protect versions, runs and steps. Published
+versions reject database updates/deletes. Workflow/event-root and run/node unique
+constraints prevent feedback re-entry and repeated step identities. Command receipts
+bind request hashes and actors. No credentials or inbound message bodies enter event facts.
+
+Rollback preserves all additive tables and history; re-upgrade checks retained
+columns and isolation protections. It does not remove data or deploy older application
+binaries. See [ADR 0028](../adr/0028-durable-marketing-workflows.md).

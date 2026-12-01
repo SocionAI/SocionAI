@@ -8,6 +8,7 @@ import { useCustomerSessionStore } from "@/store/session";
 
 export function CustomerReportsAndSupportPanel(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
 
@@ -19,8 +20,8 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const ticketsQuery = useQuery({
-    queryKey: ["customer-support-tickets", activeOrgId, accessToken],
-    enabled: Boolean(accessToken && activeOrgId),
+    queryKey: ["customer-support-tickets", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<SupportTicketDTO[]>("/api/v1/support/tickets", {
@@ -32,7 +33,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!accessToken || !activeOrgId) return;
+    if (!user || !activeOrgId) return;
     setFeedback(null);
     setErrorMsg(null);
     try {

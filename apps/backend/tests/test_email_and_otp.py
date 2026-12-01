@@ -128,7 +128,7 @@ async def test_dev_mail_server_captures_smtp_and_exposes_mailpit_api(
             f"http://127.0.0.1:{server.web_port}/api/v1/message/{msg_summary['ID']}"
         )
         assert detail["Subject"] == subject
-        assert "DAMCO" in detail["HTML"]
+        assert "GBS AI" in detail["HTML"]
 
         with urllib.request.urlopen(
             urllib.request.Request(

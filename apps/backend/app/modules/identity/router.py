@@ -28,13 +28,13 @@ settings = get_settings()
 
 
 def _attach_session_cookies(response: Response, access_token: str, refresh_token: str) -> None:
-    is_secure = settings.ENVIRONMENT == "production"
+    is_secure = settings.ENVIRONMENT in ("qa", "staging", "production")
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
         secure=is_secure,
-        samesite="lax",
+        samesite="strict",
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/",
     )
@@ -43,7 +43,7 @@ def _attach_session_cookies(response: Response, access_token: str, refresh_token
         value=refresh_token,
         httponly=True,
         secure=is_secure,
-        samesite="lax",
+        samesite="strict",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
         path="/api/v1/auth",
     )

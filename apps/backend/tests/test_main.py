@@ -39,10 +39,16 @@ def test_docs_endpoints(client: TestClient):
 @pytest.mark.asyncio
 async def test_application_lifespan():
     """Verifies that lifespan context manager initializes and performs clean shutdown."""
-    with patch("app.main.close_redis_pool", new_callable=AsyncMock) as mock_close_redis:
+    with (
+        patch("app.main.close_redis_pool", new_callable=AsyncMock) as mock_close_redis,
+        patch(
+            "app.main.assert_application_database_role", new_callable=AsyncMock
+        ) as mock_role_check,
+    ):
         async with lifespan(app):
             pass
         mock_close_redis.assert_awaited_once()
+        mock_role_check.assert_awaited_once()
 
 
 def test_cors_options_preflight(client: TestClient):

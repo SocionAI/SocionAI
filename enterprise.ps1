@@ -1,10 +1,9 @@
-﻿<#
+<#
 .SYNOPSIS
     Enterprise AI Business Growth Platform - Unified Enterprise CLI Orchestrator
 .DESCRIPTION
-    Single unified PowerShell orchestrator replacing legacy root scripts
-    (local_setup.ps1, setup_local.ps1, local_status.ps1, local_stop.ps1,
-    local_logs.ps1, setup_deployment.ps1) for Windows PowerShell 5.1 & PowerShell 7+:
+    Shared operational implementation for enterprise.ps1 and the four local_* wrappers.
+    Supports Windows PowerShell 5.1 and PowerShell 7+.
 
     Local Development Actions:
       start    - Verify deps, start infra/apps, run migrations, show dashboard
@@ -22,21 +21,22 @@
       e2e      - Run full-stack Backend + Frontend E2E suites and build HTML report
 
     Production VPS Deployment Actions:
-      deploy   - Validate prod env, backup DB, migrate, build & rolling-restart stack
+      deploy   - BLOCKED until approved artifact delivery and verification exist
       backup   - Create UTF-8 PostgreSQL pg_dump snapshot in backups/
       health   - Verify live HTTP & container readiness across all 7 services
-      rollback - Restore containers / optional SQL backup snapshot cleanly
+      rollback - BLOCKED until authorized restore execution and evidence exist
 #>
 
 [CmdletBinding()]
 param (
     [ValidateSet(
         'start', 'stop', 'status', 'logs', 'restart', 'infra', 'migrate', 'seed',
-        'test', 'e2e', 'clean', 'validate', 'deploy', 'backup', 'health', 'rollback'
+        'test', 'e2e', 'clean', 'validate', 'deploy', 'backup', 'health', 'rollback',
+        'menu', 'audit', 'report', 'openbrowser', 'build', 'documentation', 'ui-test'
     )]
-    [string]$Action = 'start',
+    [string]$Action = 'menu',
 
-    [ValidateSet('all', 'db', 'redis', 'minio', 'mail', 'backend', 'worker', 'web-admin', 'web-customer')]
+    [ValidateSet('all', 'db', 'redis', 'minio', 'mail', 'backend', 'worker', 'beat', 'web-admin', 'web-customer')]
     [string]$Service = 'all',
 
     [switch]$DockerInfra,
@@ -51,11 +51,16 @@ param (
     [ValidateSet('local', 'dev', 'qa', 'prod')]
     [string]$TargetEnv = 'local',
     [string]$BackupFile = '',
-    [string]$EnvFile = ''
+    [string]$EnvFile = '',
+    [switch]$NonInteractive,
+    [string[]]$Suite = @(),
+    [string]$PythonExecutable = ''
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$InvocationParameters = @{} + $PSBoundParameters
+$InvocationId = [Guid]::NewGuid().ToString()
 
 $Root = $PSScriptRoot
 $RunDir = Join-Path $Root '.local\run'
@@ -63,8 +68,30 @@ $LogsDir = Join-Path $Root 'logs'
 $BackupDir = Join-Path $Root 'backups'
 $VenvDir = Join-Path $Root '.venv'
 $VenvPython = Join-Path $VenvDir 'Scripts\python.exe'
+$preferredPython = Join-Path $Root '.local\venv-latest\Scripts\python.exe'
+if (Test-Path -LiteralPath $preferredPython) {
+    $VenvPython = $preferredPython
+    $VenvDir = Split-Path (Split-Path $VenvPython -Parent) -Parent
+}
+$previousNodePath = $env:PATH
+$previousPnpmManagerPolicy = $env:PNPM_CONFIG_PM_ON_FAIL
+$env:PNPM_CONFIG_PM_ON_FAIL = 'ignore'
+$nodeVersion = (Get-Content -LiteralPath (Join-Path $Root '.node-version') -Raw).Trim()
+$privateNodeDirectory = Join-Path $Root ".local\tools\node-v$nodeVersion-win-x64"
+if (Test-Path -LiteralPath (Join-Path $privateNodeDirectory 'node.exe')) {
+    $env:PATH = $privateNodeDirectory + [IO.Path]::PathSeparator + $env:PATH
+}
 $AlembicIni = Join-Path $Root 'apps\backend\alembic.ini'
 $BackendDir = Join-Path $Root 'apps\backend'
+if ($PythonExecutable) {
+    $VenvPython = (Resolve-Path -LiteralPath $PythonExecutable).Path
+    $VenvDir = Split-Path (Split-Path $VenvPython -Parent) -Parent
+}
+. (Join-Path $Root 'scripts\operations\Enterprise.Operations.ps1')
+$privatePnpmPath = Get-SelectedPnpmPath
+if (Test-Path -LiteralPath $privatePnpmPath -PathType Leaf) {
+    $env:PATH = (Split-Path $privatePnpmPath -Parent) + [IO.Path]::PathSeparator + $env:PATH
+}
 
 function Ensure-Directory([string]$Path) {
     if (-not (Test-Path $Path)) {
@@ -79,6 +106,10 @@ function Invoke-External {
         [switch]$Quiet,
         [switch]$AllowFailure
     )
+    if ($Executable -eq 'pnpm') {
+        $null = Test-SelectedPnpmVersion
+        $Executable = Get-SelectedPnpmPath
+    }
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -104,28 +135,17 @@ function Invoke-External {
 }
 
 function Resolve-EnvFilePath {
-    param ([switch]$ProductionPreferred)
-    if ($EnvFile -and (Test-Path $EnvFile)) {
-        return (Resolve-Path $EnvFile).Path
+    param([switch]$ProductionPreferred)
+    if ($EnvFile) {
+        if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) { throw 'The specified environment file does not exist.' }
+        return (Resolve-Path -LiteralPath $EnvFile).Path
     }
-    if ($TargetEnv -eq 'prod' -or $ProductionPreferred) {
-        $prodEnv = Join-Path $Root '.env.production'
-        if (Test-Path $prodEnv) { return $prodEnv }
-    } elseif ($TargetEnv -eq 'qa') {
-        $qaEnv = Join-Path $Root '.env.qa'
-        if (Test-Path $qaEnv) { return $qaEnv }
-    } elseif ($TargetEnv -eq 'dev') {
-        $devTargetEnv = Join-Path $Root '.env.dev'
-        if (Test-Path $devTargetEnv) { return $devTargetEnv }
-    }
-    $prodEnv = Join-Path $Root '.env.production'
-    $devEnv = Join-Path $Root '.env'
-    if ($ProductionPreferred -and (Test-Path $prodEnv)) {
-        return $prodEnv
-    }
-    if (Test-Path $devEnv) {
-        return $devEnv
-    }
+    $name = if ($ProductionPreferred -or $TargetEnv -eq 'prod') { '.env.production' }
+        elseif ($TargetEnv -eq 'qa') { '.env.qa' }
+        elseif ($TargetEnv -eq 'dev') { '.env.dev' } else { '.env' }
+    $candidate = Join-Path $Root $name
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+    if ($TargetEnv -ne 'local' -or $ProductionPreferred) { throw "Required environment file $name is missing; fallback is forbidden." }
     return ''
 }
 
@@ -201,7 +221,7 @@ function Test-PortInUse([int]$Port) {
 function Show-Banner([string]$Subtitle) {
     Write-Host ''
     Write-Host '  ===================================================================' -ForegroundColor Cyan
-    Write-Host "  |  DAMCO ENTERPRISE AI PLATFORM - $Subtitle" -ForegroundColor White
+    Write-Host "  |  GBS AI ENTERPRISE PLATFORM - $Subtitle" -ForegroundColor White
     Write-Host '  |  Architecture: Option C (Enterprise + Multi-Tenant + Sandbox)   |' -ForegroundColor DarkGray
     Write-Host '  ===================================================================' -ForegroundColor Cyan
     Write-Host ''
@@ -210,21 +230,16 @@ function Show-Banner([string]$Subtitle) {
 function Show-Dashboard {
     Write-Host ''
     Write-Host '  SERVICES & ENDPOINT DIRECTORY:' -ForegroundColor White
-    Write-Host '    FastAPI Backend API     -> http://localhost:8000' -ForegroundColor Green
-    Write-Host '    OpenAPI Swagger Docs    -> http://localhost:8000/docs' -ForegroundColor Green
-    Write-Host '    Admin Web Console       -> http://localhost:3000' -ForegroundColor Green
-    Write-Host '    Customer/Agency Portal  -> http://localhost:3001' -ForegroundColor Green
-    Write-Host '    DEV Email Web Inbox     -> http://localhost:8025 (SMTP localhost:1025)' -ForegroundColor Green
-    Write-Host '    Silo/MinIO S3 Console   -> http://localhost:9001 (minioadmin / minioadmin)' -ForegroundColor DarkYellow
-    Write-Host '    PostgreSQL 16 (DB)      -> localhost:5432 (marketing_platform)' -ForegroundColor DarkYellow
-    Write-Host '    Redis 7.2 (Broker)      -> localhost:6379' -ForegroundColor DarkYellow
-    Write-Host ''
-    Write-Host '  UNIFIED CLI COMMANDS:' -ForegroundColor White
-    Write-Host '    Status:   .\enterprise.ps1 -Action status' -ForegroundColor Gray
-    Write-Host '    Logs:     .\enterprise.ps1 -Action logs -Service backend -Tail' -ForegroundColor Gray
-    Write-Host '    E2E:      .\enterprise.ps1 -Action e2e' -ForegroundColor Gray
-    Write-Host '    Stop:     .\enterprise.ps1 -Action stop' -ForegroundColor Gray
-    Write-Host ''
+    foreach ($entry in @(Get-SelectedOperationsServices)) {
+        $endpoint = if ($entry.Url) { $entry.Url } elseif ($entry.Port) { "localhost:$($entry.Port)" } else { 'owned background process' }
+        Write-Host ("    {0} -> {1}" -f $entry.Name, $endpoint)
+        if ($entry.Id -eq 'backend') { Write-Host "    API documentation -> $($entry.Url)/docs" }
+        if ($entry.ContainsKey('AdditionalPorts')) { Write-Host "    Additional listener ports: $($entry.AdditionalPorts -join ', ')" }
+    }
+    Write-Host '  Status: .\enterprise.ps1 -Action status'
+    Write-Host '  Logs:   .\enterprise.ps1 -Action logs -Service backend -Tail'
+    Write-Host '  E2E:    .\enterprise.ps1 -Action e2e'
+    Write-Host '  Stop:   .\enterprise.ps1 -Action stop'
 }
 
 function Test-Prerequisites {
@@ -235,20 +250,35 @@ function Test-Prerequisites {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += 'Git' }
     else { Write-Host "  [PASS] Git: $((git --version) -join ' ')" -ForegroundColor Green }
 
-    $hasUv = Get-Command uv -ErrorAction SilentlyContinue
+    $uvExecutable=Join-Path $Root '.local\tools\uv-0.13.10\bin\uv.exe'
+    if (-not (Test-Path -LiteralPath $uvExecutable)) { $uvExecutable='uv' }
+    $hasUv=(Test-Path -LiteralPath $uvExecutable) -or [bool](Get-Command uv -ErrorAction SilentlyContinue)
     $hasPython = Get-Command python -ErrorAction SilentlyContinue
     if (-not $hasUv -and -not $hasPython) {
-        $missing += 'uv or Python 3.12+'
+        $missing += ('uv or Python selected by .python-version (' + (Get-Content -LiteralPath (Join-Path $Root '.python-version') -Raw).Trim() + ')')
     } else {
-        if ($hasUv) { Write-Host "  [PASS] uv: $(uv --version)" -ForegroundColor Green }
-        if ($hasPython) { Write-Host "  [PASS] Python: $(python --version)" -ForegroundColor Green }
+        if ($hasUv) {
+            $actualUvVersion=(& $uvExecutable --version | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv 0\.13\.10(?:\s|$)') { $missing+='uv 0.13.10 selected for this project' }
+            else { Write-Host "  [PASS] Selected uv: $actualUvVersion" -ForegroundColor Green }
+        }
+        if ($hasPython) { Write-Host "  [AVAILABLE] Python: $(python --version); selected runtime: $VenvPython (.python-version)" -ForegroundColor Green }
     }
 
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += 'Node.js 22+' }
-    else { Write-Host "  [PASS] Node.js: $(node --version)" -ForegroundColor Green }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += ('Node.js selected by .node-version (' + (Get-Content -LiteralPath (Join-Path $Root '.node-version') -Raw).Trim() + ')') }
+    else {
+        $actualNodeVersion = (node --version).Trim().TrimStart('v')
+        if ($LASTEXITCODE -ne 0 -or $actualNodeVersion -ne $nodeVersion) {
+            $missing += "Node.js $nodeVersion (found $actualNodeVersion); select the version in .node-version"
+        } else {
+            Write-Host "  [PASS] Node.js: v$actualNodeVersion" -ForegroundColor Green
+        }
+    }
 
-    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { $missing += 'pnpm 11+' }
-    else { Write-Host "  [PASS] pnpm: v$(pnpm --version)" -ForegroundColor Green }
+    try {
+        $actualPnpmVersion = Test-SelectedPnpmVersion
+        Write-Host "  [PASS] pnpm: v$actualPnpmVersion" -ForegroundColor Green
+    } catch { $missing += ('pnpm ' + (Get-PnpmVersionPin) + ' selected by package.json') }
 
     if ($RequireDocker -and -not (Test-DockerAvailable)) {
         $missing += 'Docker Engine / Docker Desktop (daemon running)'
@@ -281,15 +311,25 @@ function Start-InfrastructureServices {
     $minio = Test-PortInUse 9000
 
     $needed = @()
-    if ($DockerInfra -or -not $pg.Occupied) { $needed += 'db' }
-    if ($DockerInfra -or -not $redis.Occupied) { $needed += 'redis' }
-    if ($DockerInfra -or -not $minio.Occupied) { $needed += 'minio' }
+    $singleInfrastructure = $Service -in @('db','redis','minio')
+    if ((-not $singleInfrastructure -or $Service -eq 'db') -and ($DockerInfra -or -not $pg.Occupied)) { $needed += 'db' }
+    if ((-not $singleInfrastructure -or $Service -eq 'redis') -and ($DockerInfra -or -not $redis.Occupied)) { $needed += 'redis' }
+    if ((-not $singleInfrastructure -or $Service -eq 'minio') -and ($DockerInfra -or -not $minio.Occupied)) { $needed += 'minio' }
 
+    $required=@(Get-OperationsServiceCatalog | Where-Object { $_.Id -in @('db','redis','minio') -and (-not $singleInfrastructure -or $_.Id -eq $Service) })
+    foreach ($entry in $required) {
+        if ($entry.Id -notin $needed -and -not (Test-OperationsServiceReady -Entry $entry -TimeoutSeconds 3)) {
+            throw "Existing $($entry.Id) failed protocol readiness; no process was replaced or stopped."
+        }
+    }
     if ($needed.Count -eq 0) {
-        Write-Host '  [PASS] Ports 5432 (DB), 6379 (Redis), and 9000 (S3) are already active.' -ForegroundColor Green
+        Write-Host '  [PASS] Selected backing infrastructure passed protocol readiness.' -ForegroundColor Green
         return
     }
 
+    if (-not $DockerInfra -and -not $DockerAll) {
+        throw "Native backing services ($($needed -join ', ')) are unavailable. Start the native services or explicitly select -DockerInfra."
+    }
     if (-not (Test-DockerAvailable)) {
         throw "Docker daemon is not running and required services ($($needed -join ', ')) are not listening locally."
     }
@@ -297,22 +337,28 @@ function Start-InfrastructureServices {
     $composeArgs = (Get-ComposeBaseArgs) + @('up', '-d', '--wait') + $needed
     Write-Host "  [DOCKER] Starting: $($needed -join ', ')..." -ForegroundColor Cyan
     Invoke-External -Executable 'docker' -Arguments $composeArgs | Out-Null
+    foreach ($entry in $required) {
+        if (-not (Test-OperationsServiceReady -Entry $entry -TimeoutSeconds 15)) { throw "Backing service $($entry.Id) failed protocol readiness." }
+    }
     Write-Host '  [PASS] Backing infrastructure containers are healthy.' -ForegroundColor Green
 }
 
 function Initialize-PythonEnvironment {
     Write-Host "`n[4/7] Preparing Python virtual environment (.venv)..." -ForegroundColor Cyan
-    $hasUv = [bool](Get-Command uv -ErrorAction SilentlyContinue)
+    $uvExecutable = Join-Path $Root '.local\tools\uv-0.13.10\bin\uv.exe'
+    if (-not (Test-Path -LiteralPath $uvExecutable)) { $uvExecutable = 'uv' }
+    $hasUv = (Test-Path -LiteralPath $uvExecutable) -or [bool](Get-Command uv -ErrorAction SilentlyContinue)
+    if ($hasUv) {
+        $actualUvVersion=(& $uvExecutable --version | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv 0\.13\.10(?:\s|$)') { throw 'Select the verified project uv 0.13.10 before changing Python dependencies.' }
+    }
 
     if (-not (Test-Path $VenvPython)) {
         if ($hasUv) {
-            # Prefer Python 3.12 if available; fallback to available >=3.12 interpreter
-            $py312 = Invoke-External -Executable 'uv' -Arguments @('venv', $VenvDir, '--python', '3.12') -Quiet -AllowFailure
-            if ($py312.ExitCode -ne 0) {
-                Invoke-External -Executable 'uv' -Arguments @('venv', $VenvDir) | Out-Null
-            }
+            $requestedPython = (Get-Content -LiteralPath (Join-Path $Root '.python-version') -Raw).Trim()
+            Invoke-External -Executable $uvExecutable -Arguments @('venv', $VenvDir, '--python', $requestedPython) | Out-Null
         } else {
-            Invoke-External -Executable 'python' -Arguments @('-m', 'venv', $VenvDir) | Out-Null
+            throw 'uv is required to select the verified Python version; no implicit runtime fallback is allowed.'
         }
         Write-Host '  [PASS] Created root .venv' -ForegroundColor Green
     } else {
@@ -323,7 +369,7 @@ function Initialize-PythonEnvironment {
     if (-not $SkipInstall -and (Test-Path $pyProject)) {
         Write-Host '  [INSTALL] Syncing backend + dev dependencies...' -ForegroundColor Cyan
         if ($hasUv) {
-            Invoke-External -Executable 'uv' -Arguments @('pip', 'install', '--python', $VenvPython, '-e', "${BackendDir}[dev]") -Quiet | Out-Null
+            Invoke-External -Executable $uvExecutable -Arguments @('pip', 'install', '--python', $VenvPython, '-e', "${BackendDir}[dev]") -Quiet | Out-Null
         } else {
             $pipExe = Join-Path $VenvDir 'Scripts\pip.exe'
             Invoke-External -Executable $pipExe -Arguments @('install', '-e', "${BackendDir}[dev]") -Quiet | Out-Null
@@ -382,13 +428,14 @@ function Wait-HttpHealthy {
     return $false
 }
 
-function Stop-ProcessTree([int]$ProcessId) {
-    $proc = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
-    if (-not $proc) { return }
+function Stop-ProcessTree {
+    param([int]$ProcessId, [Parameter(Mandatory)][string]$RecordPath)
+    $owned = Get-OwnedTrackedProcess -PidPath $RecordPath
+    if (-not $owned -or $owned.Id -ne $ProcessId) { throw 'Process ownership could not be verified; shutdown refused.' }
     if (Get-Command taskkill.exe -ErrorAction SilentlyContinue) {
-        Invoke-External -Executable 'taskkill.exe' -Arguments @('/PID', "$ProcessId", '/T', '/F') -Quiet -AllowFailure | Out-Null
+        Invoke-External -Executable 'taskkill.exe' -Arguments @('/PID', "$ProcessId", '/T', '/F') -Quiet | Out-Null
     } else {
-        Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+        Stop-Process -Id $ProcessId -ErrorAction Stop
     }
 }
 
@@ -430,15 +477,26 @@ function Start-TrackedBackgroundProcess {
     $errLogPath = Join-Path $LogsDir ($LogFileName -replace '\.log$', '.err.log')
     $pidPath = Join-Path $RunDir $PidFileName
 
-    if (Test-Path $pidPath) {
-        $oldPidRaw = (Get-Content $pidPath -Raw -ErrorAction SilentlyContinue)
-        if ($oldPidRaw -and ($oldPidRaw.Trim() -match '^\d+$')) {
-            Stop-ProcessTree -ProcessId ([int]$oldPidRaw.Trim())
+    if (Test-Path -LiteralPath $pidPath) {
+        $owned = Get-OwnedTrackedProcess -PidPath $pidPath
+        if ($owned) { return $owned }
+        $oldPidRaw = (Get-Content -LiteralPath $pidPath -Raw).Trim()
+        if ($oldPidRaw -match '^\d+$' -and (Get-Process -Id ([int]$oldPidRaw) -ErrorAction SilentlyContinue)) {
+            throw "Unverified process record for $Name. Refusing to replace or stop that process."
         }
-        Remove-Item $pidPath -Force -ErrorAction SilentlyContinue
+        Remove-TrackedProcessRecord -PidPath $pidPath
     }
 
-    $proc = Start-Process -FilePath $FilePath `
+    $launchCommand=Get-Command $FilePath -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $launchPath=$launchCommand.Source
+    $expectedExecutablePath=$launchPath
+    if ([IO.Path]::GetExtension($launchPath) -in @('.cmd','.bat')) {
+        # Script wrappers run under the native command host; record only the
+        # executable observed by the OS, never the guessed wrapper path.
+        $commandHost=if ($env:ComSpec) { $env:ComSpec } else { Join-Path ([Environment]::SystemDirectory) 'cmd.exe' }
+        $expectedExecutablePath=(Get-Command $commandHost -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    }
+    $proc = Start-Process -FilePath $launchPath `
         -ArgumentList $ArgumentList `
         -WorkingDirectory $WorkingDirectory `
         -RedirectStandardOutput $logPath `
@@ -446,122 +504,53 @@ function Start-TrackedBackgroundProcess {
         -WindowStyle Hidden `
         -PassThru
 
-    Set-Content -Path $pidPath -Value $proc.Id
+    try {
+        # Keep the newly created handle alive even when metadata acquisition
+        # fails. Cleanup below never targets a process found merely by PID.
+        $null=$proc.Handle
+        Save-TrackedProcessIdentity -PidPath $pidPath -Process $proc -ExpectedExecutablePath $expectedExecutablePath
+    } catch {
+        try {
+            $proc.Refresh()
+            if (-not $proc.HasExited) { $proc.Kill() }
+            if (-not $proc.WaitForExit(5000)) { throw 'New process did not stop after tracking failed.' }
+        } catch {
+            throw "Tracking failed for $Name and the newly launched process could not be stopped; inspect its owned launch handle."
+        }
+        Remove-TrackedProcessRecord -PidPath $pidPath
+        throw "Tracking failed for $Name; the newly launched process was stopped and partial records were removed."
+    }
     Write-Host "  [STARTED] $Name (PID: $($proc.Id)) -> $logPath" -ForegroundColor Green
     return $proc
 }
 
 function Start-LocalApplications {
-    param ([switch]$SkipBrowserOpen)
-    Write-Host "`n[7/7] Starting platform services (Mail Capture, FastAPI, Celery Worker, Web Admin, Web Customer)..." -ForegroundColor Cyan
+    param([switch]$SkipBrowserOpen)
     $env:PYTHONPATH = $BackendDir
-
-    $uvicornExe = Join-Path $VenvDir 'Scripts\uvicorn.exe'
-    $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
-
-    $mailSmtpInUse = Test-PortInUse 1025
-    $mailWebInUse = Test-PortInUse 8025
-    $mailPidFile = Join-Path $RunDir 'mail.pid'
-    if (($mailSmtpInUse.Occupied -or $mailWebInUse.Occupied) -and -not (Test-Path $mailPidFile)) {
-        $holder = if ($mailWebInUse.Occupied) { $mailWebInUse } else { $mailSmtpInUse }
-        Write-Host "  [REUSE] Port $($holder.Port) (DEV Email Capture) already active (PID $($holder.ProcessId) - $($holder.ProcessName))." -ForegroundColor DarkYellow
-    } elseif (Test-Path (Join-Path $BackendDir 'app\modules\notifications\dev_mail_server.py')) {
-        Start-TrackedBackgroundProcess `
-            -Name 'DEV Email Capture & Web Inbox (1025/8025)' `
-            -FilePath $VenvPython `
-            -ArgumentList @('-m', 'app.modules.notifications.dev_mail_server', '--host', '127.0.0.1', '--smtp-port', '1025', '--web-port', '8025') `
-            -WorkingDirectory $BackendDir `
-            -LogFileName 'mail.log' `
-            -PidFileName 'mail.pid' | Out-Null
-    }
-
-    $apiInUse = Test-PortInUse 8000
-    $apiPidFile = Join-Path $RunDir 'backend.pid'
-    if ($apiInUse.Occupied -and -not (Test-Path $apiPidFile)) {
-        Write-Host "  [REUSE] Port 8000 (FastAPI Backend) already active (PID $($apiInUse.ProcessId) - $($apiInUse.ProcessName))." -ForegroundColor DarkYellow
-    } elseif (Test-Path (Join-Path $BackendDir 'app\main.py')) {
-        Start-TrackedBackgroundProcess `
-            -Name 'FastAPI Backend API (8000)' `
-            -FilePath $uvicornExe `
-            -ArgumentList @('app.main:app', '--host', '0.0.0.0', '--port', '8000') `
-            -WorkingDirectory $BackendDir `
-            -LogFileName 'backend.log' `
-            -PidFileName 'backend.pid' | Out-Null
-    }
-
-    $workerPidFile = Join-Path $RunDir 'worker.pid'
-    $workerAlreadyRunning = $false
-    if (Test-Path $workerPidFile) {
-        $existingWorkerPid = (Get-Content $workerPidFile -Raw -ErrorAction SilentlyContinue).Trim()
-        if ($existingWorkerPid -match '^\d+$' -and (Get-Process -Id ([int]$existingWorkerPid) -ErrorAction SilentlyContinue)) {
-            $workerAlreadyRunning = $true
+    $entries = @(Get-OperationsServiceCatalog | Where-Object { $_.File -and ($Service -eq 'all' -or $_.Id -eq $Service) })
+    if ($entries.Count -eq 0) { throw 'No native application is configured for this service. Use -DockerInfra for optional infrastructure.' }
+    foreach ($entry in $entries) {
+        $supportsReadiness=[bool]$entry.Health -or $entry.ContainsKey('Probe')
+        if ($supportsReadiness -and (Test-OperationsServiceReady -Entry $entry -TimeoutSeconds 2)) {
+            Write-Host "[READY] $($entry.Name): $($entry.Url)"
+            continue
+        }
+        if ($entry.Port -and (Test-PortInUse $entry.Port).Occupied) {
+            throw "Port $($entry.Port) is occupied but $($entry.Name) is not ready. Existing process was preserved."
+        }
+        if (-not (Test-Path -LiteralPath $entry.File) -and -not (Get-Command $entry.File -ErrorAction SilentlyContinue)) {
+            throw "Missing executable for $($entry.Name). Initialize the configured runtime first."
+        }
+        Start-TrackedBackgroundProcess -Name $entry.Name -FilePath $entry.File -ArgumentList $entry.Args -WorkingDirectory $entry.Directory -LogFileName "$($entry.Id).log" -PidFileName "$($entry.Id).pid" | Out-Null
+        if ($supportsReadiness -and -not (Test-OperationsServiceReady -Entry $entry -TimeoutSeconds 45)) {
+            throw "$($entry.Name) failed readiness. Inspect its local log."
+        }
+        if (-not $supportsReadiness) {
+            if (-not (Get-OwnedTrackedProcess -PidPath (Join-Path $RunDir "$($entry.Id).pid"))) { throw "$($entry.Name) exited during startup." }
+            Write-Host "[RUNNING] $($entry.Name); protocol readiness has not been verified."
         }
     }
-    if (-not $workerAlreadyRunning -and (Test-Path $celeryExe)) {
-        Start-TrackedBackgroundProcess `
-            -Name 'Celery Background Worker' `
-            -FilePath $celeryExe `
-            -ArgumentList @('-A', 'app.core.celery_app', 'worker', '--pool=solo', '-l', 'info', '-Q', 'default,publishing,ai_gen,sync') `
-            -WorkingDirectory $BackendDir `
-            -LogFileName 'worker.log' `
-            -PidFileName 'worker.pid' | Out-Null
-    }
-
-    $pnpmExe = (Get-Command pnpm.cmd -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
-    if (-not $pnpmExe) { $pnpmExe = (Get-Command pnpm -ErrorAction Stop).Source }
-
-    $adminInUse = Test-PortInUse 3000
-    $adminPidFile = Join-Path $RunDir 'web-admin.pid'
-    if ($adminInUse.Occupied -and -not (Test-Path $adminPidFile)) {
-        Write-Host "  [REUSE] Port 3000 (Admin Web Console) already active (PID $($adminInUse.ProcessId) - $($adminInUse.ProcessName))." -ForegroundColor DarkYellow
-    } elseif (Test-Path (Join-Path $Root 'apps\web-admin\package.json')) {
-        Start-TrackedBackgroundProcess `
-            -Name 'Admin Web Console (3000)' `
-            -FilePath $pnpmExe `
-            -ArgumentList @('--filter', 'web-admin', 'dev', '--port', '3000') `
-            -WorkingDirectory $Root `
-            -LogFileName 'web-admin.log' `
-            -PidFileName 'web-admin.pid' | Out-Null
-    }
-
-    $custInUse = Test-PortInUse 3001
-    $custPidFile = Join-Path $RunDir 'web-customer.pid'
-    if ($custInUse.Occupied -and -not (Test-Path $custPidFile)) {
-        Write-Host "  [REUSE] Port 3001 (Customer Web Portal) already active (PID $($custInUse.ProcessId) - $($custInUse.ProcessName))." -ForegroundColor DarkYellow
-    } elseif (Test-Path (Join-Path $Root 'apps\web-customer\package.json')) {
-        Start-TrackedBackgroundProcess `
-            -Name 'Customer Web Portal (3001)' `
-            -FilePath $pnpmExe `
-            -ArgumentList @('--filter', 'web-customer', 'dev', '--port', '3001') `
-            -WorkingDirectory $Root `
-            -LogFileName 'web-customer.log' `
-            -PidFileName 'web-customer.pid' | Out-Null
-    }
-
-    Write-Host '  [WAIT] Verifying service startup health...' -ForegroundColor Cyan
-    $mailOk = Wait-HttpHealthy -Url 'http://localhost:8025/livez' -TimeoutSeconds 15
-    if ($mailOk) { Write-Host '  [HEALTHY] DEV Email Capture Web Inbox responding on :8025 (SMTP :1025)' -ForegroundColor Green }
-    else { Write-Host '  [WARN] DEV Email Capture did not respond on :8025 (inspect logs/mail.log)' -ForegroundColor Yellow }
-    $apiOk = Wait-HttpHealthy -Url 'http://localhost:8000/api/v1/health/live' -TimeoutSeconds 30
-    if ($apiOk) { Write-Host '  [HEALTHY] FastAPI Backend responding on :8000' -ForegroundColor Green }
-    else { Write-Host '  [WARN] FastAPI Backend did not respond within 30s (inspect logs/backend.log)' -ForegroundColor Yellow }
-
-    if (Test-Path (Join-Path $Root 'apps\web-admin\package.json')) {
-        $adminOk = Wait-HttpHealthy -Url 'http://localhost:3000' -TimeoutSeconds 45
-        if ($adminOk) { Write-Host '  [HEALTHY] Admin Web Console responding on :3000' -ForegroundColor Green }
-        else { Write-Host '  [WARN] Admin Web Console still compiling (inspect logs/web-admin.log)' -ForegroundColor Yellow }
-    }
-    if (Test-Path (Join-Path $Root 'apps\web-customer\package.json')) {
-        $custOk = Wait-HttpHealthy -Url 'http://localhost:3001' -TimeoutSeconds 45
-        if ($custOk) { Write-Host '  [HEALTHY] Customer Web Portal responding on :3001' -ForegroundColor Green }
-        else { Write-Host '  [WARN] Customer Web Portal still compiling (inspect logs/web-customer.log)' -ForegroundColor Yellow }
-    }
-
-    Show-Dashboard
-
-    if ($OpenBrowser -and -not $NoBrowser -and -not $SkipBrowserOpen) {
-        Start-Process 'http://localhost:3001'
-    }
+    if ($OpenBrowser -and -not $NoBrowser -and -not $SkipBrowserOpen) { Open-ConfiguredApplications -SelectedService $Service }
 }
 
 function Start-FullDockerStack {
@@ -577,90 +566,60 @@ function Start-FullDockerStack {
 }
 
 function Stop-AllLocalServices {
-    Write-Host '[Stop] Terminating tracked local platform processes...' -ForegroundColor Cyan
-    if (Test-Path $RunDir) {
-        $pidFiles = Get-ChildItem -Path $RunDir -Filter '*.pid' -ErrorAction SilentlyContinue
-        foreach ($file in $pidFiles) {
-            $raw = Get-Content $file.FullName -Raw -ErrorAction SilentlyContinue
-            if ($raw -and ($raw.Trim() -match '^\d+$')) {
-                $pidInt = [int]$raw.Trim()
-                $proc = Get-Process -Id $pidInt -ErrorAction SilentlyContinue
-                if ($proc) {
-                    Write-Host "  [STOP] Terminating '$($proc.ProcessName)' tree (PID: $pidInt) from $($file.Name)" -ForegroundColor Yellow
-                    Stop-ProcessTree -ProcessId $pidInt
-                }
+    param([string[]]$PreserveRecords=@(), [switch]$SkipDockerStop, [string]$OnlyInvocationId='')
+    $unverified = 0
+    if (Test-Path -LiteralPath $RunDir) {
+        foreach ($file in @(Get-ChildItem -LiteralPath $RunDir -Filter '*.pid')) {
+            if ($file.FullName -in $PreserveRecords) { continue }
+            if ($OnlyInvocationId) {
+                try {
+                    $record = Get-Content -LiteralPath "$($file.FullName).json" -Raw | ConvertFrom-Json
+                    if ($record.OwnerInvocationId -ne $OnlyInvocationId) { continue }
+                } catch { continue }
             }
-            Remove-Item $file.FullName -Force -ErrorAction SilentlyContinue
+            if ($Service -ne 'all' -and $file.BaseName -ne $Service) { continue }
+            $owned = Get-OwnedTrackedProcess -PidPath $file.FullName
+            if ($owned) {
+                Stop-ProcessTree -ProcessId $owned.Id -RecordPath $file.FullName
+                Remove-TrackedProcessRecord -PidPath $file.FullName
+            } else {
+                $raw = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
+                if ($raw -match '^\d+$' -and (Get-Process -Id ([int]$raw) -ErrorAction SilentlyContinue)) {
+                    Write-Host "[PRESERVED] Unverified process record: $($file.Name)"
+                    $unverified++
+                } else { Remove-TrackedProcessRecord -PidPath $file.FullName }
+            }
         }
     }
-
-    if ($StopDocker -or $DockerAll) {
-        if (Test-DockerAvailable) {
-            Write-Host '  [DOCKER] Stopping Docker Compose stack...' -ForegroundColor Cyan
-            $composeBase = Get-ComposeBaseArgs
-            Invoke-External -Executable 'docker' -Arguments ($composeBase + @('stop')) | Out-Null
-            Write-Host '  [PASS] Docker Compose containers stopped.' -ForegroundColor Green
-        }
+    if (-not $SkipDockerStop -and ($StopDocker -or $DockerAll)) {
+        if ($Service -ne 'all') { throw 'Selected Docker service shutdown is not configured; no containers stopped.' }
+        if (-not (Test-DockerAvailable)) { throw 'Docker is unavailable; no containers stopped.' }
+        Invoke-External -Executable 'docker' -Arguments ((Get-ComposeBaseArgs) + @('stop')) | Out-Null
     }
-    Write-Host '[Stop] Shutdown sequence complete.' -ForegroundColor Green
+    if ($unverified -gt 0) { throw 'Some process identities could not be verified; those processes were preserved.' }
 }
 
 function Show-PlatformStatus {
     Show-Banner 'Service Status Inspector'
-    $endpoints = @(
-        @{ Name = 'FastAPI Backend API'; Port = 8000; Url = 'http://localhost:8000/api/v1/health/ready' },
-        @{ Name = 'Admin Web Console'; Port = 3000; Url = 'http://localhost:3000' },
-        @{ Name = 'Customer Web Portal'; Port = 3001; Url = 'http://localhost:3001' },
-        @{ Name = 'DEV Mail SMTP'; Port = 1025; Url = $null },
-        @{ Name = 'DEV Mail Web Inbox'; Port = 8025; Url = 'http://localhost:8025/livez' },
-        @{ Name = 'PostgreSQL 16 (DB)'; Port = 5432; Url = $null },
-        @{ Name = 'Redis 7.2 (Broker)'; Port = 6379; Url = $null },
-        @{ Name = 'Silo / MinIO S3'; Port = 9000; Url = 'http://localhost:9000/minio/health/live' }
-    )
-
-    Write-Host '  HOST PORT & HTTP PROBE STATUS:' -ForegroundColor White
-    foreach ($ep in $endpoints) {
-        $info = Test-PortInUse $ep.Port
-        if ($info.Occupied) {
-            $statusStr = "LISTENING (PID: $($info.ProcessId) - $($info.ProcessName))"
-            $color = 'Green'
-            if ($ep.Url) {
-                try {
-                    $resp = Invoke-WebRequest -Uri $ep.Url -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
-                    $statusStr += " [HTTP $($resp.StatusCode)]"
-                } catch {
-                    $statusStr += ' [NOT READY]'
-                    $color = 'Yellow'
-                }
-            }
-            Write-Host "    $($ep.Name.PadRight(24)) Port: $($ep.Port.ToString().PadRight(6)) $statusStr" -ForegroundColor $color
+    foreach ($entry in @(Get-SelectedOperationsServices)) {
+        if (-not $entry.Port) {
+            $owned = Get-OwnedTrackedProcess -PidPath (Join-Path $RunDir "$($entry.Id).pid")
+            $state = if ($owned) { "RUNNING (owned PID $($owned.Id)); protocol readiness unverified" } else { 'STOPPED OR UNVERIFIED; no owned process identity' }
         } else {
-            Write-Host "    $($ep.Name.PadRight(24)) Port: $($ep.Port.ToString().PadRight(6)) STOPPED" -ForegroundColor DarkGray
+            $listener = Test-PortInUse $entry.Port
+            if (-not $listener.Occupied) { $state = 'STOPPED' }
+            elseif ($entry.Health) {
+                $state = if (Test-OperationsServiceReady -Entry $entry) { 'READY' } else { 'LISTENING; NOT READY' }
+            } else { $state = 'LISTENING; protocol readiness unverified' }
         }
+        Write-Host ("    {0}: {1}" -f $entry.Name, $state)
     }
-
-    $workerPidFile = Join-Path $RunDir 'worker.pid'
-    if (Test-Path $workerPidFile) {
-        $wPid = (Get-Content $workerPidFile -Raw).Trim()
-        $wProc = Get-Process -Id ([int]$wPid) -ErrorAction SilentlyContinue
-        if ($wProc) {
-            Write-Host "    $('Celery Local Worker'.PadRight(24)) PID: $($wPid.PadRight(7)) RUNNING ($($wProc.ProcessName))" -ForegroundColor Green
-        } else {
-            Write-Host "    $('Celery Local Worker'.PadRight(24)) PID: $($wPid.PadRight(7)) STALE PID FILE" -ForegroundColor Yellow
-        }
-    }
-
     if (Test-DockerAvailable) {
-        Write-Host "`n  DOCKER COMPOSE CONTAINERS:" -ForegroundColor White
-        $composeBase = Get-ComposeBaseArgs
-        $res = Invoke-External -Executable 'docker' -Arguments ($composeBase + @('ps', '--format', 'table {{.Name}}\t{{.Status}}\t{{.Ports}}')) -Quiet -AllowFailure
-        if ($res.ExitCode -eq 0 -and $res.Output) {
-            $res.Output | ForEach-Object { Write-Host "    $_" -ForegroundColor Gray }
-        } else {
-            Write-Host '    No active compose containers.' -ForegroundColor DarkGray
-        }
+        $arguments = (Get-ComposeBaseArgs) + @('ps', '--format', 'table {{.Name}}\t{{.Status}}\t{{.Ports}}')
+        if ($Service -ne 'all') { $arguments += $Service }
+        $result = Invoke-External -Executable 'docker' -Arguments $arguments -Quiet -AllowFailure
+        if ($result.ExitCode -eq 0 -and $result.Output) { $result.Output | ForEach-Object { Write-Host "    $_" } }
     }
-    Write-Host ''
 }
 
 function Show-PlatformLogs {
@@ -712,136 +671,18 @@ function Show-PlatformLogs {
 }
 
 function Invoke-QualityAndUnitTests {
-    Show-Banner 'Quality Gates & Unit/Integration Tests'
-    Test-Prerequisites
-    Initialize-PythonEnvironment
-    Initialize-FrontendDependencies
-    $env:PYTHONPATH = $BackendDir
-
-    Ensure-Directory (Join-Path $Root 'reports\e2e\evidence')
-    $unitJunit = Join-Path $Root 'reports\e2e\evidence\backend-unit-junit.xml'
-
-    Write-Host "`n[Test 1/5] Python Ruff lint & format check..." -ForegroundColor Cyan
-    $ruffExe = Join-Path $VenvDir 'Scripts\ruff.exe'
-    Invoke-External -Executable $ruffExe -Arguments @('check', 'apps/backend', 'scripts') | Out-Null
-    Invoke-External -Executable $ruffExe -Arguments @('format', '--check', 'apps/backend', 'scripts') | Out-Null
-    Write-Host '  [PASS] Ruff checks clean.' -ForegroundColor Green
-
-    Write-Host "`n[Test 2/5] Backend Pytest unit & integration suite..." -ForegroundColor Cyan
-    $pytestExe = Join-Path $VenvDir 'Scripts\pytest.exe'
-    Invoke-External -Executable $pytestExe -Arguments @('apps/backend/tests', '--ignore=apps/backend/tests/e2e', '-v', "--junitxml=$unitJunit") | Out-Null
-
-    if (Test-Path (Join-Path $Root 'package.json')) {
-        Write-Host "`n[Test 3/5] TypeScript type-check & lint..." -ForegroundColor Cyan
-        Invoke-External -Executable 'pnpm' -Arguments @('lint') | Out-Null
-        Invoke-External -Executable 'pnpm' -Arguments @('type-check') | Out-Null
-
-        Write-Host "`n[Test 4/5] Frontend unit/component tests..." -ForegroundColor Cyan
-        Invoke-External -Executable 'pnpm' -Arguments @('test') | Out-Null
-    }
-
-    if (Test-Path (Join-Path $Root 'cspell.json')) {
-        Write-Host "`n[Test 5/5] cSpell dictionary check..." -ForegroundColor Cyan
-        Invoke-External -Executable 'pnpm' -Arguments @('cspell') | Out-Null
-    }
-    Write-Host "`n[PASS] All quality gates & tests passed!" -ForegroundColor Green
+    $runner = Join-Path $Root 'scripts\testing\run_platform_checks.py'
+    $arguments = @($runner, '--python-executable', $VenvPython)
+    foreach ($selectedSuite in $Suite) { $arguments += @('--suite', $selectedSuite) }
+    Invoke-External -Executable $VenvPython -Arguments $arguments | Out-Null
 }
 
 function Invoke-FullStackE2E {
-    Show-Banner 'Full-Stack E2E Automation & HTML Report'
-    Test-Prerequisites -RequireDocker
-    Initialize-EnvFile
-    Start-InfrastructureServices
-    Initialize-PythonEnvironment
-    Initialize-FrontendDependencies
-    Invoke-Migrations
-
-    $env:PYTHONPATH = $BackendDir
-    Ensure-Directory (Join-Path $Root 'reports\e2e')
-    $evidenceDir = Join-Path $Root 'reports\e2e\evidence'
-    Ensure-Directory $evidenceDir
-    Ensure-Directory (Join-Path $evidenceDir 'screenshots')
-
-    $apiWasUp = Wait-HttpHealthy -Url 'http://localhost:8000/api/v1/health/ready' -TimeoutSeconds 2
-    $adminWasUp = Wait-HttpHealthy -Url 'http://localhost:3000' -TimeoutSeconds 2
-    $custWasUp = Wait-HttpHealthy -Url 'http://localhost:3001' -TimeoutSeconds 2
-    $mailWasUp = Wait-HttpHealthy -Url 'http://localhost:8025/livez' -TimeoutSeconds 2
-    $startedByE2E = $false
-
-    if (-not ($apiWasUp -and $adminWasUp -and $custWasUp)) {
-        Write-Host "`n[E2E Prep] Starting local API, Celery Worker, and Next.js portals for E2E..." -ForegroundColor Cyan
-        Start-LocalApplications -SkipBrowserOpen
-        $startedByE2E = $true
-    } else {
-        if (-not $mailWasUp -and (Test-Path (Join-Path $BackendDir 'app\modules\notifications\dev_mail_server.py'))) {
-            $mailSmtp = Test-PortInUse 1025
-            $mailWeb = Test-PortInUse 8025
-            if (-not $mailSmtp.Occupied -and -not $mailWeb.Occupied) {
-                Start-TrackedBackgroundProcess `
-                    -Name 'DEV Email Capture & Web Inbox (1025/8025)' `
-                    -FilePath $VenvPython `
-                    -ArgumentList @('-m', 'app.modules.notifications.dev_mail_server', '--host', '127.0.0.1', '--smtp-port', '1025', '--web-port', '8025') `
-                    -WorkingDirectory $BackendDir `
-                    -LogFileName 'mail.log' `
-                    -PidFileName 'mail.pid' | Out-Null
-                Start-Sleep -Seconds 1
-                $startedByE2E = $true
-            }
-        }
-        # Ensure at least one Celery worker responds on broker (start local worker if none)
-        $celeryExe = Join-Path $VenvDir 'Scripts\celery.exe'
-        if (Test-Path $celeryExe) {
-            $pingRes = Invoke-External -Executable $celeryExe -Arguments @('-A', 'app.core.celery_app', 'inspect', 'ping', '--timeout', '3') -Quiet -AllowFailure
-            if ($pingRes.ExitCode -ne 0) {
-                Start-TrackedBackgroundProcess `
-                    -Name 'Celery Background Worker' `
-                    -FilePath $celeryExe `
-                    -ArgumentList @('-A', 'app.core.celery_app', 'worker', '--pool=solo', '-l', 'info', '-Q', 'default,publishing,ai_gen,sync') `
-                    -WorkingDirectory $BackendDir `
-                    -LogFileName 'worker.log' `
-                    -PidFileName 'worker.pid' | Out-Null
-                Start-Sleep -Seconds 3
-                $startedByE2E = $true
-            }
-        }
-    }
-
-    try {
-        Write-Host "`n[E2E Prep] Ensuring deterministic E2E Platform Admin user..." -ForegroundColor Cyan
-        $ensureAdmin = Join-Path $Root 'scripts\testing\ensure_e2e_admin.py'
-        Invoke-External -Executable $VenvPython -Arguments @($ensureAdmin, 'admin@damco.example.com', 'AdminPass123!') | Out-Null
-
-        Write-Host "`n[E2E 1/3] Running Backend Real-Service E2E Suite (DB + Redis + Celery + Silo + FastAPI)..." -ForegroundColor Cyan
-        $pytestExe = Join-Path $VenvDir 'Scripts\pytest.exe'
-        $backendJunit = Join-Path $evidenceDir 'backend-e2e-junit.xml'
-        $env:E2E_EVIDENCE_DIR = $evidenceDir
-        Invoke-External -Executable $pytestExe -Arguments @(
-            'apps/backend/tests/e2e',
-            '-v',
-            "--junitxml=$backendJunit"
-        ) | Out-Null
-
-        if (Test-Path (Join-Path $Root 'playwright.config.ts')) {
-            Write-Host "`n[E2E 2/3] Running Frontend + Full-Stack Playwright E2E Suite..." -ForegroundColor Cyan
-            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = (Join-Path $evidenceDir 'playwright-junit.xml')
-            Invoke-External -Executable 'pnpm' -Arguments @('test:e2e') | Out-Null
-        }
-    } finally {
-        $reportGenerator = Join-Path $Root 'scripts\testing\generate_e2e_report.py'
-        if (Test-Path $reportGenerator) {
-            Write-Host "`n[E2E 3/3] Generating Unified HTML Evidence Report..." -ForegroundColor Cyan
-            Invoke-External -Executable $VenvPython -Arguments @($reportGenerator) | Out-Null
-            $reportPath = Join-Path $Root 'reports\e2e\e2e_report.html'
-            Write-Host "  [REPORT READY] $reportPath" -ForegroundColor Green
-            if ($OpenBrowser -and -not $NoBrowser -and (Test-Path $reportPath)) {
-                Start-Process $reportPath
-            }
-        }
-        if ($startedByE2E) {
-            Write-Host "`n[E2E Cleanup] Stopping temporary local E2E processes..." -ForegroundColor Cyan
-            Stop-AllLocalServices
-        }
-    }
+    if ($Service -ne 'all') { throw 'Isolated E2E verification requires -Service all.' }
+    $verifier=Join-Path $Root 'scripts\testing\verify_backend_services.ps1'
+    if (-not (Test-Path -LiteralPath $verifier -PathType Leaf)) { throw 'The isolated backend and portal verifier is missing.' }
+    Write-Host '[E2E] Verifying new invocation-owned DEV services and production portal bundles; existing services and data are preserved.'
+    Invoke-External -Executable 'powershell.exe' -Arguments @('-NoProfile','-NonInteractive','-File',$verifier,'-PythonExecutable',$VenvPython,'-VerifyPortals') | Out-Null
 }
 
 function Invoke-DatabaseBackup {
@@ -859,8 +700,7 @@ function Invoke-DatabaseBackup {
 
     $dbIdRes = Invoke-External -Executable 'docker' -Arguments ($composeBase + @('ps', '-q', 'db')) -Quiet -AllowFailure
     if (-not ($dbIdRes.Output | Out-String).Trim()) {
-        Write-Host '  [NOTICE] DB container not running; skipping pre-deploy backup.' -ForegroundColor Yellow
-        return ''
+        throw 'Backup unavailable: no configured running DB container. No backup was created.'
     }
 
     try {
@@ -872,150 +712,70 @@ function Invoke-DatabaseBackup {
         return $destFile
     } catch {
         Write-Host "  [WARNING] Backup failed: $_" -ForegroundColor Yellow
-        if (-not $Force) {
-            throw 'Halting to prevent unbacked database mutation. Pass -Force to override.'
-        }
-        return ''
+        throw 'Backup failed; no unbacked database operation is permitted.'
     }
 }
 
 function Invoke-Deploy {
-    $isProd = ($TargetEnv -eq 'prod' -or $TargetEnv -eq 'local')
-    $envLabel = if ($TargetEnv -eq 'local') { 'Production VPS' } else { "$($TargetEnv.ToUpper())" }
-    Show-Banner "$envLabel Deployment"
-    Test-Prerequisites -RequireDocker
-    $envPath = Resolve-EnvFilePath -ProductionPreferred:$isProd
-    if (-not $envPath) {
-        throw "No resolved environment file found for TargetEnv='$TargetEnv'! Cannot deploy safely."
-    }
-    if ($TargetEnv -eq 'prod' -and -not $Force) {
-        $confirmProd = Read-Host "Confirm PROD deployment using '$envPath'? Type DEPLOY-PROD to continue"
-        if ($confirmProd -ne 'DEPLOY-PROD') {
-            throw 'PROD deployment aborted: confirmation phrase mismatch.'
-        }
-    }
-    Write-Host "  [ENV] Target: $($TargetEnv.ToUpper()) | Config: $envPath" -ForegroundColor Green
-
-    if (-not $SkipBackup) {
-        Invoke-DatabaseBackup -ProductionPreferred:$isProd | Out-Null
-    }
-
-    $composeBase = Get-ComposeBaseArgs -ProductionPreferred:$isProd
-    Write-Host "`n[Deploy 1/4] Starting DB, Redis, and Silo S3..." -ForegroundColor Cyan
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('up', '-d', '--wait', 'db', 'redis', 'minio')) | Out-Null
-
-    Write-Host "`n[Deploy 2/4] Building runtime images..." -ForegroundColor Cyan
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('build', 'backend', 'worker', 'beat', 'web-admin', 'web-customer')) | Out-Null
-
-    Write-Host "`n[Deploy 3/4] Running expand-and-contract Alembic migrations..." -ForegroundColor Cyan
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('run', '--rm', 'backend', 'alembic', '-c', '/app/apps/backend/alembic.ini', 'upgrade', 'head')) | Out-Null
-
-    Write-Host "`n[Deploy 4/4] Performing rolling restart across all services..." -ForegroundColor Cyan
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('up', '-d', '--remove-orphans', '--wait')) | Out-Null
-
-    Invoke-HealthCheck
+    throw 'Remote deployment is BLOCKED: verified artifact delivery, release approval and completion integration are not implemented. -Force cannot bypass this gate. See docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md.'
 }
 
 function Invoke-HealthCheck {
-    Write-Host "`n[Health] Verifying live HTTP endpoints..." -ForegroundColor Cyan
-    $checks = @(
-        @{ Name = 'Backend Liveness'; Url = 'http://localhost:8000/api/v1/health/live' },
-        @{ Name = 'Backend Readiness'; Url = 'http://localhost:8000/api/v1/health/ready' },
-        @{ Name = 'Silo/MinIO S3 Live'; Url = 'http://localhost:9000/minio/health/live' },
-        @{ Name = 'Web Admin Portal'; Url = 'http://localhost:3000' },
-        @{ Name = 'Web Customer Portal'; Url = 'http://localhost:3001' }
-    )
-    $allOk = $true
-    foreach ($c in $checks) {
-        if (Wait-HttpHealthy -Url $c.Url -TimeoutSeconds 20) {
-            Write-Host "  [HEALTHY] $($c.Name) ($($c.Url))" -ForegroundColor Green
+    Write-Host '[Health] Checking selected services against the shared service catalogue...'
+    $unhealthy = 0
+    $unverified = 0
+    foreach ($entry in @(Get-SelectedOperationsServices)) {
+        if (-not $entry.Health -and -not $entry.ContainsKey('Probe')) {
+            $unverified++
+            Write-Host "[UNVERIFIED] $($entry.Name): no supported scheduler heartbeat protocol. Use -Action status for ownership/listener details."
+        } elseif (Test-OperationsServiceReady -Entry $entry -TimeoutSeconds 20) {
+            Write-Host "[HEALTHY] $($entry.Name): protocol readiness verified."
         } else {
-            Write-Host "  [UNHEALTHY] $($c.Name) ($($c.Url))" -ForegroundColor Red
-            $allOk = $false
+            $unhealthy++
+            Write-Host "[UNHEALTHY] $($entry.Name): $($entry.Health)"
         }
     }
-    if (-not $allOk) {
-        throw 'One or more health probes failed.'
-    }
-    Write-Host '[PASS] All services passed health verification.' -ForegroundColor Green
+    if ($unhealthy -or $unverified) { throw "$unhealthy service health checks failed; $unverified protocol readiness checks remain unverified." }
+    Write-Host '[PASS] All selected service readiness checks passed.' -ForegroundColor Green
 }
 
 function Invoke-Rollback {
-    Show-Banner 'Production Rollback Recovery'
-    if (-not (Test-DockerAvailable)) {
-        throw 'Docker Engine is required for rollback.'
-    }
-    $composeBase = Get-ComposeBaseArgs -ProductionPreferred
-
-    $targetBackup = $BackupFile
-    if (-not $targetBackup -and (Test-Path $BackupDir)) {
-        $latest = Get-ChildItem -Path $BackupDir -Filter 'db_backup_*.sql' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if ($latest) { $targetBackup = $latest.FullName }
-    }
-
-    if ($targetBackup -and (Test-Path $targetBackup)) {
-        if (-not $Force) {
-            $confirm = Read-Host "Restore SQL snapshot '$targetBackup'? Type YES to confirm"
-            if ($confirm -ne 'YES') {
-                Write-Host '[Rollback] SQL restore skipped by operator.' -ForegroundColor Yellow
-                $targetBackup = ''
-            }
-        }
-        if ($targetBackup) {
-            $envPath = Resolve-EnvFilePath -ProductionPreferred
-            $envMap = Read-EnvMap $envPath
-            $pgUser = if ($envMap.ContainsKey('POSTGRES_USER')) { $envMap['POSTGRES_USER'] } else { 'postgres' }
-            $pgDb = if ($envMap.ContainsKey('POSTGRES_DB')) { $envMap['POSTGRES_DB'] } else { 'marketing_platform' }
-            Invoke-External -Executable 'docker' -Arguments ($composeBase + @('up', '-d', '--wait', 'db')) | Out-Null
-            Invoke-External -Executable 'docker' -Arguments ($composeBase + @('cp', $targetBackup, 'db:/tmp/restore.sql')) -Quiet | Out-Null
-            Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'psql', '-U', $pgUser, '-d', $pgDb, '-f', '/tmp/restore.sql')) -Quiet | Out-Null
-            Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'rm', '-f', '/tmp/restore.sql')) -Quiet -AllowFailure | Out-Null
-            Write-Host "  [PASS] Restored database from $targetBackup" -ForegroundColor Green
-        }
-    } else {
-        Write-Host '  [NOTICE] No SQL backup specified or found; performing container restart rollback.' -ForegroundColor Yellow
-    }
-
-    Invoke-External -Executable 'docker' -Arguments ($composeBase + @('up', '-d', '--remove-orphans', '--wait')) | Out-Null
-    Invoke-HealthCheck
+    throw 'Remote restore is BLOCKED: a verified backup, authorized executor and completion evidence are required. -Force cannot bypass this gate. See docs/deployment/BACKUP_ROLLBACK_AND_DR.md.'
 }
 
 function Invoke-Clean {
     Stop-AllLocalServices
-    foreach ($dir in @($RunDir, $LogsDir, (Join-Path $Root '.ruff_cache'), (Join-Path $BackendDir '.ruff_cache'), (Join-Path $BackendDir '.pytest_cache'))) {
-        if (Test-Path $dir) {
-            Remove-Item -Recurse -Force $dir
-            Write-Host "  [CLEAN] Removed $dir" -ForegroundColor Green
-        }
+    $base = [IO.Path]::GetFullPath($Root).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+    foreach ($directory in @($RunDir,$LogsDir,(Join-Path $Root '.ruff_cache'),(Join-Path $BackendDir '.ruff_cache'),(Join-Path $BackendDir '.pytest_cache'))) {
+        $resolved = [IO.Path]::GetFullPath($directory)
+        if (-not $resolved.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)) { throw 'Cleanup target escapes the repository.' }
+        if (Test-Path -LiteralPath $resolved -PathType Container) { Remove-Item -LiteralPath $resolved -Recurse -Force }
     }
-    Get-ChildItem -Path $Root -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
-    Write-Host '[CLEAN] Workspace state cleaned.' -ForegroundColor Green
 }
 
 # ── Main Dispatcher ────────────────────────────────────────────────────────────
+$operationFailed = $false
 Push-Location $Root
 try {
+    if ($TargetEnv -in @('qa','prod') -and $Action -notin @('validate','audit','report','documentation','deploy','rollback')) { throw 'Local operational actions cannot target QA or PROD.' }
+    if ($Action -in @('start','restart','infra','migrate','seed','test','build','health')) { Import-LocalRuntimeEnvironment }
     switch ($Action) {
+        'menu' { Show-EnterpriseMenu }
+        'audit' {
+            $auditEnv = if ($TargetEnv -eq 'qa') { 'QA' } elseif ($TargetEnv -eq 'prod') { 'PROD' } else { 'DEV' }
+            Invoke-External -Executable $VenvPython -Arguments @((Join-Path $Root 'scripts\testing\platform_audit.py'), '--environment', $auditEnv) | Out-Null
+        }
+        'report' { Show-LatestAuditReport }
+        'openbrowser' { Open-ConfiguredApplications -SelectedService $Service }
+        'build' { Invoke-External -Executable 'pnpm' -Arguments @('build') | Out-Null }
+        'ui-test' { Invoke-External -Executable 'powershell' -Arguments @('-NoProfile','-NonInteractive','-File',(Join-Path $Root 'scripts\testing\verify_portal_themes.ps1'),'-PythonExecutable',$VenvPython) | Out-Null }
+        'documentation' { Start-Process -FilePath (Join-Path $Root 'README.md') -WindowStyle Hidden | Out-Null }
         'start' {
-            Show-Banner 'Local Platform Orchestrator'
-            Test-Prerequisites
-            Initialize-EnvFile
-            if ($DockerAll) {
-                Start-FullDockerStack
-            } else {
-                Start-InfrastructureServices
-                Initialize-PythonEnvironment
-                Initialize-FrontendDependencies
-                Invoke-Migrations
-                Invoke-DefaultSeed
-                Start-LocalApplications
-            }
+            Invoke-LocalStart
         }
         'infra' {
             Show-Banner 'Infrastructure Bootstrap'
-            Test-Prerequisites -RequireDocker
-            Initialize-EnvFile
-            $DockerInfra = $true
+            Test-Prerequisites -RequireDocker:$DockerInfra
             Start-InfrastructureServices
         }
         'migrate' {
@@ -1040,18 +800,7 @@ try {
         }
         'restart' {
             Stop-AllLocalServices
-            Start-Sleep -Seconds 2
-            if ($DockerAll) {
-                Start-FullDockerStack
-            } else {
-                Test-Prerequisites
-                Initialize-EnvFile
-                Start-InfrastructureServices
-                Initialize-PythonEnvironment
-                Initialize-FrontendDependencies
-                Invoke-Migrations
-                Start-LocalApplications
-            }
+            Invoke-LocalStart
         }
         'validate' {
             $validateScript = Join-Path $Root 'scripts\validate_infrastructure.ps1'
@@ -1070,7 +819,7 @@ try {
             Invoke-Deploy
         }
         'backup' {
-            Invoke-DatabaseBackup -ProductionPreferred | Out-Null
+            Invoke-DatabaseBackup | Out-Null
         }
         'health' {
             Invoke-HealthCheck
@@ -1079,6 +828,13 @@ try {
             Invoke-Rollback
         }
     }
+} catch {
+    $operationFailed = $true
+    Write-Host "[FAILED] $($_.Exception.Message)" -ForegroundColor Red
 } finally {
     Pop-Location
+    $env:PATH = $previousNodePath
+    $env:PNPM_CONFIG_PM_ON_FAIL = $previousPnpmManagerPolicy
 }
+if ($operationFailed) { exit 1 }
+exit 0

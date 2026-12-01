@@ -1900,6 +1900,19 @@ async def _load_submission_target(
         }
         return campaign.business_id, campaign.location_id, 1, snap_hash, snap_json, None, None
 
+    if ttype == ApprovalTargetType.AUTOMATION_STEP.value:
+        if dto.channel_entity_id is None:
+            raise ValidationException("An automation approval step is required.")
+        from app.modules.automation.service import approval_target_snapshot
+
+        business_id, snapshot = await approval_target_snapshot(
+            db, tenant_context, dto.channel_entity_id
+        )
+        snapshot_hash = compute_content_snapshot_hash(
+            title=snapshot["title"], base_body=snapshot["base_body"]
+        )
+        return business_id, None, 1, snapshot_hash, snapshot, None, None
+
     raise ValidationException(f"Unsupported target_type '{dto.target_type}'.")
 
 
@@ -2595,6 +2608,31 @@ async def _sync_linked_targets_after_transition(
     actor_user_id: uuid.UUID | None,
 ) -> None:
     """Propagates workflow outcomes onto linked ContentSchedule, AiGeneratedContent, or Channel Post."""
+    if instance.business_id and new_status in {"APPROVED", "REJECTED"}:
+        from app.common.events import stage_business_event
+
+        lineage = None
+        if (
+            instance.target_type == ApprovalTargetType.AUTOMATION_STEP.value
+            and instance.channel_entity_id
+        ):
+            from app.modules.automation.service import approval_event_lineage
+
+            lineage = await approval_event_lineage(
+                db, instance.organization_id, instance.channel_entity_id
+            )
+        stage_business_event(
+            db,
+            organization_id=instance.organization_id,
+            business_id=instance.business_id,
+            lineage=lineage,
+            event_type="approval.completed" if new_status == "APPROVED" else "approval.rejected",
+            facts={
+                "business_id": str(instance.business_id),
+                "approval_instance_id": str(instance.id),
+                "status": new_status,
+            },
+        )
     now = datetime.now(timezone.utc)
     if instance.content_schedule_id is not None:
         sched = (
@@ -4222,3 +4260,44 @@ async def get_org_approvals_dashboard_metrics(
         "my_pending_tasks": my_pending,
         "org_in_review": org_in_review,
     }
+
+
+async def ensure_automation_approval(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    operation_id: uuid.UUID,
+    workflow_id: uuid.UUID | None = None,
+) -> dict:
+    """One existing approval instance per immutable automation step, including terminals."""
+    from app.modules.automation.service import approval_target_snapshot
+
+    await approval_target_snapshot(db, tenant_context, operation_id)
+    if not tenant_context.has_permission(Permission.APPROVALS_SUBMIT.value):
+        raise ForbiddenException("Approval submission is not permitted.")
+    existing = (
+        await db.execute(
+            select(ApprovalInstance)
+            .where(
+                ApprovalInstance.organization_id == tenant_context.organization.id,
+                ApprovalInstance.target_type == ApprovalTargetType.AUTOMATION_STEP.value,
+                ApprovalInstance.channel_entity_id == operation_id,
+                ApprovalInstance.is_deleted.is_(False),
+            )
+            .order_by(ApprovalInstance.created_at)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing:
+        return {"approval_instance_id": str(existing.id), "status": existing.status}
+    instance = await submit_for_approval(
+        db,
+        tenant_context=tenant_context,
+        dto=ApprovalSubmitRequestDTO(
+            target_type=ApprovalTargetType.AUTOMATION_STEP.value,
+            channel_entity_id=operation_id,
+            workflow_id=workflow_id,
+            submission_notes="Approval requested by a Marketing Automation workflow.",
+        ),
+    )
+    return {"approval_instance_id": str(instance.id), "status": instance.status}
