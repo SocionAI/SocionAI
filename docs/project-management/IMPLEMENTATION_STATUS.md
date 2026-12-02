@@ -915,3 +915,17 @@ build validation. These focused checks precede the final combined checkpoint.
 ### 25.2 Honest Verification Summary (DEV Sandbox Scope)
 - **Provenance-Bound Audit & Verification Tooling:** `scripts/testing/run_platform_checks.py` (14 suites), `build_container_images.py`, `verify_portal_themes.ps1`, `verify_backend_services.ps1 -VerifyPortals` (restricted `audit_app` role, real Postgres/Redis/Silo/Mailpit/Worker/Beat + Playwright), `verify_compose_services.py`, and `platform_audit.py`.
 - **Scope Limits:** DEV/sandbox mode only (`ENABLE_SANDBOX_MODE=true`); live external providers, live Stripe/Razorpay payments, native mobile APK/IPA device runs, and QA/PROD promotions remain gated/untested until explicit authorization and credentials.
+
+## 26. Milestone 26 — Consolidated Analytics, Business Intelligence & Enterprise Reporting (Prompt 34)
+
+### 26.1 Key Capabilities Delivered
+- **Centralized Analytics Engine (`apps/backend/app/modules/analytics/`, Migration `20261202_0025`, ADR-0029):**
+  - 2 global catalog tables + 9 RLS-enforced tenant tables with composite `(organization_id, created_at DESC)` indexes and idempotent `AnalyticsDailyRollup` keys (`uq_analytics_rollup_idempotent`).
+  - Verified RBAC permissions (`analytics:ads_view`, `analytics:financial_view`, `analytics:agency_portfolio_view`, `reports:create|edit|export|schedule|recipients_manage`, `platform:analytics_view`) and billing entitlements (`analytics.*`, `reports.*`).
+  - Reuses all 10 provider adapters/snapshots (plus newly added GBP Performance API v1 daily metrics & search keywords), Campaign Management budgets/UTMs/snapshots, Publishing Scheduler post performance/reuse flags (no auto-republish), and `AgencyClientRelationship` bounds with single-currency integrity and strict `MetricAvailabilityStatus` reporting.
+- **Custom Report Builder, Exporters & Scheduled Email Delivery:**
+  - Zero-dependency pure-Python PDF (`%PDF-1.4`), OOXML `.xlsx`, and UTF-8 `.csv` generators with formula-injection sanitization, private S3/authenticated download endpoints, 8 reusable templates, and idempotent Celery Beat recurring delivery via `EmailService`.
+- **Grounded AI Insights & Platform Admin BI:**
+  - FinOps-tracked AI summaries (`ai_engine` gateway) honoring `ai_insights_enabled` admin opt-out, plus `GET /api/v1/platform/admin/bi` for authorized platform administrators.
+- **Cross-Platform Interfaces:**
+  - Shared `@damco/ts-types` analytics contracts & `@damco/ui` chart/card components (`AnalyticsCharts.tsx`), Customer Web (`AnalyticsWorkspacePanel.tsx`), Admin Web (`AdminBiPanel.tsx`), and Mobile (`apps/mobile/app/(tabs)/analytics.tsx`).

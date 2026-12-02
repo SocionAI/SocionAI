@@ -140,3 +140,7 @@ bounded sweeps; no additional runtime service is introduced.
 
 See [ADR 0028](../adr/0028-durable-marketing-workflows.md) and the
 [Marketing Automation acceptance plan](../product/MARKETING_AUTOMATION.md).
+
+## Consolidated Analytics, BI & Reporting extension (Prompt 34)
+
+`apps/backend/app/modules/analytics/` consolidates normalized metrics across all 10 integration adapters, campaigns, publishing schedules, and agency/multi-location portfolios into `analytics_daily_rollups`, with strict IANA timezone windowing, availability-state differentiation, formula-safe pure-Python PDF/XLSX/CSV exporters, `EmailService` scheduled delivery, optional `ai_engine` grounded insights, and `PlatformPermission.ANALYTICS_PLATFORM_VIEW` Admin BI. See [ADR-0029](../adr/0029-consolidated-analytics-bi-and-reporting.md) and [CONSOLIDATED_ANALYTICS_AND_BI.md](../analytics/CONSOLIDATED_ANALYTICS_AND_BI.md).

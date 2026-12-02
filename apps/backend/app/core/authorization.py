@@ -152,6 +152,16 @@ class Permission(str, Enum):
     CAMPAIGNS_ANALYTICS_VIEW = "campaigns:analytics_view"
     CAMPAIGNS_EXPORT = "campaigns:export"
 
+    # Consolidated Analytics, BI & Enterprise Reporting (Prompt 34)
+    ANALYTICS_ADS_VIEW = "analytics:ads_view"
+    ANALYTICS_FINANCIAL_VIEW = "analytics:financial_view"
+    ANALYTICS_AGENCY_PORTFOLIO_VIEW = "analytics:agency_portfolio_view"
+    REPORTS_CREATE = "reports:create"
+    REPORTS_EDIT = "reports:edit"
+    REPORTS_EXPORT = "reports:export"
+    REPORTS_SCHEDULE = "reports:schedule"
+    REPORTS_RECIPIENTS_MANAGE = "reports:recipients_manage"
+
 
 class PlatformAdminRole(str, Enum):
     SUPER_ADMIN = "SUPER_ADMIN"
@@ -184,6 +194,7 @@ class PlatformPermission(str, Enum):
     SUPPORT_MANAGE = "platform:support_manage"
     FLAGS_MANAGE = "platform:flags_manage"
     AUDIT_READ = "platform:audit_read"
+    ANALYTICS_PLATFORM_VIEW = "platform:analytics_view"
 
 
 PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
@@ -1049,6 +1060,83 @@ for _permission_matrix in (ROLE_PERMISSIONS, BUSINESS_ROLE_PERMISSIONS):
             _role_permissions.update(
                 {Permission.AUTOMATION_MANAGE.value, Permission.AUTOMATION_EXECUTE.value}
             )
+
+# Prompt 34 Consolidated Analytics & Reporting granular role mapping
+for _role_name in ("OWNER", "ADMIN"):
+    ROLE_PERMISSIONS[_role_name].update(
+        {
+            Permission.ANALYTICS_VIEW.value,
+            Permission.ANALYTICS_ADS_VIEW.value,
+            Permission.ANALYTICS_FINANCIAL_VIEW.value,
+            Permission.ANALYTICS_AGENCY_PORTFOLIO_VIEW.value,
+            Permission.REPORTS_CREATE.value,
+            Permission.REPORTS_EDIT.value,
+            Permission.REPORTS_EXPORT.value,
+            Permission.REPORTS_SCHEDULE.value,
+            Permission.REPORTS_RECIPIENTS_MANAGE.value,
+        }
+    )
+
+ROLE_PERMISSIONS["MEMBER"].update(
+    {
+        Permission.ANALYTICS_ADS_VIEW.value,
+        Permission.REPORTS_CREATE.value,
+        Permission.REPORTS_EDIT.value,
+        Permission.REPORTS_EXPORT.value,
+    }
+)
+ROLE_PERMISSIONS["COLLABORATOR"].update(
+    {
+        Permission.ANALYTICS_VIEW.value,
+        Permission.REPORTS_CREATE.value,
+    }
+)
+
+for _biz_role in ("BUSINESS_OWNER", "BUSINESS_MANAGER", "MARKETING_MANAGER"):
+    BUSINESS_ROLE_PERMISSIONS[_biz_role].update(
+        {
+            Permission.ANALYTICS_ADS_VIEW.value,
+            Permission.ANALYTICS_FINANCIAL_VIEW.value,
+            Permission.ANALYTICS_AGENCY_PORTFOLIO_VIEW.value,
+            Permission.REPORTS_CREATE.value,
+            Permission.REPORTS_EDIT.value,
+            Permission.REPORTS_EXPORT.value,
+            Permission.REPORTS_SCHEDULE.value,
+            Permission.REPORTS_RECIPIENTS_MANAGE.value,
+        }
+    )
+
+BUSINESS_ROLE_PERMISSIONS["BRANCH_MANAGER"].update(
+    {
+        Permission.ANALYTICS_ADS_VIEW.value,
+        Permission.REPORTS_CREATE.value,
+        Permission.REPORTS_EDIT.value,
+        Permission.REPORTS_EXPORT.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["ANALYST"].update(
+    {
+        Permission.ANALYTICS_ADS_VIEW.value,
+        Permission.ANALYTICS_FINANCIAL_VIEW.value,
+        Permission.REPORTS_CREATE.value,
+        Permission.REPORTS_EDIT.value,
+        Permission.REPORTS_EXPORT.value,
+        Permission.REPORTS_SCHEDULE.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["CONTENT_CREATOR"].update(
+    {
+        Permission.ANALYTICS_VIEW.value,
+        Permission.REPORTS_CREATE.value,
+    }
+)
+
+for _plat_role in (
+    PlatformAdminRole.RELEASE_MANAGER.value,
+    PlatformAdminRole.OPS_ADMIN.value,
+    PlatformAdminRole.SUPPORT_ADMIN.value,
+):
+    PLATFORM_ROLE_PERMISSIONS[_plat_role].add(PlatformPermission.ANALYTICS_PLATFORM_VIEW.value)
 
 
 def business_role_has_permission(role: str, permission: str) -> bool:

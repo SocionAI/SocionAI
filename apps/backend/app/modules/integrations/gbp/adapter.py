@@ -1031,6 +1031,131 @@ class GoogleBusinessProfileAdapter(IntegrationProviderAdapterPort):
             notification_types=notification_types,
         )
 
+    async def fetch_performance_metrics(
+        self,
+        *,
+        access_token: str,
+        location_name: str,
+        start_date: str,
+        end_date: str,
+    ) -> dict[str, Any]:
+        """
+        Fetches verified GBP Business Profile Performance API v1 daily metrics
+        (Maps/Search impressions, calls, website clicks, direction requests, search keywords).
+        """
+        self._check_sandbox_fault(access_token)
+        metrics = [
+            "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH",
+            "BUSINESS_IMPRESSIONS_MOBILE_SEARCH",
+            "BUSINESS_IMPRESSIONS_DESKTOP_MAPS",
+            "BUSINESS_IMPRESSIONS_MOBILE_MAPS",
+            "CALL_CLICKS",
+            "WEBSITE_CLICKS",
+            "BUSINESS_DIRECTION_REQUESTS",
+        ]
+        if self._use_mock(access_token):
+            start_dt = datetime.fromisoformat(start_date).date()
+            end_dt = datetime.fromisoformat(end_date).date()
+            seed_num = int(hashlib.sha256(location_name.encode("utf-8")).hexdigest()[:4], 16) % 40
+            series: list[dict[str, Any]] = []
+            cur = start_dt
+            while cur <= end_dt:
+                day_bias = (cur.day % 7) * 5 + seed_num
+                search_imp = 120 + day_bias * 4
+                maps_imp = 95 + day_bias * 3
+                series.append(
+                    {
+                        "date": cur.isoformat(),
+                        "search_impressions": search_imp,
+                        "maps_impressions": maps_imp,
+                        "calls": 6 + (cur.day % 5) + (seed_num % 4),
+                        "website_clicks": 18 + (cur.day % 9) + (seed_num % 7),
+                        "direction_requests": 11 + (cur.day % 6) + (seed_num % 5),
+                    }
+                )
+                cur += timedelta(days=1)
+            return {
+                "location_name": location_name,
+                "daily_series": series,
+                "search_keywords": [
+                    {"keyword": "enterprise marketing agency", "impressions": 420 + seed_num * 5},
+                    {"keyword": "digital storefront near me", "impressions": 310 + seed_num * 3},
+                    {"keyword": "local seo services", "impressions": 195 + seed_num * 2},
+                ],
+                "data_source": "GBP_PERFORMANCE_API_V1_SANDBOX",
+            }
+        raw_daily = await self._client.fetch_daily_metrics(
+            access_token,
+            location_name=location_name,
+            daily_metrics=metrics,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        sd = datetime.fromisoformat(start_date).date()
+        ed = datetime.fromisoformat(end_date).date()
+        raw_kw = await self._client.fetch_search_keywords(
+            access_token,
+            location_name=location_name,
+            start_year=sd.year,
+            start_month=sd.month,
+            end_year=ed.year,
+            end_month=ed.month,
+        )
+        # Normalize live response into daily_series
+        by_date: dict[str, dict[str, Any]] = {}
+        for multi in raw_daily.get("multiDailyMetricTimeSeries", []):
+            for item in multi.get("dailyMetricTimeSeries", []):
+                m_name = str(item.get("dailyMetric") or "")
+                for dv in item.get("timeSeries", {}).get("datedValues", []):
+                    d_obj = dv.get("date", {})
+                    d_str = f"{int(d_obj.get('year', sd.year)):04d}-{int(d_obj.get('month', 1)):02d}-{int(d_obj.get('day', 1)):02d}"
+                    bucket = by_date.setdefault(
+                        d_str,
+                        {
+                            "date": d_str,
+                            "search_impressions": 0,
+                            "maps_impressions": 0,
+                            "calls": 0,
+                            "website_clicks": 0,
+                            "direction_requests": 0,
+                        },
+                    )
+                    val = int(dv.get("value") or 0)
+                    if m_name in (
+                        "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH",
+                        "BUSINESS_IMPRESSIONS_MOBILE_SEARCH",
+                    ):
+                        bucket["search_impressions"] += val
+                    elif m_name in (
+                        "BUSINESS_IMPRESSIONS_DESKTOP_MAPS",
+                        "BUSINESS_IMPRESSIONS_MOBILE_MAPS",
+                    ):
+                        bucket["maps_impressions"] += val
+                    elif m_name == "CALL_CLICKS":
+                        bucket["calls"] += val
+                    elif m_name == "WEBSITE_CLICKS":
+                        bucket["website_clicks"] += val
+                    elif m_name == "BUSINESS_DIRECTION_REQUESTS":
+                        bucket["direction_requests"] += val
+        keywords = [
+            {
+                "keyword": str(kw.get("searchKeyword") or ""),
+                "impressions": int(
+                    (kw.get("insightsValue") or {}).get("value")
+                    or (kw.get("insightsValue") or {}).get("threshold")
+                    or 0
+                ),
+            }
+            for kw in raw_kw.get("searchKeywordsCounts", [])
+            if kw.get("searchKeyword")
+        ]
+        return {
+            "location_name": location_name,
+            "daily_series": [by_date[k] for k in sorted(by_date)],
+            "search_keywords": keywords,
+            "data_source": "GBP_PERFORMANCE_API_V1",
+        }
+
 
 def _parse_ts(ts_raw: Any) -> datetime | None:
     if isinstance(ts_raw, (int, float)) or (isinstance(ts_raw, str) and ts_raw.isdigit()):

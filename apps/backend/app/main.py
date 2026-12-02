@@ -15,6 +15,11 @@ from app.core.logging import configure_logging
 from app.core.middleware import CorrelationIdMiddleware, RequestSizeLimitMiddleware
 from app.core.redis import close_redis_pool
 from app.modules.ai_engine.router import router as ai_engine_router
+from app.modules.analytics.router import (
+    admin_bi_router,
+    analytics_router,
+    reports_router,
+)
 from app.modules.approvals.router import router as approvals_router
 from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
@@ -121,6 +126,9 @@ def create_application() -> FastAPI:
     app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
     app.include_router(campaigns_router, prefix=settings.API_V1_PREFIX)
     app.include_router(automation_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(analytics_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(reports_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(admin_bi_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
 

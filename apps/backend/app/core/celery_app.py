@@ -49,6 +49,7 @@ celery_app = Celery(
         "app.modules.inbox.tasks",
         "app.modules.campaigns.tasks",
         "app.modules.automation.tasks",
+        "app.modules.analytics.tasks",
     ],
 )
 
@@ -120,6 +121,7 @@ celery_app.conf.update(
         "app.modules.inbox.tasks.*": {"queue": "sync"},
         "app.modules.campaigns.tasks.*": {"queue": "publishing"},
         "app.modules.automation.tasks.*": {"queue": "default"},
+        "app.modules.analytics.tasks.*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
@@ -196,6 +198,14 @@ celery_app.conf.update(
         "google-analytics-sync-sweep": {
             "task": "app.modules.integrations.google_analytics.tasks.run_google_analytics_sync_sweep_task",
             "schedule": 3600.0,
+        },
+        "analytics-rollup-sync-sweep": {
+            "task": "app.modules.analytics.tasks.run_analytics_rollup_sync_sweep_task",
+            "schedule": 900.0,
+        },
+        "bi-scheduled-reports-sweep": {
+            "task": "app.modules.analytics.tasks.run_bi_scheduled_reports_sweep_task",
+            "schedule": 60.0,
         },
     },
 )

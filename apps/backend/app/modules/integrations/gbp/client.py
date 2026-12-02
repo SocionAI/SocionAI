@@ -17,6 +17,7 @@ from app.core.ssrf import validate_external_url
 GBP_ACCOUNTS_BASE_URL = "https://mybusinessaccountmanagement.googleapis.com/v1"
 GBP_INFO_BASE_URL = "https://mybusinessbusinessinformation.googleapis.com/v1"
 GBP_NOTIFICATIONS_BASE_URL = "https://mybusinessnotifications.googleapis.com/v1"
+GBP_PERFORMANCE_BASE_URL = "https://businessprofileperformance.googleapis.com/v1"
 GBP_V4_BASE_URL = "https://mybusiness.googleapis.com/v4"
 GBP_UPLOAD_V1_BASE_URL = "https://mybusiness.googleapis.com/upload/v1"
 GOOGLE_OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -207,7 +208,7 @@ class GBPHttpClient:
         url: str,
         *,
         access_token: str | None = None,
-        params: dict[str, Any] | None = None,
+        params: dict[str, Any] | list[tuple[str, Any]] | None = None,
         json_body: dict[str, Any] | None = None,
         data_body: dict[str, Any] | None = None,
         content_bytes: bytes | None = None,
@@ -598,5 +599,58 @@ class GBPHttpClient:
                 "name": f"{account_name}/notificationSetting",
                 "pubsubTopic": pubsub_topic,
                 "notificationTypes": notification_types,
+            },
+        )
+
+    # ── Business Profile Performance API v1 ──────────────────────────────────
+
+    async def fetch_daily_metrics(
+        self,
+        access_token: str,
+        *,
+        location_name: str,
+        daily_metrics: list[str],
+        start_date: str,
+        end_date: str,
+    ) -> dict[str, Any]:
+        sy, sm, sd = (int(p) for p in start_date.split("-"))
+        ey, em, ed = (int(p) for p in end_date.split("-"))
+        params: list[tuple[str, Any]] = [("dailyMetrics", m) for m in daily_metrics]
+        params.extend(
+            [
+                ("dailyRange.startDate.year", sy),
+                ("dailyRange.startDate.month", sm),
+                ("dailyRange.startDate.day", sd),
+                ("dailyRange.endDate.year", ey),
+                ("dailyRange.endDate.month", em),
+                ("dailyRange.endDate.day", ed),
+            ]
+        )
+        return await self._request(
+            "GET",
+            f"{GBP_PERFORMANCE_BASE_URL}/{location_name}:fetchMultiDailyMetricsTimeSeries",
+            access_token=access_token,
+            params=params,
+        )
+
+    async def fetch_search_keywords(
+        self,
+        access_token: str,
+        *,
+        location_name: str,
+        start_year: int,
+        start_month: int,
+        end_year: int,
+        end_month: int,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "GET",
+            f"{GBP_PERFORMANCE_BASE_URL}/{location_name}/searchkeywords/impressions/monthly",
+            access_token=access_token,
+            params={
+                "monthlyRange.startMonth.year": start_year,
+                "monthlyRange.startMonth.month": start_month,
+                "monthlyRange.endMonth.year": end_year,
+                "monthlyRange.endMonth.month": end_month,
             },
         )

@@ -1911,6 +1911,127 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
         )
     summary["platform_ops_and_support"] = "SEEDED"
 
+    # Seed Consolidated Analytics & BI (Prompt 34)
+    await _api(
+        client,
+        "POST",
+        "/api/v1/analytics/sync",
+        token=owner_tok,
+        org_id=retail_org_id,
+        json_body={"preset": "last_30d", "timezone_name": "UTC"},
+        label="Run initial analytics rollup sync",
+    )
+    existing_reports = (
+        await _api(
+            client,
+            "GET",
+            "/api/v1/reports?page=1&page_size=20",
+            token=owner_tok,
+            org_id=retail_org_id,
+            label="Check existing BI reports",
+        )
+    ).get("data", [])
+    report_id: str | None = existing_reports[0]["id"] if existing_reports else None
+    if not existing_reports:
+        created_rep = (
+            await _api(
+                client,
+                "POST",
+                "/api/v1/reports",
+                token=owner_tok,
+                org_id=retail_org_id,
+                json_body={
+                    "name": "Executive 30-Day Omnichannel Report",
+                    "description": "Pre-seeded executive report combining GBP, social, ads, and GA4 KPIs.",
+                    "template_key": "monthly_marketing_performance",
+                    "business_id": biz_id,
+                    "config": {
+                        "date_preset": "last_30d",
+                        "timezone_name": "UTC",
+                        "compare_previous_period": True,
+                        "platforms": [
+                            "gbp",
+                            "facebook",
+                            "instagram",
+                            "linkedin",
+                            "google_ads",
+                            "google_analytics",
+                        ],
+                        "metrics": [
+                            "impressions",
+                            "reach",
+                            "engagement",
+                            "sessions",
+                            "conversions",
+                            "spend",
+                            "roas",
+                        ],
+                        "dimensions": ["date", "platform"],
+                    },
+                },
+                label="Create sample BI custom report",
+            )
+        ).get("data", {})
+        report_id = created_rep.get("id")
+        if report_id:
+            await _api(
+                client,
+                "POST",
+                f"/api/v1/reports/{report_id}/export",
+                token=owner_tok,
+                org_id=retail_org_id,
+                json_body={"export_format": "PDF"},
+                label="Export sample BI PDF report",
+            )
+            await _api(
+                client,
+                "POST",
+                "/api/v1/reports/schedules",
+                token=owner_tok,
+                org_id=retail_org_id,
+                json_body={
+                    "report_definition_id": report_id,
+                    "name": "Weekly Executive BI Digest",
+                    "frequency": "WEEKLY",
+                    "timezone_name": "UTC",
+                    "export_format": "PDF",
+                    "recipients": [
+                        {
+                            "recipient_type": "USER",
+                            "user_id": owner_uid,
+                            "email": "owner@damco.example.com",
+                        }
+                    ],
+                },
+                label="Create sample BI scheduled delivery",
+            )
+    existing_insights = (
+        await _api(
+            client,
+            "GET",
+            "/api/v1/analytics/insights",
+            token=owner_tok,
+            org_id=retail_org_id,
+            label="Check existing BI AI insights",
+        )
+    ).get("data", [])
+    if not existing_insights:
+        await _api(
+            client,
+            "POST",
+            "/api/v1/analytics/insights/generate",
+            token=owner_tok,
+            org_id=retail_org_id,
+            json_body={
+                "preset": "last_30d",
+                "timezone_name": "UTC",
+                "business_id": biz_id,
+            },
+            expected=(200, 201, 400, 422),
+            label="Generate sample grounded BI AI insight",
+        )
+    summary["analytics_bi"] = "SEEDED"
+
 
 async def seed_dev_demo_data() -> dict[str, Any]:
     """Idempotently seeds comprehensive realistic DEV/Sandbox demo records across all modules."""

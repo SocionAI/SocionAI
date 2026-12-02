@@ -78,6 +78,7 @@ class EmailSendRequest:
     organization_id: uuid.UUID | None = None
     user_id: uuid.UUID | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    attachments: list[tuple[str, bytes, str]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -201,6 +202,7 @@ def _dispatch_smtp_sync(
     html_body: str | None,
     message_id: str,
     capture_only: bool = False,
+    attachments: list[tuple[str, bytes, str]] | None = None,
 ) -> None:
     if capture_only:
         if username or password or use_tls:
@@ -214,6 +216,14 @@ def _dispatch_smtp_sync(
     msg.set_content(text_body)
     if html_body:
         msg.add_alternative(html_body, subtype="html")
+    for filename, content_bytes, mime_type in attachments or []:
+        maintype, _, subtype = mime_type.partition("/")
+        msg.add_attachment(
+            content_bytes,
+            maintype=maintype or "application",
+            subtype=subtype or "octet-stream",
+            filename=filename,
+        )
 
     with smtplib.SMTP(host, port, timeout=10) as client:
         client.ehlo()
@@ -281,6 +291,7 @@ class EmailService:
                     html_body=req.html_body,
                     message_id=msg_id,
                     capture_only=capture_only,
+                    attachments=req.attachments,
                 )
             except _CaptureTransportRefused:
                 status = "FAILED"

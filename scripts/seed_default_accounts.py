@@ -550,6 +550,40 @@ async def _seed_billing_and_taxonomy(db) -> None:
             "executions",
         )
     )
+    catalogue_items.extend(
+        [
+            (
+                "analytics.unified.enabled",
+                "Consolidated Analytics & BI Hub",
+                "ANALYTICS",
+                "boolean",
+            ),
+            (
+                "analytics.ai_insights.enabled",
+                "AI-Powered BI Insights & Summaries",
+                "ANALYTICS",
+                "boolean",
+            ),
+            (
+                "reports.custom.max",
+                "Saved Custom BI Report Definitions",
+                "ANALYTICS",
+                "reports",
+            ),
+            (
+                "reports.exports.monthly",
+                "Monthly PDF/XLSX/CSV BI Report Exports",
+                "ANALYTICS",
+                "exports",
+            ),
+            (
+                "reports.schedules.max",
+                "Recurring Scheduled BI Report Deliveries",
+                "ANALYTICS",
+                "schedules",
+            ),
+        ]
+    )
     for f_key, f_name, f_cat, f_unit in catalogue_items:
         exists = (
             await db.execute(
@@ -827,6 +861,20 @@ async def _seed_billing_and_taxonomy(db) -> None:
                 "automation.runs.monthly",
                 2000 if p["plan_type"] == PlanType.STANDARD.value else 20000,
             ),
+            ("analytics.unified.enabled", 1),
+            ("analytics.ai_insights.enabled", 1),
+            (
+                "reports.custom.max",
+                15 if p["plan_type"] == PlanType.STANDARD.value else 150,
+            ),
+            (
+                "reports.exports.monthly",
+                100 if p["plan_type"] == PlanType.STANDARD.value else 1000,
+            ),
+            (
+                "reports.schedules.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
         ):
             existing_pf = (
                 await db.execute(
@@ -972,6 +1020,9 @@ async def seed_all() -> dict[str, object]:
             )
 
         await _seed_billing_and_taxonomy(db)
+        from app.modules.analytics.catalog import ensure_catalog_seeded
+
+        await ensure_catalog_seeded(db)
         await db.commit()
 
         return {

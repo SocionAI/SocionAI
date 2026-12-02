@@ -15,6 +15,7 @@ import React, { useEffect, useState } from "react";
 import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { AdminAutomationMonitorPanel } from "@/components/AdminAutomationMonitorPanel";
 import { AdminBillingPanel } from "@/components/AdminBillingPanel";
+import { AdminBiPanel } from "@/components/AdminBiPanel";
 import { AdminOpsTelemetryPanel } from "@/components/AdminOpsTelemetryPanel";
 import { AdminOrganizationsPanel } from "@/components/AdminOrganizationsPanel";
 import { AdminOverviewPanel } from "@/components/AdminOverviewPanel";
@@ -30,6 +31,7 @@ type AdminTab =
   | "releases"
   | "ops"
   | "automations"
+  | "bi"
   | "organizations"
   | "billing"
   | "taxonomy"
@@ -87,6 +89,7 @@ export default function AdminDashboardPage(): React.ReactElement {
     { id: "releases", label: "Releases, Approvals & Deploy" },
     { id: "ops", label: "Monitoring, Tests & Users" },
     { id: "automations", label: "Automation Monitoring" },
+    { id: "bi", label: "Platform BI & Reporting" },
     { id: "ai_governance", label: "AI Providers & Models" },
     { id: "organizations", label: "Organizations" },
     { id: "billing", label: "Plans & Coupons" },
@@ -136,6 +139,7 @@ export default function AdminDashboardPage(): React.ReactElement {
         {activeTab === "releases" && <AdminReleaseGovernancePanel />}
         {activeTab === "ops" && <AdminOpsTelemetryPanel />}
         {activeTab === "automations" && <AdminAutomationMonitorPanel />}
+        {activeTab === "bi" && <AdminBiPanel />}
         {activeTab === "organizations" && <AdminOrganizationsPanel />}
         {activeTab === "billing" && <AdminBillingPanel />}
         {activeTab === "taxonomy" && <AdminTaxonomyBusinessPanel />}

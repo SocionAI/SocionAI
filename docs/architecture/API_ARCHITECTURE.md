@@ -296,3 +296,9 @@ Collection endpoints reuse common pagination/sorting and return `meta.pagination
 Runs pin a published workflow version; step labels come from that version.
 Mutation errors use the common friendly error envelope; internal exception messages,
 lease tokens and credentials are excluded. See [the acceptance plan](../product/MARKETING_AUTOMATION.md).
+
+## 13. Consolidated Analytics, BI & Reporting Endpoints (Prompt 34)
+
+- **Consolidated Analytics (`/api/v1/analytics/*`):** `GET /catalog`, `GET/PATCH /settings`, `GET /dashboard` (preset/custom dates, IANA timezone, prior-period comparison, currency isolation, strict `MetricAvailabilityStatus`), `GET /platforms/{provider_key}` (all 10 platforms), `GET /campaigns` (`ListQueryParams`), `GET /content`, `POST /content/{post_id}/reuse-candidate` (bookmark only; zero auto-republish), `GET /agency-locations` (`AgencyClientRelationship` & `restricted_business_ids` bounds), `POST /sync`, `GET /sync-runs`, `GET /insights`, `POST /insights/generate` (FinOps-tracked, toggle-gated).
+- **Custom Report Builder, Export & Schedules (`/api/v1/reports/*`):** `GET /templates` (`8` reusable templates), `POST /preview`, `GET/POST /reports`, `GET/PATCH/DELETE /reports/{report_id}`, `POST /reports/{report_id}/preview`, `POST /reports/{report_id}/export` (`PDF`/`XLSX`/`CSV`), `GET /executions`, `GET /executions/{execution_id}/download` (authenticated private download only), `GET/POST /schedules`, `PATCH /schedules/{schedule_id}`, `POST /schedules/{schedule_id}/execute` (`Idempotency-Key` + `EmailService` verified-recipient delivery).
+- **Platform Admin BI (`/api/v1/platform/admin/bi`):** Guarded by `PlatformPermission.ANALYTICS_PLATFORM_VIEW`, returning fleet counts, subscription totals, connection health, sync activity, report export totals, AI token usage, and storage bytes without tenant content leakage.

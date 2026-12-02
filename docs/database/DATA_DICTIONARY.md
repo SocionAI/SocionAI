@@ -326,3 +326,19 @@ All six tables include `organization_id`, matching `tenant_id`, UUID primary key
 and UTC creation/update times. Runtime and reporting contracts omit private leases.
 `AUTOMATION_STEP` is an additional target of the existing approval engine; it uses
 that engine's reviewer, decision and audit records.
+
+## 18. Consolidated Analytics, BI & Reporting Tables (`20261202_0025`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `analytics_metric_definitions` | Global | Normalized cross-platform KPI catalog (`unit`, `aggregation_type`, `supported_providers_json`, financial/advertising flags). |
+| `bi_report_templates` | Global | 8 curated system BI report templates (`monthly_marketing_performance`, `gbp_local_performance`, etc.). |
+| `analytics_daily_rollups` | Yes (`ENABLE + FORCE`) | Timezone-aware, currency-safe daily metric rollups (`uq_analytics_rollup_idempotent`) storing numerator/denominator for ratios and availability status. |
+| `analytics_sync_runs` | Yes (`ENABLE + FORCE`) | Per-provider sync job history, processed counts, rate-limit remaining, freshness lag seconds, and sanitized errors. |
+| `analytics_settings` | Yes (`ENABLE + FORCE`) | Tenant opt-in/out for AI Insights (`ai_insights_enabled`), default IANA timezone, and currency. |
+| `bi_report_definitions` | Yes (`ENABLE + FORCE`) | Saved custom report builder configurations (data sources, metrics, filters, ordered sections). |
+| `bi_scheduled_reports` | Yes (`ENABLE + FORCE`) | Recurring BI report delivery schedules (`DAILY`, `WEEKLY`, `MONTHLY`, `CUSTOM`) with `next_run_at` & idempotency token. |
+| `bi_report_recipients` | Yes (`ENABLE + FORCE`) | Verified internal member and explicitly authorized external recipients for scheduled report emails. |
+| `bi_report_executions` | Yes (`ENABLE + FORCE`) | Export execution audit and private S3 artifact metadata (`export_format`, `s3_key`, `checksum_sha256`, bytes). |
+| `analytics_ai_insights` | Yes (`ENABLE + FORCE`) | Grounded AI insights storing reporting period, supporting metrics JSON, facts vs recommendations, and prompt/completion token counts. |
+| `analytics_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable tenant audit trail covering report creation, export, schedule execution, settings, and AI generation. |

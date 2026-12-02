@@ -23,6 +23,7 @@ import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
 import { XSocialPanel } from "@/components/XSocialPanel";
 import { YouTubePanel } from "@/components/YouTubePanel";
 import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
+import { AnalyticsWorkspacePanel } from "@/components/analytics/AnalyticsWorkspacePanel";
 import { CampaignsWorkspacePanel } from "@/components/campaigns/CampaignsWorkspacePanel";
 import { AutomationWorkspacePanel } from "@/components/automation/AutomationWorkspacePanel";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
@@ -48,6 +49,7 @@ type CustomerTab =
   | "whatsapp"
   | "google_ads"
   | "google_analytics"
+  | "analytics"
   | "billing"
   | "campaigns"
   | "automations"
@@ -178,6 +180,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "youtube", label: "YouTube", group: "Channels" },
     { id: "pinterest", label: "Pinterest", group: "Channels" },
     { id: "whatsapp", label: "WhatsApp", group: "Channels" },
+    { id: "analytics", label: "Analytics & BI", group: "Analytics & Growth" },
     { id: "google_ads", label: "Google Ads", group: "Analytics & Growth" },
     { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth" },
     { id: "billing", label: "Subscription & Billing", group: "Account" },
@@ -268,6 +271,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "whatsapp" && <WhatsAppPanel />}
         {activeTab === "google_ads" && <GoogleAdsPanel />}
         {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
+        {activeTab === "analytics" && <AnalyticsWorkspacePanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}

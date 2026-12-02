@@ -185,3 +185,4 @@ SMTP configuration or unsafe DNS results from sending real sandbox email.
 
 
 - [ADR 0028: Durable tenant-scoped marketing workflows](../adr/0028-durable-marketing-workflows.md) — immutable versions, transactional facts, current actor authorization, bounded recovery and data-preserving rollback.
+- [ADR 0029: Consolidated analytics, BI & enterprise reporting](../adr/0029-consolidated-analytics-bi-and-reporting.md) — centralized cross-channel rollups, strict availability statuses, pure-Python PDF/XLSX/CSV export, authorized scheduled email delivery, grounded AI insights, and Admin Platform BI.

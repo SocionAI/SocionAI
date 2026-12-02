@@ -173,3 +173,7 @@ bind request hashes and actors. No credentials or inbound message bodies enter e
 Rollback preserves all additive tables and history; re-upgrade checks retained
 columns and isolation protections. It does not remove data or deploy older application
 binaries. See [ADR 0028](../adr/0028-durable-marketing-workflows.md).
+
+## Consolidated Analytics, BI & Reporting schema (`20261202_0025`)
+
+Migration `20261202_0025` introduces 2 global catalog tables (`analytics_metric_definitions`, `bi_report_templates`) and 9 forced-RLS tenant tables (`analytics_daily_rollups`, `analytics_sync_runs`, `analytics_settings`, `bi_report_definitions`, `bi_scheduled_reports`, `bi_report_recipients`, `bi_report_executions`, `analytics_ai_insights`, `analytics_audit_logs`) using `ENABLE` + `FORCE ROW LEVEL SECURITY` bound to `NULLIF(current_setting('app.current_organization_id', true), '')::uuid`, with composite `(organization_id, created_at DESC)` and idempotent unique rollup keys. See [ADR-0029](../adr/0029-consolidated-analytics-bi-and-reporting.md).

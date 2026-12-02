@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import app.common.events  # noqa: F401
 import app.modules.ai_engine.models  # noqa: F401
+import app.modules.analytics.models  # noqa: F401
 import app.modules.approvals.models  # noqa: F401
 import app.modules.automation.models  # noqa: F401
 import app.modules.billing.models  # noqa: F401

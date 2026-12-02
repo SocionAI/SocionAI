@@ -17,7 +17,7 @@
 
 | Provider Key | Category | API Version | Auth Flow | PKCE | Refresh | Webhooks | Default Sync Interval | Policy Notes |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
-| `google_business_profile` | `BUSINESS_LISTING` | `v1` | `OAUTH2_PKCE` | Yes | Yes | `GOOGLE_PUBSUB_OIDC` | `300s` (5 min) | Google GBP API approval required; unverified locations rejected on post/reply. |
+| `google_business_profile` | `BUSINESS_LISTING` | `v1` | `OAUTH2_PKCE` | Yes | Yes | `GOOGLE_PUBSUB_OIDC` | `300s` (5 min) | Google GBP API approval required; unverified locations rejected on post/reply; Performance API v1 adds search/maps impressions, calls, website clicks, directions & search keywords (`fetch_performance_metrics`). |
 | `facebook` (`meta_facebook`) | `SOCIAL_MEDIA` | `v27.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Meta App Review & Business Verification required; New Pages Experience & Page Access Tokens only (personal profiles unsupported). |
 | `instagram` (`meta_instagram`) | `SOCIAL_MEDIA` | `v27.0` | `OAUTH2_PKCE` | Yes | Yes | `HTTP_HMAC` | `300s` (5 min) | Professional (`BUSINESS`/`MEDIA_CREATOR`) only; 3-step async containers; 50–100 posts/24h; max 10 carousel items in API; `views` metric. |
 | `linkedin` | `SOCIAL_MEDIA` | `202611` | `OAUTH2_CONFIDENTIAL` | No | Conditional | `HTTP_HMAC` | `900s` (15 min) | Community Management API approval (Dev -> Standard Tier) for orgs & webhooks (`X-LI-Signature`); OIDC/Share is self-serve; no native `scheduled_at` or InMail API. |

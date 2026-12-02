@@ -1,4 +1,5 @@
 export * from "./api-client";
+export * from "./components/AnalyticsCharts";
 export * from "./components/AppShell";
 export * from "./components/BrandLogo";
 export * from "./components/ConfirmDialog";
