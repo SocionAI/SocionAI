@@ -27,6 +27,97 @@ def enforce_worker_database_role(**kwargs: object) -> None:
         raise SystemExit(78) from None
 
 
+_TASK_START_TIMES: dict[str, float] = {}
+
+
+@signals.task_prerun.connect(weak=False)
+def _on_task_prerun(task_id: str | None = None, task: object = None, **kwargs: object) -> None:
+    if not task_id or task is None:
+        return
+    import time
+
+    _TASK_START_TIMES[task_id] = time.perf_counter()
+    try:
+        from app.modules.platform_ops.telemetry_collector import record_job_event
+
+        req = getattr(task, "request", None)
+        delivery = getattr(req, "delivery_info", {}) or {}
+        queue_name = delivery.get("routing_key") or "default"
+        retries = int(getattr(req, "retries", 0) or 0)
+        record_job_event(
+            task_id=task_id,
+            task_name=getattr(task, "name", "unknown"),
+            queue_name=str(queue_name),
+            status="RUNNING",
+            retry_count=retries,
+        )
+    except Exception:
+        pass
+
+
+@signals.task_postrun.connect(weak=False)
+def _on_task_postrun(
+    task_id: str | None = None,
+    task: object = None,
+    state: str | None = None,
+    **kwargs: object,
+) -> None:
+    if not task_id or task is None:
+        return
+    import time
+
+    start = _TASK_START_TIMES.pop(task_id, None)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2) if start is not None else None
+    try:
+        from app.modules.platform_ops.telemetry_collector import record_job_event
+
+        req = getattr(task, "request", None)
+        delivery = getattr(req, "delivery_info", {}) or {}
+        queue_name = delivery.get("routing_key") or "default"
+        retries = int(getattr(req, "retries", 0) or 0)
+        mapped_status = "COMPLETED" if state == "SUCCESS" else (state or "COMPLETED")
+        if mapped_status == "FAILURE":
+            mapped_status = "FAILED"
+        elif mapped_status == "RETRY":
+            mapped_status = "RETRIED"
+        elif mapped_status == "REVOKED":
+            mapped_status = "CANCELLED"
+        record_job_event(
+            task_id=task_id,
+            task_name=getattr(task, "name", "unknown"),
+            queue_name=str(queue_name),
+            status=mapped_status,
+            duration_ms=duration_ms,
+            retry_count=retries,
+        )
+    except Exception:
+        pass
+
+
+@signals.task_failure.connect(weak=False)
+def _on_task_failure(
+    task_id: str | None = None,
+    exception: BaseException | None = None,
+    sender: object = None,
+    **kwargs: object,
+) -> None:
+    if not task_id:
+        return
+    try:
+        from app.modules.platform_ops.telemetry_collector import record_job_event
+
+        record_job_event(
+            task_id=task_id,
+            task_name=getattr(sender, "name", "unknown") if sender else "unknown",
+            status="FAILED",
+            error_summary=f"{type(exception).__name__}: {exception}"
+            if exception
+            else "Task failed",
+        )
+    except Exception:
+        pass
+
+
 celery_app = Celery(
     "marketing_platform_worker",
     broker=settings.CELERY_BROKER_URL,
@@ -44,12 +135,15 @@ celery_app = Celery(
         "app.modules.integrations.google_ads.tasks",
         "app.modules.integrations.google_analytics.tasks",
         "app.modules.ai_engine.tasks",
+        "app.modules.creative_studio.tasks",
         "app.modules.publishing.tasks",
         "app.modules.approvals.tasks",
         "app.modules.inbox.tasks",
         "app.modules.campaigns.tasks",
         "app.modules.automation.tasks",
         "app.modules.analytics.tasks",
+        "app.modules.crm.tasks",
+        "app.modules.seo.tasks",
     ],
 )
 
@@ -116,12 +210,15 @@ celery_app.conf.update(
             "queue": "sync"
         },
         "app.modules.ai_engine.tasks.*": {"queue": "ai_gen"},
+        "app.modules.creative_studio.tasks.*": {"queue": "ai_gen"},
         "app.modules.publishing.tasks.*": {"queue": "publishing"},
         "app.modules.approvals.tasks.*": {"queue": "publishing"},
         "app.modules.inbox.tasks.*": {"queue": "sync"},
         "app.modules.campaigns.tasks.*": {"queue": "publishing"},
         "app.modules.automation.tasks.*": {"queue": "default"},
         "app.modules.analytics.tasks.*": {"queue": "sync"},
+        "app.modules.crm.tasks.*": {"queue": "default"},
+        "app.modules.seo.tasks.*": {"queue": "sync"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},
@@ -206,6 +303,14 @@ celery_app.conf.update(
         "bi-scheduled-reports-sweep": {
             "task": "app.modules.analytics.tasks.run_bi_scheduled_reports_sweep_task",
             "schedule": 60.0,
+        },
+        "crm-overdue-and-retention-sweep": {
+            "task": "app.modules.crm.tasks.run_crm_overdue_and_retention_sweep_task",
+            "schedule": 300.0,
+        },
+        "seo-scheduled-audits-sweep": {
+            "task": "app.modules.seo.tasks.run_scheduled_seo_audits_sweep_task",
+            "schedule": 300.0,
         },
     },
 )

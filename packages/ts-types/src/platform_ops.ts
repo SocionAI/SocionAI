@@ -426,3 +426,413 @@ export interface AgencyDashboardSummaryDTO {
     active_clients?: number;
   };
 }
+
+// ── Prompt 38: Enterprise Admin, Monitoring, Incidents, Security, Support & DR ──
+
+export interface ServiceProbeDTO {
+  service_key: string;
+  service_name: string;
+  environment_key: string;
+  status: "HEALTHY" | "DEGRADED" | "UNHEALTHY" | "UNAVAILABLE" | string;
+  available: boolean;
+  response_time_ms?: number | null;
+  error_rate_pct?: number | null;
+  restart_count?: number | null;
+  cpu_pct?: number | null;
+  memory_mb?: number | null;
+  queue_depth?: number | null;
+  details: string;
+  checked_at: string;
+}
+
+export interface EnterpriseControlCenterDTO extends PlatformAdminOverviewDTO {
+  platform_overview: {
+    total_organizations: number;
+    active_organizations: number;
+    registered_agencies: number;
+    active_users: number;
+    active_subscriptions: number;
+    connected_social_accounts: number;
+    active_campaigns: number;
+    active_integrations: number;
+    ai_usage_tokens: number;
+    storage_consumption: {
+      available: boolean;
+      bytes?: number | null;
+      reason?: string;
+    };
+  };
+  system_health: ServiceProbeDTO[];
+  operational_activity: {
+    environment_key: string;
+    recent_deployments: Array<{
+      id: string;
+      environment_key: string;
+      status: string;
+      commit_sha: string;
+      started_at: string;
+    }>;
+    failed_background_jobs: number;
+    failed_integrations: number;
+    security_alerts: number;
+    open_incidents: number;
+    open_support_tickets: number;
+    latest_backup?: {
+      id: string;
+      status: string;
+      environment_key: string;
+      created_at: string;
+    } | null;
+    system_errors_in_buffer: number;
+  };
+}
+
+export interface InfrastructureTelemetryDTO {
+  environment_key: string;
+  collected_at: string;
+  cpu: { available: boolean; reason?: string };
+  memory: { available: boolean; reason?: string };
+  disk: {
+    available: boolean;
+    total_gb?: number;
+    used_gb?: number;
+    free_gb?: number;
+    used_pct?: number;
+    reason?: string;
+  };
+  database: {
+    available: boolean;
+    active_connections?: number;
+    database_size_mb?: number;
+    reason?: string;
+  };
+  redis: {
+    available: boolean;
+    used_memory_mb?: number;
+    used_memory_human?: string;
+    queue_depths?: Record<string, number>;
+    reason?: string;
+  };
+  worker_utilization: {
+    available: boolean;
+    reason?: string;
+    tracked_recent_jobs: number;
+  };
+}
+
+export interface ApmSummaryDTO {
+  window_minutes: number;
+  request_volume: number;
+  error_count: number;
+  error_rate_pct: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  slow_endpoints: Array<{
+    endpoint: string;
+    requests: number;
+    errors: number;
+    avg_ms: number;
+    max_ms: number;
+  }>;
+  recent_samples: Array<{
+    environment_key: string;
+    application: string;
+    service_key: string;
+    endpoint: string;
+    http_method?: string | null;
+    status_code?: number | null;
+    error_category?: string | null;
+    duration_ms: number;
+    recorded_at: string;
+  }>;
+}
+
+export interface OperationalLogDTO {
+  id?: string | null;
+  environment_key: string;
+  log_category: string;
+  severity: string;
+  service_key: string;
+  correlation_id?: string | null;
+  request_id?: string | null;
+  error_group_key?: string | null;
+  message: string;
+  context_json: Record<string, unknown>;
+  recorded_at: string;
+}
+
+export interface OperationalLogQueryResultDTO {
+  items: OperationalLogDTO[];
+  error_groups: Array<{
+    error_group_key: string;
+    service_key: string;
+    sample_message: string;
+    count: number;
+  }>;
+}
+
+export interface PlatformIncidentUpdateDTO {
+  id: string;
+  incident_id: string;
+  actor_user_id?: string | null;
+  update_type: string;
+  status_snapshot: string;
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+}
+
+export interface PlatformIncidentDTO {
+  id: string;
+  incident_number: string;
+  environment_key: string;
+  title: string;
+  category: string;
+  severity: string;
+  priority: string;
+  status: string;
+  affected_services_json: string[];
+  dedup_key?: string | null;
+  owner_user_id?: string | null;
+  assigned_to_user_id?: string | null;
+  source_alert_id?: string | null;
+  summary: string;
+  root_cause_analysis?: string | null;
+  resolution_notes?: string | null;
+  post_incident_report?: string | null;
+  is_customer_visible: boolean;
+  customer_summary?: string | null;
+  detected_at: string;
+  acknowledged_at?: string | null;
+  resolved_at?: string | null;
+  closed_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  updates: PlatformIncidentUpdateDTO[];
+}
+
+export interface PlatformAlertRuleDTO {
+  id: string;
+  environment_key: string;
+  rule_key: string;
+  name: string;
+  category: string;
+  condition_type: string;
+  threshold_value: number;
+  window_seconds: number;
+  severity: string;
+  cooldown_seconds: number;
+  channels_json: string[];
+  escalation_minutes: number;
+  is_enabled: boolean;
+  updated_at: string;
+}
+
+export interface BackgroundJobItemDTO {
+  id?: string | null;
+  task_id: string;
+  task_name: string;
+  queue_name: string;
+  environment_key: string;
+  status: string;
+  organization_id?: string | null;
+  module_name: string;
+  retry_count: number;
+  duration_ms?: number | null;
+  error_summary?: string | null;
+  queued_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
+export interface BackgroundJobsDashboardDTO {
+  jobs: BackgroundJobItemDTO[];
+  scheduled_jobs: Array<{
+    schedule_key: string;
+    task_name: string;
+    interval_seconds: number;
+  }>;
+}
+
+export interface IntegrationHealthDashboardDTO {
+  social_and_marketing_providers: {
+    total_providers: number;
+    total_connections: number;
+    connected_connections: number;
+    attention_connections: number;
+    failed_webhook_events: number;
+    providers: Array<{
+      provider_key: string;
+      name: string;
+      category: string;
+      total_connections: number;
+      connected_connections: number;
+      attention_connections: number;
+    }>;
+  };
+  ai_providers: Array<Record<string, unknown>>;
+  email_provider: {
+    provider: string;
+    total_deliveries: number;
+    failed_deliveries: number;
+    quota_status: string;
+  };
+  quota_disclaimer: string;
+}
+
+export interface PlatformSecurityEventDTO {
+  id: string;
+  environment_key: string;
+  event_type: string;
+  severity: string;
+  actor_user_id?: string | null;
+  target_user_id?: string | null;
+  organization_id?: string | null;
+  ip_address?: string | null;
+  details_json: Record<string, unknown>;
+  related_incident_id?: string | null;
+  recorded_at: string;
+}
+
+export interface ConsolidatedAuditRecordDTO {
+  id: string;
+  source: string;
+  environment_key: string;
+  organization_id?: string | null;
+  actor_user_id?: string | null;
+  actor_role?: string | null;
+  action: string;
+  resource_type: string;
+  resource_id?: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface SupportCommentDTO {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  author_user_id?: string | null;
+  author_role: string;
+  is_internal: boolean;
+  body: string;
+  created_at: string;
+}
+
+export interface PlatformSlaPolicyDTO {
+  id: string;
+  policy_key: string;
+  name: string;
+  priority: string;
+  first_response_minutes: number;
+  resolution_minutes: number;
+  business_hours_only: boolean;
+  business_start_hour: number;
+  business_end_hour: number;
+  timezone: string;
+  holidays_json: string[];
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface SlaAnalyticsDTO {
+  total_tickets: number;
+  overdue_tickets: number;
+  sla_unknown_or_unmeasured: number;
+  avg_first_response_minutes?: number | null;
+  avg_resolution_minutes?: number | null;
+  escalation_rate_pct: number;
+  reopened_tickets: number;
+  avg_satisfaction_rating?: number | null;
+  by_category: Record<string, number>;
+  by_priority: Record<string, number>;
+  by_organization: Record<string, number>;
+  agent_workload: Record<string, number>;
+}
+
+export interface DrReadinessDTO {
+  rpo_target: string;
+  rto_target: string;
+  retention_policy: { dev_days: number; qa_days: number; prod_days: number };
+  recovery_targets_verified: boolean;
+  verification_note: string;
+  total_backups: number;
+  verified_backups_count: number;
+  latest_verified_backup?: {
+    id: string;
+    environment_key: string;
+    backup_label: string;
+    verified_at?: string | null;
+  } | null;
+  recent_restores: Array<{
+    id: string;
+    environment_key: string;
+    backup_id: string;
+    status: string;
+    confirmation_phrase_verified: boolean;
+    verification_notes?: string | null;
+    started_at: string;
+  }>;
+}
+
+export interface PlatformOperationalConfigDTO {
+  id: string;
+  config_key: string;
+  environment_key: string;
+  category: string;
+  value_json: Record<string, unknown>;
+  description?: string | null;
+  is_runtime_safe: boolean;
+  updated_at: string;
+}
+
+export interface PlatformMaintenanceAnnouncementDTO {
+  id: string;
+  environment_key: string;
+  title: string;
+  message: string;
+  status: string;
+  affected_services_json: string[];
+  scheduled_start_at: string;
+  scheduled_end_at: string;
+  is_public: boolean;
+  created_at: string;
+}
+
+export interface PublicStatusPageDTO {
+  overall_status: string;
+  generated_at: string;
+  services: Array<{
+    service_key: string;
+    display_name: string;
+    status: string;
+    last_checked_at?: string | null;
+    historical_availability_pct?: number | null;
+  }>;
+  active_incidents: Array<{
+    incident_number: string;
+    title: string;
+    status: string;
+    severity: string;
+    affected_services: string[];
+    summary: string;
+    detected_at: string;
+  }>;
+  resolved_incidents: Array<{
+    incident_number: string;
+    title: string;
+    status: string;
+    affected_services: string[];
+    summary: string;
+    resolved_at?: string | null;
+  }>;
+  scheduled_maintenance: Array<{
+    id: string;
+    title: string;
+    message: string;
+    status: string;
+    affected_services: string[];
+    scheduled_start_at: string;
+    scheduled_end_at: string;
+  }>;
+}

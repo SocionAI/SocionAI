@@ -18,6 +18,11 @@ services:
   mailpit:
     profiles: ["disabled-in-prod"]
 
+  migrate:
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+
   backend:
     container_name: damco_prod_backend
     environment:
@@ -25,6 +30,11 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      SMTP_HOST: ${SMTP_HOST}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
       APP_VERSION: ${APP_VERSION:-1.31.0}
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-release-required}
@@ -36,6 +46,11 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      SMTP_HOST: ${SMTP_HOST}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   beat:
@@ -45,6 +60,11 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      SMTP_HOST: ${SMTP_HOST}
+      MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
 
   web-admin:
     build:

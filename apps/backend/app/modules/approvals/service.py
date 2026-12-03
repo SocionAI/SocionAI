@@ -1913,6 +1913,128 @@ async def _load_submission_target(
         )
         return business_id, None, 1, snapshot_hash, snapshot, None, None
 
+    if ttype == ApprovalTargetType.CREATIVE_DOCUMENT.value:
+        if dto.channel_entity_id is None:
+            raise ValidationException("channel_entity_id is required for CREATIVE_DOCUMENT.")
+        from app.modules.creative_studio.models import CreativeDocument
+
+        doc = (
+            await db.execute(
+                select(CreativeDocument).where(
+                    CreativeDocument.id == dto.channel_entity_id,
+                    CreativeDocument.organization_id == org_id,
+                    CreativeDocument.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if doc is None:
+            raise ResourceNotFoundException("CreativeDocument", str(dto.channel_entity_id))
+        await authorize_business_access(
+            db,
+            tenant_context,
+            doc.business_id,
+            Permission.APPROVALS_SUBMIT.value,
+            doc.location_id,
+        )
+        snap_hash = compute_content_snapshot_hash(
+            title=doc.title,
+            base_body=f"{doc.category}|{doc.target_platform}|{doc.width}x{doc.height}|v{doc.current_version_number}",
+            ai_content_version_number=doc.current_version_number,
+        )
+        snap_json = {
+            "title": doc.title,
+            "base_body": f"Visual creative ({doc.width}x{doc.height}) for {doc.target_platform}",
+            "platforms": [doc.target_platform],
+            "content_type": "CREATIVE_DOCUMENT",
+            "version_number": doc.current_version_number,
+            "targets": [],
+        }
+        return (
+            doc.business_id,
+            doc.location_id,
+            doc.current_version_number,
+            snap_hash,
+            snap_json,
+            None,
+            None,
+        )
+
+    if ttype == ApprovalTargetType.BRAND_ASSET.value:
+        if dto.channel_entity_id is None:
+            raise ValidationException("channel_entity_id is required for BRAND_ASSET.")
+        from app.modules.creative_studio.models import CreativeBrandAsset
+
+        asset = (
+            await db.execute(
+                select(CreativeBrandAsset).where(
+                    CreativeBrandAsset.id == dto.channel_entity_id,
+                    CreativeBrandAsset.organization_id == org_id,
+                    CreativeBrandAsset.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if asset is None:
+            raise ResourceNotFoundException("CreativeBrandAsset", str(dto.channel_entity_id))
+        await authorize_business_access(
+            db,
+            tenant_context,
+            asset.business_id,
+            Permission.APPROVALS_SUBMIT.value,
+        )
+        snap_hash = compute_content_snapshot_hash(
+            title=asset.name,
+            base_body=f"{asset.category}|{asset.mime_type}|v{asset.current_version_number}|{asset.sha256_checksum or ''}",
+            ai_content_version_number=asset.current_version_number,
+        )
+        snap_json = {
+            "title": asset.name,
+            "base_body": f"Brand asset ({asset.category}, {asset.mime_type})",
+            "platforms": ["general"],
+            "content_type": "BRAND_ASSET",
+            "version_number": asset.current_version_number,
+            "targets": [],
+        }
+        return (
+            asset.business_id,
+            None,
+            asset.current_version_number,
+            snap_hash,
+            snap_json,
+            None,
+            None,
+        )
+
+    if ttype == ApprovalTargetType.DESIGN_TEMPLATE.value:
+        if dto.channel_entity_id is None:
+            raise ValidationException("channel_entity_id is required for DESIGN_TEMPLATE.")
+        from app.modules.creative_studio.models import CreativeDesignTemplate
+
+        tpl = (
+            await db.execute(
+                select(CreativeDesignTemplate).where(
+                    CreativeDesignTemplate.id == dto.channel_entity_id,
+                    CreativeDesignTemplate.organization_id == org_id,
+                    CreativeDesignTemplate.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if tpl is None:
+            raise ResourceNotFoundException("CreativeDesignTemplate", str(dto.channel_entity_id))
+        snap_hash = compute_content_snapshot_hash(
+            title=tpl.name,
+            base_body=f"{tpl.category}|{tpl.target_platform}|v{tpl.current_version_number}",
+            ai_content_version_number=tpl.current_version_number,
+        )
+        snap_json = {
+            "title": tpl.name,
+            "base_body": f"Design template ({tpl.category}) for {tpl.target_platform}",
+            "platforms": [tpl.target_platform],
+            "content_type": "DESIGN_TEMPLATE",
+            "version_number": tpl.current_version_number,
+            "targets": [],
+        }
+        return tpl.business_id, None, tpl.current_version_number, snap_hash, snap_json, None, None
+
     raise ValidationException(f"Unsupported target_type '{dto.target_type}'.")
 
 
@@ -2730,6 +2852,61 @@ async def _sync_linked_targets_after_transition(
             approval_instance_id=instance.id,
             actor_user_id=actor_user_id,
         )
+
+    if (
+        instance.target_type
+        in {
+            ApprovalTargetType.CREATIVE_DOCUMENT.value,
+            ApprovalTargetType.BRAND_ASSET.value,
+            ApprovalTargetType.DESIGN_TEMPLATE.value,
+        }
+        and instance.channel_entity_id is not None
+    ):
+        from app.modules.creative_studio.models import (
+            CreativeBrandAsset,
+            CreativeDesignTemplate,
+            CreativeDocument,
+            CreativeDocumentStatus,
+        )
+
+        model_cls = {
+            ApprovalTargetType.CREATIVE_DOCUMENT.value: CreativeDocument,
+            ApprovalTargetType.BRAND_ASSET.value: CreativeBrandAsset,
+            ApprovalTargetType.DESIGN_TEMPLATE.value: CreativeDesignTemplate,
+        }[instance.target_type]
+        target_row = (
+            await db.execute(
+                select(model_cls).where(
+                    model_cls.id == instance.channel_entity_id,
+                    model_cls.organization_id == instance.organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if target_row is not None:
+            target_row.approval_status = new_status
+            target_row.active_approval_instance_id = instance.id
+            if new_status == ApprovalLifecycleStatus.APPROVED.value:
+                target_row.approved_version_number = (
+                    instance.approved_version_number or target_row.current_version_number
+                )
+                if isinstance(target_row, CreativeDocument):
+                    target_row.status = CreativeDocumentStatus.APPROVED.value
+            else:
+                target_row.approved_version_number = None
+                if isinstance(target_row, CreativeDocument):
+                    target_row.status = (
+                        CreativeDocumentStatus.REVISION_REQUESTED.value
+                        if new_status == ApprovalLifecycleStatus.REVISION_REQUESTED.value
+                        else (
+                            CreativeDocumentStatus.REJECTED.value
+                            if new_status == ApprovalLifecycleStatus.REJECTED.value
+                            else (
+                                CreativeDocumentStatus.PENDING_APPROVAL.value
+                                if new_status in ACTIVE_INSTANCE_STATUSES
+                                else CreativeDocumentStatus.DRAFT.value
+                            )
+                        )
+                    )
 
     if instance.channel_provider_key and instance.channel_entity_id:
         mapped_ch_status = (

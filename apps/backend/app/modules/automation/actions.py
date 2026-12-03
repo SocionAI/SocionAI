@@ -32,6 +32,65 @@ class ContactPayload(BaseModel):
     lead_status: str = Field(pattern="^(NONE|POTENTIAL_LEAD|QUALIFIED_LEAD|CONVERTED|NOT_A_LEAD)$")
 
 
+class CrmAssignLeadPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lead_id: uuid.UUID
+    owner_user_id: uuid.UUID
+
+
+class CrmUpdateLeadStatusPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lead_id: uuid.UUID
+    status: str = Field(
+        pattern="^(NEW|UNQUALIFIED|QUALIFIED|HIGH_PRIORITY|NURTURING|CONVERTED|LOST)$"
+    )
+
+
+class CrmUpdateContactFieldPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contact_id: uuid.UUID
+    field_name: str = Field(min_length=1, max_length=64)
+    field_value: str = Field(max_length=255)
+
+
+class CrmTagModifyPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contact_id: uuid.UUID
+    tag: str = Field(min_length=1, max_length=80)
+
+
+class CrmActivityActionPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=2, max_length=240)
+    contact_id: uuid.UUID | None = None
+    lead_id: uuid.UUID | None = None
+    assigned_user_id: uuid.UUID | None = None
+
+
+class CrmAddToCampaignPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contact_id: uuid.UUID
+    campaign_id: uuid.UUID
+
+
+class CrmUpdateLifecyclePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    contact_id: uuid.UUID
+    lifecycle_stage_key: str = Field(min_length=2, max_length=48)
+
+
+class SeoAssignRecommendationPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    recommendation_id: uuid.UUID
+    assigned_to_user_id: uuid.UUID
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class SeoTriggerAuditPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    website_id: uuid.UUID
+
+
 def validate_action(action: str, payload: dict) -> BaseModel:
     """Validate the exact service DTO, rejecting unknown or unsafe options."""
     from app.modules.ai_engine.schemas import AiGenerateCopyRequestDTO
@@ -45,12 +104,23 @@ def validate_action(action: str, payload: dict) -> BaseModel:
         "create_campaign": CampaignCreateDTO,
         "generate_copy": AiGenerateCopyRequestDTO,
         "schedule_content": ScheduleCreateRequestDTO,
+        "crm_assign_lead": CrmAssignLeadPayload,
+        "crm_update_lead_status": CrmUpdateLeadStatusPayload,
+        "crm_update_contact_field": CrmUpdateContactFieldPayload,
+        "crm_add_tag": CrmTagModifyPayload,
+        "crm_remove_tag": CrmTagModifyPayload,
+        "crm_create_task": CrmActivityActionPayload,
+        "crm_create_reminder": CrmActivityActionPayload,
+        "crm_add_to_campaign": CrmAddToCampaignPayload,
+        "crm_update_lifecycle_stage": CrmUpdateLifecyclePayload,
+        "seo_assign_recommendation": SeoAssignRecommendationPayload,
+        "seo_trigger_audit": SeoTriggerAuditPayload,
     }
     contract = contracts.get(action)
     if contract is None or set(payload) - contract.model_fields.keys():
         raise ValueError("Unsupported action configuration.")
     compiled = dict(payload)
-    for field in ("contact_id", "campaign_id"):
+    for field in ("contact_id", "campaign_id", "lead_id"):
         if compiled.get(field) == f"$event.{field}":
             compiled[field] = str(uuid.UUID(int=1))
     dto = contract.model_validate(compiled)
@@ -64,9 +134,9 @@ def validate_action(action: str, payload: dict) -> BaseModel:
 
 
 def resolve_action_payload(payload: dict, facts: dict) -> dict:
-    """Only typed contact/campaign identity bindings; no scripts or expressions."""
+    """Only typed contact/campaign/lead identity bindings; no scripts or expressions."""
     resolved = dict(payload)
-    for field in ("contact_id", "campaign_id"):
+    for field in ("contact_id", "campaign_id", "lead_id"):
         if resolved.get(field) == f"$event.{field}":
             if not facts.get(field):
                 raise ValidationException("The triggering event has no required target record.")
@@ -160,4 +230,108 @@ async def execute_action(
 
         row = await create_schedule(db, tenant_context=tenant_context, dto=dto, idempotency_key=key)
         return {"content_schedule_id": str(row.id)}
+    if action == "crm_assign_lead":
+        from app.modules.crm.automation_hooks import automation_assign_lead
+
+        return await automation_assign_lead(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            lead_id=dto.lead_id,
+            owner_user_id=dto.owner_user_id,
+            operation_id=operation_id,
+        )
+    if action == "crm_update_lead_status":
+        from app.modules.crm.automation_hooks import automation_update_lead_status
+
+        return await automation_update_lead_status(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            lead_id=dto.lead_id,
+            status=dto.status,
+            operation_id=operation_id,
+        )
+    if action == "crm_update_contact_field":
+        from app.modules.crm.automation_hooks import automation_update_contact_field
+
+        return await automation_update_contact_field(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            contact_id=dto.contact_id,
+            field_name=dto.field_name,
+            field_value=dto.field_value,
+            operation_id=operation_id,
+        )
+    if action in {"crm_add_tag", "crm_remove_tag"}:
+        from app.modules.crm.automation_hooks import automation_modify_contact_tag
+
+        return await automation_modify_contact_tag(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            contact_id=dto.contact_id,
+            tag=dto.tag,
+            remove=(action == "crm_remove_tag"),
+            operation_id=operation_id,
+        )
+    if action in {"crm_create_task", "crm_create_reminder"}:
+        from app.modules.crm.automation_hooks import automation_create_crm_activity
+
+        return await automation_create_crm_activity(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            activity_type="REMINDER" if action == "crm_create_reminder" else "TASK",
+            title=dto.title,
+            contact_id=dto.contact_id,
+            lead_id=dto.lead_id,
+            assigned_user_id=dto.assigned_user_id,
+            operation_id=operation_id,
+        )
+    if action == "crm_add_to_campaign":
+        from app.modules.crm.automation_hooks import automation_add_contact_to_campaign
+
+        return await automation_add_contact_to_campaign(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            contact_id=dto.contact_id,
+            campaign_id=dto.campaign_id,
+            operation_id=operation_id,
+        )
+    if action == "crm_update_lifecycle_stage":
+        from app.modules.crm.automation_hooks import automation_update_lifecycle_stage
+
+        return await automation_update_lifecycle_stage(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            contact_id=dto.contact_id,
+            lifecycle_stage_key=dto.lifecycle_stage_key,
+            operation_id=operation_id,
+        )
+    if action == "seo_assign_recommendation":
+        from app.modules.seo.automation_hooks import automation_assign_seo_recommendation
+
+        return await automation_assign_seo_recommendation(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            recommendation_id=dto.recommendation_id,
+            assigned_to_user_id=dto.assigned_to_user_id,
+            notes=dto.notes,
+            operation_id=operation_id,
+        )
+    if action == "seo_trigger_audit":
+        from app.modules.seo.automation_hooks import automation_trigger_seo_audit
+
+        return await automation_trigger_seo_audit(
+            db,
+            tenant_context=tenant_context,
+            business_id=business_id,
+            website_id=dto.website_id,
+            operation_id=operation_id,
+        )
     raise ValidationException("Action is unavailable.")

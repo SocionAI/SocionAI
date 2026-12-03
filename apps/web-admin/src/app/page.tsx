@@ -16,11 +16,18 @@ import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { AdminAutomationMonitorPanel } from "@/components/AdminAutomationMonitorPanel";
 import { AdminBillingPanel } from "@/components/AdminBillingPanel";
 import { AdminBiPanel } from "@/components/AdminBiPanel";
+import { AdminIncidentsAlertsPanel } from "@/components/AdminIncidentsAlertsPanel";
+import { AdminJobsIntegrationsPanel } from "@/components/AdminJobsIntegrationsPanel";
+import { AdminMonitoringLogsPanel } from "@/components/AdminMonitoringLogsPanel";
 import { AdminOpsTelemetryPanel } from "@/components/AdminOpsTelemetryPanel";
 import { AdminOrganizationsPanel } from "@/components/AdminOrganizationsPanel";
 import { AdminOverviewPanel } from "@/components/AdminOverviewPanel";
 import { AdminReleaseGovernancePanel } from "@/components/AdminReleaseGovernancePanel";
+import { AdminSecurityAuditPanel } from "@/components/AdminSecurityAuditPanel";
+import { AdminSeoSettingsPanel } from "@/components/AdminSeoSettingsPanel";
+import { AdminSupportDrConfigPanel } from "@/components/AdminSupportDrConfigPanel";
 import { AdminTaxonomyBusinessPanel } from "@/components/AdminTaxonomyBusinessPanel";
+import { AdminCreativeStudioPanel } from "@/components/AdminCreativeStudioPanel";
 import { AiGovernancePanel } from "@/components/AiGovernancePanel";
 import { HealthAndJobsPanel } from "@/components/HealthAndJobsPanel";
 import { useAdminSessionStore } from "@/store/session";
@@ -28,14 +35,21 @@ import { useAdminSessionStore } from "@/store/session";
 type AdminTab =
   | "overview"
   | "health"
+  | "monitoring_logs"
+  | "incidents_alerts"
+  | "jobs_integrations"
+  | "security_audit"
+  | "support_dr"
   | "releases"
   | "ops"
   | "automations"
   | "bi"
+  | "seo_settings"
   | "organizations"
   | "billing"
   | "taxonomy"
-  | "ai_governance";
+  | "ai_governance"
+  | "creative_governance";
 
 export default function AdminDashboardPage(): React.ReactElement {
   const { user, hydrated, hydrateFromStorage, clearSession } =
@@ -86,11 +100,18 @@ export default function AdminDashboardPage(): React.ReactElement {
   const tabs: Array<{ id: AdminTab; label: string }> = [
     { id: "overview", label: "Platform Overview" },
     { id: "health", label: "Health & Celery Jobs" },
+    { id: "monitoring_logs", label: "Services, APM & Logs" },
+    { id: "incidents_alerts", label: "Incidents & Status" },
+    { id: "jobs_integrations", label: "Jobs, Integrations & Usage" },
+    { id: "security_audit", label: "Security & Audit" },
+    { id: "support_dr", label: "Support, SLA, DR & Config" },
     { id: "releases", label: "Releases, Approvals & Deploy" },
     { id: "ops", label: "Monitoring, Tests & Users" },
     { id: "automations", label: "Automation Monitoring" },
     { id: "bi", label: "Platform BI & Reporting" },
+    { id: "seo_settings", label: "SEO & Crawler Governance" },
     { id: "ai_governance", label: "AI Providers & Models" },
+    { id: "creative_governance", label: "Creative Studio & Templates" },
     { id: "organizations", label: "Organizations" },
     { id: "billing", label: "Plans & Coupons" },
     { id: "taxonomy", label: "Taxonomy & Businesses" },
@@ -136,14 +157,21 @@ export default function AdminDashboardPage(): React.ReactElement {
         <FormErrorBanner message={logoutError} />
         {activeTab === "overview" && <AdminOverviewPanel onNavigate={navigateTab} />}
         {activeTab === "health" && <HealthAndJobsPanel />}
+        {activeTab === "monitoring_logs" && <AdminMonitoringLogsPanel />}
+        {activeTab === "incidents_alerts" && <AdminIncidentsAlertsPanel />}
+        {activeTab === "jobs_integrations" && <AdminJobsIntegrationsPanel />}
+        {activeTab === "security_audit" && <AdminSecurityAuditPanel />}
+        {activeTab === "support_dr" && <AdminSupportDrConfigPanel />}
         {activeTab === "releases" && <AdminReleaseGovernancePanel />}
         {activeTab === "ops" && <AdminOpsTelemetryPanel />}
         {activeTab === "automations" && <AdminAutomationMonitorPanel />}
         {activeTab === "bi" && <AdminBiPanel />}
+        {activeTab === "seo_settings" && <AdminSeoSettingsPanel />}
         {activeTab === "organizations" && <AdminOrganizationsPanel />}
         {activeTab === "billing" && <AdminBillingPanel />}
         {activeTab === "taxonomy" && <AdminTaxonomyBusinessPanel />}
         {activeTab === "ai_governance" && <AiGovernancePanel />}
+        {activeTab === "creative_governance" && <AdminCreativeStudioPanel />}
     </AppShell>
   );
 }

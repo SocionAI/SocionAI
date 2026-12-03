@@ -189,7 +189,7 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 - **Implementation Status:** [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md)
 
 For an explicitly selected DEV configuration, use
-`./local_setup.ps1 -Service all -EnvFile .env.dev -SkipInstall -NoBrowser`.
+`./enterprise.ps1 -Action start -Service all -EnvFile .env.dev -SkipInstall -NoBrowser`.
 The file must contain the explicit routing and capture-mail fields documented in
 [ADR-0025](docs/adr/0025-explicit-local-operation-targets.md); example files contain
 placeholders, and private files are not rewritten automatically.

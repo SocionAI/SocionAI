@@ -342,3 +342,15 @@ that engine's reviewer, decision and audit records.
 | `bi_report_executions` | Yes (`ENABLE + FORCE`) | Export execution audit and private S3 artifact metadata (`export_format`, `s3_key`, `checksum_sha256`, bytes). |
 | `analytics_ai_insights` | Yes (`ENABLE + FORCE`) | Grounded AI insights storing reporting period, supporting metrics JSON, facts vs recommendations, and prompt/completion token counts. |
 | `analytics_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable tenant audit trail covering report creation, export, schedule execution, settings, and AI generation. |
+| `seo_settings` | Yes (`ENABLE + FORCE`) | Per-tenant crawler safety bounds (`default_max_crawl_pages`, depth, rate RPS, timeout), GSC sync & AI optimization toggles. |
+| `seo_projects` | Yes (`ENABLE + FORCE`) | SEO workspace containers scoped to organization and business. |
+| `seo_websites` | Yes (`ENABLE + FORCE`) | Registered website properties with preferred domain mode, verification status, and latest heuristic score. |
+| `seo_website_locations` | Yes (`ENABLE + FORCE`) | Many-to-many links between `seo_websites` and `business_locations`. |
+| `seo_domains` / `seo_domain_verifications` | Yes (`ENABLE + FORCE`) | Managed hostnames and high-entropy `DNS_TXT`/`HTML_FILE`/`HTML_META` ownership challenges & results. |
+| `seo_audit_schedules` / `seo_audit_jobs` / `seo_audit_execution_logs` | Yes (`ENABLE + FORCE`) | Automated crawl schedules, SSRF-checked audit runs (`QUEUED`/`RUNNING`/`COMPLETED`/`FAILED`), and crawler execution logs. |
+| `seo_page_snapshots` / `seo_audit_results` / `seo_audit_issues` | Yes (`ENABLE + FORCE`) | Crawled page metadata snapshots, heuristic category scores, and severity-ranked technical/on-page/schema/UX issues. |
+| `seo_keyword_groups` / `seo_keywords` / `seo_keyword_metrics_history` | Yes (`ENABLE + FORCE`) | Intent-categorized tracked keywords and dated metrics with explicit provenance (`MEASURED`/`ESTIMATED`/`UNAVAILABLE`). |
+| `seo_competitor_domains` / `seo_competitor_audit_snapshots` | Yes (`ENABLE + FORCE`) | Competitor domains and SSRF-validated public HTML metadata snapshots. |
+| `seo_backlink_provider_configs` / `seo_backlink_records` | Yes (`ENABLE + FORCE`) | AES-256-GCM encrypted external backlink provider credentials and synchronized referring domain/backlink items. |
+| `seo_social_optimization_reports` | Yes (`ENABLE + FORCE`) | Platform-specific SMO completeness, bio/caption/hashtag/link readiness scores across 6 networks. |
+| `seo_recommendations` / `seo_recommendation_history` / `seo_audit_logs` | Yes (`ENABLE + FORCE`) | Deduplicated SEO/SMO recommendations, lifecycle transitions (`OPEN`/`IN_PROGRESS`/`RESOLVED`/`DISMISSED`), and audit trail. |

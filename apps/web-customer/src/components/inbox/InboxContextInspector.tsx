@@ -1,13 +1,19 @@
 "use client";
 
 import type {
+  CrmContactDTO,
+  CrmLeadDTO,
+  CrmOpportunityDTO,
   InboxContactSummaryDTO,
   InboxConversationDetailDTO,
   InboxLabelDTO,
   OrganizationMember,
   Team,
 } from "@damco/ts-types";
+import { apiRequest } from "@damco/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
+import { useCustomerSessionStore } from "@/store/session";
 
 export interface InboxContextInspectorProps {
   detail: InboxConversationDetailDTO | null;
@@ -47,8 +53,50 @@ export function InboxContextInspector({
   onCreateLabel,
   onLinkContact,
 }: InboxContextInspectorProps): React.ReactElement {
+  const { activeOrgId } = useCustomerSessionStore();
+  const queryClient = useQueryClient();
   const [newLabelName, setNewLabelName] = useState("");
   const [linkTargetId, setLinkTargetId] = useState("");
+  const [crmStatusMsg, setCrmStatusMsg] = useState<string | null>(null);
+
+  const crmContextQuery = useQuery({
+    queryKey: ["inbox-crm-context", activeOrgId, detail?.id],
+    enabled: Boolean(activeOrgId && detail?.id),
+    retry: false,
+    queryFn: async () => {
+      try {
+        const res = await apiRequest<{
+          linked_contact: CrmContactDTO | null;
+          uncertain_candidates: Array<CrmContactDTO & { requires_manual_confirmation?: boolean }>;
+          leads: CrmLeadDTO[];
+          opportunities: CrmOpportunityDTO[];
+        }>(`/api/v1/crm/inbox/conversations/${detail?.id}/context`, { organizationId: activeOrgId });
+        return res?.data ?? null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const handleLinkOrCreateCrm = async (candidateContactId?: string, createLead = false) => {
+    if (!detail?.id) return;
+    try {
+      await apiRequest("/api/v1/crm/inbox/link", {
+        method: "POST",
+        organizationId: activeOrgId,
+        body: {
+          conversation_id: detail.id,
+          contact_id: candidateContactId || undefined,
+          create_lead: createLead,
+          confirmed_match: Boolean(candidateContactId),
+        },
+      });
+      setCrmStatusMsg(createLead ? "CRM Lead created & linked." : "CRM Contact linked.");
+      await queryClient.invalidateQueries({ queryKey: ["inbox-crm-context", activeOrgId, detail.id] });
+    } catch {
+      setCrmStatusMsg("Could not link CRM record.");
+    }
+  };
 
   if (!detail) {
     return (
@@ -128,6 +176,57 @@ export function InboxContextInspector({
         ) : (
           <p className="mt-1 text-xs opacity-70">Unresolved contact profile</p>
         )}
+      </div>
+
+      {/* CRM Integration Card */}
+      <div className="space-y-1.5 border-b border-[#100D08]/10 pb-3 text-xs dark:border-white/10">
+        <h4 className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
+          CRM Profile & Pipeline
+        </h4>
+        {crmContextQuery.data?.linked_contact ? (
+          <div className="space-y-1">
+            <p className="font-bold">
+              {crmContextQuery.data.linked_contact.full_name} ({crmContextQuery.data.linked_contact.lifecycle_stage_key})
+            </p>
+            <p className="opacity-75">
+              Leads: {crmContextQuery.data.leads.length} • Deals: {crmContextQuery.data.opportunities.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleLinkOrCreateCrm(crmContextQuery.data?.linked_contact?.id, true)}
+              className="rounded bg-[#E32200] px-2 py-1 text-[10px] font-bold text-white"
+            >
+              + Create CRM Lead
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            {(crmContextQuery.data?.uncertain_candidates?.length ?? 0) > 0 && (
+              <div className="space-y-1 rounded bg-[#FBEEDB]/60 p-1.5 dark:bg-[#26201A]">
+                <p className="text-[10px] font-bold">Possible CRM Match (Confirm Manually):</p>
+                {crmContextQuery.data?.uncertain_candidates.slice(0, 2).map((cand) => (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => void handleLinkOrCreateCrm(cand.id, false)}
+                    className="block w-full rounded border border-[#100D08]/20 px-1.5 py-0.5 text-left text-[10px] font-semibold hover:border-[#E32200]"
+                  >
+                    Confirm link: {cand.full_name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              data-testid="inbox-create-crm-lead-btn"
+              onClick={() => void handleLinkOrCreateCrm(undefined, true)}
+              className="rounded bg-[#100D08] px-2 py-1 text-[10px] font-bold text-white dark:bg-white dark:text-[#100D08]"
+            >
+              Create CRM Contact & Lead
+            </button>
+          </div>
+        )}
+        {crmStatusMsg && <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{crmStatusMsg}</p>}
       </div>
 
       {/* Ownership & Team Assignment */}

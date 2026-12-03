@@ -108,6 +108,16 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
 
+    token_version = payload.get("tv")
+    if token_version is not None and int(token_version) != int(
+        getattr(user, "token_version", 1) or 1
+    ):
+        raise BasePlatformException(
+            message="Session has been revoked. Please sign in again.",
+            code="SESSION_REVOKED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
     return user
 
 

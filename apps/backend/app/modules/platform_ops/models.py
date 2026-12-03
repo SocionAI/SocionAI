@@ -112,8 +112,10 @@ class AlertStatus(str, enum.Enum):
 
 class SupportTicketStatus(str, enum.Enum):
     OPEN = "OPEN"
+    ASSIGNED = "ASSIGNED"
     IN_PROGRESS = "IN_PROGRESS"
     WAITING_CUSTOMER = "WAITING_CUSTOMER"
+    ESCALATED = "ESCALATED"
     RESOLVED = "RESOLVED"
     CLOSED = "CLOSED"
 
@@ -427,6 +429,26 @@ class PlatformSupportTicket(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDelet
         Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    related_module: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    related_incident_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("platform_incidents.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    sla_policy_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("platform_sla_policies.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    first_responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reopened_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    satisfaction_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class PlatformOpsAuditLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -447,3 +469,32 @@ class PlatformOpsAuditLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     resource_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+from app.modules.platform_ops.ops_models import (  # noqa: E402, F401
+    IncidentCategory,
+    IncidentSeverity,
+    IncidentStatus,
+    JobExecutionStatus,
+    LogCategory,
+    LogSeverity,
+    MaintenanceStatus,
+    PlatformAlertNotification,
+    PlatformAlertRule,
+    PlatformApmMetric,
+    PlatformIncident,
+    PlatformIncidentUpdate,
+    PlatformJobExecution,
+    PlatformMaintenanceAnnouncement,
+    PlatformOperationalConfig,
+    PlatformOperationalLog,
+    PlatformRestoreRecord,
+    PlatformSecurityEvent,
+    PlatformServiceHealthHistory,
+    PlatformSlaEvent,
+    PlatformSlaPolicy,
+    PlatformSupportAttachment,
+    PlatformSupportComment,
+    RestoreStatus,
+    ServiceHealthStatus,
+)

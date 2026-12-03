@@ -168,6 +168,12 @@ class ContentSchedule(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin
         nullable=True,
         index=True,
     )
+    creative_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("creative_documents.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )

@@ -19,6 +19,17 @@ ACTION_PERMISSIONS = {
     "update_contact": "inbox:contacts_manage",
     "generate_copy": "ai:generate_copy",
     "schedule_content": "posts:schedule",
+    "crm_assign_lead": "crm:leads_manage",
+    "crm_update_lead_status": "crm:leads_manage",
+    "crm_update_contact_field": "crm:contacts_manage",
+    "crm_add_tag": "crm:contacts_manage",
+    "crm_remove_tag": "crm:contacts_manage",
+    "crm_create_task": "crm:activities_manage",
+    "crm_create_reminder": "crm:activities_manage",
+    "crm_add_to_campaign": "crm:segments_manage",
+    "crm_update_lifecycle_stage": "crm:contacts_manage",
+    "seo_assign_recommendation": "seo:recommendations_manage",
+    "seo_trigger_audit": "seo:audits_run",
 }
 
 

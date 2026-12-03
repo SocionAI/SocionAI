@@ -41,6 +41,11 @@ Then record the storage path, checksum (`SHA-256`), and Alembic revision via Adm
 
 ---
 
-## 3. Recovery Objectives & Verification
+## 3. Recovery Objectives, Retention & Verification
+- **Recovery Point Objective (RPO):** 24 hours (daily automated snapshot + mandatory pre-migration snapshot). *Policy target; not yet live-drill certified against production.*
+- **Recovery Time Objective (RTO):** 4 hours for full environment restoration from verified snapshot. *Policy target; not yet live-drill certified.*
+- **Retention Policy:** DEV `7` days · QA `14` days · PROD `30` days.
+- **Validation & Restore Safeguards:** Backups can be validated via `POST /api/v1/platform/backups/{backup_id}/validate` (verifies SHA-256 format, non-zero byte size, Alembic revision, and local file presence when applicable). Restore requests via `POST /api/v1/platform/dr/restore-requests` require a `VERIFIED` backup, same-environment match, exact `RESTORE-PROD` confirmation phrase for PROD, and remain `BLOCKED` from overwriting live production data automatically without an authorized external executor.
+- **DR Responsibilities:** `OPS_ADMIN` / `SUPER_ADMIN` manage backup validation and restore readiness (`GET /api/v1/platform/dr/readiness`); `PROD_APPROVER` authorizes PROD migration/rollback approvals.
 - **Migration Reversibility Gate:** Every PR touching Alembic migrations automatically executes `upgrade head` -> `downgrade -1` -> `upgrade head` in `.github/workflows/pr-validation.yml`.
-- **Auditability:** All lock toggles, promotion approvals, deployments, backup registrations, and rollbacks emit immutable `platform_ops_audit_logs` records viewable in Admin Control Center and via `GET /api/v1/platform/audit-logs`.
+- **Auditability:** All lock toggles, promotion approvals, deployments, backup validations, restore requests, and rollbacks emit immutable `platform_ops_audit_logs` records viewable in Admin Control Center and via `GET /api/v1/platform/audit-logs`.

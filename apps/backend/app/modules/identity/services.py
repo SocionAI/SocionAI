@@ -133,14 +133,34 @@ async def authenticate_user(
     db: AsyncSession,
     dto: UserLoginDTO,
 ) -> tuple[User, list[UserOrganizationSummaryDTO]]:
-    """Authenticate credentials and upgrade legacy password hashes after success."""
+    """Authenticate credentials, enforce account lockouts, and upgrade legacy hashes."""
+    from datetime import datetime, timedelta, timezone
+
     normalized_email = dto.email.strip().lower()
     stmt = select(User).where(
         func.lower(User.email) == normalized_email,
         User.is_deleted.is_(False),
     )
     user = (await db.execute(stmt)).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if user and getattr(user, "locked_until", None) is not None:
+        locked_until = user.locked_until
+        if locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        if locked_until > now:
+            raise BasePlatformException(
+                message="Account temporarily locked due to repeated failed login attempts.",
+                code="ACCOUNT_LOCKED",
+                status_code=423,
+            )
+
     if not user or not await to_thread(verify_password, dto.password, user.password_hash):
+        if user is not None and hasattr(user, "failed_login_attempts"):
+            attempts = int(getattr(user, "failed_login_attempts", 0) or 0) + 1
+            user.failed_login_attempts = attempts
+            if attempts >= 5:
+                user.locked_until = now + timedelta(minutes=15)
+            await db.flush()
         raise BasePlatformException(
             message="Invalid email or password.",
             code="UNAUTHORIZED",
@@ -152,6 +172,9 @@ async def authenticate_user(
             code="ACCOUNT_DISABLED",
             status_code=403,
         )
+    if hasattr(user, "failed_login_attempts"):
+        user.failed_login_attempts = 0
+        user.locked_until = None
     if not user.password_hash.startswith("$argon2id$"):
         user.password_hash = await to_thread(hash_password, dto.password)
     orgs = await list_user_organization_summaries(db, user.id)
@@ -187,6 +210,15 @@ async def refresh_user_session(
             code="UNAUTHORIZED",
             status_code=401,
         )
+    token_version = payload.get("tv")
+    if token_version is not None and int(token_version) != int(
+        getattr(user, "token_version", 1) or 1
+    ):
+        raise BasePlatformException(
+            message="Refresh session has been revoked.",
+            code="SESSION_REVOKED",
+            status_code=401,
+        )
     orgs = await list_user_organization_summaries(db, user.id)
     return user, orgs
 
@@ -197,6 +229,7 @@ def build_token_pair(user: User) -> tuple[str, str, int]:
         "is_platform_admin": bool(user.is_platform_admin),
         "platform_role": user.platform_role or ("SUPER_ADMIN" if user.is_platform_admin else None),
         "email": user.email,
+        "tv": int(getattr(user, "token_version", 1) or 1),
     }
     access = create_access_token(subject=user.id, extra_claims=claims)
     refresh = create_refresh_token(subject=user.id, extra_claims=claims)

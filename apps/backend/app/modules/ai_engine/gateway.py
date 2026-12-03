@@ -39,10 +39,12 @@ from app.modules.ai_engine.models import (
     AiSystemPromptTemplate,
 )
 from app.modules.ai_engine.ports import (
+    OPERATION_CAPABILITY_MAP,
     AiGenerationRequest,
     AiGenerationResponse,
     AiImageGenerationRequest,
     AiImageGenerationResponse,
+    AiImageOperationRequest,
     AiProviderAdapterPort,
     AiProviderError,
     AiVideoGenerationRequest,
@@ -95,6 +97,8 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
                     "translation",
                     "platform_adaptation",
                     "script_storyboard",
+                    "design_generation",
+                    "creative_recommendations",
                 ],
             },
             {
@@ -109,6 +113,8 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
                     "structured_json",
                     "translation",
                     "platform_adaptation",
+                    "design_generation",
+                    "creative_recommendations",
                 ],
             },
         ],
@@ -141,6 +147,8 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
                     "summarization",
                     "translation",
                     "platform_adaptation",
+                    "design_generation",
+                    "creative_recommendations",
                 ],
             },
             {
@@ -152,7 +160,7 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
                 "supported_aspect_ratios": ["1:1", "4:5", "16:9", "9:16"],
                 "supported_resolutions": ["1024x1024", "1792x1024", "1024x1792"],
                 "is_default_for_modality": False,
-                "caps": ["image_generation", "image_variations"],
+                "caps": ["image_generation", "image_variations", "image_editing"],
             },
         ],
     },
@@ -219,7 +227,15 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
                     "1536x640",
                 ],
                 "is_default_for_modality": True,
-                "caps": ["image_generation", "image_variations", "brand_visuals"],
+                "caps": [
+                    "image_generation",
+                    "image_variations",
+                    "brand_visuals",
+                    "image_editing",
+                    "background_removal",
+                    "image_enhancement",
+                    "image_expansion",
+                ],
             }
         ],
     },
@@ -773,4 +789,233 @@ async def execute_video_with_provider(
         )
     return await adapter.generate_video(
         request, api_key=api_key, base_url=cfg.custom_base_url if cfg else None
+    )
+
+
+async def model_supports_capability(
+    db: AsyncSession,
+    *,
+    provider_key: str,
+    model_key: str,
+    capability_key: str,
+) -> bool:
+    """Checks AiModel + AiModelCapability strictly so unsupported capabilities are never exposed or faked."""
+    row = (
+        await db.execute(
+            select(AiModelCapability)
+            .join(AiModel, AiModel.id == AiModelCapability.model_id)
+            .where(
+                AiModel.provider_key == provider_key,
+                AiModel.model_key == model_key,
+                AiModel.is_active.is_(True),
+                AiModelCapability.capability_key == capability_key,
+                AiModelCapability.is_supported.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    return row is not None
+
+
+async def list_capable_models(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    capability_key: str | None = None,
+    modality: str | None = None,
+) -> list[dict[str, Any]]:
+    """Returns active models filtered by capability and organization provider enablement."""
+    await seed_ai_catalog(db)
+    configs = await _load_provider_configs_by_key(db, organization_id=organization_id)
+    stmt = (
+        select(AiModel, AiProvider)
+        .join(AiProvider, AiProvider.id == AiModel.provider_id)
+        .where(AiModel.is_active.is_(True), AiProvider.is_active.is_(True))
+        .order_by(AiProvider.default_priority.asc(), AiModel.display_name.asc())
+    )
+    if modality:
+        stmt = stmt.where(AiModel.modality == modality.upper())
+    rows = list((await db.execute(stmt)).all())
+    caps_rows = list(
+        (
+            await db.execute(
+                select(AiModelCapability).where(AiModelCapability.is_supported.is_(True))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    caps_by_model: dict[uuid.UUID, list[str]] = {}
+    for c in caps_rows:
+        caps_by_model.setdefault(c.model_id, []).append(c.capability_key)
+
+    settings = get_settings()
+    is_sandbox = bool(
+        settings.ENABLE_SANDBOX_MODE
+        or settings.ENVIRONMENT in ("development", "testing", "sandbox")
+    )
+
+    out: list[dict[str, Any]] = []
+    for model, prov in rows:
+        cfg = configs.get(prov.provider_key)
+        if cfg is not None and not cfg.is_enabled:
+            continue
+        model_caps = caps_by_model.get(model.id, [])
+        if capability_key and capability_key not in model_caps:
+            continue
+        has_key = bool(
+            decrypt_org_api_key(cfg, organization_id=organization_id)
+            or await resolve_platform_api_key(db, prov.provider_key)
+        )
+        out.append(
+            {
+                "provider_key": prov.provider_key,
+                "provider_name": prov.display_name,
+                "model_key": model.model_key,
+                "display_name": model.display_name,
+                "modality": model.modality,
+                "supported_aspect_ratios": model.supported_aspect_ratios or [],
+                "supported_resolutions": model.supported_resolutions or [],
+                "capabilities": sorted(model_caps),
+                "is_configured": has_key or is_sandbox,
+                "is_sandbox_fallback": (not has_key) and is_sandbox,
+            }
+        )
+    return out
+
+
+async def execute_image_operation_with_failover(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    request: AiImageOperationRequest,
+    preferred_provider_key: str | None = None,
+) -> tuple[AiImageGenerationResponse, list[dict[str, Any]]]:
+    """
+    Executes capability-gated image editing/variations/bg-removal/upscale/outpainting.
+    Only routes to providers & models explicitly supporting the requested capability.
+    """
+    await seed_ai_catalog(db)
+    required_cap = OPERATION_CAPABILITY_MAP.get(request.operation.value)
+    if not required_cap:
+        raise AiProviderError(
+            f"Unsupported image operation '{request.operation.value}'.",
+            code="AI_CAPABILITY_UNSUPPORTED",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            provider_key="gateway",
+        )
+
+    settings = get_settings()
+    configs = await _load_provider_configs_by_key(db, organization_id=organization_id)
+    is_sandbox = bool(
+        settings.ENABLE_SANDBOX_MODE
+        or settings.ENVIRONMENT in ("development", "testing", "sandbox")
+    )
+
+    order: list[str] = []
+    if preferred_provider_key:
+        order.append(preferred_provider_key)
+    else:
+        for k in (settings.AI_PRIMARY_IMAGE_PROVIDER, "stability", "openai", "replicate"):
+            if k and k not in order:
+                order.append(k)
+
+    trail: list[dict[str, Any]] = []
+    last_err: AiProviderError | None = None
+
+    for pkey in order:
+        cfg = configs.get(pkey)
+        if cfg is not None and not cfg.is_enabled:
+            trail.append({"provider_key": pkey, "status": "SKIPPED_DISABLED"})
+            continue
+
+        candidate_model_key = (
+            request.model_key
+            or (cfg.preferred_model_key if cfg else None)
+            or {
+                "stability": "stable-image-core",
+                "openai": "gpt-image-1",
+                "replicate": "black-forest-labs/flux-1.1-pro",
+            }.get(pkey, "")
+        )
+        if not candidate_model_key:
+            continue
+
+        capable = await model_supports_capability(
+            db, provider_key=pkey, model_key=candidate_model_key, capability_key=required_cap
+        )
+        if not capable:
+            trail.append(
+                {
+                    "provider_key": pkey,
+                    "model_key": candidate_model_key,
+                    "status": "SKIPPED_CAPABILITY_UNSUPPORTED",
+                    "required_capability": required_cap,
+                }
+            )
+            continue
+
+        api_key = decrypt_org_api_key(
+            cfg, organization_id=organization_id
+        ) or await resolve_platform_api_key(db, pkey)
+        if api_key:
+            adapter = _ADAPTERS.get(pkey)
+        elif is_sandbox:
+            adapter = _ADAPTERS["sandbox_deterministic"]
+        else:
+            trail.append({"provider_key": pkey, "status": "UNCONFIGURED_NO_KEY"})
+            continue
+
+        if adapter is None:
+            continue
+
+        req_copy = AiImageOperationRequest(
+            operation=request.operation,
+            model_key=candidate_model_key,
+            source_image_bytes=request.source_image_bytes,
+            source_mime_type=request.source_mime_type,
+            mask_bytes=request.mask_bytes,
+            prompt=request.prompt,
+            negative_prompt=request.negative_prompt,
+            aspect_ratio=request.aspect_ratio,
+            target_width=request.target_width,
+            target_height=request.target_height,
+            expand_left=request.expand_left,
+            expand_right=request.expand_right,
+            expand_up=request.expand_up,
+            expand_down=request.expand_down,
+            num_variations=request.num_variations,
+            timeout_seconds=request.timeout_seconds,
+            metadata={
+                **request.metadata,
+                "routed_provider_key": pkey,
+                "sandbox_scenario": settings.AI_SANDBOX_SCENARIO,
+            },
+        )
+        try:
+            res = await adapter.operate_image(
+                req_copy, api_key=api_key, base_url=cfg.custom_base_url if cfg else None
+            )
+            trail.append(
+                {
+                    "provider_key": pkey,
+                    "model_key": res.model_key,
+                    "operation": request.operation.value,
+                    "status": "SUCCEEDED",
+                }
+            )
+            return res, trail
+        except AiProviderError as exc:
+            last_err = exc
+            trail.append(
+                {"provider_key": pkey, "model_key": candidate_model_key, "status": exc.code}
+            )
+
+    if last_err is not None:
+        raise last_err
+    raise AiProviderError(
+        f"No configured provider/model supports capability '{required_cap}'.",
+        code="AI_CAPABILITY_UNSUPPORTED",
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        provider_key=preferred_provider_key or "gateway",
+        details={"required_capability": required_cap, "trail": trail},
     )

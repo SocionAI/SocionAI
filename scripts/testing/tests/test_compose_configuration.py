@@ -307,6 +307,58 @@ class ComposeConfigurationTests(unittest.TestCase):
                 model["networks"]["marketing-network"]["name"], prefix + "_network"
             )
 
+    def test_dev_containers_use_mailpit_service_even_when_env_uses_localhost(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory(prefix="gbs-compose-mailpit-") as directory:
+            env_file = Path(directory) / "dev.env"
+            fixture = self.fixture("dev")
+            fixture["SMTP_HOST"] = "localhost"
+            fixture["MAILPIT_WEB_URL"] = "http://localhost:8025"
+            env_file.write_text(
+                "\n".join(f"{key}={value}" for key, value in fixture.items()) + "\n",
+                encoding="utf-8",
+            )
+            command = [
+                self.docker,
+                "--config",
+                str(self.client_config),
+                "compose",
+                "--project-directory",
+                str(ROOT),
+                "--project-name",
+                "gbs-mailpit-" + uuid4().hex,
+                "--env-file",
+                str(env_file),
+                "--file",
+                str(ROOT / "docker-compose.yml"),
+                "--file",
+                str(ROOT / "infrastructure/docker/docker-compose.dev.yml"),
+                "config",
+                "--format",
+                "json",
+            ]
+            result = subprocess.run(
+                command,
+                cwd=directory,
+                env={
+                    key: value
+                    for key, value in os.environ.items()
+                    if key not in fixture
+                    and not key.startswith(("COMPOSE_", "DOCKER_"))
+                },
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0)
+            model = json.loads(result.stdout)
+            for service in APPLICATION_SERVICES:
+                values = model["services"][service]["environment"]
+                self.assertEqual(values["SMTP_HOST"], "mailpit")
+                self.assertEqual(values["MAILPIT_WEB_URL"], "http://mailpit:8025")
+
 
 if __name__ == "__main__":
     unittest.main()

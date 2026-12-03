@@ -22,8 +22,10 @@ from app.modules.ai_engine.ports import (
     AiGenerationRequest,
     AiGenerationResponse,
     AiHealthCheckResult,
+    AiImageEditOperation,
     AiImageGenerationRequest,
     AiImageGenerationResponse,
+    AiImageOperationRequest,
     AiImageOutput,
     AiProviderAdapterPort,
     AiProviderError,
@@ -395,6 +397,87 @@ class OpenAiAdapter(AiProviderAdapterPort):
             images=outputs, provider_key=self.provider_key, model_key=body["model"]
         )
 
+    async def operate_image(
+        self,
+        req: AiImageOperationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiImageGenerationResponse:
+        if req.operation not in (AiImageEditOperation.EDIT, AiImageEditOperation.VARIATION):
+            raise AiProviderError(
+                f"OpenAI adapter does not support '{req.operation.value}'.",
+                code="AI_CAPABILITY_UNSUPPORTED",
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                provider_key=self.provider_key,
+            )
+        if not api_key:
+            raise AiProviderError(
+                "OpenAI API key is not configured.",
+                code="AI_PROVIDER_UNCONFIGURED",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                provider_key=self.provider_key,
+            )
+        root = (base_url or "https://api.openai.com/v1").rstrip("/")
+        model = req.model_key or "gpt-image-1"
+        size = "1024x1024"
+        if req.aspect_ratio in ("16:9", "21:9"):
+            size = "1536x1024"
+        elif req.aspect_ratio in ("9:16", "4:5", "2:3"):
+            size = "1024x1536"
+        endpoint = f"{root}/images/edits"
+        files: dict[str, Any] = {
+            "image": ("source.png", req.source_image_bytes, req.source_mime_type),
+        }
+        if req.mask_bytes and req.operation == AiImageEditOperation.EDIT:
+            files["mask"] = ("mask.png", req.mask_bytes, "image/png")
+        data_fields: dict[str, str] = {
+            "model": model,
+            "prompt": req.prompt or "Create a refined brand-consistent variation of this creative.",
+            "n": str(max(1, min(4, req.num_variations))),
+            "size": size,
+        }
+        if req.operation == AiImageEditOperation.VARIATION and model == "dall-e-2":
+            endpoint = f"{root}/images/variations"
+            data_fields.pop("prompt", None)
+        try:
+            async with self._client(req.timeout_seconds) as client:
+                resp = await client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    files=files,
+                    data=data_fields,
+                )
+        except httpx.TimeoutException as exc:
+            raise AiProviderError(
+                "OpenAI image edit request timed out.",
+                code="AI_TIMEOUT",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                provider_key=self.provider_key,
+                retryable=True,
+            ) from exc
+        if resp.status_code >= 400:
+            raise _translate_http_error(self.provider_key, resp)
+        payload = resp.json()
+        w, h = (int(x) for x in size.split("x"))
+        outputs: list[AiImageOutput] = []
+        for item in payload.get("data", []):
+            raw_bytes = base64.b64decode(item["b64_json"]) if item.get("b64_json") else b""
+            if raw_bytes:
+                outputs.append(
+                    AiImageOutput(
+                        image_bytes=raw_bytes,
+                        mime_type="image/png",
+                        width=w,
+                        height=h,
+                        aspect_ratio=req.aspect_ratio,
+                        revised_prompt=item.get("revised_prompt") or req.prompt,
+                    )
+                )
+        return AiImageGenerationResponse(
+            images=outputs, provider_key=self.provider_key, model_key=model, is_sandbox=False
+        )
+
     async def generate_video(
         self,
         req: AiVideoGenerationRequest,
@@ -642,6 +725,101 @@ class StabilityAiAdapter(AiProviderAdapterPort):
             is_sandbox=False,
         )
 
+    async def operate_image(
+        self,
+        req: AiImageOperationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiImageGenerationResponse:
+        if req.operation == AiImageEditOperation.RESIZE:
+            raise AiProviderError(
+                "Stability AI does not expose a dedicated resize endpoint; use local media resizing.",
+                code="AI_CAPABILITY_UNSUPPORTED",
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                provider_key=self.provider_key,
+            )
+        if not api_key:
+            raise AiProviderError(
+                "Stability AI API key is not configured.",
+                code="AI_PROVIDER_UNCONFIGURED",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                provider_key=self.provider_key,
+            )
+        root = (base_url or "https://api.stability.ai").rstrip("/")
+        files: dict[str, Any] = {
+            "image": ("source.png", req.source_image_bytes, req.source_mime_type),
+        }
+        data_fields: dict[str, str] = {"output_format": "png"}
+        if req.operation == AiImageEditOperation.REMOVE_BACKGROUND:
+            endpoint = f"{root}/v2beta/stable-image/edit/remove-background"
+        elif req.operation == AiImageEditOperation.ENHANCE_UPSCALE:
+            endpoint = f"{root}/v2beta/stable-image/upscale/fast"
+        elif req.operation == AiImageEditOperation.EXPAND_OUTPAINT:
+            endpoint = f"{root}/v2beta/stable-image/edit/outpaint"
+            data_fields.update(
+                {
+                    "left": str(max(0, req.expand_left)),
+                    "right": str(max(0, req.expand_right)),
+                    "up": str(max(0, req.expand_up)),
+                    "down": str(max(0, req.expand_down)),
+                }
+            )
+            if req.prompt:
+                data_fields["prompt"] = req.prompt
+        elif req.operation == AiImageEditOperation.EDIT:
+            endpoint = f"{root}/v2beta/stable-image/edit/inpaint"
+            data_fields["prompt"] = req.prompt or "Enhance creative composition"
+            if req.mask_bytes:
+                files["mask"] = ("mask.png", req.mask_bytes, "image/png")
+            if req.negative_prompt:
+                data_fields["negative_prompt"] = req.negative_prompt
+        elif req.operation == AiImageEditOperation.VARIATION:
+            endpoint = f"{root}/v2beta/stable-image/generate/sd3"
+            data_fields["mode"] = "image-to-image"
+            data_fields["strength"] = "0.65"
+            data_fields["prompt"] = req.prompt or "Creative brand variation"
+        else:
+            raise AiProviderError(
+                f"Stability AI does not support '{req.operation.value}'.",
+                code="AI_CAPABILITY_UNSUPPORTED",
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                provider_key=self.provider_key,
+            )
+        try:
+            async with self._client(req.timeout_seconds) as client:
+                resp = await client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}", "Accept": "image/*"},
+                    files=files,
+                    data=data_fields,
+                )
+        except httpx.TimeoutException as exc:
+            raise AiProviderError(
+                "Stability AI operation timed out.",
+                code="AI_TIMEOUT",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                provider_key=self.provider_key,
+                retryable=True,
+            ) from exc
+        if resp.status_code >= 400:
+            raise _translate_http_error(self.provider_key, resp)
+        return AiImageGenerationResponse(
+            images=[
+                AiImageOutput(
+                    image_bytes=resp.content,
+                    mime_type="image/png",
+                    width=req.target_width,
+                    height=req.target_height,
+                    aspect_ratio=req.aspect_ratio,
+                    revised_prompt=req.prompt,
+                )
+            ],
+            provider_key=self.provider_key,
+            model_key=req.model_key or "stable-image-core",
+            is_sandbox=False,
+        )
+
     async def generate_video(
         self,
         req: AiVideoGenerationRequest,
@@ -869,7 +1047,55 @@ class SandboxDeterministicAiAdapter(AiProviderAdapterPort):
         language = str(req.metadata.get("language") or "en")
         mode = str(req.metadata.get("operation_type") or "TEXT_GENERATION")
 
-        if mode == "VIDEO_SCRIPT":
+        if mode == "DESIGN_GENERATION":
+            payload = {
+                "headline": f"{business_name}: {topic}",
+                "subheadline": f"Tailored visual concept for {platform.upper()}",
+                "cta": cta,
+                "style_notes": f"Clean hierarchy with strong focal zone and brand-safe contrast for {business_name}.",
+                "suggested_palette": ["#100D08", "#FBEEDB", "#E32200"],
+                "layout_blocks": [
+                    {"role": "background", "description": "Full-bleed brand surface"},
+                    {"role": "headline", "text": f"{topic}"[:60]},
+                    {"role": "cta", "text": cta[:32]},
+                ],
+            }
+            text = json.dumps(payload)
+        elif mode == "CREATIVE_RECOMMENDATIONS":
+            payload = {
+                "improved_brief": f"Highlight {topic} for {business_name} using clean brand framing and a single decisive CTA ({cta}).",
+                "visual_concepts": [
+                    f"Hero product/service showcase on neutral surface with {business_name} badge",
+                    f"Split editorial layout pairing bold headline with {topic} visual focal point",
+                ],
+                "headlines": [
+                    f"{topic} — Built by {business_name}",
+                    f"Experience {topic} Today",
+                    f"Why Customers Choose {business_name}",
+                ],
+                "ctas": [cta, "Explore More", "Book Your Session"],
+                "color_recommendations": [
+                    {
+                        "role": "primary_accent",
+                        "rationale": "Use your customer brand primary color strictly for CTA and key focal badges.",
+                    },
+                    {
+                        "role": "surface_contrast",
+                        "rationale": "Maintain >= 4.5:1 WCAG AA contrast between headline text and background overlay.",
+                    },
+                ],
+                "improved_image_prompt": f"Editorial commercial photography of {topic} styled for {business_name}, balanced negative space for headline overlay, crisp natural studio lighting",
+                "platform_recommendations": [
+                    f"Keep key headline and brand logo inside the center 80% safe zone for {platform}.",
+                ],
+                "quality_checks": [
+                    "Verify customer brand logo clear space and contrast before publishing.",
+                    "Confirm promotional claims match verified catalogue pricing.",
+                ],
+                "explanation": f"Recommendations grounded in {business_name}'s brand profile, restrictions, and {platform} layout constraints.",
+            }
+            text = json.dumps(payload)
+        elif mode == "VIDEO_SCRIPT":
             payload: dict[str, Any] = {
                 "title": f"{business_name} — {topic} Video Script",
                 "duration_seconds": 30,
@@ -1035,4 +1261,77 @@ class SandboxDeterministicAiAdapter(AiProviderAdapterPort):
             status="HEALTHY",
             sanitized_message="Deterministic AI Sandbox Gateway operational.",
             latency_ms=2,
+        )
+
+    async def operate_image(
+        self,
+        req: AiImageOperationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiImageGenerationResponse:
+        self._check_fault(req.metadata, str(req.metadata.get("sandbox_scenario", "healthy")))
+        routed_provider = str(req.metadata.get("routed_provider_key") or "stability")
+        supported_by_provider: dict[str, set[AiImageEditOperation]] = {
+            "stability": {
+                AiImageEditOperation.VARIATION,
+                AiImageEditOperation.EDIT,
+                AiImageEditOperation.REMOVE_BACKGROUND,
+                AiImageEditOperation.ENHANCE_UPSCALE,
+                AiImageEditOperation.EXPAND_OUTPAINT,
+            },
+            "openai": {
+                AiImageEditOperation.VARIATION,
+                AiImageEditOperation.EDIT,
+            },
+            "replicate": set(),
+            "sandbox_deterministic": {
+                AiImageEditOperation.VARIATION,
+                AiImageEditOperation.EDIT,
+                AiImageEditOperation.REMOVE_BACKGROUND,
+                AiImageEditOperation.ENHANCE_UPSCALE,
+                AiImageEditOperation.EXPAND_OUTPAINT,
+            },
+        }
+        allowed_ops = supported_by_provider.get(routed_provider, set())
+        if req.operation not in allowed_ops:
+            raise AiProviderError(
+                f"Provider '{routed_provider}' does not support '{req.operation.value}'.",
+                code="AI_CAPABILITY_UNSUPPORTED",
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                provider_key=routed_provider,
+            )
+        seed_input = (
+            f"{req.operation.value}:{req.prompt or ''}:{len(req.source_image_bytes)}".encode(
+                "utf-8"
+            )
+        )
+        digest = hashlib.sha256(seed_input).digest()
+        outputs: list[AiImageOutput] = []
+        count = max(1, min(3, req.num_variations))
+        for idx in range(count):
+            rgb = (
+                50 + (digest[idx] % 150),
+                60 + (digest[idx + 2] % 140),
+                70 + (digest[idx + 4] % 130),
+            )
+            w = max(64, req.target_width)
+            h = max(64, req.target_height)
+            png_bytes = _generate_valid_png_bytes(max(16, w // 8), max(16, h // 8), rgb=rgb)
+            outputs.append(
+                AiImageOutput(
+                    image_bytes=png_bytes,
+                    mime_type="image/png",
+                    width=w,
+                    height=h,
+                    aspect_ratio=req.aspect_ratio,
+                    revised_prompt=f"[{req.operation.value}] {req.prompt or 'Brand visual'}",
+                    seed=2000 + idx,
+                )
+            )
+        return AiImageGenerationResponse(
+            images=outputs,
+            provider_key=routed_provider,
+            model_key=req.model_key or "sandbox-image-edit-v1",
+            is_sandbox=True,
         )

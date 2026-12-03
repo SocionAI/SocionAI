@@ -18,6 +18,11 @@ services:
   mailpit:
     container_name: damco_dev_mailpit
 
+  migrate:
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+
   backend:
     container_name: damco_dev_backend
     environment:
@@ -25,6 +30,11 @@ services:
       RELEASE_CHANNEL: dev
       DEBUG: "true"
       ENABLE_SANDBOX_MODE: "true"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      SMTP_HOST: mailpit
+      MAILPIT_WEB_URL: http://mailpit:8025
       APP_VERSION: ${APP_VERSION:-1.31.0}
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-dev-local}
 
@@ -34,6 +44,11 @@ services:
       ENVIRONMENT: development
       RELEASE_CHANNEL: dev
       ENABLE_SANDBOX_MODE: "true"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      SMTP_HOST: mailpit
+      MAILPIT_WEB_URL: http://mailpit:8025
 
   beat:
     container_name: damco_dev_beat
@@ -41,6 +56,11 @@ services:
       ENVIRONMENT: development
       RELEASE_CHANNEL: dev
       ENABLE_SANDBOX_MODE: "true"
+      POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
+      SMTP_HOST: mailpit
+      MAILPIT_WEB_URL: http://mailpit:8025
 
   web-admin:
     build:

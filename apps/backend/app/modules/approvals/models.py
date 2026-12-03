@@ -83,6 +83,9 @@ class ApprovalTargetType(str, enum.Enum):
     INBOX_REPLY = "INBOX_REPLY"
     CAMPAIGN = "CAMPAIGN"
     AUTOMATION_STEP = "AUTOMATION_STEP"
+    CREATIVE_DOCUMENT = "CREATIVE_DOCUMENT"
+    BRAND_ASSET = "BRAND_ASSET"
+    DESIGN_TEMPLATE = "DESIGN_TEMPLATE"
 
 
 class RejectionBehavior(str, enum.Enum):

@@ -39,12 +39,41 @@ class AccessLogQueryFilter(logging.Filter):
 
 
 class StructuredLogFormatter(logging.Formatter):
-    """Formats log records with correlation IDs and timestamps."""
+    """Formats log records with correlation IDs, timestamps, and secret redaction."""
 
     def format(self, record: logging.LogRecord) -> str:
         correlation_id = correlation_id_ctx.get()
         record.correlation_id = correlation_id if correlation_id else "system"
-        return super().format(record)
+        formatted = super().format(record)
+        try:
+            from app.modules.platform_ops.telemetry_collector import (
+                record_log_entry,
+                redact_sensitive_text,
+            )
+
+            formatted = redact_sensitive_text(formatted)
+            name = getattr(record, "name", "marketing_platform")
+            category = "APP"
+            if "security" in name or "auth" in name:
+                category = "SECURITY"
+            elif "worker" in name or "celery" in name:
+                category = "WORKER"
+            elif "integrations" in name:
+                category = "INTEGRATION"
+            elif "middleware" in name:
+                category = "API"
+            record_log_entry(
+                environment_key="DEV",
+                log_category=category,
+                severity=record.levelname,
+                service_key=name,
+                correlation_id=record.correlation_id,
+                message=record.getMessage(),
+                context={"logger": name, "func": record.funcName, "line": record.lineno},
+            )
+        except Exception:
+            pass
+        return formatted
 
 
 def configure_logging(log_level: str = "INFO") -> logging.Logger:

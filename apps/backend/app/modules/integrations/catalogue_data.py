@@ -1726,6 +1726,83 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
             ),
         ],
     ),
+    # 11. Google Search Console
+    ProviderSeedSpec(
+        provider_key=ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
+        name="Google Search Console",
+        category=ProviderCategory.SEARCH_ENGINE.value,
+        logo_icon_ref="google-search-console",
+        description=(
+            "Google Search Console API (webmasters v3 & searchconsole v1) for search queries, "
+            "pages, countries, devices, search appearance, sitemaps, and read-only URL inspection."
+        ),
+        auth_mechanism=AuthMechanism.OAUTH2_PKCE.value,
+        oauth_version="OAuth 2.0",
+        required_scopes=["https://www.googleapis.com/auth/webmasters.readonly"],
+        optional_scopes=["https://www.googleapis.com/auth/webmasters", "openid", "email"],
+        api_version="v3",
+        rate_limit_config={
+            "search_analytics_qpm_per_site": 1200,
+            "search_analytics_qpm_per_user": 1200,
+            "url_inspection_qpd_per_property": 2000,
+        },
+        webhook_supported=False,
+        webhook_mode=WebhookDeliveryMode.POLLING_ONLY.value,
+        supports_pkce=True,
+        supports_refresh_token=True,
+        uses_nonce=True,
+        default_sync_interval_seconds=3600,
+        sync_policy_notes="Daily/hourly Search Analytics polling; URL Inspection capped at 2,000 requests/day/property.",
+        documentation_ref="docs/seo/SEARCH_INTEGRATIONS.md",
+        authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
+        token_url="https://oauth2.googleapis.com/token",
+        revoke_url="https://oauth2.googleapis.com/revoke",
+        discovery_endpoint="https://www.googleapis.com/webmasters/v3/sites",
+        client_id_env_var="GOOGLE_CLIENT_ID",
+        client_secret_env_var="GOOGLE_CLIENT_SECRET",
+        extra_authorize_params={"access_type": "offline", "prompt": "consent"},
+        capabilities=[
+            _cap(
+                "account.read",
+                "List Verified Search Console Properties",
+                CapabilityAccessType.READ,
+                ["https://www.googleapis.com/auth/webmasters.readonly"],
+                account_types=["GSC_SITE_PROPERTY", "GSC_DOMAIN_PROPERTY"],
+            ),
+            _cap(
+                "gsc.search_analytics",
+                "Query Search Analytics (Queries, Pages, Countries, Devices, Search Appearance)",
+                CapabilityAccessType.READ,
+                ["https://www.googleapis.com/auth/webmasters.readonly"],
+                limitations="Max 25,000 rows per request; heavy query+page combinations subject to Google load quotas.",
+                account_types=["GSC_SITE_PROPERTY", "GSC_DOMAIN_PROPERTY"],
+            ),
+            _cap(
+                "gsc.sitemaps.read",
+                "List Submitted Sitemaps & Index Counts",
+                CapabilityAccessType.READ,
+                ["https://www.googleapis.com/auth/webmasters.readonly"],
+                account_types=["GSC_SITE_PROPERTY", "GSC_DOMAIN_PROPERTY"],
+            ),
+            _cap(
+                "gsc.url_inspection",
+                "Inspect Indexed URL State (Read-Only)",
+                CapabilityAccessType.READ,
+                ["https://www.googleapis.com/auth/webmasters.readonly"],
+                limitations="Strictly capped at 2,000 inspections/day/property; reports current index state only.",
+                account_types=["GSC_SITE_PROPERTY", "GSC_DOMAIN_PROPERTY"],
+            ),
+            _cap(
+                "gsc.force_indexing",
+                "Trigger Live Crawl or Instant Indexing",
+                CapabilityAccessType.WRITE,
+                [],
+                CapabilityAvailability.UNSUPPORTED,
+                is_supported=False,
+                limitations="Google Search Console API does not provide general-purpose instant indexing requests.",
+            ),
+        ],
+    ),
 ]
 
 PROVIDER_KEY_ALIASES: dict[str, str] = {

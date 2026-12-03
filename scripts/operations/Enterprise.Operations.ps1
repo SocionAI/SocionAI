@@ -44,7 +44,7 @@ function Assert-LocalRuntimeEndpoints {
 function Import-LocalRuntimeEnvironment {
     if ($TargetEnv -notin @('local','dev')) { throw 'Local services may only load a DEV environment.' }
     $path = Resolve-EnvFilePath
-    if (-not $path) { Initialize-EnvFile; $path = Resolve-EnvFilePath }
+    if (-not $path) { Initialize-EnvFile -Quiet; $path = Resolve-EnvFilePath }
     $map = Read-EnvMap $path
     if (-not $map.ContainsKey('ENVIRONMENT') -or $map['ENVIRONMENT'] -notin @('development','testing','sandbox')) {
         throw 'Local mutation requires an explicitly configured development, testing or sandbox environment.'
@@ -83,18 +83,22 @@ function Show-LatestAuditReport {
 
 function Invoke-LocalStart {
     Test-Prerequisites
+    Initialize-EnvFile
     if ($DockerAll) {
         if ($Service -ne 'all') { throw 'Full Docker startup requires -Service all.' }
         Start-FullDockerStack
         return
     }
     if ($Service -in @('db','redis','minio')) { Start-InfrastructureServices; return }
-    if ($Service -in @('all','web-admin','web-customer')) { Initialize-FrontendDependencies }
-    if ($Service -notin @('web-admin','web-customer')) { Initialize-PythonEnvironment }
     if ($Service -in @('all','backend','worker','beat')) {
         Start-InfrastructureServices
+    }
+    if ($Service -notin @('web-admin','web-customer')) { Initialize-PythonEnvironment }
+    if ($Service -in @('all','web-admin','web-customer')) { Initialize-FrontendDependencies }
+    if ($Service -in @('all','backend','worker','beat')) {
         Invoke-Migrations
     }
+    Write-Host "`n[7/7] Starting local applications..." -ForegroundColor Cyan
     Start-LocalApplications
 }
 
@@ -230,7 +234,7 @@ import sys
 import threading
 
 # The probe owns this interpreter; bound even synchronous broker connection retries.
-timer = threading.Timer(int(sys.argv[2]) + 2, lambda: os._exit(1))
+timer = threading.Timer(int(sys.argv[2]) + 5, lambda: os._exit(1))
 timer.daemon = True
 timer.start()
 
@@ -295,7 +299,7 @@ function Get-OperationsServiceCatalog {
         @{ Id='web-admin'; Name='Admin Portal'; Port=3000; Url='http://localhost:3000'; Health='http://127.0.0.1:3000'; File=$pnpmPath; Args=@('--filter','web-admin','dev'); Directory=$Root },
         @{ Id='web-customer'; Name='Customer Portal'; Port=3001; Url='http://localhost:3001'; Health='http://127.0.0.1:3001'; File=$pnpmPath; Args=@('--filter','web-customer','dev'); Directory=$Root },
         @{ Id='mail'; Name='DEV Email Inbox'; Port=8025; Url='http://localhost:8025'; Health='http://127.0.0.1:8025/livez'; AdditionalPorts=@(1025); File=$VenvPython; Args=@('-m','app.modules.notifications.dev_mail_server','--host','127.0.0.1','--smtp-port','1025','--web-port','8025'); Directory=$BackendDir },
-        @{ Id='worker'; Name='Background Worker'; Port=0; Url=''; Health=''; Probe='worker'; WorkerNode=$workerNode; File=(Join-Path $VenvDir 'Scripts\celery.exe'); Args=@('-A','app.core.celery_app','worker','--pool=solo','--hostname',$workerNode,'-l','info','-Q','default,publishing,ai_gen,sync'); Directory=$BackendDir },
+        @{ Id='worker'; Name='Background Worker'; Port=0; Url=''; Health=''; Probe='worker'; WorkerNode=$workerNode; File=(Join-Path $VenvDir 'Scripts\celery.exe'); Args=@('-A','app.core.celery_app','worker','--pool=threads','--concurrency=2','--without-gossip','--without-mingle','--hostname',$workerNode,'-l','info','-Q','default,publishing,ai_gen,sync'); Directory=$BackendDir },
         @{ Id='beat'; Name='Scheduler'; Port=0; Url=''; Health=''; Probe='scheduler'; File=(Join-Path $VenvDir 'Scripts\celery.exe'); Args=@('-A','app.core.celery_app','beat','-l','info','--schedule',(Join-Path $RunDir 'celerybeat-schedule')); Directory=$BackendDir },
         @{ Id='db'; Name='PostgreSQL'; Port=5432; Url=''; Health=''; Probe='database'; File=''; Args=@(); Directory=$Root },
         @{ Id='redis'; Name='Redis'; Port=6379; Url=''; Health=''; Probe='redis'; File=''; Args=@(); Directory=$Root },
@@ -306,6 +310,20 @@ function Get-OperationsServiceCatalog {
 function Get-SelectedOperationsServices {
     param([string]$SelectedService=$Service)
     Get-OperationsServiceCatalog | Where-Object { $SelectedService -eq 'all' -or $_.Id -eq $SelectedService }
+}
+
+function Get-OwnedChildProcessId {
+    param([Parameter(Mandatory)][int]$ParentProcessId)
+    $current = $ParentProcessId
+    try {
+        for ($depth = 0; $depth -lt 4; $depth++) {
+            $children = @(Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId = $current" -Property ProcessId,Name -OperationTimeoutSec 2 -ErrorAction Stop)
+            $pythonChild = $children | Where-Object { $_.Name -match '^python' } | Select-Object -First 1
+            if (-not $pythonChild -or -not $pythonChild.ProcessId -or [int]$pythonChild.ProcessId -eq $current) { break }
+            $current = [int]$pythonChild.ProcessId
+        }
+    } catch { }
+    return $current
 }
 
 function Test-OperationsServiceReady {
@@ -330,9 +348,12 @@ function Test-OperationsServiceReady {
         }
         $deadline=[DateTime]::UtcNow.AddSeconds([Math]::Max(1,$TimeoutSeconds))
         do {
-            $remaining=[Math]::Max(1,[Math]::Min(3,[Math]::Ceiling(($deadline-[DateTime]::UtcNow).TotalSeconds)))
+            $remaining=[Math]::Max(1,[Math]::Min(10,[Math]::Ceiling(($deadline-[DateTime]::UtcNow).TotalSeconds)))
             if ($Entry.Probe -eq 'worker') { $ready=Invoke-OperationsPythonProbe -Kind worker -TimeoutSeconds $remaining -WorkerNode $Entry.WorkerNode }
-            elseif ($Entry.Probe -eq 'scheduler') { $ready=Invoke-OperationsPythonProbe -Kind scheduler -TimeoutSeconds $remaining -ExpectedProcessId $tracked.Id }
+            elseif ($Entry.Probe -eq 'scheduler') {
+                $schedulerPid = Get-OwnedChildProcessId -ParentProcessId $tracked.Id
+                $ready=Invoke-OperationsPythonProbe -Kind scheduler -TimeoutSeconds $remaining -ExpectedProcessId $schedulerPid
+            }
             else { $ready=Invoke-OperationsPythonProbe -Kind $Entry.Probe -TimeoutSeconds $remaining }
             if ($ready) { return $true }
             if ([DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
@@ -361,21 +382,80 @@ function Open-ConfiguredApplications {
     if ($opened -eq 0) { throw 'No selected application passed its readiness check.' }
 }
 
-function Show-EnterpriseMenu {
-    if ($NonInteractive -or $env:CI -or [Console]::IsInputRedirected) {
-        throw 'Interactive input is unavailable. Specify an explicit -Action for CI.'
-    }
-    $items = @(
+function Get-EnterpriseMenuItems {
+    @(
         @('start','Start services'), @('stop','Stop owned services'),
         @('restart','Restart owned services'), @('status','Service status'),
         @('health','Service health'), @('openbrowser','Open ready applications'),
         @('logs','Application logs'), @('test','Run quality and test checks'),
+        @('backend-test','Run backend unit/integration tests'),
+        @('frontend-test','Run frontend lint, type-check & tests'),
+        @('integration-test','Run platform ops & isolation tests'),
         @('e2e','Run DEV end-to-end tests'), @('report','Latest audit report'),
+        @('release-report','Deployment & release readiness report'),
         @('migrate','Database migrations'), @('seed','Seed DEV data'),
+        @('backup','Create local PostgreSQL backup'),
+        @('env-validate','Validate environment & infrastructure'),
         @('validate','Validate configuration'), @('build','Build applications'),
         @('ui-test','Verify portal themes in a browser'),
         @('audit','Generate repository audit'), @('documentation','Open project documentation')
     )
+}
+
+function Resolve-EnterpriseMenuParameters {
+    param(
+        [Parameter(Mandatory)][string]$SelectedAction,
+        [hashtable]$BaseParameters = @{}
+    )
+    $next = $BaseParameters.Clone()
+    $next['Action'] = $SelectedAction
+
+    if ($SelectedAction -in @('start','restart') -and -not $next.ContainsKey('DockerInfra') -and -not $next.ContainsKey('DockerAll')) {
+        $allNativeInfraListening = (Test-PortInUse 5432).Occupied -and (Test-PortInUse 6379).Occupied -and (Test-PortInUse 9000).Occupied
+        if (-not $allNativeInfraListening) {
+            Write-Host ''
+            Write-Host '  Select startup mode:' -ForegroundColor Cyan
+            Write-Host '    1. Native apps + Docker backing infra (-DockerInfra) [Recommended]'
+            Write-Host '    2. Full Docker Compose stack (-DockerAll)'
+            Write-Host '    3. Native apps + existing native infra'
+            Write-Host '    0. Cancel'
+            $modeAnswer = (Read-Host 'Choose startup mode [1-3, 0 to cancel]').Trim()
+            switch ($modeAnswer) {
+                '1' { $next['DockerInfra'] = $true }
+                '2' { $next['DockerAll'] = $true }
+                '3' { }
+                '0' { return $null }
+                default {
+                    Write-Host 'Invalid startup mode choice; cancelled.' -ForegroundColor Yellow
+                    return $null
+                }
+            }
+        }
+    } elseif ($SelectedAction -eq 'stop' -and -not $next.ContainsKey('StopDocker') -and -not $next.ContainsKey('DockerAll')) {
+        if (Test-DockerAvailable) {
+            $runningContainers = Invoke-External -Executable 'docker' -Arguments ((Get-ComposeBaseArgs) + @('ps', '-q')) -Quiet -AllowFailure
+            if ($runningContainers.ExitCode -eq 0 -and ($runningContainers.Output | Out-String).Trim()) {
+                $stopAnswer = (Read-Host 'Also stop running Docker Compose containers for this project? [y/N]').Trim()
+                if ($stopAnswer -match '^(?i:y|yes)$') {
+                    $next['StopDocker'] = $true
+                }
+            }
+        }
+    } elseif ($SelectedAction -in @('migrate','seed') -and -not $next.ContainsKey('DockerInfra') -and -not (Test-PortInUse 5432).Occupied) {
+        $infraAnswer = (Read-Host 'PostgreSQL is not listening on 5432. Start Docker backing infra (-DockerInfra) first? [Y/n]').Trim()
+        if ($infraAnswer -eq '' -or $infraAnswer -match '^(?i:y|yes)$') {
+            $next['DockerInfra'] = $true
+        }
+    }
+
+    return $next
+}
+
+function Show-EnterpriseMenu {
+    if ($NonInteractive -or $env:CI -or [Console]::IsInputRedirected) {
+        throw 'Interactive input is unavailable. Specify an explicit -Action for CI.'
+    }
+    $items = Get-EnterpriseMenuItems
     while ($true) {
         Show-Banner 'Development and Operations Console'
         for ($index=0; $index -lt $items.Count; $index++) {
@@ -390,8 +470,9 @@ function Show-EnterpriseMenu {
             continue
         }
         if ($choice -eq 0) { return }
-        $next = $InvocationParameters.Clone()
-        $next['Action'] = $items[$choice-1][0]
+        $selectedAction = $items[$choice-1][0]
+        $next = Resolve-EnterpriseMenuParameters -SelectedAction $selectedAction -BaseParameters $InvocationParameters
+        if ($null -eq $next) { continue }
         try { & (Join-Path $Root 'enterprise.ps1') @next }
         catch { Write-Host "Operation failed: $($_.Exception.Message)" }
     }

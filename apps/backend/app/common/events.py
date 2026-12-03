@@ -45,6 +45,15 @@ EVENT_FIELDS = frozenset(
         "is_vip",
         "message_type",
         "occurred_at",
+        "lead_id",
+        "opportunity_id",
+        "activity_id",
+        "segment_id",
+        "owner_user_id",
+        "lifecycle_stage",
+        "customer_status",
+        "amount_cents",
+        "member_count",
     }
 )
 EVENT_TYPES = frozenset(
@@ -62,6 +71,25 @@ EVENT_TYPES = frozenset(
         "review.received",
         "approval.completed",
         "approval.rejected",
+        "crm.lead_qualified",
+        "crm.lead_score_changed",
+        "crm.contact_assigned",
+        "crm.opportunity_created",
+        "crm.opportunity_stage_changed",
+        "crm.opportunity_won",
+        "crm.opportunity_lost",
+        "crm.customer_converted",
+        "crm.customer_inactive",
+        "crm.followup_overdue",
+        "crm.segment_membership_changed",
+        "seo.audit_completed",
+        "seo.critical_issue_detected",
+        "seo.domain_verification_failed",
+        "seo.sitemap_unavailable",
+        "seo.keyword_performance_changed",
+        "seo.local_profile_inconsistency",
+        "seo.smo_profile_health_changed",
+        "seo.scheduled_audit_failed",
     }
 )
 event_lineage: ContextVar[tuple[uuid.UUID, int] | None] = ContextVar("event_lineage", default=None)

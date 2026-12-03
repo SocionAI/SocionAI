@@ -10,6 +10,7 @@ from app.modules.integrations.adapters.mock import SandboxMockIntegrationAdapter
 from app.modules.integrations.gbp.adapter import GoogleBusinessProfileAdapter
 from app.modules.integrations.google_ads.adapter import GoogleAdsAdapter
 from app.modules.integrations.google_analytics.adapter import GoogleAnalyticsAdapter
+from app.modules.integrations.gsc.adapter import GoogleSearchConsoleAdapter
 from app.modules.integrations.linkedin.adapter import LinkedInAdapter
 from app.modules.integrations.meta.adapter import MetaChannelAdapter
 from app.modules.integrations.models import ProviderKey
@@ -67,6 +68,8 @@ def get_integration_adapter(
         return GoogleAdsAdapter(sandbox_mode=is_sandbox)
     if provider_key == ProviderKey.GOOGLE_ANALYTICS.value:
         return GoogleAnalyticsAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value:
+        return GoogleSearchConsoleAdapter(sandbox_mode=is_sandbox)
 
     if is_sandbox:
         return SandboxMockIntegrationAdapter()

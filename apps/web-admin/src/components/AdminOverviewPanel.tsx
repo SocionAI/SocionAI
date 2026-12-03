@@ -1,6 +1,6 @@
 "use client";
 
-import type { PlatformAdminOverviewDTO } from "@damco/ts-types";
+import type { EnterpriseControlCenterDTO } from "@damco/ts-types";
 import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
@@ -19,8 +19,12 @@ export function AdminOverviewPanel({
     queryKey: ["admin-platform-overview", user?.id],
     enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
-      (await apiRequest<PlatformAdminOverviewDTO>("/api/v1/platform/admin/overview", { accessToken }))
-        .data,
+      (
+        await apiRequest<EnterpriseControlCenterDTO>(
+          "/api/v1/platform/admin/control-center",
+          { accessToken },
+        )
+      ).data,
   });
 
   const data = overviewQuery.data;
@@ -35,17 +39,24 @@ export function AdminOverviewPanel({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate("releases")}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white"
+              onClick={() => onNavigate("monitoring_logs")}
+              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
             >
-              Releases & Approvals
+              Monitoring & Logs
             </button>
             <button
               type="button"
-              onClick={() => onNavigate("ops")}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+              onClick={() => onNavigate("incidents_alerts")}
+              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white"
             >
-              Monitoring & Tests
+              Incidents & Alerts
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("releases")}
+              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+            >
+              Releases &amp; Approvals
             </button>
           </div>
         }
@@ -56,36 +67,122 @@ export function AdminOverviewPanel({
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">Organizations & Agencies</p>
+                <p className="text-xs font-bold uppercase opacity-70">
+                  Organizations & Agencies
+                </p>
                 <p className="mt-1 text-2xl font-bold" data-testid="admin-kpi-orgs">
                   {data.tenancy.total_organizations}
                 </p>
                 <p className="mt-1 text-xs opacity-75">
-                  {data.tenancy.active_organizations} active · {data.tenancy.agency_organizations} agencies
+                  {data.tenancy.active_organizations} active ·{" "}
+                  {data.tenancy.agency_organizations} agencies
                 </p>
               </div>
               <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">Users & Businesses</p>
-                <p className="mt-1 text-2xl font-bold">{data.users.total_users}</p>
+                <p className="text-xs font-bold uppercase opacity-70">
+                  Users & Active Campaigns
+                </p>
+                <p className="mt-1 text-2xl font-bold">{data.users.active_users}</p>
                 <p className="mt-1 text-xs opacity-75">
-                  {data.businesses.total_businesses} businesses · {data.businesses.total_branches} branches
+                  {data.users.total_users} total ·{" "}
+                  {data.platform_overview?.active_campaigns ?? 0} active campaigns
                 </p>
               </div>
               <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">Subscriptions & AI</p>
-                <p className="mt-1 text-2xl font-bold">{data.billing.subscriptions_active}</p>
+                <p className="text-xs font-bold uppercase opacity-70">
+                  Subscriptions & AI Usage
+                </p>
+                <p className="mt-1 text-2xl font-bold">
+                  {data.billing.subscriptions_active}
+                </p>
                 <p className="mt-1 text-xs opacity-75">
-                  {data.billing.subscriptions_trialing} trialing · {data.ai_totals.total_tokens.toLocaleString()} AI tokens
+                  {data.billing.subscriptions_trialing} trialing ·{" "}
+                  {data.ai_totals.total_tokens.toLocaleString()} AI tokens
                 </p>
               </div>
               <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">Governance & Alerts</p>
-                <p className="mt-1 text-2xl font-bold">{data.release_governance.pending_promotions}</p>
+                <p className="text-xs font-bold uppercase opacity-70">
+                  Storage & Governance
+                </p>
+                <p className="mt-1 text-2xl font-bold">
+                  {data.platform_overview?.storage_consumption?.available
+                    ? `${Math.round((data.platform_overview.storage_consumption.bytes ?? 0) / (1024 * 1024))} MB`
+                    : "Unavailable"}
+                </p>
                 <p className="mt-1 text-xs opacity-75">
-                  pending promotions · {data.release_governance.open_alerts} open alerts
+                  {data.release_governance.pending_promotions} pending promos ·{" "}
+                  {data.release_governance.open_alerts} open alerts
                 </p>
               </div>
             </div>
+
+            {data.system_health && data.system_health.length > 0 && (
+              <div>
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider">
+                  System Health Probes
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {data.system_health.map((svc) => (
+                    <div
+                      key={svc.service_key}
+                      className="rounded-[8px] border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold">{svc.service_name}</span>
+                        <StatusBadge status={svc.status} />
+                      </div>
+                      <p className="mt-1.5 opacity-75">{svc.details}</p>
+                      {svc.response_time_ms != null && (
+                        <p className="mt-1 font-mono text-[11px] opacity-70">
+                          {svc.response_time_ms} ms
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {data.operational_activity && (
+              <div>
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider">
+                  Operational Activity Summary
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                    <p className="font-bold uppercase opacity-70">Open Incidents & Tickets</p>
+                    <p className="mt-1 text-lg font-bold">
+                      {data.operational_activity.open_incidents} incidents ·{" "}
+                      {data.operational_activity.open_support_tickets} tickets
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                    <p className="font-bold uppercase opacity-70">Failures & Errors</p>
+                    <p className="mt-1 text-lg font-bold">
+                      {data.operational_activity.failed_background_jobs} jobs ·{" "}
+                      {data.operational_activity.failed_integrations} integrations
+                    </p>
+                    <p className="opacity-70">
+                      {data.operational_activity.system_errors_in_buffer} buffered system errors
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                    <p className="font-bold uppercase opacity-70">Security Alerts</p>
+                    <p className="mt-1 text-lg font-bold">
+                      {data.operational_activity.security_alerts} high/critical
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                    <p className="font-bold uppercase opacity-70">Latest Backup</p>
+                    <p className="mt-1 font-bold">
+                      {data.operational_activity.latest_backup
+                        ? `${data.operational_activity.latest_backup.status} (${data.operational_activity.latest_backup.environment_key})`
+                        : "None recorded"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div>
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider">
@@ -111,7 +208,8 @@ export function AdminOverviewPanel({
                       />
                     </div>
                     <p className="mt-2 font-mono text-xs">
-                      Version: {env.current_version ? `v${env.current_version}` : "Unpinned"}
+                      Version:{" "}
+                      {env.current_version ? `v${env.current_version}` : "Unpinned"}
                     </p>
                     <p className="font-mono text-xs opacity-70">
                       SHA: {env.current_commit_sha || "—"}
@@ -144,14 +242,16 @@ export function AdminOverviewPanel({
                   <p className="mt-2 text-xs opacity-70">No paid invoices recorded yet.</p>
                 ) : (
                   <div className="mt-2 space-y-1 text-xs">
-                    {Object.entries(data.billing.revenue_by_currency).map(([cur, stats]) => (
-                      <p key={cur}>
-                        <strong>
-                          {cur} {stats.total_amount}
-                        </strong>{" "}
-                        ({stats.paid_invoices} paid invoice(s))
-                      </p>
-                    ))}
+                    {Object.entries(data.billing.revenue_by_currency).map(
+                      ([cur, stats]) => (
+                        <p key={cur}>
+                          <strong>
+                            {cur} {stats.total_amount}
+                          </strong>{" "}
+                          ({stats.paid_invoices} paid invoice(s))
+                        </p>
+                      ),
+                    )}
                   </div>
                 )}
               </div>

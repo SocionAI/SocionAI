@@ -162,6 +162,50 @@ class Permission(str, Enum):
     REPORTS_SCHEDULE = "reports:schedule"
     REPORTS_RECIPIENTS_MANAGE = "reports:recipients_manage"
 
+    # Enterprise CRM, Lead Management & Customer Lifecycle (Prompt 35)
+    CRM_VIEW = "crm:view"
+    CRM_CONTACTS_MANAGE = "crm:contacts_manage"
+    CRM_CONTACTS_PII_VIEW = "crm:contacts_pii_view"
+    CRM_CONTACTS_MERGE = "crm:contacts_merge"
+    CRM_LEADS_MANAGE = "crm:leads_manage"
+    CRM_LEADS_SCORE = "crm:leads_score"
+    CRM_OPPORTUNITIES_MANAGE = "crm:opportunities_manage"
+    CRM_PIPELINES_MANAGE = "crm:pipelines_manage"
+    CRM_ACTIVITIES_MANAGE = "crm:activities_manage"
+    CRM_SEGMENTS_MANAGE = "crm:segments_manage"
+    CRM_COMMUNICATE = "crm:communicate"
+    CRM_AI_ASSIST = "crm:ai_assist"
+    CRM_IMPORT = "crm:import"
+    CRM_EXPORT = "crm:export"
+    CRM_SETTINGS_MANAGE = "crm:settings_manage"
+    CRM_ANALYTICS_VIEW = "crm:analytics_view"
+    CRM_AUDIT_READ = "crm:audit_read"
+
+    # Enterprise SEO & Social Media Optimization (Prompt 36)
+    SEO_VIEW = "seo:view"
+    SEO_WEBSITES_MANAGE = "seo:websites_manage"
+    SEO_DOMAINS_VERIFY = "seo:domains_verify"
+    SEO_AUDITS_RUN = "seo:audits_run"
+    SEO_KEYWORDS_MANAGE = "seo:keywords_manage"
+    SEO_LOCAL_MANAGE = "seo:local_manage"
+    SEO_COMPETITORS_MANAGE = "seo:competitors_manage"
+    SEO_BACKLINKS_MANAGE = "seo:backlinks_manage"
+    SEO_SMO_MANAGE = "seo:smo_manage"
+    SEO_RECOMMENDATIONS_MANAGE = "seo:recommendations_manage"
+    SEO_AI_OPTIMIZE = "seo:ai_optimize"
+    SEO_REPORTS_EXPORT = "seo:reports_export"
+    SEO_SETTINGS_MANAGE = "seo:settings_manage"
+
+    # Advanced AI Creative Studio, Brand Asset Management & Design Templates (Prompt 37)
+    CREATIVE_VIEW = "creative:view"
+    CREATIVE_CREATE = "creative:create"
+    CREATIVE_EDIT = "creative:edit"
+    CREATIVE_EXPORT = "creative:export"
+    CREATIVE_APPROVE = "creative:approve"
+    CREATIVE_BRAND_ASSETS_MANAGE = "creative:brand_assets_manage"
+    CREATIVE_TEMPLATES_MANAGE = "creative:templates_manage"
+    CREATIVE_SETTINGS_MANAGE = "creative:settings_manage"
+
 
 class PlatformAdminRole(str, Enum):
     SUPER_ADMIN = "SUPER_ADMIN"
@@ -170,6 +214,8 @@ class PlatformAdminRole(str, Enum):
     PROD_APPROVER = "PROD_APPROVER"
     OPS_ADMIN = "OPS_ADMIN"
     SUPPORT_ADMIN = "SUPPORT_ADMIN"
+    SECURITY_ADMIN = "SECURITY_ADMIN"
+    BILLING_ADMIN = "BILLING_ADMIN"
 
 
 class PlatformPermission(str, Enum):
@@ -195,6 +241,24 @@ class PlatformPermission(str, Enum):
     FLAGS_MANAGE = "platform:flags_manage"
     AUDIT_READ = "platform:audit_read"
     ANALYTICS_PLATFORM_VIEW = "platform:analytics_view"
+    SEO_SETTINGS_MANAGE = "platform:seo_manage"
+    CREATIVE_STUDIO_MANAGE = "platform:creative_studio_manage"
+    INCIDENTS_READ = "platform:incidents_read"
+    INCIDENTS_MANAGE = "platform:incidents_manage"
+    ALERTS_MANAGE = "platform:alerts_manage"
+    LOGS_READ = "platform:logs_read"
+    LOGS_EXPORT = "platform:logs_export"
+    SECURITY_READ = "platform:security_read"
+    SECURITY_MANAGE = "platform:security_manage"
+    JOBS_READ = "platform:jobs_read"
+    JOBS_MANAGE = "platform:jobs_manage"
+    CONFIG_MANAGE = "platform:config_manage"
+    SLA_MANAGE = "platform:sla_manage"
+    STATUS_PAGE_MANAGE = "platform:status_page_manage"
+    DR_READ = "platform:dr_read"
+    DR_MANAGE = "platform:dr_manage"
+    BILLING_ADMIN_READ = "platform:billing_admin_read"
+    INTEGRATIONS_ADMIN_READ = "platform:integrations_admin_read"
 
 
 PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
@@ -208,7 +272,9 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.TESTS_READ.value,
         PlatformPermission.TESTS_RUN.value,
         PlatformPermission.BACKUPS_READ.value,
+        PlatformPermission.DR_READ.value,
         PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.INCIDENTS_READ.value,
         PlatformPermission.AUDIT_READ.value,
     },
     PlatformAdminRole.QA_APPROVER.value: {
@@ -226,6 +292,7 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.ROLLBACK_EXECUTE.value,
         PlatformPermission.TESTS_READ.value,
         PlatformPermission.BACKUPS_READ.value,
+        PlatformPermission.DR_READ.value,
         PlatformPermission.MONITORING_READ.value,
         PlatformPermission.AUDIT_READ.value,
     },
@@ -238,8 +305,20 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.TESTS_RUN.value,
         PlatformPermission.BACKUPS_READ.value,
         PlatformPermission.BACKUPS_MANAGE.value,
+        PlatformPermission.DR_READ.value,
+        PlatformPermission.DR_MANAGE.value,
         PlatformPermission.MONITORING_READ.value,
         PlatformPermission.MONITORING_MANAGE.value,
+        PlatformPermission.ALERTS_MANAGE.value,
+        PlatformPermission.INCIDENTS_READ.value,
+        PlatformPermission.INCIDENTS_MANAGE.value,
+        PlatformPermission.LOGS_READ.value,
+        PlatformPermission.JOBS_READ.value,
+        PlatformPermission.JOBS_MANAGE.value,
+        PlatformPermission.CONFIG_MANAGE.value,
+        PlatformPermission.STATUS_PAGE_MANAGE.value,
+        PlatformPermission.INTEGRATIONS_ADMIN_READ.value,
+        PlatformPermission.SECURITY_READ.value,
         PlatformPermission.AI_ADMIN_MANAGE.value,
         PlatformPermission.FLAGS_MANAGE.value,
         PlatformPermission.AUDIT_READ.value,
@@ -250,6 +329,34 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.USERS_READ.value,
         PlatformPermission.SUPPORT_READ.value,
         PlatformPermission.SUPPORT_MANAGE.value,
+        PlatformPermission.SLA_MANAGE.value,
+        PlatformPermission.INCIDENTS_READ.value,
+        PlatformPermission.LOGS_READ.value,
+        PlatformPermission.JOBS_READ.value,
+        PlatformPermission.INTEGRATIONS_ADMIN_READ.value,
+        PlatformPermission.STATUS_PAGE_MANAGE.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.SECURITY_ADMIN.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.USERS_READ.value,
+        PlatformPermission.USERS_MANAGE.value,
+        PlatformPermission.SECURITY_READ.value,
+        PlatformPermission.SECURITY_MANAGE.value,
+        PlatformPermission.INCIDENTS_READ.value,
+        PlatformPermission.INCIDENTS_MANAGE.value,
+        PlatformPermission.LOGS_READ.value,
+        PlatformPermission.LOGS_EXPORT.value,
+        PlatformPermission.INTEGRATIONS_ADMIN_READ.value,
+        PlatformPermission.AUDIT_READ.value,
+    },
+    PlatformAdminRole.BILLING_ADMIN.value: {
+        PlatformPermission.ENV_READ.value,
+        PlatformPermission.MONITORING_READ.value,
+        PlatformPermission.BILLING_ADMIN_READ.value,
+        PlatformPermission.ANALYTICS_PLATFORM_VIEW.value,
+        PlatformPermission.SUPPORT_READ.value,
         PlatformPermission.AUDIT_READ.value,
     },
 }
@@ -1137,6 +1244,263 @@ for _plat_role in (
     PlatformAdminRole.SUPPORT_ADMIN.value,
 ):
     PLATFORM_ROLE_PERMISSIONS[_plat_role].add(PlatformPermission.ANALYTICS_PLATFORM_VIEW.value)
+
+
+# Prompt 35 Enterprise CRM role mappings
+_ALL_CRM_PERMS = {
+    Permission.CRM_VIEW.value,
+    Permission.CRM_CONTACTS_MANAGE.value,
+    Permission.CRM_CONTACTS_PII_VIEW.value,
+    Permission.CRM_CONTACTS_MERGE.value,
+    Permission.CRM_LEADS_MANAGE.value,
+    Permission.CRM_LEADS_SCORE.value,
+    Permission.CRM_OPPORTUNITIES_MANAGE.value,
+    Permission.CRM_PIPELINES_MANAGE.value,
+    Permission.CRM_ACTIVITIES_MANAGE.value,
+    Permission.CRM_SEGMENTS_MANAGE.value,
+    Permission.CRM_COMMUNICATE.value,
+    Permission.CRM_AI_ASSIST.value,
+    Permission.CRM_IMPORT.value,
+    Permission.CRM_EXPORT.value,
+    Permission.CRM_SETTINGS_MANAGE.value,
+    Permission.CRM_ANALYTICS_VIEW.value,
+    Permission.CRM_AUDIT_READ.value,
+}
+
+for _role_name in ("OWNER", "ADMIN"):
+    ROLE_PERMISSIONS[_role_name].update(_ALL_CRM_PERMS)
+
+ROLE_PERMISSIONS["MEMBER"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_CONTACTS_MANAGE.value,
+        Permission.CRM_CONTACTS_PII_VIEW.value,
+        Permission.CRM_LEADS_MANAGE.value,
+        Permission.CRM_LEADS_SCORE.value,
+        Permission.CRM_OPPORTUNITIES_MANAGE.value,
+        Permission.CRM_ACTIVITIES_MANAGE.value,
+        Permission.CRM_SEGMENTS_MANAGE.value,
+        Permission.CRM_COMMUNICATE.value,
+        Permission.CRM_AI_ASSIST.value,
+        Permission.CRM_IMPORT.value,
+        Permission.CRM_ANALYTICS_VIEW.value,
+    }
+)
+ROLE_PERMISSIONS["COLLABORATOR"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_ACTIVITIES_MANAGE.value,
+        Permission.CRM_AI_ASSIST.value,
+    }
+)
+ROLE_PERMISSIONS["VIEWER"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_ANALYTICS_VIEW.value,
+    }
+)
+
+for _biz_role in ("BUSINESS_OWNER", "BUSINESS_ADMIN", "BUSINESS_MANAGER"):
+    BUSINESS_ROLE_PERMISSIONS[_biz_role].update(_ALL_CRM_PERMS)
+
+BUSINESS_ROLE_PERMISSIONS["MARKETING_MANAGER"].update(
+    _ALL_CRM_PERMS - {Permission.CRM_SETTINGS_MANAGE.value}
+)
+BUSINESS_ROLE_PERMISSIONS["BRANCH_MANAGER"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_CONTACTS_MANAGE.value,
+        Permission.CRM_CONTACTS_PII_VIEW.value,
+        Permission.CRM_CONTACTS_MERGE.value,
+        Permission.CRM_LEADS_MANAGE.value,
+        Permission.CRM_LEADS_SCORE.value,
+        Permission.CRM_OPPORTUNITIES_MANAGE.value,
+        Permission.CRM_ACTIVITIES_MANAGE.value,
+        Permission.CRM_SEGMENTS_MANAGE.value,
+        Permission.CRM_COMMUNICATE.value,
+        Permission.CRM_AI_ASSIST.value,
+        Permission.CRM_IMPORT.value,
+        Permission.CRM_EXPORT.value,
+        Permission.CRM_ANALYTICS_VIEW.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["CONTENT_CREATOR"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_ACTIVITIES_MANAGE.value,
+        Permission.CRM_AI_ASSIST.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["ANALYST"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_ANALYTICS_VIEW.value,
+        Permission.CRM_AUDIT_READ.value,
+        Permission.CRM_EXPORT.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["VIEWER"].update(
+    {
+        Permission.CRM_VIEW.value,
+        Permission.CRM_ANALYTICS_VIEW.value,
+    }
+)
+
+
+# Prompt 36 Enterprise SEO & SMO role mappings
+_ALL_SEO_PERMS = {
+    Permission.SEO_VIEW.value,
+    Permission.SEO_WEBSITES_MANAGE.value,
+    Permission.SEO_DOMAINS_VERIFY.value,
+    Permission.SEO_AUDITS_RUN.value,
+    Permission.SEO_KEYWORDS_MANAGE.value,
+    Permission.SEO_LOCAL_MANAGE.value,
+    Permission.SEO_COMPETITORS_MANAGE.value,
+    Permission.SEO_BACKLINKS_MANAGE.value,
+    Permission.SEO_SMO_MANAGE.value,
+    Permission.SEO_RECOMMENDATIONS_MANAGE.value,
+    Permission.SEO_AI_OPTIMIZE.value,
+    Permission.SEO_REPORTS_EXPORT.value,
+    Permission.SEO_SETTINGS_MANAGE.value,
+}
+
+for _role_name in ("OWNER", "ADMIN"):
+    ROLE_PERMISSIONS[_role_name].update(_ALL_SEO_PERMS)
+
+ROLE_PERMISSIONS["MEMBER"].update(
+    {
+        Permission.SEO_VIEW.value,
+        Permission.SEO_WEBSITES_MANAGE.value,
+        Permission.SEO_DOMAINS_VERIFY.value,
+        Permission.SEO_AUDITS_RUN.value,
+        Permission.SEO_KEYWORDS_MANAGE.value,
+        Permission.SEO_LOCAL_MANAGE.value,
+        Permission.SEO_COMPETITORS_MANAGE.value,
+        Permission.SEO_SMO_MANAGE.value,
+        Permission.SEO_RECOMMENDATIONS_MANAGE.value,
+        Permission.SEO_AI_OPTIMIZE.value,
+        Permission.SEO_REPORTS_EXPORT.value,
+    }
+)
+ROLE_PERMISSIONS["COLLABORATOR"].update(
+    {
+        Permission.SEO_VIEW.value,
+        Permission.SEO_KEYWORDS_MANAGE.value,
+        Permission.SEO_SMO_MANAGE.value,
+        Permission.SEO_RECOMMENDATIONS_MANAGE.value,
+        Permission.SEO_AI_OPTIMIZE.value,
+    }
+)
+ROLE_PERMISSIONS["VIEWER"].update({Permission.SEO_VIEW.value})
+
+for _biz_role in ("BUSINESS_OWNER", "BUSINESS_ADMIN", "BUSINESS_MANAGER"):
+    BUSINESS_ROLE_PERMISSIONS[_biz_role].update(_ALL_SEO_PERMS)
+
+BUSINESS_ROLE_PERMISSIONS["MARKETING_MANAGER"].update(
+    _ALL_SEO_PERMS - {Permission.SEO_SETTINGS_MANAGE.value}
+)
+BUSINESS_ROLE_PERMISSIONS["BRANCH_MANAGER"].update(
+    {
+        Permission.SEO_VIEW.value,
+        Permission.SEO_AUDITS_RUN.value,
+        Permission.SEO_KEYWORDS_MANAGE.value,
+        Permission.SEO_LOCAL_MANAGE.value,
+        Permission.SEO_SMO_MANAGE.value,
+        Permission.SEO_RECOMMENDATIONS_MANAGE.value,
+        Permission.SEO_AI_OPTIMIZE.value,
+        Permission.SEO_REPORTS_EXPORT.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["CONTENT_CREATOR"].update(
+    {
+        Permission.SEO_VIEW.value,
+        Permission.SEO_SMO_MANAGE.value,
+        Permission.SEO_AI_OPTIMIZE.value,
+        Permission.SEO_RECOMMENDATIONS_MANAGE.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["ANALYST"].update(
+    {
+        Permission.SEO_VIEW.value,
+        Permission.SEO_AUDITS_RUN.value,
+        Permission.SEO_KEYWORDS_MANAGE.value,
+        Permission.SEO_COMPETITORS_MANAGE.value,
+        Permission.SEO_REPORTS_EXPORT.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["VIEWER"].update({Permission.SEO_VIEW.value})
+
+PLATFORM_ROLE_PERMISSIONS[PlatformAdminRole.OPS_ADMIN.value].add(
+    PlatformPermission.SEO_SETTINGS_MANAGE.value
+)
+PLATFORM_ROLE_PERMISSIONS[PlatformAdminRole.OPS_ADMIN.value].add(
+    PlatformPermission.CREATIVE_STUDIO_MANAGE.value
+)
+
+
+# Prompt 37 Advanced AI Creative Studio & Brand Asset Management role mappings
+_ALL_CREATIVE_PERMS = {
+    Permission.CREATIVE_VIEW.value,
+    Permission.CREATIVE_CREATE.value,
+    Permission.CREATIVE_EDIT.value,
+    Permission.CREATIVE_EXPORT.value,
+    Permission.CREATIVE_APPROVE.value,
+    Permission.CREATIVE_BRAND_ASSETS_MANAGE.value,
+    Permission.CREATIVE_TEMPLATES_MANAGE.value,
+    Permission.CREATIVE_SETTINGS_MANAGE.value,
+}
+
+for _role_name in ("OWNER", "ADMIN"):
+    ROLE_PERMISSIONS[_role_name].update(_ALL_CREATIVE_PERMS)
+
+ROLE_PERMISSIONS["MEMBER"].update(
+    {
+        Permission.CREATIVE_VIEW.value,
+        Permission.CREATIVE_CREATE.value,
+        Permission.CREATIVE_EDIT.value,
+        Permission.CREATIVE_EXPORT.value,
+        Permission.CREATIVE_BRAND_ASSETS_MANAGE.value,
+        Permission.CREATIVE_TEMPLATES_MANAGE.value,
+    }
+)
+ROLE_PERMISSIONS["COLLABORATOR"].update(
+    {
+        Permission.CREATIVE_VIEW.value,
+        Permission.CREATIVE_CREATE.value,
+        Permission.CREATIVE_EDIT.value,
+        Permission.CREATIVE_EXPORT.value,
+    }
+)
+ROLE_PERMISSIONS["VIEWER"].update({Permission.CREATIVE_VIEW.value})
+
+for _biz_role in ("BUSINESS_OWNER", "BUSINESS_ADMIN", "BUSINESS_MANAGER"):
+    BUSINESS_ROLE_PERMISSIONS[_biz_role].update(_ALL_CREATIVE_PERMS)
+
+BUSINESS_ROLE_PERMISSIONS["MARKETING_MANAGER"].update(
+    _ALL_CREATIVE_PERMS - {Permission.CREATIVE_SETTINGS_MANAGE.value}
+)
+BUSINESS_ROLE_PERMISSIONS["BRANCH_MANAGER"].update(
+    {
+        Permission.CREATIVE_VIEW.value,
+        Permission.CREATIVE_CREATE.value,
+        Permission.CREATIVE_EDIT.value,
+        Permission.CREATIVE_EXPORT.value,
+        Permission.CREATIVE_APPROVE.value,
+        Permission.CREATIVE_BRAND_ASSETS_MANAGE.value,
+        Permission.CREATIVE_TEMPLATES_MANAGE.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["CONTENT_CREATOR"].update(
+    {
+        Permission.CREATIVE_VIEW.value,
+        Permission.CREATIVE_CREATE.value,
+        Permission.CREATIVE_EDIT.value,
+        Permission.CREATIVE_EXPORT.value,
+        Permission.CREATIVE_TEMPLATES_MANAGE.value,
+    }
+)
+BUSINESS_ROLE_PERMISSIONS["ANALYST"].update({Permission.CREATIVE_VIEW.value})
+BUSINESS_ROLE_PERMISSIONS["VIEWER"].update({Permission.CREATIVE_VIEW.value})
 
 
 def business_role_has_permission(role: str, permission: str) -> bool:

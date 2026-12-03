@@ -366,6 +366,7 @@ class SupportTicketCreateDTO(BaseModel):
     category: str = Field(default="TECHNICAL", max_length=48)
     priority: str = Field(default="NORMAL", pattern="^(LOW|NORMAL|HIGH|URGENT)$")
     description: str = Field(min_length=10, max_length=4000)
+    related_module: str | None = Field(default=None, max_length=64)
     diagnostics_snapshot_json: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -373,9 +374,12 @@ class SupportTicketAdminUpdateDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: str | None = Field(
-        default=None, pattern="^(OPEN|IN_PROGRESS|WAITING_CUSTOMER|RESOLVED|CLOSED)$"
+        default=None,
+        pattern="^(OPEN|ASSIGNED|IN_PROGRESS|WAITING_CUSTOMER|ESCALATED|RESOLVED|CLOSED)$",
     )
     priority: str | None = Field(default=None, pattern="^(LOW|NORMAL|HIGH|URGENT)$")
+    assigned_admin_user_id: uuid.UUID | None = None
+    related_incident_id: uuid.UUID | None = None
     resolution_notes: str | None = Field(default=None, max_length=4000)
 
 
@@ -395,6 +399,14 @@ class SupportTicketDTO(BaseModel):
     created_by_user_id: uuid.UUID | None = None
     assigned_admin_user_id: uuid.UUID | None = None
     resolution_notes: str | None = None
+    related_module: str | None = None
+    related_incident_id: uuid.UUID | None = None
+    sla_policy_id: uuid.UUID | None = None
+    first_responded_at: datetime | None = None
+    resolved_at: datetime | None = None
+    closed_at: datetime | None = None
+    reopened_count: int = 0
+    satisfaction_rating: int | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -411,3 +423,36 @@ class PlatformOpsAuditLogDTO(BaseModel):
     resource_id: str | None = None
     details_json: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
+
+
+from app.modules.platform_ops.ops_schemas import (  # noqa: E402, F401
+    AlertRuleUpsertDTO,
+    BackgroundJobActionDTO,
+    FrontendErrorReportDTO,
+    IncidentCreateDTO,
+    IncidentUpdateActionDTO,
+    MaintenanceAnnouncementCreateDTO,
+    OperationalConfigUpsertDTO,
+    OperationalLogCreateDTO,
+    OperationalLogDTO,
+    PlatformAlertNotificationDTO,
+    PlatformAlertRuleDTO,
+    PlatformIncidentDTO,
+    PlatformIncidentUpdateDTO,
+    PlatformMaintenanceAnnouncementDTO,
+    PlatformOperationalConfigDTO,
+    PlatformRestoreRecordDTO,
+    PlatformSecurityEventDTO,
+    PlatformSlaPolicyDTO,
+    RestoreRequestDTO,
+    SecurityActionDTO,
+    SecurityEventCreateDTO,
+    ServiceHealthHistoryDTO,
+    ServiceProbeDTO,
+    SlaPolicyUpsertDTO,
+    SupportAttachmentCreateDTO,
+    SupportAttachmentDTO,
+    SupportCommentCreateDTO,
+    SupportCommentDTO,
+    SupportTicketEnhancedAdminUpdateDTO,
+)

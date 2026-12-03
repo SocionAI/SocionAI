@@ -233,6 +233,15 @@ class CampaignAssetLink(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     content_schedule_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("content_schedules.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    creative_project_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("creative_projects.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    creative_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("creative_documents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    brand_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("creative_brand_assets.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     external_template_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
 
     asset_kind: Mapped[str] = mapped_column(String(40), nullable=False)

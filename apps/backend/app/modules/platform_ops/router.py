@@ -595,3 +595,12 @@ async def admin_update_support_ticket_endpoint(
         db, organization_id=organization_id, ticket_id=ticket_id, dto=dto, actor=actor
     )
     return StandardResponseEnvelope(data=SupportTicketDTO.model_validate(row))
+
+
+from app.modules.platform_ops.ops_router import (  # noqa: E402
+    ops_platform_router,
+    ops_support_router,
+)
+
+router.include_router(ops_platform_router)
+support_router.include_router(ops_support_router)

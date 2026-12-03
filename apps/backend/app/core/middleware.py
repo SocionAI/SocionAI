@@ -74,6 +74,33 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
             response.headers["X-Request-ID"] = correlation_id
             response.headers["X-Response-Time-MS"] = f"{process_time_ms}ms"
 
+            try:
+                from app.core.config import get_settings
+                from app.modules.platform_ops.telemetry_collector import record_apm_sample
+
+                settings = get_settings()
+                err_cat = None
+                if response.status_code >= 500:
+                    err_cat = "SERVER_ERROR"
+                elif response.status_code in (401, 403):
+                    err_cat = "AUTH_ERROR"
+                elif response.status_code == 429:
+                    err_cat = "RATE_LIMIT"
+                elif response.status_code >= 400:
+                    err_cat = "CLIENT_ERROR"
+                record_apm_sample(
+                    environment_key=settings.normalized_env_tier,
+                    application="backend",
+                    service_key="backend-api",
+                    endpoint=request.url.path,
+                    http_method=request.method,
+                    status_code=response.status_code,
+                    duration_ms=process_time_ms,
+                    error_category=err_cat,
+                )
+            except Exception:
+                pass
+
             # Optional access log for non-health endpoints
             if not request.url.path.endswith("/live"):
                 logger.debug(

@@ -582,6 +582,114 @@ async def _seed_billing_and_taxonomy(db) -> None:
                 "ANALYTICS",
                 "schedules",
             ),
+            (
+                "crm.enabled",
+                "Enterprise CRM, Leads & Pipelines",
+                "CRM",
+                "boolean",
+            ),
+            (
+                "crm.contacts.max",
+                "Maximum Managed CRM Contacts",
+                "CRM",
+                "contacts",
+            ),
+            (
+                "crm.pipelines.max",
+                "Custom Sales Pipelines",
+                "CRM",
+                "pipelines",
+            ),
+            (
+                "crm.segments.max",
+                "Dynamic & Static Customer Segments",
+                "CRM",
+                "segments",
+            ),
+            (
+                "crm.ai_assist.enabled",
+                "AI-Powered CRM Scoring & Drafting",
+                "CRM",
+                "boolean",
+            ),
+            (
+                "crm.import_export.enabled",
+                "CRM Bulk CSV/XLSX Import & Export",
+                "CRM",
+                "boolean",
+            ),
+            (
+                "seo.websites.max",
+                "Monitored SEO Websites & Domains",
+                "SEO",
+                "websites",
+            ),
+            (
+                "seo.keywords.max",
+                "Tracked SEO Keywords",
+                "SEO",
+                "keywords",
+            ),
+            (
+                "seo.audits.monthly",
+                "Monthly Automated Website SEO Audits",
+                "SEO",
+                "audits",
+            ),
+            (
+                "seo.competitors.max",
+                "Tracked Competitor Domains",
+                "SEO",
+                "competitors",
+            ),
+            (
+                "seo.ai_optimizations.monthly",
+                "Monthly AI SEO & SMO Optimizations",
+                "SEO",
+                "optimizations",
+            ),
+            (
+                "seo.backlinks.enabled",
+                "Authorized Backlink Provider Connector",
+                "SEO",
+                "boolean",
+            ),
+            (
+                "creative.projects.max",
+                "Creative Studio Projects",
+                "CREATIVE",
+                "projects",
+            ),
+            (
+                "creative.templates.max",
+                "Custom Tenant Design Templates",
+                "CREATIVE",
+                "templates",
+            ),
+            (
+                "creative.ai_edits.monthly",
+                "Monthly AI Image Editing & Adaptation Operations",
+                "CREATIVE",
+                "operations",
+            ),
+            (
+                "creative.exports.monthly",
+                "Monthly High-Resolution Creative Exports",
+                "CREATIVE",
+                "exports",
+            ),
+            (
+                "brand.assets.max",
+                "Centralized Brand Assets",
+                "CREATIVE",
+                "assets",
+            ),
+            (
+                "brand.storage.mb",
+                "Brand Asset & Creative Export Storage (MB)",
+                "CREATIVE",
+                "mb",
+            ),
         ]
     )
     for f_key, f_name, f_cat, f_unit in catalogue_items:
@@ -874,6 +982,66 @@ async def _seed_billing_and_taxonomy(db) -> None:
             (
                 "reports.schedules.max",
                 10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            ("crm.enabled", 1),
+            (
+                "crm.contacts.max",
+                5000 if p["plan_type"] == PlanType.STANDARD.value else 100000,
+            ),
+            (
+                "crm.pipelines.max",
+                3 if p["plan_type"] == PlanType.STANDARD.value else 25,
+            ),
+            (
+                "crm.segments.max",
+                20 if p["plan_type"] == PlanType.STANDARD.value else 250,
+            ),
+            ("crm.ai_assist.enabled", 1),
+            ("crm.import_export.enabled", 1),
+            (
+                "seo.websites.max",
+                5 if p["plan_type"] == PlanType.STANDARD.value else 50,
+            ),
+            (
+                "seo.keywords.max",
+                250 if p["plan_type"] == PlanType.STANDARD.value else 5000,
+            ),
+            (
+                "seo.audits.monthly",
+                30 if p["plan_type"] == PlanType.STANDARD.value else 300,
+            ),
+            (
+                "seo.competitors.max",
+                10 if p["plan_type"] == PlanType.STANDARD.value else 100,
+            ),
+            (
+                "seo.ai_optimizations.monthly",
+                100 if p["plan_type"] == PlanType.STANDARD.value else 1000,
+            ),
+            ("seo.backlinks.enabled", 1),
+            (
+                "creative.projects.max",
+                25 if p["plan_type"] == PlanType.STANDARD.value else 250,
+            ),
+            (
+                "creative.templates.max",
+                50 if p["plan_type"] == PlanType.STANDARD.value else 500,
+            ),
+            (
+                "creative.ai_edits.monthly",
+                100 if p["plan_type"] == PlanType.STANDARD.value else 1500,
+            ),
+            (
+                "creative.exports.monthly",
+                250 if p["plan_type"] == PlanType.STANDARD.value else 3000,
+            ),
+            (
+                "brand.assets.max",
+                200 if p["plan_type"] == PlanType.STANDARD.value else 2500,
+            ),
+            (
+                "brand.storage.mb",
+                2048 if p["plan_type"] == PlanType.STANDARD.value else 20480,
             ),
         ):
             existing_pf = (

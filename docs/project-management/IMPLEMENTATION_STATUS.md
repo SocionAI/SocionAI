@@ -158,7 +158,7 @@ the final combined workflow checkpoint remain unverified.
 - [x] Standardized `docker-compose.yml` for PostgreSQL 16 (`pgvector`), Redis 7.2, MinIO, FastAPI, Celery, and Next.js 15.
 - [x] Created `docker-compose.override.example.yml` for development volume mounting and hot-reload.
 - [x] Authored production multi-stage Dockerfiles (`Dockerfile.backend`, `Dockerfile.web-admin`, `Dockerfile.web-customer`).
-- [x] Built Windows local developer orchestrator suite: `local_setup.ps1`, `setup_local.ps1`, `local_stop.ps1`, `local_status.ps1`, `local_logs.ps1`.
+- [x] Consolidated Windows local developer orchestrator into unified root [`enterprise.ps1`](../../enterprise.ps1) (`start`, `stop`, `status`, `logs`, `infra`, `migrate`, `seed`, `test`, `e2e`, `validate`).
 - [x] Created root `.dockerignore` and master `.env.example` with zero committed secrets.
 - [x] Modernized `setup_deployment.ps1` with automated database snapshot backups and zero-data-loss migrations.
 - [x] Rewrote `VERCEL_DEPLOYMENT_GUIDE.md` establishing strict Vercel (Frontends) vs VPS (Backend/Workers/DB) boundaries.
@@ -929,3 +929,79 @@ build validation. These focused checks precede the final combined checkpoint.
   - FinOps-tracked AI summaries (`ai_engine` gateway) honoring `ai_insights_enabled` admin opt-out, plus `GET /api/v1/platform/admin/bi` for authorized platform administrators.
 - **Cross-Platform Interfaces:**
   - Shared `@damco/ts-types` analytics contracts & `@damco/ui` chart/card components (`AnalyticsCharts.tsx`), Customer Web (`AnalyticsWorkspacePanel.tsx`), Admin Web (`AdminBiPanel.tsx`), and Mobile (`apps/mobile/app/(tabs)/analytics.tsx`).
+
+---
+
+## 27. Milestone 27 — Enterprise CRM, Lead Management & Customer Lifecycle Management (Prompt 35)
+
+### 27.1 Key Capabilities Delivered
+- **CRM Modular Monolith & Database Schema (`apps/backend/app/modules/crm/`, Migration `20261202_0026`, ADR-0030):**
+  - 26 tenant-scoped tables under `ENABLE + FORCE ROW LEVEL SECURITY`, composite `(organization_id, created_at DESC)` indexes, and FK B-tree indexes covering contacts, companies, leads, lead sources, assignment rules, scoring rules, pipelines/stages, opportunities/products/stage history, activities, segments/membership history, lifecycle stages/history, consent records, duplicate merge history, communication logs, import/export jobs, and audit logs.
+  - 17 atomic `crm:*` RBAC permissions in `app/core/authorization.py` (including field-level `crm:contacts_pii_view` masking) and 6 billing entitlements (`crm.*`) in `scripts/seed_default_accounts.py`.
+- **Cross-Module Integrations:**
+  - **Unified Inbox:** `/api/v1/crm/inbox/conversations/{id}/context` and `/api/v1/crm/inbox/link` with mandatory manual confirmation for uncertain identity matches and non-duplicating `CrmTimelineService` projections.
+  - **Marketing Automation:** Extended `app/common/events.py` (`EVENT_TYPES`, `EVENT_FIELDS`) and `automation/actions.py` with 11 CRM triggers and 9 idempotent CRM actions (`crm/automation_hooks.py`).
+  - **Communications, AI & Analytics:** Consent-gated 1:1 Email (`EmailService`) & Meta-template-checked WhatsApp outreach, `ai_engine` FinOps-metered CRM assistance (human review required), pure-Python CSV/XLSX import/export via private S3, Celery Beat `crm-overdue-and-retention-sweep`, and `/api/v1/analytics/crm` BI integration with honest data-limitation disclosures.
+- **Cross-Platform Interfaces:**
+  - Shared `@damco/ts-types` (`packages/ts-types/src/crm.ts`), Customer Portal `CRM & Leads` workspace (`CrmWorkspacePanel.tsx`, `CrmPipelineAndOpsViews.tsx`) + Inbox sidebar (`InboxContextInspector.tsx`), and Mobile CRM tab (`apps/mobile/app/(tabs)/crm.tsx`).
+
+---
+
+## 28. Milestone 28 — Enterprise SEO & Social Media Optimization (SMO) Management (Prompt 36)
+
+### 28.1 Key Capabilities Delivered
+- **Modular Monolith & Schema (`apps/backend/app/modules/seo/`, Migration `20261203_0027`, ADR-0031):**
+  - 21 forced-RLS tenant-scoped SQLAlchemy models (`ENABLE` + `FORCE ROW LEVEL SECURITY` bound to `app.current_organization_id`), B-tree FK indexes, and `(organization_id, created_at DESC)` indexes.
+  - 13 `seo:*` RBAC permissions plus `PlatformPermission.SEO_SETTINGS_MANAGE` in `app/core/authorization.py`, and 6 `seo.*` plan feature entitlements in `scripts/seed_default_accounts.py`.
+- **Google Search Console Adapter (`apps/backend/app/modules/integrations/gsc/`):**
+  - Registered `google_search_console` (`webmasters/v3` + `searchconsole/v1`, `webmasters.readonly` scope, unsupported `gsc.force_indexing`) supporting Search Analytics (`query`, `page`, `country`, `device`, `searchAppearance`), Sitemaps listing, and URL Inspection.
+- **SSRF-Safe Crawler, Verification & Analyzers:**
+  - Explicit `DNS_TXT` / `HTML_FILE` / `HTML_META` ownership verification; async BFS crawler validating every redirect hop via `validate_external_url`, honoring `robots.txt` + `Crawl-delay`, crawl/depth/size/timeout limits, loop/duplicate detection, and auth-wall skipping; Technical, On-Page, JSON-LD Structured Data, Accessibility/UX, and readability analyzers explicitly labeled as DAMCO Heuristic Indicators.
+- **Keywords, Local SEO, Competitors, Backlinks, SMO & AI Optimization:**
+  - Strict `MEASURED`/`ESTIMATED`/`UNAVAILABLE` keyword provenance (never fabricating search volume or rankings); Local SEO NAP & GBP consistency + human-approved review reply drafts; public-only competitor HTML snapshots; AES-256-GCM pluggable `BacklinkProviderPort` (`UNAVAILABLE` when unconfigured); 6-network SMO audits; FinOps-tracked AI SEO/SMO drafts (`ai_engine`); Celery `seo` audit worker & `seo.*` automation hooks; 10 SEO/SMO BI report templates integrated with Prompt 34 PDF/XLSX/CSV exporters.
+- **Cross-Platform Interfaces:**
+  - Shared `@damco/ts-types` (`packages/ts-types/src/seo.ts`), Customer Web `SEO & SMO` workspace (`SeoWorkspacePanel.tsx`, `SeoAuditAndKeywordsViews.tsx`, `SeoGrowthAndReportsViews.tsx`), Admin Web `SEO & Crawler` (`AdminSeoSettingsPanel.tsx`), and Mobile `SEO & SMO` (`apps/mobile/app/(tabs)/seo.tsx`).
+
+---
+
+## 29. Milestone 29 — Advanced AI Creative Studio, Brand Asset Management & Enterprise Design Templates (Prompt 37)
+
+### 29.1 Key Capabilities Delivered
+- **Modular Monolith & Forced-RLS Schema (`apps/backend/app/modules/creative_studio/`, Migration `20261203_0028`, ADR-0032):**
+  - 1 platform-governed system template catalog (`creative_system_templates`) plus 13 tenant-scoped SQLAlchemy models (`ENABLE + FORCE ROW LEVEL SECURITY` bound to `app.current_organization_id`), B-tree foreign-key indexes, and `(organization_id, created_at DESC)` composite indexes.
+  - Added nullable links on `campaigns.CampaignAssetLink` (`creative_project_id`, `creative_document_id`, `brand_asset_id`) and `publishing.ContentSchedule` (`creative_document_id`), registered 8 atomic `creative:*` RBAC permissions + `PlatformPermission.CREATIVE_STUDIO_MANAGE` in `app/core/authorization.py`, and seeded 6 `creative.*`/`brand.*` feature entitlements in `scripts/seed_default_accounts.py`.
+- **Capability-Gated AI Creative Gateway & FinOps Accounting (`apps/backend/app/modules/ai_engine/`):**
+  - Extended `AiProviderAdapterPort` with `AiImageEditOperation` (`VARIATION`, `EDIT`, `REMOVE_BACKGROUND`, `ENHANCE_UPSCALE`, `RESIZE`, `EXPAND_OUTPAINT`), capability matrix enforcement in `gateway.py` (`list_capable_models`, `model_supports_capability`, `execute_image_operation_with_failover`), explicit HTTP `422 AI_CAPABILITY_UNSUPPORTED` when unsupported, and customer brand prompt context injection isolated from DAMCO platform branding.
+- **Secure Media Validation, Brand Asset Library & Guidelines (`media_processor.py`, `brand_service.py`, `tasks.py`):**
+  - Magic-byte format verification (`PNG`, `JPEG`, `WebP`, `GIF`, `SVG`, `PDF`, `WOFF2`, `TTF`, `OTF`), EICAR & prohibited extension screening (explicit `SCAN_SKIPPED_UNCONFIGURED` status when no AV daemon is present), XML/SVG XSS sanitization, SHA-256 deduplication, immutable asset version history, archive/restore, private S3 keys + signed URLs, and Celery `ai_gen` background PNG thumbnail/variant generation.
+  - Multi-brand `CreativeBrandGuideline` kits synced with customer `BrandProfile` without altering DAMCO platform UI identity.
+- **Design Templates, Visual Editor, Multi-Platform Adaptation & Exports (`presets.py`, `exporters.py`, `studio_service.py`):**
+  - 13 seeded system template categories + duplicate/favorite/versioned tenant templates, structured versioned `canvas_json` editor (`CreativeVisualEditor.tsx`) with Undo/Redo/Safe Zone/Grid/Layers/Brand Asset insertion, `adapt_canvas_to_format` with automatic `needs_manual_review` flagging on aspect-ratio shift, server SVG/`%PDF-1.4`/PNG + Canvas-validated JPEG/WebP exports, `approvals` integration (`CREATIVE_DOCUMENT`, `BRAND_ASSET`, `DESIGN_TEMPLATE`) with automatic re-approval invalidation on edit, campaign/schedule linking, and honest creative analytics (`UNAVAILABLE` when unmeasured).
+- **Web Customer & Admin Control Center Interfaces:**
+  - `@damco/ts-types` (`packages/ts-types/src/creative_studio.ts`), Customer Portal **AI Studio -> Design Studio & Brand Assets** (`CreativeStudioWorkspace.tsx`, `CreativeGenerationWizard.tsx`, `CreativeVisualEditor.tsx`, `BrandAssetsAndGuidelinesView.tsx`, `TemplateGalleryAndOpsView.tsx`), and Admin Control Center **Creative Governance** (`AdminCreativeStudioPanel.tsx`).
+  - Documented architecture in [`docs/ai/CREATIVE_STUDIO_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/CREATIVE_STUDIO_ARCHITECTURE.md).
+
+---
+
+## 30. Milestone 30 — Enterprise Platform Administration, Support, Monitoring & Operations (Prompt 38)
+
+### 30.1 Key Capabilities Delivered
+- **Consolidated RBAC & Identity Security (`app/core/authorization.py`, `app/modules/identity/`, `app/core/tenancy.py`):**
+  - Added `SECURITY_ADMIN` and `BILLING_ADMIN` to `PlatformAdminRole` alongside 16 granular `PlatformPermission` bindings across incidents, alerts, centralized logs, SOC security actions, background jobs, runtime configs, SLAs, status page, backup/DR, and billing governance.
+  - Added `token_version` (`tv` JWT claim enforcement), `force_password_reset`, `failed_login_attempts`, and `locked_until` lockout protection on `User`.
+- **Database Schema & Multi-Tenant RLS (`apps/backend/alembic/versions/20261203_0029_enterprise_platform_ops_support_monitoring.py`):**
+  - Added 13 global operational tables (`platform_service_health_history`, `platform_apm_metrics`, `platform_operational_logs`, `platform_alert_rules`, `platform_alert_notifications`, `platform_incidents`, `platform_incident_updates`, `platform_job_executions`, `platform_security_events`, `platform_sla_policies`, `platform_restore_records`, `platform_operational_configs`, `platform_maintenance_announcements`), 3 RLS-forced tenant tables (`platform_support_comments`, `platform_support_attachments`, `platform_sla_events`), and additive SLA/incident fields on `platform_support_tickets`.
+- **Observability, Incidents, SOC, Support/SLA & DR (`apps/backend/app/modules/platform_ops/`):**
+  - `telemetry_collector.py`, `logging.py`, `middleware.py`, `celery_app.py`: Secret-redacted bounded in-memory APM, log, and Celery task telemetry without hot-path DB overhead.
+  - `monitoring_service.py`: Enterprise Control Center overview (`/api/v1/platform/admin/control-center`), rate-guarded service discovery (`/monitoring/services`), honest infrastructure telemetry (`/monitoring/infrastructure`), APM query (`/monitoring/apm`), centralized redacted logs & CSV export (`/logs`, `/logs/export`), allowlist-gated background job retry/cancel (`/jobs`), integration health (`/integrations/health`), and usage governance (`/usage-governance`).
+  - `incidents_service.py`: 7-step incident lifecycle with `dedup_key` deduplication (`/incidents`), cooldown-deduplicated alert rules (`/monitoring/alert-rules`), maintenance announcements (`/maintenance`), and sanitized public status page (`/api/v1/platform/status`).
+  - `support_service.py` & `security_audit_service.py` & `ops_config_service.py`: Paginated support search, strict `is_internal` comment/attachment separation, business-hour/holiday SLA analytics, SOC actions (session revocation, disable, force reset, integration revocation), consolidated audit center (`/audit-center`), backup checksum/artifact validation, fail-closed restore safeguards (`BLOCKED` for unverified/PROD auto-overwrite), secret-rejecting runtime configs, and release comparison.
+- **Admin Control Center, Customer Status Page & `enterprise.ps1`:**
+  - Upgraded `AdminOverviewPanel.tsx` and added `AdminMonitoringLogsPanel.tsx`, `AdminIncidentsAlertsPanel.tsx`, `AdminJobsIntegrationsPanel.tsx`, `AdminSecurityAuditPanel.tsx`, and `AdminSupportDrConfigPanel.tsx` in `apps/web-admin`.
+  - Upgraded `CustomerReportsAndSupportPanel.tsx` and added `/status` (`apps/web-customer/src/app/status/page.tsx`) backed by `packages/ts-types/src/platform_ops.ts`.
+  - Extended `enterprise.ps1` and `scripts/operations/Enterprise.Operations.ps1` with `backend-test`, `frontend-test`, `integration-test`, `env-validate`, `release-report`, and DEV-only guarded `restore` (with QA/PROD fail-closed blocks preserved).
+  - Documented architecture and procedures in `docs/adr/0033-enterprise-platform-ops-monitoring-and-support.md`, `docs/deployment/ENTERPRISE_OPS_RUNBOOK.md`, and `docs/deployment/BACKUP_ROLLBACK_AND_DR.md`.
+
+### 30.2 Honest Scope & Verification Limits
+- Live PostgreSQL Alembic execution (`upgrade head` -> `downgrade -1` -> `upgrade head`), full-stack Playwright E2E, and live production/remote QA/PROD deployment/restore executors were not executed in this unit-verified pass; remote QA/PROD deploy and restore actions remain intentionally fail-closed (`BLOCKED`).
+- Host-level CPU/RAM metrics, S3 bucket byte totals, and external API quotas are explicitly reported as `UNAVAILABLE` when unmeasured by the current environment.

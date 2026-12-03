@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any
 
 from fastapi import status
@@ -114,6 +115,48 @@ class AiImageGenerationResponse:
     raw_metadata: dict[str, Any] = field(default_factory=dict)
 
 
+class AiImageEditOperation(str, Enum):
+    VARIATION = "VARIATION"
+    EDIT = "EDIT"
+    REMOVE_BACKGROUND = "REMOVE_BACKGROUND"
+    ENHANCE_UPSCALE = "ENHANCE_UPSCALE"
+    RESIZE = "RESIZE"
+    EXPAND_OUTPAINT = "EXPAND_OUTPAINT"
+
+
+OPERATION_CAPABILITY_MAP: dict[str, str] = {
+    AiImageEditOperation.VARIATION.value: "image_variations",
+    AiImageEditOperation.EDIT.value: "image_editing",
+    AiImageEditOperation.REMOVE_BACKGROUND.value: "background_removal",
+    AiImageEditOperation.ENHANCE_UPSCALE.value: "image_enhancement",
+    AiImageEditOperation.RESIZE.value: "image_resizing",
+    AiImageEditOperation.EXPAND_OUTPAINT.value: "image_expansion",
+}
+
+
+@dataclass(slots=True)
+class AiImageOperationRequest:
+    """Normalized image manipulation request routed strictly to capable providers/models."""
+
+    operation: AiImageEditOperation
+    model_key: str
+    source_image_bytes: bytes
+    source_mime_type: str = "image/png"
+    mask_bytes: bytes | None = None
+    prompt: str | None = None
+    negative_prompt: str | None = None
+    aspect_ratio: str = "1:1"
+    target_width: int = 1024
+    target_height: int = 1024
+    expand_left: int = 0
+    expand_right: int = 0
+    expand_up: int = 0
+    expand_down: int = 0
+    num_variations: int = 1
+    timeout_seconds: float = 45.0
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
 @dataclass(slots=True)
 class AiVideoGenerationRequest:
     """Normalized async video-generation request (only dispatched if provider supports video)."""
@@ -189,3 +232,18 @@ class AiProviderAdapterPort(ABC):
         self, *, api_key: str | None, base_url: str | None = None
     ) -> AiHealthCheckResult:
         """Validates provider endpoint reachability and key format cleanly."""
+
+    async def operate_image(
+        self,
+        req: AiImageOperationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiImageGenerationResponse:
+        """Performs capability-gated image editing/variations/bg-removal/upscale/expansion."""
+        raise AiProviderError(
+            f"Provider '{self.provider_key}' does not support image operation '{req.operation.value}'.",
+            code="AI_CAPABILITY_UNSUPPORTED",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            provider_key=self.provider_key,
+        )

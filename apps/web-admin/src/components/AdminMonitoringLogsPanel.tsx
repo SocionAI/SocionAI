@@ -1,0 +1,404 @@
+"use client";
+
+import type {
+  ApmSummaryDTO,
+  InfrastructureTelemetryDTO,
+  OperationalLogQueryResultDTO,
+  ServiceProbeDTO,
+} from "@damco/ts-types";
+import { EmptyState, PulseCard, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
+import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { useAdminSessionStore } from "@/store/session";
+
+export function AdminMonitoringLogsPanel(): React.ReactElement {
+  const accessToken = useAdminSessionStore((s) => s.accessToken);
+  const user = useAdminSessionStore((s) => s.user);
+  const [subView, setSubView] = useState<"services" | "infra" | "apm" | "logs">("services");
+  const [forceRefreshCount, setForceRefreshCount] = useState(0);
+
+  // APM filters
+  const [apmEnv, setApmEnv] = useState("");
+  const [apmApp, setApmApp] = useState("");
+  const [apmEndpoint, setApmEndpoint] = useState("");
+  const [apmMinutes, setApmMinutes] = useState(60);
+
+  // Log filters
+  const [logSearch, setLogSearch] = useState("");
+  const [logCategory, setLogCategory] = useState("");
+  const [logSeverity, setLogSeverity] = useState("");
+  const [logCorrelation, setLogCorrelation] = useState("");
+
+  const servicesQuery = useQuery({
+    queryKey: ["admin-services-health", user?.id, forceRefreshCount],
+    enabled: Boolean(user?.is_platform_admin && subView === "services"),
+    queryFn: async () =>
+      (
+        await apiRequest<{
+          environment_key: string;
+          probe_interval_seconds: number;
+          cached: boolean;
+          services: ServiceProbeDTO[];
+        }>(`/api/v1/platform/monitoring/services?force_refresh=${forceRefreshCount > 0}`, {
+          accessToken,
+        })
+      ).data,
+  });
+
+  const infraQuery = useQuery({
+    queryKey: ["admin-infra-metrics", user?.id],
+    enabled: Boolean(user?.is_platform_admin && subView === "infra"),
+    queryFn: async () =>
+      (
+        await apiRequest<InfrastructureTelemetryDTO>(
+          "/api/v1/platform/monitoring/infrastructure",
+          { accessToken },
+        )
+      ).data,
+  });
+
+  const apmQuery = useQuery({
+    queryKey: ["admin-apm", user?.id, apmEnv, apmApp, apmEndpoint, apmMinutes],
+    enabled: Boolean(user?.is_platform_admin && subView === "apm"),
+    queryFn: async () => {
+      const qs = new URLSearchParams({ minutes: String(apmMinutes) });
+      if (apmEnv) qs.set("environment_key", apmEnv);
+      if (apmApp) qs.set("application", apmApp);
+      if (apmEndpoint) qs.set("endpoint", apmEndpoint);
+      return (
+        await apiRequest<ApmSummaryDTO>(`/api/v1/platform/monitoring/apm?${qs.toString()}`, {
+          accessToken,
+        })
+      ).data;
+    },
+  });
+
+  const logsQuery = useQuery({
+    queryKey: ["admin-logs", user?.id, logSearch, logCategory, logSeverity, logCorrelation],
+    enabled: Boolean(user?.is_platform_admin && subView === "logs"),
+    queryFn: async () => {
+      const qs = new URLSearchParams({ limit: "100" });
+      if (logSearch) qs.set("search", logSearch);
+      if (logCategory) qs.set("log_category", logCategory);
+      if (logSeverity) qs.set("severity", logSeverity);
+      if (logCorrelation) qs.set("correlation_id", logCorrelation);
+      return (
+        await apiRequest<OperationalLogQueryResultDTO>(
+          `/api/v1/platform/logs?${qs.toString()}`,
+          { accessToken },
+        )
+      ).data;
+    },
+  });
+
+  return (
+    <div className="space-y-6" data-testid="admin-monitoring-logs-panel">
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["services", "Service Health & Discovery"],
+            ["infra", "Infrastructure & Resources"],
+            ["apm", "Application Performance (APM)"],
+            ["logs", "Centralized Redacted Logs"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setSubView(k)}
+            className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase ${
+              subView === k
+                ? "bg-[#E32200] text-white"
+                : "bg-white text-[#100D08] dark:bg-[#181410] dark:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subView === "services" && (
+        <PulseCard
+          eyebrow="SERVICE DISCOVERY & PROBES"
+          title="Live Repository Service Health"
+          actions={
+            <button
+              type="button"
+              onClick={() => setForceRefreshCount((c) => c + 1)}
+              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+            >
+              Run Fresh Probes
+            </button>
+          }
+        >
+          {servicesQuery.data ? (
+            <div className="space-y-3">
+              <p className="text-xs opacity-75">
+                Environment: <strong>{servicesQuery.data.environment_key}</strong> ·
+                Configured Probe Interval:{" "}
+                <strong>{servicesQuery.data.probe_interval_seconds}s</strong> ·{" "}
+                {servicesQuery.data.cached ? "Cached within interval" : "Freshly probed"}
+              </p>
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {servicesQuery.data.services.map((svc) => (
+                  <div
+                    key={svc.service_key}
+                    className="rounded-[8px] border border-[#E5DDD5] p-3.5 text-xs dark:border-[#3A322C]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">{svc.service_name}</span>
+                      <StatusBadge status={svc.status} />
+                    </div>
+                    <p className="mt-1 opacity-75">{svc.details}</p>
+                    <div className="mt-2 flex flex-wrap gap-3 font-mono text-[11px] opacity-75">
+                      <span>
+                        Latency:{" "}
+                        {svc.response_time_ms != null ? `${svc.response_time_ms}ms` : "N/A"}
+                      </span>
+                      {svc.queue_depth != null && <span>Queue: {svc.queue_depth}</span>}
+                      {svc.error_rate_pct != null && <span>Err: {svc.error_rate_pct}%</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs opacity-75">Loading service probes...</p>
+          )}
+        </PulseCard>
+      )}
+
+      {subView === "infra" && (
+        <PulseCard
+          eyebrow="INFRASTRUCTURE TELEMETRY"
+          title="Resource & Capacity Visibility"
+        >
+          {infraQuery.data ? (
+            <div className="grid gap-4 md:grid-cols-3 text-xs">
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">Disk Storage</p>
+                {infraQuery.data.disk.available ? (
+                  <p className="mt-2">
+                    {infraQuery.data.disk.used_gb} GB / {infraQuery.data.disk.total_gb} GB (
+                    {infraQuery.data.disk.used_pct}%)
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[#B36B00]">{infraQuery.data.disk.reason}</p>
+                )}
+              </div>
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">PostgreSQL 16</p>
+                {infraQuery.data.database.available ? (
+                  <p className="mt-2">
+                    Connections: {infraQuery.data.database.active_connections} · Size:{" "}
+                    {infraQuery.data.database.database_size_mb} MB
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[#B36B00]">{infraQuery.data.database.reason}</p>
+                )}
+              </div>
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">Redis 7.2 Memory</p>
+                {infraQuery.data.redis.available ? (
+                  <p className="mt-2">
+                    Memory: {infraQuery.data.redis.used_memory_human} (
+                    {infraQuery.data.redis.used_memory_mb} MB)
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[#B36B00]">{infraQuery.data.redis.reason}</p>
+                )}
+              </div>
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">Host CPU (Unavailable)</p>
+                <p className="mt-2 opacity-75">{infraQuery.data.cpu.reason}</p>
+              </div>
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">Host Memory (Unavailable)</p>
+                <p className="mt-2 opacity-75">{infraQuery.data.memory.reason}</p>
+              </div>
+              <div className="rounded border p-4">
+                <p className="font-bold uppercase">Worker Utilization</p>
+                <p className="mt-2 opacity-75">
+                  {infraQuery.data.worker_utilization.reason} (
+                  {infraQuery.data.worker_utilization.tracked_recent_jobs} tracked)
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs opacity-75">Loading infrastructure telemetry...</p>
+          )}
+        </PulseCard>
+      )}
+
+      {subView === "apm" && (
+        <PulseCard eyebrow="APPLICATION PERFORMANCE" title="Latency, Throughput & Slow Endpoints">
+          <div className="mb-4 flex flex-wrap gap-2 text-xs">
+            <select
+              aria-label="Filter APM environment"
+              value={apmEnv}
+              onChange={(e) => setApmEnv(e.target.value)}
+              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value="">All Environments</option>
+              <option value="DEV">DEV</option>
+              <option value="QA">QA</option>
+              <option value="PROD">PROD</option>
+            </select>
+            <select
+              aria-label="Filter APM application"
+              value={apmApp}
+              onChange={(e) => setApmApp(e.target.value)}
+              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value="">All Apps</option>
+              <option value="backend">backend</option>
+              <option value="web-admin">web-admin</option>
+              <option value="web-customer">web-customer</option>
+            </select>
+            <input
+              type="text"
+              value={apmEndpoint}
+              onChange={(e) => setApmEndpoint(e.target.value)}
+              placeholder="Endpoint filter..."
+              className="rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            />
+            <select
+              aria-label="APM time window"
+              value={apmMinutes}
+              onChange={(e) => setApmMinutes(Number(e.target.value))}
+              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value={15}>Last 15m</option>
+              <option value={60}>Last 1h</option>
+              <option value={360}>Last 6h</option>
+              <option value={1440}>Last 24h</option>
+            </select>
+          </div>
+          {apmQuery.data && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-4 text-xs">
+                <div className="rounded border p-3">
+                  <p className="opacity-70">Request Volume</p>
+                  <p className="text-lg font-bold">{apmQuery.data.request_volume}</p>
+                </div>
+                <div className="rounded border p-3">
+                  <p className="opacity-70">Error Rate</p>
+                  <p className="text-lg font-bold">{apmQuery.data.error_rate_pct}%</p>
+                </div>
+                <div className="rounded border p-3">
+                  <p className="opacity-70">Avg Latency</p>
+                  <p className="text-lg font-bold">{apmQuery.data.avg_latency_ms} ms</p>
+                </div>
+                <div className="rounded border p-3">
+                  <p className="opacity-70">P95 Latency</p>
+                  <p className="text-lg font-bold">{apmQuery.data.p95_latency_ms} ms</p>
+                </div>
+              </div>
+              {apmQuery.data.slow_endpoints.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b opacity-70">
+                        <th className="py-2">Endpoint</th>
+                        <th className="py-2">Requests</th>
+                        <th className="py-2">Errors</th>
+                        <th className="py-2">Avg ms</th>
+                        <th className="py-2">Max ms</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {apmQuery.data.slow_endpoints.map((ep) => (
+                        <tr key={ep.endpoint} className="border-b">
+                          <td className="py-1.5 font-mono">{ep.endpoint}</td>
+                          <td className="py-1.5">{ep.requests}</td>
+                          <td className="py-1.5">{ep.errors}</td>
+                          <td className="py-1.5">{ep.avg_ms}</td>
+                          <td className="py-1.5">{ep.max_ms}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState title="No APM samples in window" description="Traffic metrics populate automatically as requests arrive." />
+              )}
+            </div>
+          )}
+        </PulseCard>
+      )}
+
+      {subView === "logs" && (
+        <PulseCard eyebrow="CENTRALIZED LOGGING" title="Redacted Operational Log Stream">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+            <div className="min-w-[220px] flex-1">
+              <SearchInput
+                value={logSearch}
+                onChange={setLogSearch}
+                placeholder="Search redacted messages..."
+              />
+            </div>
+            <select
+              aria-label="Filter log category"
+              value={logCategory}
+              onChange={(e) => setLogCategory(e.target.value)}
+              className="rounded border px-2 py-2 dark:bg-[#100D08]"
+            >
+              <option value="">All Categories</option>
+              {["APP", "API", "WORKER", "INTEGRATION", "AUTH", "SECURITY", "DEPLOYMENT", "DATABASE"].map(
+                (c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ),
+              )}
+            </select>
+            <select
+              aria-label="Filter log severity"
+              value={logSeverity}
+              onChange={(e) => setLogSeverity(e.target.value)}
+              className="rounded border px-2 py-2 dark:bg-[#100D08]"
+            >
+              <option value="">All Severities</option>
+              {["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={logCorrelation}
+              onChange={(e) => setLogCorrelation(e.target.value)}
+              placeholder="Correlation ID..."
+              className="rounded border px-2.5 py-2 dark:bg-[#100D08]"
+            />
+          </div>
+
+          {logsQuery.data?.items.length ? (
+            <div className="space-y-2 text-xs">
+              {logsQuery.data.items.slice(0, 50).map((entry, idx) => (
+                <div
+                  key={`${entry.recorded_at}-${idx}`}
+                  className="rounded border border-[#E5DDD5] p-2.5 dark:border-[#3A322C]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <strong>[{entry.severity}]</strong> {entry.log_category} ·{" "}
+                      <span className="font-mono">{entry.service_key}</span>
+                    </span>
+                    <span className="font-mono text-[11px] opacity-70">
+                      {entry.correlation_id || "system"} · {entry.recorded_at}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-mono">{entry.message}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No matching operational logs" description="Adjust filters or severity to inspect log events." />
+          )}
+        </PulseCard>
+      )}
+    </div>
+  );
+}

@@ -25,6 +25,13 @@ from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
 from app.modules.campaigns.router import router as campaigns_router
+from app.modules.creative_studio.router import (
+    admin_creative_router,
+)
+from app.modules.creative_studio.router import (
+    router as creative_studio_router,
+)
+from app.modules.crm.router import router as crm_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.inbox.router import router as inbox_router
@@ -42,6 +49,7 @@ from app.modules.platform_ops.router import router as platform_ops_router
 from app.modules.platform_ops.router import support_router as support_ops_router
 from app.modules.publishing.router import router as publishing_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
+from app.modules.seo.router import admin_seo_router, seo_router
 from app.modules.tenancy.router import router as tenancy_router
 
 settings = get_settings()
@@ -121,14 +129,19 @@ def create_application() -> FastAPI:
     app.include_router(google_ads_router, prefix=settings.API_V1_PREFIX)
     app.include_router(google_analytics_router, prefix=settings.API_V1_PREFIX)
     app.include_router(ai_engine_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(creative_studio_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(admin_creative_router, prefix=settings.API_V1_PREFIX)
     app.include_router(publishing_router, prefix=settings.API_V1_PREFIX)
     app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
     app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
     app.include_router(campaigns_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(crm_router, prefix=settings.API_V1_PREFIX)
     app.include_router(automation_router, prefix=settings.API_V1_PREFIX)
     app.include_router(analytics_router, prefix=settings.API_V1_PREFIX)
     app.include_router(reports_router, prefix=settings.API_V1_PREFIX)
     app.include_router(admin_bi_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(seo_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(admin_seo_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
 

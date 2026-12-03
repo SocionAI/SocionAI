@@ -28,9 +28,9 @@ $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile(
     (Join-Path $repositoryRoot 'enterprise.ps1'), [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Enterprise script has syntax errors.' }
-$wanted = @('Resolve-EnvFilePath','Read-EnvMap','Invoke-Deploy','Invoke-Rollback','Initialize-PythonEnvironment',
+$wanted = @('Resolve-EnvFilePath','Read-EnvMap','Get-ComposeBaseArgs','Get-EnvironmentCatalog','Get-SeededDevRoles','Get-DockerServiceContainerState','Show-Dashboard','Invoke-Deploy','Invoke-Rollback','Invoke-LocalDatabaseRestore','Initialize-PythonEnvironment',
     'Stop-ProcessTree','Stop-AllLocalServices','Invoke-External','Start-TrackedBackgroundProcess','Ensure-Directory',
-    'Invoke-FullStackE2E','Start-InfrastructureServices')
+    'Invoke-FullStackE2E','Start-InfrastructureServices','Start-FullDockerStack','Show-PlatformLogs','Test-DockerServiceProtocolReady')
 foreach ($definition in $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     if ($definition.Name -in $wanted) { Invoke-Expression $definition.Extent.Text }
 }
@@ -506,6 +506,209 @@ class AsyncClient:
         Stop-AllLocalServices -OnlyInvocationId $InvocationId -SkipDockerStop
         Assert-Condition ($ownedChild.WaitForExit(5000)) 'Owned process failed to stop.'
         Assert-Condition (-not (Test-Path -LiteralPath $recordPath)) 'Tracking record remains.'
+    }
+    Run-Case 'Full Docker startup clears host routing env and uses migrate service' {
+        & {
+            $script:dockerCalls = New-Object 'System.Collections.Generic.List[object]'
+            $script:observedSmtp = @()
+            function Test-DockerAvailable { return $true }
+            function Get-ComposeBaseArgs { return @('compose', '-f', 'docker-compose.yml') }
+            function Show-Dashboard { }
+            function Invoke-External {
+                param($Executable, $Arguments)
+                $script:dockerCalls.Add(@($Executable) + @($Arguments))
+                $script:observedSmtp += [Environment]::GetEnvironmentVariable('SMTP_HOST', 'Process')
+                return @{ ExitCode = 0; Output = @() }
+            }
+            [Environment]::SetEnvironmentVariable('SMTP_HOST', 'localhost', 'Process')
+            try {
+                Start-FullDockerStack
+                Assert-Condition ($script:dockerCalls.Count -eq 2) 'Expected up and migrate calls.'
+                Assert-Condition ('up' -in $script:dockerCalls[0]) 'First Compose call did not start stack.'
+                Assert-Condition (('run' -in $script:dockerCalls[1]) -and ('migrate' -in $script:dockerCalls[1])) 'Migrations did not run via migrate service.'
+                Assert-Condition (-not ('exec' -in $script:dockerCalls[1])) 'Migrations must not execute inside backend container.'
+                Assert-Condition (@($script:observedSmtp | Where-Object { $_ }).Count -eq 0) 'Host SMTP_HOST leaked into Docker Compose invocation.'
+                Assert-Condition ([Environment]::GetEnvironmentVariable('SMTP_HOST', 'Process') -eq 'localhost') 'Host SMTP_HOST was not restored after Docker Compose call.'
+            } finally {
+                [Environment]::SetEnvironmentVariable('SMTP_HOST', $null, 'Process')
+            }
+        }
+    }
+    Run-Case 'Local logs inspector supports beat service log file' {
+        & {
+            $LogsDir = Join-Path $RunDir 'beat-logs'
+            New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $LogsDir 'beat.log') -Value 'beat-heartbeat-ok'
+            $script:Service = 'beat'
+            $script:DockerAll = $false
+            $script:Tail = $false
+            function Test-DockerAvailable { throw 'Docker fallback must not run when local beat.log exists.' }
+            $captured = Show-PlatformLogs | Out-String
+            Assert-Condition ($captured -match 'beat-heartbeat-ok') 'beat.log was not read by Show-PlatformLogs.'
+            $script:Service = 'all'
+        }
+    }
+    Run-Case 'Interactive menu items map only to valid enterprise actions' {
+        $actionParam = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Action' } | Select-Object -First 1
+        $validateAttr = $actionParam.Attributes | Where-Object { $_.TypeName.Name -eq 'ValidateSet' } | Select-Object -First 1
+        $allowedActions = @($validateAttr.PositionalArguments | ForEach-Object { $_.Value })
+        $menuItems = @(Get-EnterpriseMenuItems)
+        Assert-Condition ($menuItems.Count -eq 23) 'Expected 23 interactive menu items.'
+        foreach ($item in $menuItems) {
+            Assert-Condition ($item[0] -in $allowedActions) "Menu item action '$($item[0])' is not in enterprise.ps1 ValidateSet."
+        }
+    }
+    Run-Case 'Local restore blocks QA/PROD and rejects paths outside backups' {
+        & {
+            $BackupDir = Join-Path $RunDir 'backups'
+            New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null
+            $TargetEnv = 'prod'
+            $BackupFile = Join-Path $BackupDir 'snap.sql'
+            Assert-Throws { Invoke-LocalDatabaseRestore }
+            $TargetEnv = 'local'
+            $BackupFile = Join-Path $RunDir 'outside.sql'
+            Set-Content -LiteralPath $BackupFile -Value '-- sql'
+            Assert-Throws { Invoke-LocalDatabaseRestore }
+        }
+    }
+    Run-Case 'Interactive start and restart prompt for Docker or native mode when infra is down' {
+        & {
+            function Test-PortInUse { param($Port) return @{ Occupied = $false } }
+            function Read-Host { param($Prompt) return '1' }
+            $params = Resolve-EnterpriseMenuParameters -SelectedAction 'start' -BaseParameters @{}
+            Assert-Condition ($params.Action -eq 'start' -and $params.DockerInfra -eq $true) 'Option 1 did not select -DockerInfra.'
+            function Read-Host { param($Prompt) return '2' }
+            $params2 = Resolve-EnterpriseMenuParameters -SelectedAction 'restart' -BaseParameters @{}
+            Assert-Condition ($params2.Action -eq 'restart' -and $params2.DockerAll -eq $true) 'Option 2 did not select -DockerAll.'
+            function Read-Host { param($Prompt) return '0' }
+            $cancelled = Resolve-EnterpriseMenuParameters -SelectedAction 'start' -BaseParameters @{}
+            Assert-Condition ($null -eq $cancelled) 'Cancel did not abort menu start.'
+        }
+    }
+    Run-Case 'Interactive stop prompts for Docker shutdown when Compose containers are running' {
+        & {
+            function Test-DockerAvailable { return $true }
+            function Get-ComposeBaseArgs { return @('compose','-f','docker-compose.yml') }
+            function Invoke-External { param($Executable,$Arguments) return @{ ExitCode = 0; Output = @('container123') } }
+            function Read-Host { param($Prompt) return 'y' }
+            $params = Resolve-EnterpriseMenuParameters -SelectedAction 'stop' -BaseParameters @{}
+            Assert-Condition ($params.StopDocker -eq $true) 'Interactive stop did not propagate -StopDocker.'
+        }
+    }
+    Run-Case 'Interactive migrate and seed offer Docker infra when port 5432 is unavailable' {
+        & {
+            function Test-PortInUse { param($Port) return @{ Occupied = $false } }
+            function Read-Host { param($Prompt) return '' }
+            $params = Resolve-EnterpriseMenuParameters -SelectedAction 'migrate' -BaseParameters @{}
+            Assert-Condition ($params.DockerInfra -eq $true) 'Default migrate prompt did not select -DockerInfra.'
+            function Read-Host { param($Prompt) return 'n' }
+            $paramsNo = Resolve-EnterpriseMenuParameters -SelectedAction 'seed' -BaseParameters @{}
+            Assert-Condition (-not $paramsNo.ContainsKey('DockerInfra')) 'Declining Docker infra still set -DockerInfra.'
+        }
+    }
+    Run-Case 'Invoke-LocalStart executes steps in sequential 1-through-7 order' {
+        & {
+            $script:order = New-Object 'System.Collections.Generic.List[string]'
+            $script:DockerAll = $false
+            $script:Service = 'all'
+            function Test-Prerequisites { $script:order.Add('1-prerequisites') }
+            function Initialize-EnvFile { $script:order.Add('2-env') }
+            function Start-InfrastructureServices { $script:order.Add('3-infra') }
+            function Initialize-PythonEnvironment { $script:order.Add('4-python') }
+            function Initialize-FrontendDependencies { $script:order.Add('5-frontend') }
+            function Invoke-Migrations { $script:order.Add('6-migrate') }
+            function Start-LocalApplications { $script:order.Add('7-apps') }
+            Invoke-LocalStart
+            Assert-Condition (($script:order -join ',') -eq '1-prerequisites,2-env,3-infra,4-python,5-frontend,6-migrate,7-apps') ("Unexpected start order: " + ($script:order -join ','))
+        }
+    }
+    Run-Case 'Compose base args enforce plain progress and disable ANSI console UI' {
+        & {
+            function Resolve-EnvFilePath { param([switch]$ProductionPreferred) return '' }
+            $argsList = @(Get-ComposeBaseArgs)
+            Assert-Condition (('--progress' -in $argsList) -and ('plain' -in $argsList)) 'Missing --progress plain in Get-ComposeBaseArgs.'
+            Assert-Condition (('--ansi' -in $argsList) -and ('never' -in $argsList)) 'Missing --ansi never in Get-ComposeBaseArgs.'
+        }
+    }
+    Run-Case 'Full Docker startup sets and restores BUILDKIT_PROGRESS and COMPOSE_ANSI' {
+        & {
+            $script:seenBuildKit = @()
+            $script:seenAnsi = @()
+            function Test-DockerAvailable { return $true }
+            function Get-ComposeBaseArgs { return @('compose', '--progress', 'plain', '--ansi', 'never', '-f', 'docker-compose.yml') }
+            function Show-Dashboard { }
+            function Invoke-External {
+                param($Executable, $Arguments)
+                $script:seenBuildKit += [Environment]::GetEnvironmentVariable('BUILDKIT_PROGRESS', 'Process')
+                $script:seenAnsi += [Environment]::GetEnvironmentVariable('COMPOSE_ANSI', 'Process')
+                return @{ ExitCode = 0; Output = @() }
+            }
+            [Environment]::SetEnvironmentVariable('BUILDKIT_PROGRESS', $null, 'Process')
+            [Environment]::SetEnvironmentVariable('COMPOSE_ANSI', $null, 'Process')
+            Start-FullDockerStack
+            Assert-Condition (@($script:seenBuildKit | Where-Object { $_ -eq 'plain' }).Count -eq 2) 'BUILDKIT_PROGRESS=plain was not active during Docker Compose calls.'
+            Assert-Condition (@($script:seenAnsi | Where-Object { $_ -eq 'never' }).Count -eq 2) 'COMPOSE_ANSI=never was not active during Docker Compose calls.'
+            Assert-Condition ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('BUILDKIT_PROGRESS', 'Process'))) 'BUILDKIT_PROGRESS was not restored.'
+            Assert-Condition ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('COMPOSE_ANSI', 'Process'))) 'COMPOSE_ANSI was not restored.'
+        }
+    }
+    Run-Case 'Docker worker and beat protocol helper probes running containers' {
+        & {
+            $script:execCalls = New-Object 'System.Collections.Generic.List[string]'
+            function Get-DockerServiceContainerState { param([string]$ServiceName) return @{ State = 'running'; Health = 'healthy' } }
+            function Get-ComposeBaseArgs { return @('compose', '--progress', 'plain', '--ansi', 'never', '-f', 'docker-compose.yml') }
+            function Invoke-External {
+                param($Executable, $Arguments)
+                $joined = ($Arguments -join ' ')
+                $script:execCalls.Add($joined)
+                return @{ ExitCode = 0; Output = @('pong') }
+            }
+            Assert-Condition (Test-DockerServiceProtocolReady -ServiceName 'worker') 'Worker Docker probe failed.'
+            Assert-Condition (Test-DockerServiceProtocolReady -ServiceName 'beat') 'Beat Docker probe failed.'
+            Assert-Condition ($script:execCalls[0] -match 'exec -T worker') 'Worker probe did not exec inside worker container.'
+            Assert-Condition ($script:execCalls[1] -match 'exec -T beat') 'Beat probe did not exec inside beat container.'
+        }
+    }
+    Run-Case 'Dashboard displays DEV/QA/PROD URLs and seeded DEV roles without leaking env secrets' {
+        & {
+            $Root = $repositoryRoot
+            $VenvPython = Join-Path $repositoryRoot '.local\venv-latest\Scripts\python.exe'
+            $VenvDir = Split-Path (Split-Path $VenvPython -Parent) -Parent
+            $BackendDir = Join-Path $repositoryRoot 'apps\backend'
+            $TargetEnv = 'local'
+            $EnvFile = Join-Path $RunDir 'dashboard-test.env'
+            $sentinelSecret = 'sentinel-super-secret-value-never-print'
+            Set-Content -LiteralPath $EnvFile -Value @(
+                'ENVIRONMENT=development',
+                'RELEASE_CHANNEL=dev',
+                'ENABLE_SANDBOX_MODE=true',
+                'DEBUG=true',
+                'EMAIL_PROVIDER=local_capture',
+                'POSTGRES_DB=marketing_platform',
+                'APP_POSTGRES_USER=gbs_app',
+                "APP_POSTGRES_PASSWORD=$sentinelSecret",
+                "POSTGRES_PASSWORD=$sentinelSecret",
+                "REDIS_PASSWORD=$sentinelSecret",
+                "JWT_SECRET_KEY=$sentinelSecret",
+                "AES_SECRET_KEY=$sentinelSecret"
+            )
+            [Environment]::SetEnvironmentVariable('GBS_ENV_FILE', $EnvFile, 'Process')
+            function Get-DockerServiceContainerState { param([string]$ServiceName) return $null }
+            $outputText = (& {
+                $InformationPreference = 'Continue'
+                Show-Dashboard 6>&1 | Out-String
+            })
+            Assert-Condition ($outputText -match 'LIVE LOCAL / DEV ENDPOINTS') 'Dashboard did not render live endpoints.'
+            Assert-Condition ($outputText -match 'ENVIRONMENT MATRIX') 'Dashboard did not render environment matrix.'
+            Assert-Condition ($outputText -match 'admin@damco\.example\.com') 'Dashboard did not render seeded admin role.'
+            Assert-Condition (-not $outputText.Contains($sentinelSecret)) 'Dashboard leaked an infrastructure secret.'
+            $catalog = @(Get-EnvironmentCatalog)
+            Assert-Condition ($catalog.Count -eq 3 -and ($catalog.Name -join ',') -eq 'DEV,QA,PROD') 'Environment catalog did not include DEV, QA, and PROD.'
+            $roles = @(Get-SeededDevRoles)
+            Assert-Condition ($roles.Count -eq 7) ("Expected 7 seeded DEV roles, got " + $roles.Count)
+            Assert-Condition (@($roles | Where-Object { $_.email -eq 'admin@damco.example.com' }).Count -eq 1) 'Platform admin role missing.'
+            Assert-Condition (@($roles | Where-Object { $_.email -eq 'agency@damco.example.com' }).Count -eq 1) 'Partner agency role missing.'
+        }
     }
 } finally {
     foreach ($testChild in @($ownedChild,$trackedChild,$failedChild,$exitCodeChild)) {

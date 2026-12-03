@@ -34,6 +34,7 @@ import app.modules.integrations.x.models  # noqa: F401
 import app.modules.integrations.youtube.models  # noqa: F401
 import app.modules.platform_ops.models  # noqa: F401
 import app.modules.publishing.models  # noqa: F401
+import app.modules.seo.models  # noqa: F401
 import app.modules.tenancy.models  # noqa: F401
 from app.common.models import Base
 from app.core.config import get_settings

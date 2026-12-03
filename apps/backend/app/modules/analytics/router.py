@@ -298,6 +298,37 @@ async def get_agency_locations_analytics(
     return StandardResponseEnvelope(data=data)
 
 
+@analytics_router.get(
+    "/crm",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+)
+async def get_crm_bi_analytics(
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.ANALYTICS_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    owner_user_id: uuid.UUID | None = Query(default=None),
+    source_key: str | None = Query(default=None),
+    campaign_id: uuid.UUID | None = Query(default=None),
+    location_id: uuid.UUID | None = Query(default=None),
+    pipeline_id: uuid.UUID | None = Query(default=None),
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    from app.modules.crm.analytics_service import get_crm_analytics
+
+    data = await get_crm_analytics(
+        db,
+        ctx=ctx,
+        start_date=start_date,
+        end_date=end_date,
+        owner_user_id=owner_user_id,
+        source_key=source_key,
+        campaign_id=campaign_id,
+        location_id=location_id,
+        pipeline_id=pipeline_id,
+    )
+    return StandardResponseEnvelope(data=data)
+
+
 @analytics_router.post(
     "/sync",
     response_model=StandardResponseEnvelope[list[AnalyticsSyncRunDTO]],

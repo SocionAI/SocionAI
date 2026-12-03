@@ -1,8 +1,17 @@
 "use client";
 
-import type { SupportTicketDTO } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { SupportCommentDTO, SupportTicketDTO } from "@damco/ts-types";
+import {
+  ApiClientError,
+  Pagination,
+  PulseCard,
+  SearchInput,
+  StatusBadge,
+  apiRequest,
+  usePagination,
+} from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
@@ -16,15 +25,61 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
   const [category, setCategory] = useState("TECHNICAL");
   const [priority, setPriority] = useState("NORMAL");
   const [description, setDescription] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { page, pageSize, setPage, setPageSize } = usePagination({ initialPageSize: 10 });
 
   const ticketsQuery = useQuery({
-    queryKey: ["customer-support-tickets", activeOrgId, user?.id],
+    queryKey: ["customer-support-tickets", activeOrgId, user?.id, search, statusFilter, page, pageSize],
     enabled: Boolean(user && activeOrgId),
+    queryFn: async () => {
+      if (!search && !statusFilter && page === 1 && pageSize === 10) {
+        const res = await apiRequest<SupportTicketDTO[]>("/api/v1/support/tickets", {
+          accessToken,
+          organizationId: activeOrgId,
+        });
+        return {
+          items: res.data,
+          totalItems: res.data.length,
+          totalPages: 1,
+          hasNext: false,
+          hasPrevious: false,
+        };
+      }
+      const qs = new URLSearchParams({
+        page: String(page),
+        page_size: String(pageSize),
+      });
+      if (search) qs.set("search", search);
+      if (statusFilter) qs.set("status", statusFilter);
+      const res = await apiRequest<SupportTicketDTO[]>(
+        `/api/v1/support/tickets/search?${qs.toString()}`,
+        { accessToken, organizationId: activeOrgId },
+      );
+      const meta = (res.meta ?? {}) as Record<string, unknown>;
+      return {
+        items: res.data,
+        totalItems: Number(meta.total_items ?? res.data.length),
+        totalPages: Number(meta.total_pages ?? 1),
+        hasNext: Boolean(meta.has_next),
+        hasPrevious: Boolean(meta.has_previous),
+      };
+    },
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ["customer-ticket-detail", activeOrgId, selectedTicketId],
+    enabled: Boolean(user && activeOrgId && selectedTicketId),
     queryFn: async () =>
       (
-        await apiRequest<SupportTicketDTO[]>("/api/v1/support/tickets", {
+        await apiRequest<{
+          ticket: SupportTicketDTO;
+          comments: SupportCommentDTO[];
+        }>(`/api/v1/support/tickets/${selectedTicketId}`, {
           accessToken,
           organizationId: activeOrgId,
         })
@@ -62,12 +117,44 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
     }
   };
 
+  const handleSendReply = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    if (!selectedTicketId || !replyBody.trim() || !activeOrgId) return;
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      await apiRequest(`/api/v1/support/tickets/${selectedTicketId}/comments`, {
+        method: "POST",
+        accessToken,
+        organizationId: activeOrgId,
+        includeIdempotencyKey: true,
+        body: { body: replyBody, is_internal: false },
+      });
+      setReplyBody("");
+      setFeedback("Reply posted to support thread.");
+      await queryClient.invalidateQueries({ queryKey: ["customer-ticket-detail"] });
+      await queryClient.invalidateQueries({ queryKey: ["customer-support-tickets"] });
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to send reply.");
+    }
+  };
+
+  const items = ticketsQuery.data?.items ?? [];
+
   return (
     <div className="space-y-6" data-testid="customer-support-panel">
       <PulseCard
         variant="cream"
         eyebrow="SUPPORT & DIAGNOSTICS"
         title="Open Platform Support Tickets"
+        actions={
+          <Link
+            href="/status"
+            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[#100D08] hover:border-[#E32200] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+          >
+            System Status Page
+          </Link>
+        }
       >
         {feedback && (
           <p className="mb-3 rounded bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333]">
@@ -104,7 +191,9 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
                 <option value="TECHNICAL">TECHNICAL</option>
                 <option value="INTEGRATIONS">INTEGRATIONS</option>
                 <option value="BILLING">BILLING</option>
-                <option value="SECURITY">SECURITY</option>
+                <option value="FEATURE_REQUEST">FEATURE_REQUEST</option>
+                <option value="BUG_REPORT">BUG_REPORT</option>
+                <option value="GENERAL">GENERAL</option>
               </select>
             </div>
             <div>
@@ -143,16 +232,51 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
           </div>
         </form>
 
-        <div className="mt-6 space-y-2">
-          {(ticketsQuery.data ?? []).map((t) => (
+        <div className="mt-6 flex flex-wrap gap-2">
+          <div className="min-w-[200px] flex-1">
+            <SearchInput
+              value={search}
+              onChange={(val) => {
+                setSearch(val);
+                setPage(1);
+              }}
+              placeholder="Search tickets by subject or number..."
+            />
+          </div>
+          <select
+            aria-label="Filter support ticket status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded border bg-white px-2.5 py-2 text-xs dark:bg-[#100D08]"
+          >
+            <option value="">All Statuses</option>
+            {["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING_CUSTOMER", "ESCALATED", "RESOLVED", "CLOSED"].map(
+              (s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ),
+            )}
+          </select>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {items.map((t) => (
             <div
               key={t.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
             >
               <div>
-                <p className="font-bold">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTicketId(t.id)}
+                  className="text-left font-bold hover:text-[#E32200]"
+                >
                   [{t.ticket_number}] {t.subject}
-                </p>
+                </button>
                 <p className="opacity-70">
                   {t.category} · Priority {t.priority} · Env {t.environment_key}
                 </p>
@@ -164,6 +288,53 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
             </div>
           ))}
         </div>
+
+        {ticketsQuery.data && ticketsQuery.data.totalPages > 1 && (
+          <div className="mt-4">
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalItems={ticketsQuery.data.totalItems}
+              totalPages={ticketsQuery.data.totalPages}
+              hasNext={ticketsQuery.data.hasNext}
+              hasPrevious={ticketsQuery.data.hasPrevious}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
+        )}
+
+        {selectedTicketId && detailQuery.data && (
+          <div className="mt-4 rounded border bg-white p-4 text-xs dark:bg-[#100D08]">
+            <p className="font-bold">
+              Conversation: [{detailQuery.data.ticket.ticket_number}]{" "}
+              {detailQuery.data.ticket.subject}
+            </p>
+            <div className="mt-2 space-y-1.5">
+              {detailQuery.data.comments.map((c) => (
+                <div key={c.id} className="rounded border p-2">
+                  <span className="font-bold">{c.author_role}:</span> {c.body}
+                </div>
+              ))}
+            </div>
+            <form onSubmit={(e) => void handleSendReply(e)} className="mt-3 flex gap-2">
+              <input
+                type="text"
+                required
+                value={replyBody}
+                onChange={(e) => setReplyBody(e.target.value)}
+                placeholder="Write a reply..."
+                className="flex-1 rounded border px-3 py-1.5 dark:bg-[#100D08]"
+              />
+              <button
+                type="submit"
+                className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+              >
+                Reply
+              </button>
+            </form>
+          </div>
+        )}
       </PulseCard>
     </div>
   );

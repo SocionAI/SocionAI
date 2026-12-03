@@ -19,8 +19,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
+import { CreativeStudioWorkspace } from "./creative-studio/CreativeStudioWorkspace";
 
 type StudioSubTab =
+  | "creative_studio"
   | "social"
   | "blog"
   | "seo"
@@ -664,6 +666,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
   const usage = usageQuery.data;
 
   const subTabs: Array<{ id: StudioSubTab; label: string }> = [
+    { id: "creative_studio", label: "Design Studio & Brand Assets" },
     { id: "social", label: "Social & Multi-Platform" },
     { id: "blog", label: "Blog & Articles" },
     { id: "seo", label: "SEO, Ads & WhatsApp Drafts" },
@@ -2167,6 +2170,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             </div>
           )}
         </PulseCard>
+      )}
+
+      {subTab === "creative_studio" && (
+        <CreativeStudioWorkspace
+          accessToken={accessToken}
+          activeOrgId={activeOrgId}
+          businesses={businesses}
+        />
       )}
     </div>
   );

@@ -5,7 +5,7 @@ Pydantic v2 Contracts for Authentication, Registration & Session Identity.
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserRegisterDTO(BaseModel):
@@ -49,7 +49,14 @@ class UserResponseDTO(BaseModel):
     is_verified: bool
     is_platform_admin: bool = False
     platform_role: str | None = None
+    force_password_reset: bool = False
+    locked_until: datetime | None = None
     created_at: datetime | None = None
+
+    @field_validator("force_password_reset", mode="before")
+    @classmethod
+    def _coerce_force_reset(cls, v: object) -> bool:
+        return bool(v) if v is not None else False
 
 
 class PlatformUserRoleUpdateDTO(BaseModel):

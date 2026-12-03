@@ -29,8 +29,16 @@ export default function TabLayout() {
         options={{ title: "Campaigns", tabBarLabel: "Campaigns" }}
       />
       <Tabs.Screen
+        name="crm"
+        options={{ title: "CRM", tabBarLabel: "CRM" }}
+      />
+      <Tabs.Screen
         name="analytics"
         options={{ title: "Analytics", tabBarLabel: "Analytics" }}
+      />
+      <Tabs.Screen
+        name="seo"
+        options={{ title: "SEO & SMO", tabBarLabel: "SEO & SMO" }}
       />
       <Tabs.Screen
         name="approvals"

@@ -1353,6 +1353,7 @@ async def create_support_ticket(
         priority=dto.priority,
         status=SupportTicketStatus.OPEN.value,
         description=dto.description.strip(),
+        related_module=getattr(dto, "related_module", None),
         diagnostics_snapshot_json=dto.diagnostics_snapshot_json,
         created_by_user_id=tenant_context.user.id,
     )
@@ -1458,13 +1459,31 @@ async def admin_update_support_ticket(
     ).scalar_one_or_none()
     if ticket is None:
         raise ResourceNotFoundException("PlatformSupportTicket", str(ticket_id))
+    now = datetime.now(timezone.utc)
     if dto.status is not None:
+        if (
+            ticket.status in (SupportTicketStatus.RESOLVED.value, SupportTicketStatus.CLOSED.value)
+            and dto.status == SupportTicketStatus.OPEN.value
+        ):
+            ticket.reopened_count = int(getattr(ticket, "reopened_count", 0) or 0) + 1
         ticket.status = dto.status
+        if dto.status == SupportTicketStatus.RESOLVED.value and ticket.resolved_at is None:
+            ticket.resolved_at = now
+        if dto.status == SupportTicketStatus.CLOSED.value and ticket.closed_at is None:
+            ticket.closed_at = now
+        if (
+            dto.status
+            in (SupportTicketStatus.IN_PROGRESS.value, SupportTicketStatus.WAITING_CUSTOMER.value)
+            and ticket.first_responded_at is None
+        ):
+            ticket.first_responded_at = now
     if dto.priority is not None:
         ticket.priority = dto.priority
+    if getattr(dto, "related_incident_id", None) is not None:
+        ticket.related_incident_id = dto.related_incident_id
     if dto.resolution_notes is not None:
         ticket.resolution_notes = dto.resolution_notes
-    ticket.assigned_admin_user_id = actor.id
+    ticket.assigned_admin_user_id = getattr(dto, "assigned_admin_user_id", None) or actor.id
     _record_ops_audit(
         db,
         environment_key=ticket.environment_key,

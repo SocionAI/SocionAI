@@ -25,6 +25,8 @@ import { YouTubePanel } from "@/components/YouTubePanel";
 import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
 import { AnalyticsWorkspacePanel } from "@/components/analytics/AnalyticsWorkspacePanel";
 import { CampaignsWorkspacePanel } from "@/components/campaigns/CampaignsWorkspacePanel";
+import { CrmWorkspacePanel } from "@/components/crm/CrmWorkspacePanel";
+import { SeoWorkspacePanel } from "@/components/seo/SeoWorkspacePanel";
 import { AutomationWorkspacePanel } from "@/components/automation/AutomationWorkspacePanel";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { UnifiedInboxPanel } from "@/components/inbox/UnifiedInboxPanel";
@@ -49,9 +51,11 @@ type CustomerTab =
   | "whatsapp"
   | "google_ads"
   | "google_analytics"
+  | "seo"
   | "analytics"
   | "billing"
   | "campaigns"
+  | "crm"
   | "automations"
   | "support";
 
@@ -67,6 +71,7 @@ const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
   whatsapp_business: "whatsapp",
   google_ads: "google_ads",
   google_analytics: "google_analytics",
+  google_search_console: "seo",
 };
 
 export default function CustomerPortalPage(): React.ReactElement {
@@ -169,6 +174,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "workspace", label: "Workspace & Team", group: "Workspace" },
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
     { id: "campaigns", label: "Campaigns", group: "Studio & Operations" },
+    { id: "crm", label: "CRM & Leads", group: "Studio & Operations" },
     { id: "automations", label: "Marketing Automation", group: "Studio & Operations" },
     { id: "calendar", label: "Content Calendar", group: "Studio & Operations" },
     { id: "approvals", label: "Content Approvals", group: "Studio & Operations" },
@@ -181,6 +187,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "pinterest", label: "Pinterest", group: "Channels" },
     { id: "whatsapp", label: "WhatsApp", group: "Channels" },
     { id: "analytics", label: "Analytics & BI", group: "Analytics & Growth" },
+    { id: "seo", label: "SEO & SMO", group: "Analytics & Growth" },
     { id: "google_ads", label: "Google Ads", group: "Analytics & Growth" },
     { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth" },
     { id: "billing", label: "Subscription & Billing", group: "Account" },
@@ -272,8 +279,10 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "google_ads" && <GoogleAdsPanel />}
         {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
         {activeTab === "analytics" && <AnalyticsWorkspacePanel />}
+        {activeTab === "seo" && <SeoWorkspacePanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
+        {activeTab === "crm" && <CrmWorkspacePanel />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}

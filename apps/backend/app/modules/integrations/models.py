@@ -45,6 +45,7 @@ class ProviderKey(str, enum.Enum):
     WHATSAPP_BUSINESS = "whatsapp_business"
     GOOGLE_ADS = "google_ads"
     GOOGLE_ANALYTICS = "google_analytics"
+    GOOGLE_SEARCH_CONSOLE = "google_search_console"
 
 
 class ProviderCategory(str, enum.Enum):
@@ -54,6 +55,7 @@ class ProviderCategory(str, enum.Enum):
     BUSINESS_MESSAGING = "BUSINESS_MESSAGING"
     ADVERTISING = "ADVERTISING"
     ANALYTICS = "ANALYTICS"
+    SEARCH_ENGINE = "SEARCH_ENGINE"
 
 
 class AuthMechanism(str, enum.Enum):
