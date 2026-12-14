@@ -146,7 +146,7 @@ try {
     $status='FAILED'
     $browserCommandStarted=$true
     $cli=Join-Path $Root 'node_modules\@playwright\test\cli.js'
-    $specs=if ($Mode -eq 'workflows') { @('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts') } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
+    $specs=if ($Mode -eq 'workflows') { @('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts') } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
     $browserArguments=@(('"'+$cli+'"'),'test')+@($specs)+@('--project=chromium','--retries=0','--workers=1')
     $browser=Start-TrackedBackgroundProcess -Name 'portal-browser' -FilePath $node -ArgumentList $browserArguments -WorkingDirectory $Root -LogFileName 'browser.log' -PidFileName 'portal-browser.pid'
     $browser.WaitForExit()
@@ -154,7 +154,7 @@ try {
     $status=if ($exitCode -eq 0) { 'PASSED' } else { 'FAILED' }
     if ($exitCode -eq 0) {
         $browserEvidence=Get-Content -LiteralPath (Join-Path $reportDirectory 'playwright-results.json') -Raw | ConvertFrom-Json
-        $requiredCases=if ($Mode -eq 'workflows') { 12 } else { 16 }
+        $requiredCases=if ($Mode -eq 'workflows') { 16 } else { 16 }
         if ($browserEvidence.stats.expected -ne $requiredCases -or
             $browserEvidence.stats.unexpected -ne 0 -or $browserEvidence.stats.skipped -ne 0 -or $browserEvidence.stats.flaky -ne 0) {
             throw 'Browser results did not execute the complete required scope without skipped tests.'
@@ -162,7 +162,7 @@ try {
     }
     foreach ($portalRecord in $portalRecords) { Assert-OwnedPortalAlive -PidPath $portalRecord.PidPath -ExpectedProcessId $portalRecord.ProcessId }
     $detail=if ($Mode -eq 'workflows') {
-        'Actual production portal bundles and isolated sandbox API: Admin, Customer, Cookie, Automation, and Analytics & BI browser workflows (12 specs). External provider behavior uses sandbox adapters; no live provider or native app verification.'
+        'Actual production portal bundles and isolated sandbox API: Admin, Customer, Cookie, Automation, Analytics & BI, CRM, and Creative Studio browser workflows (16 specs). External provider behavior uses sandbox adapters; no live provider or native app verification.'
     } else {
         'Actual portal bundles; mocked runtime metadata/readiness. No API, database, worker or provider workflow verification.'
     }

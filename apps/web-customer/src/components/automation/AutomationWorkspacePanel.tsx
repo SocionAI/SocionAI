@@ -21,7 +21,7 @@ import {
   type DataTableColumn,
 } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 import {
   AutomationRunMonitor,
@@ -171,6 +171,22 @@ function AutomationWorkspaceContent({
   }, []);
   const refreshWorkflows = workflows.refetch;
   const refreshRuns = runs.refetch;
+  const runsFetchingRef = useRef(runs.isFetching);
+  runsFetchingRef.current = runs.isFetching;
+  const pendingRunsRefreshRef = useRef(false);
+  const requestRunsRefresh = useCallback((): void => {
+    if (runsFetchingRef.current) {
+      pendingRunsRefreshRef.current = true;
+      return;
+    }
+    refreshRuns();
+  }, [refreshRuns]);
+  useEffect(() => {
+    if (!runs.isFetching && pendingRunsRefreshRef.current) {
+      pendingRunsRefreshRef.current = false;
+      refreshRuns();
+    }
+  }, [runs.isFetching, refreshRuns]);
   useEffect(() => {
     if (
       !canView ||
@@ -183,7 +199,8 @@ function AutomationWorkspaceContent({
     )
       return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") refreshRuns();
+      if (document.visibilityState === "visible" && !runsFetchingRef.current)
+        refreshRuns();
     }, 5000);
     return () => window.clearInterval(timer);
   }, [canView, section, runs.items, refreshRuns]);
@@ -218,7 +235,7 @@ function AutomationWorkspaceContent({
   };
   const startedRun = (run: AutomationRunDTO): void => {
     void client.invalidateQueries({ queryKey: ["automation-dashboard"] });
-    refreshRuns();
+    requestRunsRefresh();
     applySelection({ workflow: run.workflow_id, run: run.id });
   };
   if (capabilities.isPending)
@@ -449,7 +466,7 @@ function AutomationWorkspaceContent({
           key={selection.run}
           runId={selection.run}
           capabilities={caps}
-          onUpdated={refreshRuns}
+          onUpdated={requestRunsRefresh}
         />
       )}
       <section

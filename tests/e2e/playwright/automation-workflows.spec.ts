@@ -261,6 +261,12 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
       .getByTestId("automation-run-monitor")
       .getByText("PAUSED", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("automation-runs-table")
+      .getByText("PAUSED", { exact: true })
+      .first(),
+  ).toBeVisible();
   await realApi.idle();
   await page.reload();
   await realApi.idle();
@@ -312,6 +318,12 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     "CANCELLED",
   );
   await expect(monitor.getByText("CANCELLED", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByTestId("automation-runs-table")
+      .getByText("CANCELLED", { exact: true })
+      .first(),
+  ).toBeVisible();
   await realApi.idle();
   await page.reload();
   await realApi.idle();

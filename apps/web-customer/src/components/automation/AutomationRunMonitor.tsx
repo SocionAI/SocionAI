@@ -98,10 +98,12 @@ export function AutomationRunMonitor({
         `/api/v1/automations/runs/${encodeURIComponent(runId)}/control`,
         { action: control },
       );
-      await client.invalidateQueries({ queryKey });
-      await client.invalidateQueries({ queryKey: ["automation-dashboard"] });
-      setControl(null);
       onUpdated?.();
+      await Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({ queryKey: ["automation-dashboard"] }),
+      ]);
+      setControl(null);
     } catch (failure) {
       setError(
         automationErrorMessage(
