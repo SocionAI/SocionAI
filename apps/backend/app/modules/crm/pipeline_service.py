@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import (
@@ -387,16 +387,17 @@ async def list_opportunities(
         stmt = stmt.where(CrmOpportunity.title.ilike(f"%{query.search.strip()}%"))
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0)
-    order_exprs = resolve_sort_expressions(
-        query,
-        allowlist={
+    order_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query.sort_by,
+        sort_order=query.sort_order,
+        allowed_columns={
             "created_at": CrmOpportunity.created_at,
             "amount_cents": CrmOpportunity.amount_cents,
             "expected_close_date": CrmOpportunity.expected_close_date,
             "probability": CrmOpportunity.probability,
             "title": CrmOpportunity.title,
         },
-        default_order=[desc(CrmOpportunity.created_at)],
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*order_exprs).offset(query.offset).limit(query.page_size)))
@@ -407,8 +408,8 @@ async def list_opportunities(
         page=query.page,
         page_size=query.page_size,
         total_items=total,
-        sort_by=query.sort_by,
-        sort_order=query.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return [CrmOpportunityDTO.model_validate(r) for r in rows], meta
 

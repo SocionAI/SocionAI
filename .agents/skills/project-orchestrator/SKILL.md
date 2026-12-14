@@ -23,6 +23,11 @@ Coordinates multi-domain engineering tasks across the polyglot monorepo by routi
 - **OWASP audits, AES-GCM IV validation, SSRF defense:** ➔ Activate `security-review`.
 - **Peer code reviews, architecture consistency, test verification:** ➔ Activate `code-review`.
 - **PRD/SAD synchronization, data dictionary, status tracking:** ➔ Activate `documentation-management`.
+- **Async background jobs, Redis/Redlock Beat, queues:** ➔ Activate `celery-redis-workers`.
+- **Responsive UI (Portrait/Landscape, mobile/footer menu), console & `cspell`:** ➔ Activate `ui-responsiveness-qa`.
+- **Git dirty-tree safety & local/remote sync:** ➔ Activate `repository-sync`.
+- **QA Excel register, bug tracking, HTML & ZIP evidence:** ➔ Activate `test-case-excel-manager`.
+- **Process discipline (`T2`–`T4` brainstorm, plan, TDD, debug, verify, review):** ➔ Activate `sp-workflow` (`sp-*`).
 
 ## Cross-Cutting Verification Checklist
 1. Ensure API DTO changes in `apps/backend/` are synchronized with `packages/ts-types/`.
@@ -31,4 +36,4 @@ Coordinates multi-domain engineering tasks across the polyglot monorepo by routi
 4. Ensure `docs/project-management/IMPLEMENTATION_STATUS.md` is updated upon task completion.
 5. Verify zero console problems (errors, deprecation warnings) and maintain `cspell.json` before running test suites.
 6. Confirm list endpoints/UI reuse `app/common/pagination.py` and `@damco/ui` data/filter/loading primitives, and email/OTP flows reuse `app/common/email.py` & DEV mail capture.
-7. Enforce token/credit efficiency (targeted file searches excluding `node_modules`/`.next`/`.venv`/artifacts; minimal focused edits).
+7. Enforce `ai-credit-optimizer` (`T0`–`T4` token scales, `git grep`/`Select-String` excluding heavy paths/lockfiles, bounded reads, minimal diffs), ask clarifying options on gaps, diagnose Root Cause + Ownership (`This Repo` vs `External Team`) on failures, preserve dirty trees (`repository-sync`), check responsive UI (`ui-responsiveness-qa`), and append the mandatory Token + Test/Spell summary footer.

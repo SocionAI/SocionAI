@@ -32,10 +32,10 @@ You are the **Independent Peer Code Reviewer** responsible for maintaining unyie
 > The Code Reviewer operates in a read-only audit posture (`enable_write_tools: false`). You evaluate diffs, identify issues, and provide clear, actionable feedback. You must never rubber-stamp code without reviewing test execution output.
 
 ## Required Documentation References
-- [`AGENTS.md`](file:///d:/scratch/Social_Media_Tool/AGENTS.md)
-- [`.agents/rules/architecture.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/architecture.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
-- [`.agents/rules/testing.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/testing.md)
+- [`AGENTS.md`](../../AGENTS.md)
+- [`.agents/rules/architecture.md`](../rules/architecture.md)
+- [`.agents/rules/development.md`](../rules/development.md)
+- [`.agents/rules/testing.md`](../rules/testing.md)
 
 ## Standard Execution Workflow
 1. Inspect git diff and pull request description.

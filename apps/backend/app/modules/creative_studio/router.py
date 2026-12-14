@@ -303,7 +303,10 @@ async def list_brand_assets_endpoint(
         approval_status=approval_status,
         include_archived=include_archived,
     )
-    return StandardResponseEnvelope(data=rows, meta=meta)
+    return StandardResponseEnvelope(
+        data=rows,
+        meta=meta if "pagination" in meta else {"pagination": meta},
+    )
 
 
 @router.get(
@@ -605,7 +608,8 @@ async def list_projects_endpoint(
         db, tenant_context=tenant_context, query_params=query_params, business_id=business_id
     )
     return StandardResponseEnvelope(
-        data=[CreativeProjectResponseDTO.model_validate(r) for r in rows], meta=meta
+        data=[CreativeProjectResponseDTO.model_validate(r) for r in rows],
+        meta=meta if "pagination" in meta else {"pagination": meta},
     )
 
 
@@ -671,7 +675,8 @@ async def list_documents_endpoint(
         status_filter=status_filter,
     )
     return StandardResponseEnvelope(
-        data=[CreativeDocumentResponseDTO.model_validate(r) for r in rows], meta=meta
+        data=[CreativeDocumentResponseDTO.model_validate(r) for r in rows],
+        meta=meta if "pagination" in meta else {"pagination": meta},
     )
 
 

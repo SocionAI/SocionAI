@@ -14,10 +14,10 @@ Directs all environment configuration, release manifest registration, automated 
 - When updating Control Center dashboards (`apps/web-admin`, `apps/web-customer`, `apps/mobile`) or platform feature flags.
 
 ## Required Documentation & Code References
-- [`docs/deployment/ENVIRONMENT_MATRIX.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/ENVIRONMENT_MATRIX.md)
-- [`docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md)
-- [`docs/deployment/BACKUP_ROLLBACK_AND_DR.md`](file:///d:/scratch/Social_Media_Tool/docs/deployment/BACKUP_ROLLBACK_AND_DR.md)
-- [`apps/backend/app/modules/platform_ops/`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/modules/platform_ops/service.py)
+- [`docs/deployment/ENVIRONMENT_MATRIX.md`](../../../docs/deployment/ENVIRONMENT_MATRIX.md)
+- [`docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md`](../../../docs/deployment/CI_CD_AND_RELEASE_GOVERNANCE.md)
+- [`docs/deployment/BACKUP_ROLLBACK_AND_DR.md`](../../../docs/deployment/BACKUP_ROLLBACK_AND_DR.md)
+- [`apps/backend/app/modules/platform_ops/`](../../../apps/backend/app/modules/platform_ops/service.py)
 
 ## Mandatory Rules
 

@@ -19,10 +19,10 @@ Governs all database schema design, migration lifecycles, Row-Level Security (RL
 - For high-level architectural domain partitioning (use `solution-architecture`).
 
 ## Required Documentation References
-- [`docs/database/DATABASE_DESIGN.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATABASE_DESIGN.md)
-- [`docs/database/DATA_DICTIONARY.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_DICTIONARY.md)
-- [`docs/database/DATA_RETENTION.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_RETENTION.md)
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`docs/database/DATABASE_DESIGN.md`](../../../docs/database/DATABASE_DESIGN.md)
+- [`docs/database/DATA_DICTIONARY.md`](../../../docs/database/DATA_DICTIONARY.md)
+- [`docs/database/DATA_RETENTION.md`](../../../docs/database/DATA_RETENTION.md)
+- [`.agents/rules/security.md`](../../rules/security.md)
 
 ---
 

@@ -97,11 +97,24 @@ export function CampaignWizardModal({
     let active = true;
     void (async () => {
       try {
-        const [bizRes, connRes, provRes] = await Promise.all([
-          apiRequest<BusinessOption[]>("/api/v1/businesses", {
-            accessToken,
-            organizationId,
-          }),
+        const bizRes = await apiRequest<BusinessOption[]>("/api/v1/businesses", {
+          accessToken,
+          organizationId,
+        });
+        if (!active) return;
+        const bizList = Array.isArray(bizRes.data) ? bizRes.data : [];
+        setBusinesses(bizList);
+        const firstBiz = bizList[0];
+        if (firstBiz) {
+          setBusinessId((prev) => prev || firstBiz.id);
+        }
+      } catch {
+        // Non-blocking preload failure surfaced when submitting
+      }
+    })();
+    void (async () => {
+      try {
+        const [connRes, provRes] = await Promise.all([
           apiRequest<IntegrationConnOption[]>("/api/v1/integrations/connections", {
             accessToken,
             organizationId,
@@ -112,11 +125,6 @@ export function CampaignWizardModal({
           }).catch(() => ({ data: [] as IntegrationProviderOption[] })),
         ]);
         if (!active) return;
-        const bizList = Array.isArray(bizRes.data) ? bizRes.data : [];
-        setBusinesses(bizList);
-        if (bizList[0] && !businessId) {
-          setBusinessId(bizList[0].id);
-        }
         setConnections(Array.isArray(connRes.data) ? connRes.data : []);
         const keyMap: Record<string, string> = {};
         if (Array.isArray(provRes.data)) {
@@ -134,7 +142,7 @@ export function CampaignWizardModal({
     return () => {
       active = false;
     };
-  }, [open, accessToken, user, organizationId, businessId]);
+  }, [open, accessToken, user, organizationId]);
 
   if (!open) return null;
 
@@ -148,7 +156,25 @@ export function CampaignWizardModal({
 
   const handleSubmit = async (): Promise<void> => {
     setErrorMsg(null);
-    if (!businessId) {
+    let resolvedBusinessId = businessId || businesses[0]?.id || "";
+    if (!resolvedBusinessId && (user || accessToken) && organizationId) {
+      try {
+        const bizRes = await apiRequest<BusinessOption[]>("/api/v1/businesses", {
+          accessToken,
+          organizationId,
+        });
+        const freshList = Array.isArray(bizRes.data) ? bizRes.data : [];
+        const freshFirst = freshList[0];
+        if (freshFirst) {
+          setBusinesses(freshList);
+          resolvedBusinessId = freshFirst.id;
+          setBusinessId(resolvedBusinessId);
+        }
+      } catch {
+        // Fall through to explicit business validation below
+      }
+    }
+    if (!resolvedBusinessId) {
       setErrorMsg("Select a Business workspace before saving.");
       setStep(1);
       return;
@@ -213,7 +239,7 @@ export function CampaignWizardModal({
         organizationId,
         headers: { "Idempotency-Key": idemp },
         body: {
-          business_id: businessId,
+          business_id: resolvedBusinessId,
           name: name.trim(),
           description: description.trim() || null,
           objective,

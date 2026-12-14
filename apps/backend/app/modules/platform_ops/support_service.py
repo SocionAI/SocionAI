@@ -117,11 +117,11 @@ async def list_tenant_tickets_paginated(
         count_stmt = count_stmt.where(cond)
 
     total = int((await db.execute(count_stmt)).scalar() or 0)
-    sort_exprs = resolve_sort_expressions(
+    sort_exprs, primary_sort, primary_dir = resolve_sort_expressions(
         sort_by=params.sort_by,
         sort_order=params.sort_order,
-        allowlist=_TICKET_SORT_MAP,
-        default_column=PlatformSupportTicket.created_at,
+        allowed_columns=_TICKET_SORT_MAP,
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*sort_exprs).offset(params.offset).limit(params.page_size)))
@@ -132,8 +132,8 @@ async def list_tenant_tickets_paginated(
         page=params.page,
         page_size=params.page_size,
         total_items=total,
-        sort_by=params.sort_by,
-        sort_order=params.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return rows, meta.model_dump()
 

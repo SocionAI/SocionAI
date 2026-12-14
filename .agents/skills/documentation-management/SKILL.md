@@ -20,12 +20,12 @@ Maintains the repository documentation as a living, authoritative engineering co
 - For reviewing code quality or PR diffs (use `code-review`).
 
 ## Required Documentation References
-- [`docs/product/PRD.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRD.md)
-- [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md)
-- [`docs/database/DATABASE_DESIGN.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATABASE_DESIGN.md)
-- [`docs/database/DATA_DICTIONARY.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_DICTIONARY.md)
-- [`docs/project-management/IMPLEMENTATION_STATUS.md`](file:///d:/scratch/Social_Media_Tool/docs/project-management/IMPLEMENTATION_STATUS.md)
-- [`docs/architecture/ARCHITECTURE_DECISIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/ARCHITECTURE_DECISIONS.md)
+- [`docs/product/PRD.md`](../../../docs/product/PRD.md)
+- [`docs/architecture/SAD.md`](../../../docs/architecture/SAD.md)
+- [`docs/database/DATABASE_DESIGN.md`](../../../docs/database/DATABASE_DESIGN.md)
+- [`docs/database/DATA_DICTIONARY.md`](../../../docs/database/DATA_DICTIONARY.md)
+- [`docs/project-management/IMPLEMENTATION_STATUS.md`](../../../docs/project-management/IMPLEMENTATION_STATUS.md)
+- [`docs/architecture/ARCHITECTURE_DECISIONS.md`](../../../docs/architecture/ARCHITECTURE_DECISIONS.md)
 
 ---
 
@@ -35,12 +35,12 @@ Whenever code or design changes, the agent must update the matching documentatio
 
 | Change Event | Required Documentation Action |
 | :--- | :--- |
-| **New Feature / User Story Added** | Update [`docs/product/PRD.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRD.md) with unique Requirement ID (`REQ-xxx`). |
-| **System Boundary / Queue Modified**| Update [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md) and module catalogs. |
-| **API Route / DTO Modified** | Update [`docs/architecture/API_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/API_ARCHITECTURE.md). |
-| **Database Table / Column Added** | Update [`docs/database/DATABASE_DESIGN.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATABASE_DESIGN.md) and [`DATA_DICTIONARY.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_DICTIONARY.md). |
-| **Architectural Strategy Selected** | Create new file `docs/adr/NNNN-<slug>.md` and register in [`ARCHITECTURE_DECISIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/ARCHITECTURE_DECISIONS.md). |
-| **Milestone / Sprint Completed** | Update [`docs/project-management/IMPLEMENTATION_STATUS.md`](file:///d:/scratch/Social_Media_Tool/docs/project-management/IMPLEMENTATION_STATUS.md). |
+| **New Feature / User Story Added** | Update [`docs/product/PRD.md`](../../../docs/product/PRD.md) with unique Requirement ID (`REQ-xxx`). |
+| **System Boundary / Queue Modified**| Update [`docs/architecture/SAD.md`](../../../docs/architecture/SAD.md) and module catalogs. |
+| **API Route / DTO Modified** | Update [`docs/architecture/API_ARCHITECTURE.md`](../../../docs/architecture/API_ARCHITECTURE.md). |
+| **Database Table / Column Added** | Update [`docs/database/DATABASE_DESIGN.md`](../../../docs/database/DATABASE_DESIGN.md) and [`DATA_DICTIONARY.md`](../../../docs/database/DATA_DICTIONARY.md). |
+| **Architectural Strategy Selected** | Create new file `docs/adr/NNNN-<slug>.md` and register in [`ARCHITECTURE_DECISIONS.md`](../../../docs/architecture/ARCHITECTURE_DECISIONS.md). |
+| **Milestone / Sprint Completed** | Update [`docs/project-management/IMPLEMENTATION_STATUS.md`](../../../docs/project-management/IMPLEMENTATION_STATUS.md). |
 
 ---
 

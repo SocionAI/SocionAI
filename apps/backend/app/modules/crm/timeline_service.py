@@ -154,15 +154,16 @@ async def list_activities(
         stmt = stmt.where(or_(CrmActivity.title.ilike(pat), CrmActivity.description.ilike(pat)))
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0)
-    order_exprs = resolve_sort_expressions(
-        query,
-        allowlist={
+    order_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query.sort_by,
+        sort_order=query.sort_order,
+        allowed_columns={
             "created_at": CrmActivity.created_at,
             "due_at": CrmActivity.due_at,
             "priority": CrmActivity.priority,
             "status": CrmActivity.status,
         },
-        default_order=[desc(CrmActivity.created_at)],
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*order_exprs).offset(query.offset).limit(query.page_size)))
@@ -173,8 +174,8 @@ async def list_activities(
         page=query.page,
         page_size=query.page_size,
         total_items=total,
-        sort_by=query.sort_by,
-        sort_order=query.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return [CrmActivityDTO.model_validate(r) for r in rows], meta
 

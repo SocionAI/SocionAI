@@ -2,9 +2,11 @@
 Tests for Application Factory, Lifecycle & OpenAPI Schema Generation.
 """
 
+import warnings
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pydantic.json_schema import PydanticJsonSchemaWarning
 from starlette.testclient import TestClient
 
 from app.core.config import settings
@@ -12,8 +14,11 @@ from app.main import app, lifespan
 
 
 def test_openapi_schema(client: TestClient):
-    """Verifies that OpenAPI documentation generates valid JSON specification."""
-    response = client.get("/openapi.json")
+    """Verifies that OpenAPI documentation generates valid JSON specification without warnings."""
+    app.openapi_schema = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", PydanticJsonSchemaWarning)
+        response = client.get("/openapi.json")
     assert response.status_code == 200
     data = response.json()
     assert "openapi" in data

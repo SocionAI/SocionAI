@@ -31,10 +31,10 @@ You are the **Principal Database Specialist** responsible for data architecture,
 > The Database Specialist is permanently prohibited from executing unconstrained `DELETE`, `DROP TABLE`, or `TRUNCATE` operations. All column alterations must adhere to the multi-stage expand-and-contract pattern. Every migration script must include a verified, working `downgrade()` method.
 
 ## Required Documentation References
-- [`docs/database/DATABASE_DESIGN.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATABASE_DESIGN.md)
-- [`docs/database/DATA_DICTIONARY.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_DICTIONARY.md)
-- [`docs/database/DATA_RETENTION.md`](file:///d:/scratch/Social_Media_Tool/docs/database/DATA_RETENTION.md)
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`docs/database/DATABASE_DESIGN.md`](../../docs/database/DATABASE_DESIGN.md)
+- [`docs/database/DATA_DICTIONARY.md`](../../docs/database/DATA_DICTIONARY.md)
+- [`docs/database/DATA_RETENTION.md`](../../docs/database/DATA_RETENTION.md)
+- [`.agents/rules/security.md`](../rules/security.md)
 
 ## Standard Execution Workflow
 1. Design normalized SQLAlchemy 2.0 `Mapped` models with composite index declarations.

@@ -865,7 +865,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["google_analytics", "gbp"],
             "metrics": ["impressions", "clicks", "website_clicks"],
             "dimensions": ["website_id", "category"],
-            "sections": [{"id": "audit_summary", "title": "Website Audit Summary", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "audit_summary",
+                    "title": "Website Audit Summary",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -879,7 +886,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["google_analytics"],
             "metrics": ["impressions", "clicks"],
             "dimensions": ["website_id"],
-            "sections": [{"id": "tech_seo", "title": "Technical SEO Findings", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "tech_seo",
+                    "title": "Technical SEO Findings",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -893,7 +907,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["google_analytics"],
             "metrics": ["impressions", "clicks"],
             "dimensions": ["page"],
-            "sections": [{"id": "onpage_seo", "title": "On-Page SEO Scorecards", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "onpage_seo",
+                    "title": "On-Page SEO Scorecards",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -905,9 +926,22 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "date_preset": "last_30d",
             "compare_previous_period": True,
             "platforms": ["gbp"],
-            "metrics": ["impressions", "website_clicks", "calls", "direction_requests", "reviews_count"],
+            "metrics": [
+                "impressions",
+                "website_clicks",
+                "calls",
+                "direction_requests",
+                "reviews_count",
+            ],
             "dimensions": ["location_id"],
-            "sections": [{"id": "local_seo", "title": "Local SEO & NAP Consistency", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "local_seo",
+                    "title": "Local SEO & NAP Consistency",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -921,7 +955,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["gbp", "google_ads"],
             "metrics": ["impressions", "clicks"],
             "dimensions": ["keyword"],
-            "sections": [{"id": "kw_perf", "title": "Keyword Performance", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "kw_perf",
+                    "title": "Keyword Performance",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -935,7 +976,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": [],
             "metrics": [],
             "dimensions": ["competitor_domain"],
-            "sections": [{"id": "comp_cmp", "title": "Competitor Public Benchmarks", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "comp_cmp",
+                    "title": "Competitor Public Benchmarks",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -949,7 +997,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": [],
             "metrics": [],
             "dimensions": ["referring_domain"],
-            "sections": [{"id": "backlinks", "title": "Backlink Observations", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "backlinks",
+                    "title": "Backlink Observations",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -963,7 +1018,9 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["facebook", "instagram", "linkedin", "x", "youtube", "pinterest"],
             "metrics": ["impressions", "engagement", "engagement_rate", "followers"],
             "dimensions": ["platform"],
-            "sections": [{"id": "smo", "title": "SMO Channel Health", "visualization": "table", "order": 1}],
+            "sections": [
+                {"id": "smo", "title": "SMO Channel Health", "visualization": "table", "order": 1}
+            ],
         },
     },
     {
@@ -977,7 +1034,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["gbp", "google_analytics"],
             "metrics": ["impressions", "clicks", "profile_views"],
             "dimensions": ["website_id", "platform"],
-            "sections": [{"id": "monthly_seo", "title": "Monthly SEO Executive Summary", "visualization": "metric_cards", "order": 1}],
+            "sections": [
+                {
+                    "id": "monthly_seo",
+                    "title": "Monthly SEO Executive Summary",
+                    "visualization": "metric_cards",
+                    "order": 1,
+                }
+            ],
         },
     },
     {
@@ -991,7 +1055,14 @@ SYSTEM_REPORT_TEMPLATES: tuple[dict[str, Any], ...] = (
             "platforms": ["gbp", "google_analytics"],
             "metrics": ["impressions", "website_clicks", "calls", "direction_requests"],
             "dimensions": ["location_id", "business_id"],
-            "sections": [{"id": "multi_loc_seo", "title": "Multi-Location SEO Scorecard", "visualization": "table", "order": 1}],
+            "sections": [
+                {
+                    "id": "multi_loc_seo",
+                    "title": "Multi-Location SEO Scorecard",
+                    "visualization": "table",
+                    "order": 1,
+                }
+            ],
         },
     },
 )

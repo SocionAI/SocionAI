@@ -19,9 +19,9 @@ Directs cross-platform iOS and Android mobile development for `apps/mobile/`, en
 - For backend API endpoints (use `python-fastapi`).
 
 ## Required Documentation References
-- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/APPLICATION_ARCHITECTURE.md)
-- [`docs/product/USER_PERSONAS.md`](file:///d:/scratch/Social_Media_Tool/docs/product/USER_PERSONAS.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
+- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](../../../docs/architecture/APPLICATION_ARCHITECTURE.md)
+- [`docs/product/USER_PERSONAS.md`](../../../docs/product/USER_PERSONAS.md)
+- [`.agents/rules/development.md`](../../rules/development.md)
 
 ---
 

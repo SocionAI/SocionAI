@@ -521,3 +521,37 @@ async def test_operational_config_rejects_secrets_and_status_page_sanitized() ->
     assert status_page["overall_status"] == "DEGRADED_PERFORMANCE"
     assert len(status_page["active_incidents"]) == 1
     assert "10.0.0.5" not in status_page["active_incidents"][0]["summary"]
+
+
+@pytest.mark.asyncio
+async def test_support_tickets_search_endpoint_pagination_and_sorting() -> None:
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+    from app.modules.tenancy.models import MemberRole
+    from tests.tenancy_helpers import fastapi_dependency_overrides
+
+    org = create_mock_organization()
+    user = create_mock_user()
+    db = create_mock_db_session()
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalar=0),  # total count
+            create_mock_result(scalars=[]),  # rows
+        ]
+    )
+
+    with fastapi_dependency_overrides(
+        app, user=user, org=org, role=MemberRole.OWNER.value, mock_db=db
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get(
+                "/api/v1/support/tickets/search?page=2&page_size=10&sort_by=updated_at&sort_order=asc"
+            )
+            assert resp.status_code == 200, resp.text
+            payload = resp.json()
+            assert payload["data"] == []
+            assert payload["meta"]["page"] == 2
+            assert payload["meta"]["page_size"] == 10
+            assert payload["meta"]["sort_by"] == "updated_at"
+            assert payload["meta"]["sort_order"] == "asc"

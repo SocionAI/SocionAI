@@ -130,6 +130,7 @@ apps/mobile/ios/*.xcodeproj/xcuserdata/
 pgdata/
 redisdata/
 miniodata/
+backups/
 
 # Logs & Monitoring
 logs/
@@ -156,8 +157,9 @@ reports/e2e/evidence/
 # Local machine verification artifacts; keep credentials and diagnostics out of Git.
 reports/operations-runtime-alignment/
 
-# Large Files Excluded by 100MB Guard
-local/tools/node-v26.13.1-win-x64/node.exe
+# Transient test & QA deliverables
+test_result/
+test_result.zip
 
 # Large Files Excluded by 100MB Guard
 local/tools/node-v26.13.1-win-x64/node.exe

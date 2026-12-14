@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import asc, desc, func, or_, select
+from sqlalchemy import asc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import (
@@ -450,14 +450,15 @@ async def list_companies(
         )
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0)
-    order_exprs = resolve_sort_expressions(
-        query,
-        allowlist={
+    order_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query.sort_by,
+        sort_order=query.sort_order,
+        allowed_columns={
             "created_at": CrmCompany.created_at,
             "name": CrmCompany.name,
             "annual_revenue_cents": CrmCompany.annual_revenue_cents,
         },
-        default_order=[desc(CrmCompany.created_at)],
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*order_exprs).offset(query.offset).limit(query.page_size)))
@@ -468,8 +469,8 @@ async def list_companies(
         page=query.page,
         page_size=query.page_size,
         total_items=total,
-        sort_by=query.sort_by,
-        sort_order=query.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return [CrmCompanyDTO.model_validate(r) for r in rows], meta
 
@@ -678,15 +679,16 @@ async def list_contacts(
         stmt = stmt.where(or_(*search_conds))
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0)
-    order_exprs = resolve_sort_expressions(
-        query,
-        allowlist={
+    order_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query.sort_by,
+        sort_order=query.sort_order,
+        allowed_columns={
             "created_at": CrmContact.created_at,
             "full_name": CrmContact.full_name,
             "last_interaction_at": CrmContact.last_interaction_at,
             "lifecycle_stage_key": CrmContact.lifecycle_stage_key,
         },
-        default_order=[desc(CrmContact.created_at)],
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*order_exprs).offset(query.offset).limit(query.page_size)))
@@ -699,8 +701,8 @@ async def list_contacts(
         page=query.page,
         page_size=query.page_size,
         total_items=total,
-        sort_by=query.sort_by,
-        sort_order=query.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return [serialize_contact(r, ctx=ctx) for r in rows], meta
 
@@ -1417,16 +1419,17 @@ async def list_leads(
         stmt = stmt.where(or_(*conds))
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0)
-    order_exprs = resolve_sort_expressions(
-        query,
-        allowlist={
+    order_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query.sort_by,
+        sort_order=query.sort_order,
+        allowed_columns={
             "created_at": CrmLead.created_at,
             "lead_score": CrmLead.lead_score,
             "full_name": CrmLead.full_name,
             "status": CrmLead.status,
             "last_activity_at": CrmLead.last_activity_at,
         },
-        default_order=[desc(CrmLead.created_at)],
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (await db.execute(stmt.order_by(*order_exprs).offset(query.offset).limit(query.page_size)))
@@ -1437,8 +1440,8 @@ async def list_leads(
         page=query.page,
         page_size=query.page_size,
         total_items=total,
-        sort_by=query.sort_by,
-        sort_order=query.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
     return [serialize_lead(r, ctx=ctx) for r in rows], meta
 

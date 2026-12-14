@@ -78,8 +78,10 @@ def test_catalog_covers_all_ten_platforms_and_eight_templates() -> None:
     for pkey in SUPPORTED_PLATFORMS:
         assert pkey in PLATFORM_CAPABILITY_MATRIX
         assert len(PLATFORM_CAPABILITY_MATRIX[pkey]["supported_metrics"]) >= 4
-    assert len(SYSTEM_REPORT_TEMPLATES) == 8
-    assert "monthly_marketing_performance" in {t["template_key"] for t in SYSTEM_REPORT_TEMPLATES}
+    assert len(SYSTEM_REPORT_TEMPLATES) == 18
+    template_keys = {t["template_key"] for t in SYSTEM_REPORT_TEMPLATES}
+    assert "monthly_marketing_performance" in template_keys
+    assert "website_seo_audit" in template_keys
     assert METRIC_SPEC_BY_KEY["spend"].is_financial is True
     assert METRIC_SPEC_BY_KEY["roas"].is_advertising is True
 

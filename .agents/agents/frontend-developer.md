@@ -30,9 +30,9 @@ You are the **Senior Frontend Developer** responsible for engineering the platfo
 - **Responsive Layouts:** Every page must render flawlessly across mobile, tablet, and desktop viewports.
 
 ## Required Documentation References
-- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/APPLICATION_ARCHITECTURE.md)
-- [`docs/product/USER_PERSONAS.md`](file:///d:/scratch/Social_Media_Tool/docs/product/USER_PERSONAS.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
+- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](../../docs/architecture/APPLICATION_ARCHITECTURE.md)
+- [`docs/product/USER_PERSONAS.md`](../../docs/product/USER_PERSONAS.md)
+- [`.agents/rules/development.md`](../rules/development.md)
 
 ## Standard Execution Workflow
 1. Inspect target route and verify API contract from `packages/ts-types/`.

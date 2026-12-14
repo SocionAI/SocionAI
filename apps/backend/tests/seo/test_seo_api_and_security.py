@@ -582,7 +582,7 @@ async def test_seo_website_cross_tenant_isolation_and_async_task_job_reuse() -> 
 
     fake_execute = AsyncMock(return_value=SimpleNamespace(id=job_id, status="COMPLETED"))
     with (
-        patch("app.modules.seo.tasks.AsyncSessionLocal", return_value=_SessionCtx()),
+        patch("app.modules.seo.tasks._worker_session", return_value=_SessionCtx()),
         patch("app.modules.seo.tasks.bind_organization_context", AsyncMock()),
         patch("app.modules.seo.tasks.execute_website_audit", fake_execute),
     ):
@@ -592,3 +592,31 @@ async def test_seo_website_cross_tenant_isolation_and_async_task_job_reuse() -> 
     assert res["job_id"] == str(job_id)
     assert fake_execute.await_args is not None
     assert fake_execute.await_args.kwargs["existing_job_id"] == job_id
+
+
+@pytest.mark.asyncio
+async def test_seo_scheduled_sweep_uses_task_scoped_session_safely() -> None:
+    session_db = create_mock_db_session()
+    session_db.execute = AsyncMock(return_value=create_mock_result(scalars=[]))
+
+    class _SweepCtx:
+        async def __aenter__(self):
+            return session_db
+
+        async def __aexit__(self, *args):
+            return False
+
+    calls = 0
+
+    def _factory():
+        nonlocal calls
+        calls += 1
+        return _SweepCtx()
+
+    with patch("app.modules.seo.tasks._worker_session", side_effect=_factory):
+        res1 = await tasks._run_scheduled_audits_sweep_async()
+        res2 = await tasks._run_scheduled_audits_sweep_async()
+
+    assert res1 == {"dispatched": 0}
+    assert res2 == {"dispatched": 0}
+    assert calls == 2

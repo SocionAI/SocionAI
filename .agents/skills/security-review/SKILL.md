@@ -20,10 +20,10 @@ Enforces adversarial security reviews across all PRs, commits, and architectural
 - For general code styling or formatting reviews (use `code-review`).
 
 ## Required Documentation References
-- [`docs/security/SECURITY.md`](file:///d:/scratch/Social_Media_Tool/docs/security/SECURITY.md)
-- [`docs/security/SECURITY_REVIEW.md`](file:///d:/scratch/Social_Media_Tool/docs/security/SECURITY_REVIEW.md)
-- [`docs/security/AUTHENTICATION_AND_AUTHORIZATION.md`](file:///d:/scratch/Social_Media_Tool/docs/security/AUTHENTICATION_AND_AUTHORIZATION.md)
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`docs/security/SECURITY.md`](../../../docs/security/SECURITY.md)
+- [`docs/security/SECURITY_REVIEW.md`](../../../docs/security/SECURITY_REVIEW.md)
+- [`docs/security/AUTHENTICATION_AND_AUTHORIZATION.md`](../../../docs/security/AUTHENTICATION_AND_AUTHORIZATION.md)
+- [`.agents/rules/security.md`](../../rules/security.md)
 
 ---
 

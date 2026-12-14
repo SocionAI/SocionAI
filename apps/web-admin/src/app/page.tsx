@@ -16,6 +16,7 @@ import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { AdminAutomationMonitorPanel } from "@/components/AdminAutomationMonitorPanel";
 import { AdminBillingPanel } from "@/components/AdminBillingPanel";
 import { AdminBiPanel } from "@/components/AdminBiPanel";
+import { AdminCrmPanel } from "@/components/AdminCrmPanel";
 import { AdminIncidentsAlertsPanel } from "@/components/AdminIncidentsAlertsPanel";
 import { AdminJobsIntegrationsPanel } from "@/components/AdminJobsIntegrationsPanel";
 import { AdminMonitoringLogsPanel } from "@/components/AdminMonitoringLogsPanel";
@@ -43,6 +44,7 @@ type AdminTab =
   | "releases"
   | "ops"
   | "automations"
+  | "crm_governance"
   | "bi"
   | "seo_settings"
   | "organizations"
@@ -108,6 +110,7 @@ export default function AdminDashboardPage(): React.ReactElement {
     { id: "releases", label: "Releases, Approvals & Deploy" },
     { id: "ops", label: "Monitoring, Tests & Users" },
     { id: "automations", label: "Automation Monitoring" },
+    { id: "crm_governance", label: "CRM Governance" },
     { id: "bi", label: "Platform BI & Reporting" },
     { id: "seo_settings", label: "SEO & Crawler Governance" },
     { id: "ai_governance", label: "AI Providers & Models" },
@@ -165,6 +168,7 @@ export default function AdminDashboardPage(): React.ReactElement {
         {activeTab === "releases" && <AdminReleaseGovernancePanel />}
         {activeTab === "ops" && <AdminOpsTelemetryPanel />}
         {activeTab === "automations" && <AdminAutomationMonitorPanel />}
+        {activeTab === "crm_governance" && <AdminCrmPanel />}
         {activeTab === "bi" && <AdminBiPanel />}
         {activeTab === "seo_settings" && <AdminSeoSettingsPanel />}
         {activeTab === "organizations" && <AdminOrganizationsPanel />}

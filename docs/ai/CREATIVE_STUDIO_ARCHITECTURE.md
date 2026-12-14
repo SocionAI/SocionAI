@@ -71,3 +71,4 @@ The Prompt 37 module (`apps/backend/app/modules/creative_studio/`) enhances the 
 
 - **Customer Web (`apps/web-customer`):** Navigate to **AI Studio -> Design Studio & Brand Assets** (`CreativeStudioWorkspace.tsx`) for Dashboard, 5-step **AI Creative Wizard**, **Visual Design Editor**, **Design Templates** gallery, **Brand Assets** library, **Brand Guidelines**, **Projects & History**, and **Exports, Usage & Analytics**.
 - **Admin Web (`apps/web-admin`):** Open **Creative Governance** (`AdminCreativeStudioPanel.tsx`) to inspect AI provider creative capabilities and manage built-in system design templates across all 13 template categories.
+- **Mobile (`apps/mobile`):** Open the **Creative** tab (`apps/mobile/app/(tabs)/creative.tsx`) for Creative Studio KPIs, creative documents with quick approval submission, brand asset metadata, and system/tenant design templates.

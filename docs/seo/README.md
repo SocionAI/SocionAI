@@ -62,7 +62,7 @@ See [ADR-0031](../adr/0031-enterprise-seo-and-smo-architecture.md) for architect
 ### Administrator Setup
 1. Configure Google OAuth credentials for `google_search_console` (`https://www.googleapis.com/auth/webmasters.readonly`).
 2. In Admin Console -> **SEO & Crawler** (or Customer -> **Reports & Settings**), tune crawl limits (`default_max_crawl_pages`, `default_max_crawl_depth`, `default_crawl_rate_rps`, `default_request_timeout_seconds`, `respect_robots_txt`) and optionally configure an authorized backlink provider API credential (encrypted with AES-256-GCM).
-3. Ensure Celery workers consume the `seo` queue alongside `publishing`, `ai_gen`, `sync`, and `analytics`.
+3. Ensure Celery workers consume the `sync` queue (routing `app.modules.seo.tasks.*`) alongside `default`, `publishing`, and `ai_gen`.
 
 ### Testing
 - Backend unit, crawler SSRF, RBAC, RLS migration, GSC, backlinks, Local SEO, SMO, AI FinOps, task reuse & export tests:

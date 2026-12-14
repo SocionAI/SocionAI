@@ -348,9 +348,30 @@ that engine's reviewer, decision and audit records.
 | `seo_website_locations` | Yes (`ENABLE + FORCE`) | Many-to-many links between `seo_websites` and `business_locations`. |
 | `seo_domains` / `seo_domain_verifications` | Yes (`ENABLE + FORCE`) | Managed hostnames and high-entropy `DNS_TXT`/`HTML_FILE`/`HTML_META` ownership challenges & results. |
 | `seo_audit_schedules` / `seo_audit_jobs` / `seo_audit_execution_logs` | Yes (`ENABLE + FORCE`) | Automated crawl schedules, SSRF-checked audit runs (`QUEUED`/`RUNNING`/`COMPLETED`/`FAILED`), and crawler execution logs. |
-| `seo_page_snapshots` / `seo_audit_results` / `seo_audit_issues` | Yes (`ENABLE + FORCE`) | Crawled page metadata snapshots, heuristic category scores, and severity-ranked technical/on-page/schema/UX issues. |
-| `seo_keyword_groups` / `seo_keywords` / `seo_keyword_metrics_history` | Yes (`ENABLE + FORCE`) | Intent-categorized tracked keywords and dated metrics with explicit provenance (`MEASURED`/`ESTIMATED`/`UNAVAILABLE`). |
-| `seo_competitor_domains` / `seo_competitor_audit_snapshots` | Yes (`ENABLE + FORCE`) | Competitor domains and SSRF-validated public HTML metadata snapshots. |
-| `seo_backlink_provider_configs` / `seo_backlink_records` | Yes (`ENABLE + FORCE`) | AES-256-GCM encrypted external backlink provider credentials and synchronized referring domain/backlink items. |
+| `seo_page_snapshots` / `seo_audit_results` / `seo_issues` | Yes (`ENABLE + FORCE`) | Crawled page metadata snapshots, heuristic category scores, and severity-ranked technical/on-page/schema/UX issues. |
+| `seo_keyword_groups` / `seo_keywords` / `seo_keyword_observations` | Yes (`ENABLE + FORCE`) | Intent-categorized tracked keywords and dated observations with explicit provenance (`MEASURED`/`ESTIMATED`/`UNAVAILABLE`). |
+| `seo_competitor_domains` / `seo_competitor_snapshots` | Yes (`ENABLE + FORCE`) | Competitor domains and SSRF-validated public HTML metadata snapshots. |
+| `seo_backlink_providers` / `seo_backlink_observations` | Yes (`ENABLE + FORCE`) | AES-256-GCM encrypted external backlink provider credentials and synchronized referring domain/backlink observations. |
 | `seo_social_optimization_reports` | Yes (`ENABLE + FORCE`) | Platform-specific SMO completeness, bio/caption/hashtag/link readiness scores across 6 networks. |
 | `seo_recommendations` / `seo_recommendation_history` / `seo_audit_logs` | Yes (`ENABLE + FORCE`) | Deduplicated SEO/SMO recommendations, lifecycle transitions (`OPEN`/`IN_PROGRESS`/`RESOLVED`/`DISMISSED`), and audit trail. |
+
+## 19. Enterprise CRM & Customer Lifecycle Tables (`20261202_0026`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `crm_settings` | Yes (`ENABLE + FORCE`) | Per-tenant CRM behavior defaults (auto-create contact/lead toggles, manual merge confirmation, AI capability flags, inactivity threshold days, import limits). |
+| `crm_lifecycle_stages` / `crm_lifecycle_history` | Yes (`ENABLE + FORCE`) | Configurable 11-stage customer lifecycle definitions and immutable transition audit history. |
+| `crm_tags` / `crm_custom_fields` | Yes (`ENABLE + FORCE`) | Tenant tag vocabulary and typed custom field schemas across contact, company, lead, and opportunity records. |
+| `crm_companies` | Yes (`ENABLE + FORCE`) | B2B company/account profiles linked to businesses, locations, and owners. |
+| `crm_contacts` / `crm_contact_tags` | Yes (`ENABLE + FORCE`) | Centralized contact/customer directory (normalized E.164 phone, lowercase email, Inbox/WhatsApp cross-links, lifecycle stage, consent & do-not-contact flags). |
+| `crm_consent_records` | Yes (`ENABLE + FORCE`) | Per-channel (`EMAIL`/`WHATSAPP`/`SMS`/`SOCIAL`/`PHONE`/`MARKETING`) opt-in/opt-out/revoked consent ledger with lawful basis and proof references. |
+| `crm_lead_sources` / `crm_lead_assignment_rules` / `crm_scoring_rules` | Yes (`ENABLE + FORCE`) | Lead channel registries, round-robin/rule assignment configurations, and additive deterministic scoring criteria. |
+| `crm_leads` | Yes (`ENABLE + FORCE`) | Captured leads with status, deterministic score + breakdown JSON, AI prediction explanation + human-review timestamp, and conversion pointers. |
+| `crm_pipelines` / `crm_pipeline_stages` | Yes (`ENABLE + FORCE`) | Configurable multi-pipeline definitions and ordered stages (`OPEN`/`WON`/`LOST`, default win probability). |
+| `crm_opportunities` / `crm_opportunity_products` / `crm_opportunity_stage_history` | Yes (`ENABLE + FORCE`) | Sales opportunities, line items, amount/probability tracking, campaign attribution ID, and immutable stage/value transition logs. |
+| `crm_activities` | Yes (`ENABLE + FORCE`) | Unified tasks, calls, meetings, follow-ups, notes, and reminders with due/overdue notification timestamps and Google Calendar connector status. |
+| `crm_segments` / `crm_segment_membership_history` | Yes (`ENABLE + FORCE`) | Dynamic query-driven and static customer segments with membership counts and calculation snapshots. |
+| `crm_merge_history` | Yes (`ENABLE + FORCE`) | Operator-confirmed contact deduplication merge log retaining merged field provenance. |
+| `crm_communication_logs` | Yes (`ENABLE + FORCE`) | Consent-gated 1:1 Email/WhatsApp outbound records with delivery status and template/approval references. |
+| `crm_import_jobs` / `crm_export_jobs` | Yes (`ENABLE + FORCE`) | Previewed CSV/XLSX bulk import jobs and private S3-backed CRM export executions with SHA-256 checksums. |
+| `crm_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable CRM operational audit log (PII redaction never exposes raw contact secrets in admin views). |

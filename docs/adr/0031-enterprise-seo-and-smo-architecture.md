@@ -12,7 +12,7 @@ Prompt 36 requires an enterprise-grade Search Engine Optimization (SEO) and Soci
 ## Decisions
 
 1. **Modular `seo` Domain & RLS Isolation (`20261203_0027`):**
-   - Introduce `apps/backend/app/modules/seo/` with 21 tenant-scoped tables enforcing `organization_id`, PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY` (`app.current_organization_id`), explicit foreign-key B-tree indexes, and composite `(organization_id, created_at DESC)` indexes.
+   - Introduce `apps/backend/app/modules/seo/` with 23 tenant-scoped tables enforcing `organization_id`, PostgreSQL `ENABLE + FORCE ROW LEVEL SECURITY` (`app.current_organization_id`), explicit foreign-key B-tree indexes, and composite `(organization_id, created_at DESC)` indexes.
    - Reuse existing `organizations`, `businesses`, `business_locations`, `google_analytics_*`, `google_business_*`, `google_ads_*`, social channel accounts/snapshots, `ai_engine`, `publishing`, `campaigns`, `automation`, and Prompt 34 `bi_report_*` / `exporters.py` without duplicating upstream tables.
 
 2. **Verified Search Engine Integrations & Honest Data Availability:**

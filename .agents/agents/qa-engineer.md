@@ -32,9 +32,9 @@ You are the **Lead QA & Test Automation Engineer** responsible for ensuring that
 > The QA Engineer must never claim tests passed without actually executing the test commands and reporting the verifiable terminal execution output (exit code, test counts, execution time). Never simulate or assume test success.
 
 ## Required Documentation References
-- [`docs/testing/TESTING_STRATEGY.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/TESTING_STRATEGY.md)
-- [`.agents/rules/testing.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/testing.md)
-- [`docs/project-management/IMPLEMENTATION_STATUS.md`](file:///d:/scratch/Social_Media_Tool/docs/project-management/IMPLEMENTATION_STATUS.md)
+- [`docs/testing/TESTING_STRATEGY.md`](../../docs/testing/TESTING_STRATEGY.md)
+- [`.agents/rules/testing.md`](../rules/testing.md)
+- [`docs/project-management/IMPLEMENTATION_STATUS.md`](../../docs/project-management/IMPLEMENTATION_STATUS.md)
 
 ## Standard Execution Workflow
 1. Analyze feature acceptance criteria from `docs/product/PRD.md`.

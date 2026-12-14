@@ -20,9 +20,9 @@ Directs the implementation, lifecycle management, and financial auditing of comm
 - For tracking LLM token costs without billing implications (use `ai-orchestration`).
 
 ## Required Documentation References
-- [`docs/product/SUBSCRIPTION_ENGINE.md`](file:///d:/scratch/Social_Media_Tool/docs/product/SUBSCRIPTION_ENGINE.md)
-- [`docs/product/BILLING_AND_ENTITLEMENTS.md`](file:///d:/scratch/Social_Media_Tool/docs/product/BILLING_AND_ENTITLEMENTS.md)
-- [`docs/product/BUSINESS_MODEL.md`](file:///d:/scratch/Social_Media_Tool/docs/product/BUSINESS_MODEL.md)
+- [`docs/product/SUBSCRIPTION_ENGINE.md`](../../../docs/product/SUBSCRIPTION_ENGINE.md)
+- [`docs/product/BILLING_AND_ENTITLEMENTS.md`](../../../docs/product/BILLING_AND_ENTITLEMENTS.md)
+- [`docs/product/BUSINESS_MODEL.md`](../../../docs/product/BUSINESS_MODEL.md)
 
 ---
 

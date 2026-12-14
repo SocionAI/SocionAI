@@ -47,6 +47,11 @@ class ListQueryParams:
     sort_order: Literal["asc", "desc"] = "desc"
     extra: dict[str, Any] = field(default_factory=dict)
 
+    @property
+    def offset(self) -> int:
+        """0-indexed SQL OFFSET derived from 1-indexed page and page_size."""
+        return (self.page - 1) * self.page_size
+
 
 def get_list_query_params(
     page: int = Query(1, ge=1, description="1-indexed page number"),

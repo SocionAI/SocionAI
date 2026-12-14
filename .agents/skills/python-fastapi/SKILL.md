@@ -24,9 +24,9 @@ Enforces architectural patterns, asynchronous standards, validation conventions,
 - For Next.js or React development (use `frontend-development`).
 
 ## Required Documentation References
-- [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md)
-- [`docs/architecture/API_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/API_ARCHITECTURE.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
+- [`docs/architecture/SAD.md`](../../../docs/architecture/SAD.md)
+- [`docs/architecture/API_ARCHITECTURE.md`](../../../docs/architecture/API_ARCHITECTURE.md)
+- [`.agents/rules/development.md`](../../rules/development.md)
 
 ---
 

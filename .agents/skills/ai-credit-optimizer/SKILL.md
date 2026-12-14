@@ -1,74 +1,63 @@
 ---
 name: ai-credit-optimizer
-description: Minimize AI token and tool consumption during coding, debugging, documentation, and repository maintenance while preserving correctness, security, required testing, and project-specific deployment safeguards.
+description: Enforces Social_Media_Tool project-wise token scales (T0-T4), targeted Windows PowerShell/git searches, bounded reads, and filtered test runs without weakening AGENTS.md governance, RLS, security, or Prompt 33 verification.
 ---
 
-# AI credit optimizer
+# AI Credit Optimizer (`Social_Media_Tool` / GBS AI)
 
 ## Objective
 
-Complete the requested work with the smallest reasonable amount of model context, tool calls, repeated analysis, and generated text. Optimize for total task cost, not merely fewer tool calls: a cheap skipped check that causes rework is not an optimization.
+Complete tasks at minimum context, tool-call, and output cost while preserving `AGENTS.md` governance (`Diagnose -> Plan -> Confirm -> Execute -> Test -> Validate`), PostgreSQL RLS, security gates, `cspell`, and required test evidence.
 
-## Working rules
+## Project-Wise Token Scales
 
-### 1. Scope before exploration
+| Scale | Task Type | Tool-Call Budget | Read Budget | Verification Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **`T0`** | Q&A, status check, symbol lookup | `<= 3` calls | `<= 150` lines total | Direct command/file citation only; zero bulk `docs/` reads |
+| **`T1`** | Copy/UI tweak, config fix, single-function bug | `<= 6` calls | `<= 250` lines total | Plan/Confirm gate (if code edit) + targeted `ruff` / single test + `cspell` |
+| **`T2`** | Single-module backend (`apps/backend/app/modules/<mod>/`) or single UI page | `<= 12` calls | Target module files + matching test only | `uv run pytest <unit_test> -q --tb=short` or `pnpm --filter <app> type-check` |
+| **`T3`** | Cross-stack feature (Backend + `packages/ts-types` + Web/Mobile + Alembic + RLS) | Plan/Confirm first, `<= 25` calls | Only affected modules, contracts, and migrations | Filtered backend + frontend tests, RLS test, `ruff`, `pnpm lint`, `cspell` |
+| **`T4`** | Release, Compose/scripts, or Prompt 33 audit | Uncapped as needed for safety gates | Targeted audit files; never skip required checks | Follow `release-governance`, `docs/project-management/PROMPT_33_AUDIT.md`, and `scripts/hooks/pre-release-check.ps1` |
 
-1. Restate the requested outcome internally as a small set of acceptance criteria.
-2. Inspect repository instructions first (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, relevant skill files, and package/project scripts) only where present and applicable.
-3. Identify the smallest set of files and tests likely to implement or validate the change.
-4. Use targeted search (`rg`, filename search, symbols, focused file ranges) instead of dumping the whole repository.
-5. Expand exploration only when evidence shows dependencies, shared behavior, or hidden coupling.
+## Search & Read Rules
 
-### 2. Reuse context and avoid repetition
+1. **Repo-only scope:** Operate strictly inside this repository root using repo-local `.agents/` skills/rules and repo-relative paths only; never walk to parent/sibling directories or load external/global skills.
+2. **Locate before reading:** `rg` is not guaranteed on this Windows host; use `git grep -n` (auto-respects `.gitignore`) or PowerShell `Select-String` with explicit excludes.
+3. **Mandatory excluded paths:** Never scan `node_modules`, `.next`, `.turbo`, `dist`, `build`, `.venv`, `.pytest_cache`, `.local`, `htmlcov`, `playwright-report`, `test-results`, `test_result`, `test_result.zip`, `reports`, `pnpm-lock.yaml`, `uv.lock`, or `scripts/seed_dev_demo_data.py`.
+4. **Avoid full-doc startup dumps:** Never read `docs/project-management/IMPLEMENTATION_STATUS.md` (1,022 lines) or `PROMPT_33_AUDIT.md` (627 lines) in full. Find target headings/rows with `git grep -n` and read bounded line ranges.
+5. **One read per file:** Read with `StartLine`/`EndLine` (`<= 150` lines per block). Batch independent reads and combine multi-hunk edits into one `edit_file` (`Edits` list) call.
+6. **Trust hooks:** `.agents/hooks.json` runs `post_tool_validation.py` after `write_file`/`edit_file`; do not re-read a file just to confirm an edit landed.
 
-- Reuse already-established architecture, decisions, file paths, and test results while they remain valid.
-- Keep a concise task note containing goal, files inspected/changed, decisions, commands/results, and unresolved items. Refresh it when code changes invalidate earlier findings.
-- Do not re-read or re-summarize large files without a reason.
-- Do not regenerate code, documentation, or test cases that already meet the requirement.
-- Do not repeatedly ask for information already present in the current task or repository.
-- Batch closely related reads and independent checks where practical.
-- Prefer precise diffs and small patches over whole-file rewrites.
+## Verified Commands (Windows PowerShell 5.1)
 
-### 3. Efficient tool use
+```powershell
+# Targeted repo search (excludes lockfiles and heavy seed script)
+git grep -n "<pattern>" -- ":(exclude)pnpm-lock.yaml" ":(exclude)uv.lock" ":(exclude)scripts/seed_dev_demo_data.py"
 
-- Choose the least expensive tool that can reliably complete the operation.
-- Prefer local search, scripts, and deterministic checks for repetitive work.
-- Avoid broad web research unless current external facts are required.
-- Avoid repeated status checks that provide no new evidence; use checkpoints after meaningful phases.
-- Do not run duplicate tests when a single run covers the same code and environment.
-- Capture concise command output (for example, test summaries) while retaining logs when failures need diagnosis.
-- Do not spawn parallel operations that compete for the same files, database, environment, or deployment target.
+# Filtered backend unit test + Python lint
+uv run pytest apps/backend/tests/unit/<test_file>.py -q --tb=short
+uv run ruff check <changed_paths>
 
-### 4. Code and documentation efficiency
+# Filtered JS/TS checks (replace <pkg> with web-admin, web-customer, mobile, @damco/ui, or ts-types)
+pnpm --filter <pkg> type-check
+pnpm --filter <pkg> lint
 
-- Make the smallest change that satisfies acceptance criteria.
-- Reuse established components, utilities, test fixtures, and project conventions.
-- Update only documentation affected by the change; keep cross-referenced docs and scripts consistent.
-- Do not introduce a new dependency, framework, abstraction, or generated artifact without a clear need.
-- Do not add verbose comments that merely restate code.
-- For Excel/test documentation, update only impacted rows/sheets and preserve historical execution evidence.
+# Spell check changed files only
+npx cspell lint --no-progress <changed_files>
+```
 
-## Quality is not optional
+## Non-Negotiable Guardrails
 
-Credit optimization must never:
-- skip required security, privacy, data-integrity, migration, build, or regression checks;
-- claim an unexecuted test passed;
-- replace real verification with assumptions;
-- hide failures or suppress relevant logs;
-- weaken validation, authorization, approvals, or deployment safeguards;
-- use stale test results after relevant code has changed;
-- bypass the project's deployment skill or release gates;
-- modify unrelated files to save time.
+Token optimization must NEVER:
+- Skip `AGENTS.md` §1.1 `Diagnose -> Plan -> Confirm` before editing project files.
+- Skip PostgreSQL RLS (`tenant_id`), AES-256-GCM unique 12-byte IV checks, SSRF protections, or `cspell`.
+- Bypass `release-governance`, pre-deploy DB backups, or `PROMPT_33_AUDIT.md` live verification requirements.
+- Claim tests/checks passed without running them after the final edit (`sp-verification-before-completion`), or bypass `repository-sync` dirty-tree safety (`never git reset --hard / clean -fd / blind git add .`).
+- Guess around missing requirements/configs/bugs instead of asking clarifying questions with 2–3 options (`sp-brainstorming`) or skip Root-Cause + Ownership (`This Repo` vs `External Team`) diagnostics (`sp-systematic-debugging`).
+- Import themes/branding from outside `brand-guidelines`, skip `ui-responsiveness-qa` (Portrait/Landscape + mobile footer menu) on UI changes, or omit the **Token & Context Report** + **Test/Spell/Responsive Summary** footer on replies.
+- Print full source files or redundant multi-paragraph recaps into chat.
 
-If full testing is too expensive or unavailable, run the highest-value safe checks, state exactly what was and was not tested, and explain the remaining risk.
-
-## Deployment caution
-
-Deployment tasks are high impact. Read and follow the exact environment deployment skill. Never omit required artifact provenance, build arguments, image gates, migration checks, identity checks, backups, live verification, or explicit authorization because they consume time or tokens. Do not rebuild or promote artifacts contrary to the runbook.
-
-## Response efficiency
-
-- Keep progress updates and final reports concise and evidence-based.
-- Avoid repeating the prompt or providing lengthy generic explanations.
-- Report only meaningful implementation details, tests, blockers, and next action.
-- Ask one focused clarification only when a missing fact blocks safe progress.
+## Context Hygiene & Mandatory Reply Footer
+- **Context Cap (`/compact` or Fresh Chat):** Suggest `/compact` or a new chat after completing a milestone or when context approaches `~100k` tokens to avoid quadratic context replay and cache-TTL re-ingestion spikes.
+- **Token & Context Report (Zero-Cost Default):** Report Tier (`T0`–`T4`), local skills used, files/line ranges read, search commands run, excluded dirs skipped, and measured `chars` / `~est_tokens`. Do **not** run extra shell calls to read `transcript.jsonl` on every reply; compute exact `input_tokens` / `cache_read_tokens` / `output_tokens` from `<appDataDir>\brain\<conversation-id>\.system_generated\logs\transcript.jsonl` **only** when the user asks for exact token usage (noting the active in-flight turn is logged after completion).
+- **Test, Spell & Root-Cause Report:** `Pass | Fail | Blocked | Not Tested` (`Passed ÷ (Passed + Failed)`), `cspell` status, console/runtime warnings, responsive matrix status, QA artifact paths (`docs/testing/`, `test_result/test_report.html`, `test_result.zip` on `T2` QA/`T3`/`T4`), and Root-Cause / Missing Checkpoint / Ownership / Immediate Fix for any failure.

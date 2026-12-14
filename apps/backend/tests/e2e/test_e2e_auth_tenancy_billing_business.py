@@ -199,7 +199,7 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         org_id=admin_org_id,
     )
     assert seed_int_resp.status_code == 200
-    assert seed_int_resp.json()["data"]["seeded_count"] == 10
+    assert seed_int_resp.json()["data"]["seeded_count"] == 11
 
     feat_key = f"e2e.ai.copy.{run_id}"
     feat_resp = api_client.request(
@@ -991,10 +991,10 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         "GET",
         "/api/v1/integrations/providers",
         test_name=tname,
-        summary="List all 10 seeded external integration providers",
+        summary="List all 11 seeded external integration providers",
     )
     assert providers_resp.status_code == 200
-    assert providers_resp.json()["meta"]["total"] == 10
+    assert providers_resp.json()["meta"]["total"] == 11
 
     gbp_caps_resp = api_client.request(
         "GET",

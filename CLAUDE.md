@@ -1,21 +1,20 @@
 # CLAUDE.md — Claude Code & Anthropic Agent Configuration
 
-> **Project:** Enterprise AI Business Growth & Marketing Automation Platform  
-> **Master AI Engineering Charter:** [AGENTS.md](./AGENTS.md)  
-> **Architecture Directory:** [docs/architecture/](./docs/architecture/)  
-> **Product Requirements:** [docs/product/](./docs/product/)  
+> **Project:** Enterprise AI Business Growth & Marketing Automation Platform (**GBS AI**)  
+> **Master Charter:** [AGENTS.md](./AGENTS.md) | **Architecture:** [docs/architecture/](./docs/architecture/) | **Product:** [docs/product/](./docs/product/)
 
 ---
 
-## 1. Operating Entry Point & Mandatory Reading Order
+## 1. Operating Entry Point & Task-Scoped Context
 
-When initiating any session or evaluating tasks in this repository, Claude Code must read documentation in this specific sequence:
+Do **not** read large documentation files in full on session start. Operate strictly within this repository root using repo-local `.agents/` skills and repo-relative paths only (never parent/sibling/global paths). Apply [`.agents/skills/ai-credit-optimizer/SKILL.md`](./.agents/skills/ai-credit-optimizer/SKILL.md) (`T0`–`T4` token scales) and inspect only task-relevant sections via `git grep -n` + bounded line ranges:
 
-1. **Master AI Charter:** Read [`AGENTS.md`](./AGENTS.md) for the non-negotiable governance lifecycle (`Diagnose ➔ Plan ➔ Confirm ➔ Execute ➔ Test ➔ Validate`), mandatory rules, coding standards, and tenant isolation requirements.
-2. **System Architecture Document:** Read [`docs/architecture/SAD.md`](./docs/architecture/SAD.md) to understand modular monolith boundaries, Celery queues, and data flows.
-3. **Product Requirements Document:** Read [`docs/product/PRD.md`](./docs/product/PRD.md) to verify functional requirements, roles, and acceptance criteria.
-4. **Implementation & Tracking Status:** Read [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md) to check current milestone progress.
-5. **Project Rules:** Follow `.agents/rules/*.md` and use `.agents/skills/*/SKILL.md`.
+1. **Master Charter:** Read [`AGENTS.md`](./AGENTS.md) once per session for governance (`Diagnose -> Plan -> Confirm -> Execute -> Test -> Validate`), coding standards, and RLS rules.
+2. **Architecture / Product (when designing or changing contracts):** Search targeted sections in [`docs/architecture/SAD.md`](./docs/architecture/SAD.md) and [`docs/product/PRD.md`](./docs/product/PRD.md).
+3. **Implementation Status (only when checking or updating milestone state):** Search inside [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md) by milestone heading instead of reading the entire file.
+4. **Project Rules & Skills:** Follow `.agents/rules/*.md` and relevant `.agents/skills/*/SKILL.md` (including `repository-sync`, `test-case-excel-manager`, `ui-responsiveness-qa`, `celery-redis-workers`, and `sp-*` Superpowers workflows).
+5. **Deploy & Repo Helpers:** Use `.\setup_local.ps1` / `.\enterprise.ps1` for local dev and `.\Deploy-To-GitHub.ps1` for manual GitHub operations; follow `docs/deployment/RENDER_DEPLOYMENT_GUIDE.md` or `VERCEL_DEPLOYMENT_GUIDE.md` / `VPS_DEPLOYMENT_GUIDE.md` cleanly.
+6. **Zero Assumptions & Reporting Footer:** Clarify gaps with 2–3 options (`(Recommended)` first) before coding; report Root Cause + Ownership + Fix on failures/warnings; end replies with the **Token & Context Report** + **Test/Spell/Responsive Summary**.
 
 ---
 

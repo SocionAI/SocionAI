@@ -6,12 +6,21 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.core.celery_app import celery_app
-from app.core.database import AsyncSessionLocal, bind_organization_context
+from app.core.config import get_settings
+from app.core.database import (
+    OrganizationAsyncSession,
+    assert_connection_role_safe,
+    bind_organization_context,
+)
 from app.core.logging import get_logger
 from app.modules.seo.models import SeoAuditJob, SeoAuditJobStatus, SeoAuditSchedule, SeoWebsite
 from app.modules.seo.schemas import SeoAuditRunRequestDTO
@@ -21,10 +30,26 @@ from app.modules.tenancy.models import Organization
 logger = get_logger("app.modules.seo.tasks")
 
 
+@asynccontextmanager
+async def _worker_session() -> AsyncIterator[AsyncSession]:
+    """Task-scoped NullPool session safe across repeated asyncio.run() calls."""
+    engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    sessions = async_sessionmaker(
+        engine, class_=OrganizationAsyncSession, expire_on_commit=False, autoflush=False
+    )
+    try:
+        async with engine.connect() as conn:
+            await assert_connection_role_safe(conn)
+        async with sessions() as db:
+            yield db
+    finally:
+        await engine.dispose()
+
+
 async def _run_audit_job_async(organization_id: str, audit_job_id: str) -> dict[str, str]:
     org_uuid = uuid.UUID(organization_id)
     job_uuid = uuid.UUID(audit_job_id)
-    async with AsyncSessionLocal() as db:
+    async with _worker_session() as db:
         await bind_organization_context(db, org_uuid)
         job = (
             await db.execute(
@@ -68,7 +93,7 @@ async def _run_audit_job_async(organization_id: str, audit_job_id: str) -> dict[
 async def _run_scheduled_audits_sweep_async() -> dict[str, int]:
     now = datetime.now(timezone.utc)
     dispatched = 0
-    async with AsyncSessionLocal() as db:
+    async with _worker_session() as db:
         due = list(
             (
                 await db.execute(

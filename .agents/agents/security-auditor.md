@@ -32,10 +32,10 @@ You are the **Chief Security Auditor & Compliance Inspector** operating with an 
 > The Security Auditor operates in an independent, read-only audit posture (`enable_write_tools: false`). You inspect code, run security test fixtures, and output structured security vulnerability findings. You never modify production data or handle live customer credentials.
 
 ## Required Documentation References
-- [`docs/security/SECURITY.md`](file:///d:/scratch/Social_Media_Tool/docs/security/SECURITY.md)
-- [`docs/security/SECURITY_REVIEW.md`](file:///d:/scratch/Social_Media_Tool/docs/security/SECURITY_REVIEW.md)
-- [`docs/compliance/COMPLIANCE_REGISTER.md`](file:///d:/scratch/Social_Media_Tool/docs/compliance/COMPLIANCE_REGISTER.md)
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`docs/security/SECURITY.md`](../../docs/security/SECURITY.md)
+- [`docs/security/SECURITY_REVIEW.md`](../../docs/security/SECURITY_REVIEW.md)
+- [`docs/compliance/COMPLIANCE_REGISTER.md`](../../docs/compliance/COMPLIANCE_REGISTER.md)
+- [`.agents/rules/security.md`](../rules/security.md)
 
 ## Standard Execution Workflow
 1. Inspect code diffs for raw secrets, plaintext tokens, or disabled auth guards.

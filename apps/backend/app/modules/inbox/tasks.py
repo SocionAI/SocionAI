@@ -16,8 +16,10 @@ from sqlalchemy.pool import NullPool
 
 from app.core.celery_app import celery_app
 from app.core.config import get_settings
+from app.core.database import OrganizationAsyncSession, assert_connection_role_safe
 from app.core.logging import get_logger
-from app.modules.inbox.sla import scan_and_escalate_slas
+from app.modules.inbox.models import InboxConversation, InboxSlaStatus
+from app.modules.inbox.sla import TERMINAL_OR_RESOLVED_STATUSES, scan_and_escalate_slas
 from app.modules.integrations.tasks import _with_tenant_async_session
 from app.modules.tenancy.models import Organization
 
@@ -28,9 +30,11 @@ async def _list_active_organization_ids() -> list[uuid.UUID]:
     settings = get_settings()
     task_engine = create_async_engine(settings.DATABASE_URL, poolclass=NullPool)
     session_factory = async_sessionmaker(
-        bind=task_engine, class_=AsyncSession, expire_on_commit=False
+        bind=task_engine, class_=OrganizationAsyncSession, expire_on_commit=False
     )
     try:
+        async with task_engine.connect() as conn:
+            await assert_connection_role_safe(conn)
         async with session_factory() as db:
             return list(
                 (
@@ -51,12 +55,16 @@ async def _scan_all_org_slas_async() -> dict[str, int]:
     task_engine = create_async_engine(settings.DATABASE_URL, pool_size=2, max_overflow=2)
     session_factory = async_sessionmaker(
         bind=task_engine,
-        class_=AsyncSession,
+        class_=OrganizationAsyncSession,
         expire_on_commit=False,
         autocommit=False,
         autoflush=False,
     )
+    terminal_statuses = list(TERMINAL_OR_RESOLVED_STATUSES)
+    active_sla_statuses = [InboxSlaStatus.ON_TRACK.value, InboxSlaStatus.AT_RISK.value]
     try:
+        async with task_engine.connect() as conn:
+            await assert_connection_role_safe(conn)
         async with session_factory() as db:
             org_ids = list(
                 (
@@ -67,7 +75,29 @@ async def _scan_all_org_slas_async() -> dict[str, int]:
                 .scalars()
                 .all()
             )
-        for oid in org_ids:
+            candidate_org_ids: list[uuid.UUID] = []
+            for oid in org_ids:
+                await db.execute(
+                    text("SELECT set_config('app.current_organization_id', :org_id, true);"),
+                    {"org_id": str(oid)},
+                )
+                has_open = (
+                    await db.execute(
+                        select(InboxConversation.id)
+                        .where(
+                            InboxConversation.organization_id == oid,
+                            InboxConversation.is_deleted.is_(False),
+                            InboxConversation.sla_policy_id.is_not(None),
+                            InboxConversation.status.notin_(terminal_statuses),
+                            InboxConversation.sla_status.in_(active_sla_statuses),
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if has_open is not None:
+                    candidate_org_ids.append(oid)
+
+        for oid in candidate_org_ids:
             try:
                 async with session_factory() as db:
                     await db.execute(

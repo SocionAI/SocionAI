@@ -943,7 +943,14 @@ build validation. These focused checks precede the final combined checkpoint.
   - **Marketing Automation:** Extended `app/common/events.py` (`EVENT_TYPES`, `EVENT_FIELDS`) and `automation/actions.py` with 11 CRM triggers and 9 idempotent CRM actions (`crm/automation_hooks.py`).
   - **Communications, AI & Analytics:** Consent-gated 1:1 Email (`EmailService`) & Meta-template-checked WhatsApp outreach, `ai_engine` FinOps-metered CRM assistance (human review required), pure-Python CSV/XLSX import/export via private S3, Celery Beat `crm-overdue-and-retention-sweep`, and `/api/v1/analytics/crm` BI integration with honest data-limitation disclosures.
 - **Cross-Platform Interfaces:**
-  - Shared `@damco/ts-types` (`packages/ts-types/src/crm.ts`), Customer Portal `CRM & Leads` workspace (`CrmWorkspacePanel.tsx`, `CrmPipelineAndOpsViews.tsx`) + Inbox sidebar (`InboxContextInspector.tsx`), and Mobile CRM tab (`apps/mobile/app/(tabs)/crm.tsx`).
+  - Shared `@damco/ts-types` (`packages/ts-types/src/crm.ts`), Customer Portal `CRM & Leads` workspace (`CrmWorkspacePanel.tsx`, `CrmPipelineAndOpsViews.tsx`) + Inbox sidebar (`InboxContextInspector.tsx`), Admin Portal `CRM Governance` overview (`AdminCrmPanel.tsx` backed by non-PII `GET /api/v1/crm/admin/overview`), and Mobile CRM tab (`apps/mobile/app/(tabs)/crm.tsx`).
+- **DEV Fixtures & Operational Guides:**
+  - Added idempotent DEV CRM fixtures in `scripts/seed_dev_demo_data.py` (`_seed_enterprise_crm`), synchronized `docs/database/DATABASE_DESIGN.md`, `docs/database/DATA_DICTIONARY.md`, and `docs/architecture/API_ARCHITECTURE.md`, and documented workflows in `docs/crm/ENTERPRISE_CRM_ARCHITECTURE.md`, `docs/crm/LEAD_AND_PIPELINE_OPERATIONS.md`, and `docs/crm/CRM_USER_AND_ADMIN_GUIDE.md`.
+
+### 27.2 Verification Scope & Known Limits
+- **Unit, RBAC, Security & UI Suites:** Backend CRM suite (`apps/backend/tests/crm/test_crm_unit_and_security.py`), Web Customer CRM & Inbox tests (`crm_workspace.test.tsx`, `inbox.test.tsx`), Web Admin CRM test (`admin_crm.test.tsx`), Mobile CRM test (`crm_mobile.test.ts`), `ruff`, and `cspell lint` verified locally after implementation.
+- **Live Infrastructure Limits:** Real-service backend E2E (`apps/backend/tests/e2e/test_e2e_crm.py`), Playwright CRM journeys (`tests/e2e/playwright/crm.spec.ts`), and live PostgreSQL 16 `alembic upgrade/downgrade` require a running Docker Desktop / PostgreSQL daemon and remain unexecuted when `dockerDesktopLinuxEngine` is unavailable.
+- **Provider Boundaries:** Meta Lead Ads ingestion returns `REQUIRES_META_LEADS_ACCESS` without approved tier access; Google Calendar activity sync records `NOT_CONNECTED` unless an authorized connector is linked; CRM CAC/attribution explicitly emits `data_limitations` when verified spend or attribution data is absent.
 
 ---
 
@@ -951,7 +958,7 @@ build validation. These focused checks precede the final combined checkpoint.
 
 ### 28.1 Key Capabilities Delivered
 - **Modular Monolith & Schema (`apps/backend/app/modules/seo/`, Migration `20261203_0027`, ADR-0031):**
-  - 21 forced-RLS tenant-scoped SQLAlchemy models (`ENABLE` + `FORCE ROW LEVEL SECURITY` bound to `app.current_organization_id`), B-tree FK indexes, and `(organization_id, created_at DESC)` indexes.
+  - 23 forced-RLS tenant-scoped SQLAlchemy models (`ENABLE` + `FORCE ROW LEVEL SECURITY` bound to `app.current_organization_id`), B-tree FK indexes, and `(organization_id, created_at DESC)` indexes (verified against live PostgreSQL 16 via `alembic upgrade head`, `downgrade 20261202_0026`, and re-upgrade to `20261203_0029 (head)`).
   - 13 `seo:*` RBAC permissions plus `PlatformPermission.SEO_SETTINGS_MANAGE` in `app/core/authorization.py`, and 6 `seo.*` plan feature entitlements in `scripts/seed_default_accounts.py`.
 - **Google Search Console Adapter (`apps/backend/app/modules/integrations/gsc/`):**
   - Registered `google_search_console` (`webmasters/v3` + `searchconsole/v1`, `webmasters.readonly` scope, unsupported `gsc.force_indexing`) supporting Search Analytics (`query`, `page`, `country`, `device`, `searchAppearance`), Sitemaps listing, and URL Inspection.
@@ -977,8 +984,8 @@ build validation. These focused checks precede the final combined checkpoint.
   - Multi-brand `CreativeBrandGuideline` kits synced with customer `BrandProfile` without altering DAMCO platform UI identity.
 - **Design Templates, Visual Editor, Multi-Platform Adaptation & Exports (`presets.py`, `exporters.py`, `studio_service.py`):**
   - 13 seeded system template categories + duplicate/favorite/versioned tenant templates, structured versioned `canvas_json` editor (`CreativeVisualEditor.tsx`) with Undo/Redo/Safe Zone/Grid/Layers/Brand Asset insertion, `adapt_canvas_to_format` with automatic `needs_manual_review` flagging on aspect-ratio shift, server SVG/`%PDF-1.4`/PNG + Canvas-validated JPEG/WebP exports, `approvals` integration (`CREATIVE_DOCUMENT`, `BRAND_ASSET`, `DESIGN_TEMPLATE`) with automatic re-approval invalidation on edit, campaign/schedule linking, and honest creative analytics (`UNAVAILABLE` when unmeasured).
-- **Web Customer & Admin Control Center Interfaces:**
-  - `@damco/ts-types` (`packages/ts-types/src/creative_studio.ts`), Customer Portal **AI Studio -> Design Studio & Brand Assets** (`CreativeStudioWorkspace.tsx`, `CreativeGenerationWizard.tsx`, `CreativeVisualEditor.tsx`, `BrandAssetsAndGuidelinesView.tsx`, `TemplateGalleryAndOpsView.tsx`), and Admin Control Center **Creative Governance** (`AdminCreativeStudioPanel.tsx`).
+- **Cross-Platform Customer, Admin & Mobile Interfaces:**
+  - `@damco/ts-types` (`packages/ts-types/src/creative_studio.ts`), Customer Portal **AI Studio -> Design Studio & Brand Assets** (`CreativeStudioWorkspace.tsx`, `CreativeGenerationWizard.tsx`, `CreativeVisualEditor.tsx`, `BrandAssetsAndGuidelinesView.tsx`, `TemplateGalleryAndOpsView.tsx`), Admin Control Center **Creative Governance** (`AdminCreativeStudioPanel.tsx`), and Mobile **Creative Studio** tab (`apps/mobile/app/(tabs)/creative.tsx`).
   - Documented architecture in [`docs/ai/CREATIVE_STUDIO_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/CREATIVE_STUDIO_ARCHITECTURE.md).
 
 ---
@@ -1002,6 +1009,14 @@ build validation. These focused checks precede the final combined checkpoint.
   - Extended `enterprise.ps1` and `scripts/operations/Enterprise.Operations.ps1` with `backend-test`, `frontend-test`, `integration-test`, `env-validate`, `release-report`, and DEV-only guarded `restore` (with QA/PROD fail-closed blocks preserved).
   - Documented architecture and procedures in `docs/adr/0033-enterprise-platform-ops-monitoring-and-support.md`, `docs/deployment/ENTERPRISE_OPS_RUNBOOK.md`, and `docs/deployment/BACKUP_ROLLBACK_AND_DR.md`.
 
-### 30.2 Honest Scope & Verification Limits
-- Live PostgreSQL Alembic execution (`upgrade head` -> `downgrade -1` -> `upgrade head`), full-stack Playwright E2E, and live production/remote QA/PROD deployment/restore executors were not executed in this unit-verified pass; remote QA/PROD deploy and restore actions remain intentionally fail-closed (`BLOCKED`).
-- Host-level CPU/RAM metrics, S3 bucket byte totals, and external API quotas are explicitly reported as `UNAVAILABLE` when unmeasured by the current environment.
+### 30.2 Verification Results & Remaining Limits
+- **Workspace JS/TS/Mobile Gate:** `pnpm type-check`, `pnpm lint`, `pnpm test`, and `pnpm build` passed across all packages (`@damco/ts-types`, `@damco/ui` `43/43` tests, `mobile` `45/45` tests + Expo Android export, `web-admin` `34/34` tests + Next production build, `web-customer` `121/121` tests + Next production build including `/status`).
+- **Platform Quality Gate (`run_platform_checks.py`):** All 14 suites (`spell` across `1,019` files, `ruff`, `format`, `backend` `876/876` unit/integration tests, `lint`, `type-check`, `shared-ui` `43/43`, `admin` `34/34`, `customer` `121/121`, `mobile` `45/45`, `operations` `103/103` Pester assertions, `infrastructure`, `reporting` `260/260` + `84` sub-tests, and `build`) passed cleanly with exit code `0`.
+- **Isolated Browser & Static Audit Verification:** `scripts/testing/verify_portal_themes.ps1 -Mode themes` passed `16/16` headless Chromium checks across `web-admin` and `web-customer` (`5` viewports + cross-tab theme sync + OAuth handoff/popup recovery + keyboard disconnect modal); `scripts/testing/platform_audit.py --environment DEV` reported `0` broken documentation links and `0` source findings (retaining only the `3` intentional fail-closed governance blockers).
+- **Live PostgreSQL 16 Migration & RLS (Historical Run on Commit Baseline):** Against an isolated disposable `pgvector/pgvector:pg16` container (preserving existing services/volumes), `alembic upgrade head` migrated cleanly to `20261203_0029 (head)`, verified `relrowsecurity=t` and `relforcerowsecurity=t` in `pg_class` on `platform_support_tickets`, `platform_support_comments`, `platform_support_attachments`, and `platform_sla_events`, and verified clean `alembic downgrade 20261203_0028` and re-upgrade to `20261203_0029 (head)`.
+- **External & Governance Blockers / Limits:**
+  - Live Docker Desktop (`com.docker.service`) is currently stopped (`dockerDesktopLinuxEngine` unavailable), and containerized isolated builds (`verify_backend_services.ps1` / `build_container_images.py`) remain externally affected by TLS proxy interception (`x509: certificate signed by unknown authority` querying `auth.docker.io` / `ghcr.io`), so live containerized DB/worker E2E runs (`test_e2e_crm.py`, `crm.spec.ts`, `creative-studio.spec.ts`) remain pending Docker availability.
+  - `Deploy-To-GitHub.ps1` remote push requires valid `gh` authentication and a configured `origin` remote; PowerShell 7+ (`pwsh`) is not installed on `PATH`.
+  - Remote QA/PROD deploy and restore actions remain intentionally fail-closed (`BLOCKED`).
+  - Host-level CPU/RAM metrics, S3 bucket byte totals, and external API quotas are explicitly reported as `UNAVAILABLE` when unmeasured by the current environment.
+  - Enterprise-wide Prompts 1–38 completion audit remains gated on explicit user authorization per Prompt 38 Section 30.

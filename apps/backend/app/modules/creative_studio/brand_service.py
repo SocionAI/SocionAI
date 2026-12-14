@@ -782,11 +782,11 @@ async def list_brand_assets(
         )
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
-    sort_exprs = resolve_sort_expressions(
-        query_params.sort_by,
-        query_params.sort_order,
-        allowlist=_ASSET_SORT_ALLOWLIST,
-        default_column=CreativeBrandAsset.created_at,
+    sort_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query_params.sort_by,
+        sort_order=query_params.sort_order,
+        allowed_columns=_ASSET_SORT_ALLOWLIST,
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (
@@ -801,10 +801,10 @@ async def list_brand_assets(
         total_items=total,
         page=query_params.page,
         page_size=query_params.page_size,
-        sort_by=query_params.sort_by,
-        sort_order=query_params.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
-    return [serialize_brand_asset(r) for r in rows], meta
+    return [serialize_brand_asset(r) for r in rows], meta.model_dump()
 
 
 async def get_brand_asset_entity(

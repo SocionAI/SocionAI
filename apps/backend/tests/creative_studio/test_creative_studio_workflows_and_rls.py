@@ -441,3 +441,98 @@ async def test_document_approval_invalidation_and_honest_analytics(
         "no engagement or conversion numbers are fabricated"
         in analytics["limitations_note"].lower()
     )
+
+
+@pytest.mark.asyncio
+async def test_celery_brand_asset_variant_task_executes_cleanly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contextlib import asynccontextmanager
+
+    from app.modules.creative_studio import tasks as cs_tasks
+
+    org_id = uuid.uuid4()
+    asset_id = uuid.uuid4()
+    png_src = _generate_valid_png_bytes(64, 64)
+    asset = CreativeBrandAsset(
+        id=asset_id,
+        organization_id=org_id,
+        business_id=uuid.uuid4(),
+        name="Celery PNG Asset",
+        category=BrandAssetCategory.PRIMARY_LOGO.value,
+        file_type="png",
+        mime_type="image/png",
+        width=64,
+        height=64,
+        file_size_bytes=len(png_src),
+        sha256_checksum="sha",
+        storage_key=f"creative-studio/brand-assets/{org_id}/{asset_id}/v1.png",
+        tags_json=[],
+        current_version_number=1,
+        approval_status=CreativeApprovalStatus.DRAFT.value,
+        virus_scan_status="SCAN_SKIPPED_UNCONFIGURED",
+        usage_count=0,
+        is_archived=False,
+    )
+    mock_db = create_mock_db_session()
+    mock_db.execute = AsyncMock(return_value=create_mock_result(scalar=asset))
+    mock_db.commit = AsyncMock()
+
+    @asynccontextmanager
+    async def fake_session_factory():
+        yield mock_db
+
+    monkeypatch.setattr(cs_tasks, "_worker_session", fake_session_factory)
+    monkeypatch.setattr(cs_tasks, "bind_organization_context", AsyncMock())
+    monkeypatch.setattr(cs_tasks, "load_private_creative_object", AsyncMock(return_value=png_src))
+    stored_keys: list[str] = []
+
+    async def fake_store(key: str, data: bytes, *, mime_type: str) -> None:
+        assert mime_type == "image/png"
+        assert data.startswith(b"\x89PNG")
+        stored_keys.append(key)
+
+    monkeypatch.setattr(cs_tasks, "store_private_creative_object", fake_store)
+
+    res = await cs_tasks._process_brand_asset_variants_async(str(org_id), str(asset_id))
+    assert res["status"] == "GENERATED"
+    assert "preview_800" in res["variants"]
+    assert len(stored_keys) == 1
+
+
+@pytest.mark.asyncio
+async def test_creative_studio_list_endpoints_return_valid_pagination_envelopes() -> None:
+    viewer = create_mock_user(email="creative.list@damco.com", full_name="Creative List Viewer")
+    viewer.is_platform_admin = False
+    org = create_mock_organization()
+    db = create_mock_db_session()
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalar=0),
+            create_mock_result(scalars=[]),
+        ]
+        * 3
+    )
+
+    with fastapi_dependency_overrides(
+        app, user=viewer, org=org, role=MemberRole.VIEWER.value, mock_db=db
+    ):
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            for endpoint, sort_col in (
+                ("/api/v1/creative-studio/brand-assets", "name"),
+                ("/api/v1/creative-studio/projects", "name"),
+                ("/api/v1/creative-studio/documents", "title"),
+            ):
+                resp = await client.get(
+                    f"{endpoint}?page=1&page_size=20&sort_by={sort_col}&sort_order=asc"
+                )
+                assert resp.status_code == 200, f"{endpoint}: {resp.text}"
+                payload = resp.json()
+                assert payload["data"] == []
+                pag = payload["meta"]["pagination"]
+                assert pag["page"] == 1
+                assert pag["page_size"] == 20
+                assert pag["sort_by"] == sort_col
+                assert pag["sort_order"] == "asc"

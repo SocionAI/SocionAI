@@ -19,9 +19,9 @@ Establishes architectural conventions, component design standards, accessibility
 - For backend FastAPI development (use `python-fastapi`).
 
 ## Required Documentation References
-- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/APPLICATION_ARCHITECTURE.md)
-- [`docs/product/USER_PERSONAS.md`](file:///d:/scratch/Social_Media_Tool/docs/product/USER_PERSONAS.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
+- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](../../../docs/architecture/APPLICATION_ARCHITECTURE.md)
+- [`docs/product/USER_PERSONAS.md`](../../../docs/product/USER_PERSONAS.md)
+- [`.agents/rules/development.md`](../../rules/development.md)
 
 ---
 

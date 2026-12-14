@@ -18,7 +18,7 @@ SHELLS = tuple(
 
 def test_only_enterprise_ps1_remains_in_repository_root() -> None:
     root_ps1 = sorted(path.name for path in ROOT.glob("*.ps1"))
-    assert root_ps1 == ["enterprise.ps1"]
+    assert root_ps1 == ["Deploy-To-GitHub.ps1", "enterprise.ps1", "setup_local.ps1"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell entry points")

@@ -689,3 +689,278 @@ async def test_import_preview_and_execute_with_duplicate_skip() -> None:
     assert job.total_rows == 2
     assert job.valid_rows == 2
     assert job.duplicate_count == 1
+
+
+@pytest.mark.asyncio
+async def test_crm_automation_execute_action_and_idempotency() -> None:
+    from app.modules.automation.actions import execute_action
+
+    ctx = _ctx(MemberRole.OWNER.value)
+    biz_id = uuid.uuid4()
+    op_id = uuid.uuid4()
+    lead = CrmLead(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization.id,
+        full_name="Automation Lead",
+        status="NEW",
+    )
+    contact = CrmContact(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization.id,
+        full_name="Automation Contact",
+        lifecycle_stage_key="LEAD",
+        customer_status="PROSPECT",
+        tags_json=[],
+    )
+
+    db_assign = create_mock_db_session()
+    db_assign.get = AsyncMock(return_value=lead)
+    with (
+        patch(
+            "app.modules.business.services.get_business",
+            new=AsyncMock(return_value=SimpleNamespace(id=biz_id)),
+        ),
+        patch(
+            "app.modules.business.services.authorize_business_access",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.modules.crm.automation_hooks.domain_effect_recorded",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        res1 = await execute_action(
+            db_assign,
+            action="crm_assign_lead",
+            payload={"lead_id": str(lead.id), "owner_user_id": str(ctx.user.id)},
+            business_id=biz_id,
+            tenant_context=ctx,
+            operation_id=op_id,
+        )
+    assert res1["owner_user_id"] == str(ctx.user.id)
+    assert lead.owner_user_id == ctx.user.id
+
+    # Idempotent replay skips double mutation
+    with (
+        patch(
+            "app.modules.business.services.get_business",
+            new=AsyncMock(return_value=SimpleNamespace(id=biz_id)),
+        ),
+        patch(
+            "app.modules.business.services.authorize_business_access",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.modules.crm.automation_hooks.domain_effect_recorded",
+            new=AsyncMock(return_value=True),
+        ),
+    ):
+        res_replay = await execute_action(
+            db_assign,
+            action="crm_assign_lead",
+            payload={"lead_id": str(lead.id), "owner_user_id": str(ctx.user.id)},
+            business_id=biz_id,
+            tenant_context=ctx,
+            operation_id=op_id,
+        )
+    assert res_replay["idempotent_replay"] is True
+
+    # Lifecycle stage update via execute_action
+    db_life = create_mock_db_session()
+    db_life.get = AsyncMock(return_value=contact)
+    with (
+        patch(
+            "app.modules.business.services.get_business",
+            new=AsyncMock(return_value=SimpleNamespace(id=biz_id)),
+        ),
+        patch(
+            "app.modules.business.services.authorize_business_access",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.modules.crm.automation_hooks.domain_effect_recorded",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        res_life = await execute_action(
+            db_life,
+            action="crm_update_lifecycle_stage",
+            payload={"contact_id": str(contact.id), "lifecycle_stage_key": "CUSTOMER"},
+            business_id=biz_id,
+            tenant_context=ctx,
+            operation_id=uuid.uuid4(),
+        )
+    assert res_life["lifecycle_stage_key"] == "CUSTOMER"
+    assert contact.lifecycle_stage_key == "CUSTOMER"
+
+
+@pytest.mark.asyncio
+async def test_crm_overdue_sweep_and_ai_assist_finops() -> None:
+    from app.modules.crm import ai_assist
+    from app.modules.crm.schemas import CrmAiAssistRequestDTO
+
+    ctx = _ctx(MemberRole.OWNER.value)
+    db = create_mock_db_session()
+    overdue_act = CrmActivity(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization.id,
+        assigned_user_id=ctx.user.id,
+        activity_type="TASK",
+        title="Overdue follow-up",
+        status="OPEN",
+        due_at=datetime.now(timezone.utc) - timedelta(hours=3),
+    )
+    db.execute = AsyncMock(return_value=create_mock_result(scalars=[overdue_act]))
+    with patch(
+        "app.modules.crm.timeline_service.emit_publishing_notification", new=AsyncMock()
+    ) as notify_mock:
+        cnt = await timeline_service.notify_overdue_activities_for_org(
+            db, organization_id=ctx.organization.id
+        )
+    assert cnt == 1
+    assert overdue_act.overdue_notified_at is not None
+    notify_mock.assert_awaited_once()
+
+    # AI assist records usage and always marks requires_human_review=True
+    db_ai = create_mock_db_session()
+    lead = CrmLead(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization.id,
+        full_name="AI Prospect",
+        source_key="WEBSITE_FORM",
+        status="QUALIFIED",
+        lead_score=78,
+        consent_status="OPTED_IN",
+    )
+    db_ai.get = AsyncMock(return_value=lead)
+    settings_row = CrmSettings(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization.id,
+        ai_capabilities_json={"draft_email": True, "lead_qualification": True},
+    )
+    with (
+        patch(
+            "app.modules.crm.ai_assist.ensure_crm_entitlement",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.modules.crm.ai_assist.get_or_create_crm_settings",
+            new=AsyncMock(return_value=settings_row),
+        ),
+        patch(
+            "app.modules.crm.ai_assist.execute_text_with_failover",
+            new=AsyncMock(
+                return_value=(
+                    AiGenerationResponse(
+                        provider_key="gemini",
+                        model_key="gemini-2.5-flash",
+                        text="Draft follow-up email based on qualified inquiry.",
+                        structured_json=None,
+                        prompt_tokens=45,
+                        completion_tokens=20,
+                        total_tokens=65,
+                        is_sandbox=True,
+                    ),
+                    [],
+                )
+            ),
+        ),
+    ):
+        ai_res = await ai_assist.generate_crm_ai_assistance(
+            db_ai,
+            ctx=ctx,
+            dto=CrmAiAssistRequestDTO(capability="draft_email", lead_id=lead.id),
+        )
+    assert ai_res.requires_human_review is True
+    assert ai_res.is_prediction is True
+    assert ai_res.prompt_tokens == 45
+    assert db_ai.add.call_count >= 1
+
+
+@pytest.mark.asyncio
+async def test_crm_admin_overview_route_auth_and_non_pii() -> None:
+    from app.core.authorization import PlatformAdminRole
+
+    admin_user = create_mock_user(email="crm.admin@damco.example.com")
+    admin_user.is_platform_admin = True
+    admin_user.platform_role = PlatformAdminRole.SUPER_ADMIN.value
+    org = create_mock_organization(name="Admin Governance Org")
+    db = create_mock_db_session()
+    db.info = {}
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalars=[org.id]),
+            create_mock_result(),  # bind_organization_context
+            create_mock_result(scalar=1),  # CrmSettings count
+            create_mock_result(scalar=25),  # total_contacts
+            create_mock_result(all_items=[("NEW", 4), ("QUALIFIED", 5), ("CONVERTED", 2)]),
+            create_mock_result(all_items=[("OPEN", 3), ("WON", 2)]),
+            create_mock_result(scalar=1),  # active_pipelines
+            create_mock_result(scalar=3),  # active_segments
+            create_mock_result(scalar=2),  # import_jobs_total
+            create_mock_result(scalar=1),  # export_jobs_total
+            create_mock_result(),  # reset config
+        ]
+    )
+
+    with fastapi_dependency_overrides(
+        app, user=admin_user, org=org, role=MemberRole.OWNER.value, mock_db=db
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get("/api/v1/crm/admin/overview")
+            assert resp.status_code == 200
+            body = resp.json()["data"]
+            assert body["organizations_total"] == 1
+            assert body["crm_enabled_organizations"] == 1
+            assert body["total_contacts"] == 25
+            assert body["total_leads"] == 11
+            assert body["qualified_leads"] == 5
+            assert body["converted_leads"] == 2
+            assert body["won_opportunities"] == 2
+            assert "email" not in body
+            assert "phone_e164" not in body
+
+    non_admin = create_mock_user(email="viewer@damco.example.com")
+    non_admin.is_platform_admin = False
+    with fastapi_dependency_overrides(
+        app, user=non_admin, org=org, role=MemberRole.OWNER.value, mock_db=db
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp_denied = await client.get("/api/v1/crm/admin/overview")
+            assert resp_denied.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_crm_list_endpoints_pagination_and_sorting_real_services() -> None:
+    user = create_mock_user(email="crm.list@damco.example.com")
+    user.is_platform_admin = False
+    org = create_mock_organization(name="CRM Pagination Org")
+    db = create_mock_db_session()
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalar=0),
+            create_mock_result(scalars=[]),
+        ]
+        * 6
+    )
+
+    with fastapi_dependency_overrides(
+        app, user=user, org=org, role=MemberRole.OWNER.value, mock_db=db
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for endpoint, sort_col in (
+                ("/api/v1/crm/companies", "name"),
+                ("/api/v1/crm/contacts", "full_name"),
+                ("/api/v1/crm/leads", "lead_score"),
+                ("/api/v1/crm/opportunities", "amount_cents"),
+                ("/api/v1/crm/segments", "member_count"),
+                ("/api/v1/crm/activities", "due_at"),
+            ):
+                resp = await client.get(
+                    f"{endpoint}?page=1&page_size=10&sort_by={sort_col}&sort_order=asc"
+                )
+                assert resp.status_code == 200, f"{endpoint}: {resp.text}"
+                body = resp.json()
+                assert body["data"] == []
+                assert body["meta"]["sort_by"] == sort_col
+                assert body["meta"]["sort_order"] == "asc"

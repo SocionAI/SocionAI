@@ -314,3 +314,19 @@ export interface CrmExportJobDTO {
   expires_at?: string | null;
   created_at: string;
 }
+
+export interface CrmAdminOverviewDTO {
+  organizations_total: number;
+  crm_enabled_organizations: number;
+  total_contacts: number;
+  total_leads: number;
+  qualified_leads: number;
+  converted_leads: number;
+  total_opportunities: number;
+  won_opportunities: number;
+  active_pipelines: number;
+  active_segments: number;
+  import_jobs_total: number;
+  export_jobs_total: number;
+  privacy_notice: string;
+}

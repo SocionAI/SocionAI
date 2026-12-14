@@ -32,9 +32,9 @@ You are the **Senior Backend Developer** responsible for building and maintainin
 - **Zero Unverified Success:** Never declare a backend task complete without running `pytest` and `ruff check`.
 
 ## Required Documentation References
-- [`docs/architecture/API_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/API_ARCHITECTURE.md)
-- [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md)
-- [`.agents/rules/development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md)
+- [`docs/architecture/API_ARCHITECTURE.md`](../../docs/architecture/API_ARCHITECTURE.md)
+- [`docs/architecture/SAD.md`](../../docs/architecture/SAD.md)
+- [`.agents/rules/development.md`](../rules/development.md)
 
 ## Standard Execution Workflow
 1. Inspect existing module structure and schemas.

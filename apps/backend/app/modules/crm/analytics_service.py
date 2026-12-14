@@ -7,13 +7,24 @@ from collections import defaultdict
 from datetime import date, datetime, time, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization import Permission, PermissionDeniedException
+from app.core.database import bind_organization_context
 from app.core.tenancy import TenantContext
 from app.modules.campaigns.models import CampaignBudget
-from app.modules.crm.models import CrmContact, CrmLead, CrmOpportunity
+from app.modules.crm.models import (
+    CrmContact,
+    CrmExportJob,
+    CrmImportJob,
+    CrmLead,
+    CrmOpportunity,
+    CrmPipeline,
+    CrmSegment,
+    CrmSettings,
+)
+from app.modules.tenancy.models import Organization
 
 
 async def get_crm_analytics(
@@ -232,3 +243,128 @@ async def get_crm_analytics(
         "team_performance": list(team_perf.values()),
         "data_limitations": data_limitations,
     }
+
+
+async def get_admin_crm_overview(db: AsyncSession) -> dict[str, Any]:
+    """Cross-tenant aggregate CRM adoption & operational metrics (zero raw PII)."""
+    org_ids = list(
+        (await db.execute(select(Organization.id).where(Organization.deleted_at.is_(None))))
+        .scalars()
+        .all()
+    )
+    totals: dict[str, Any] = {
+        "organizations_total": len(org_ids),
+        "crm_enabled_organizations": 0,
+        "total_contacts": 0,
+        "total_leads": 0,
+        "qualified_leads": 0,
+        "converted_leads": 0,
+        "total_opportunities": 0,
+        "won_opportunities": 0,
+        "active_pipelines": 0,
+        "active_segments": 0,
+        "import_jobs_total": 0,
+        "export_jobs_total": 0,
+        "privacy_notice": "Aggregated non-PII CRM governance counts across active organizations.",
+    }
+    for org_id in org_ids:
+        await bind_organization_context(db, org_id)
+        settings_exists = (
+            await db.execute(
+                select(func.count(CrmSettings.id)).where(CrmSettings.organization_id == org_id)
+            )
+        ).scalar()
+        if int(settings_exists or 0) > 0:
+            totals["crm_enabled_organizations"] += 1
+
+        totals["total_contacts"] += int(
+            (
+                await db.execute(
+                    select(func.count(CrmContact.id)).where(
+                        CrmContact.organization_id == org_id,
+                        CrmContact.is_deleted.is_(False),
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        lead_rows = (
+            await db.execute(
+                select(CrmLead.status, func.count(CrmLead.id))
+                .where(
+                    CrmLead.organization_id == org_id,
+                    CrmLead.is_deleted.is_(False),
+                )
+                .group_by(CrmLead.status)
+            )
+        ).all()
+        for lead_status, cnt in lead_rows:
+            cnt_int = int(cnt or 0)
+            totals["total_leads"] += cnt_int
+            if str(lead_status).upper() in {"QUALIFIED", "HIGH_PRIORITY"}:
+                totals["qualified_leads"] += cnt_int
+            if str(lead_status).upper() == "CONVERTED":
+                totals["converted_leads"] += cnt_int
+
+        opp_rows = (
+            await db.execute(
+                select(CrmOpportunity.status, func.count(CrmOpportunity.id))
+                .where(
+                    CrmOpportunity.organization_id == org_id,
+                    CrmOpportunity.is_deleted.is_(False),
+                )
+                .group_by(CrmOpportunity.status)
+            )
+        ).all()
+        for opp_status, cnt in opp_rows:
+            cnt_int = int(cnt or 0)
+            totals["total_opportunities"] += cnt_int
+            if str(opp_status).upper() == "WON":
+                totals["won_opportunities"] += cnt_int
+
+        totals["active_pipelines"] += int(
+            (
+                await db.execute(
+                    select(func.count(CrmPipeline.id)).where(
+                        CrmPipeline.organization_id == org_id,
+                        CrmPipeline.is_active.is_(True),
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        totals["active_segments"] += int(
+            (
+                await db.execute(
+                    select(func.count(CrmSegment.id)).where(
+                        CrmSegment.organization_id == org_id,
+                        CrmSegment.is_active.is_(True),
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        totals["import_jobs_total"] += int(
+            (
+                await db.execute(
+                    select(func.count(CrmImportJob.id)).where(
+                        CrmImportJob.organization_id == org_id
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        totals["export_jobs_total"] += int(
+            (
+                await db.execute(
+                    select(func.count(CrmExportJob.id)).where(
+                        CrmExportJob.organization_id == org_id
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+
+    db.info.pop("_authorized_organization_id", None)
+    await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
+    return totals

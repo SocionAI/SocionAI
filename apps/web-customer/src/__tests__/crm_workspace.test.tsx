@@ -224,4 +224,68 @@ describe("Prompt 35 Enterprise CRM Workspace UI", () => {
     expect(consoleErr).not.toHaveBeenCalled();
     consoleErr.mockRestore();
   });
+
+  it("navigates across companies, leads, activities, segments, import/export, and settings sub-tabs", async () => {
+    const consoleErr = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockApiRequest.mockImplementation(async (path: string) => {
+      if (path.includes("/crm/settings")) {
+        return {
+          success: true,
+          data: {
+            organization_id: "org-crm",
+            auto_create_contact_from_lead: true,
+            auto_create_lead_from_inbox: false,
+            require_human_approval_for_outbound: true,
+            require_manual_merge_confirmation: true,
+            default_lead_score_threshold_qualified: 60,
+            default_lead_score_threshold_high_priority: 80,
+            inactive_customer_days: 60,
+            ai_capabilities_json: { lead_qualification: true },
+          },
+        };
+      }
+      if (path.includes("/crm/analytics")) {
+        return {
+          success: true,
+          data: {
+            total_contacts: 2,
+            total_leads: 1,
+            new_leads_over_time: [],
+            lead_source_performance: [],
+            lead_conversion_rate_pct: 50,
+            lead_qualification_rate_pct: 100,
+            pipeline_value_cents: 100000,
+            won_revenue_cents: 50000,
+            attributed_revenue_cents: 0,
+            opportunity_win_rate_pct: 50,
+            won_opportunities_count: 1,
+            lost_opportunities_count: 1,
+            lifecycle_distribution: [],
+            team_performance: [],
+            data_limitations: [],
+          },
+        };
+      }
+      return { success: true, data: [] };
+    });
+    mockPaginatedRequest.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, page_size: 10, total_items: 0, total_pages: 0, has_next: false, has_previous: false },
+    });
+
+    const el = mount();
+    await flush();
+
+    for (const subTab of ["companies", "leads", "activities", "segments", "import_export", "settings"] as const) {
+      const btn = el.querySelector(`[data-testid="crm-subtab-${subTab}"]`) as HTMLButtonElement;
+      expect(btn).toBeTruthy();
+      act(() => {
+        btn.click();
+      });
+      await flush();
+    }
+    expect(el.textContent).toContain("Lifecycle Stages, Tags, Custom Fields & AI Governance");
+    expect(consoleErr).not.toHaveBeenCalled();
+    consoleErr.mockRestore();
+  });
 });

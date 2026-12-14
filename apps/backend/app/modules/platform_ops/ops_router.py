@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.pagination import ListQueryParams
+from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
 from app.core.authorization import Permission, PermissionDeniedException, PlatformPermission
 from app.core.database import get_db_session
@@ -701,7 +701,7 @@ async def get_audit_center_endpoint(
 async def search_tenant_tickets_endpoint(
     tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
-    params: Annotated[ListQueryParams, Depends()],
+    params: Annotated[ListQueryParams, Depends(get_list_query_params)],
     status_filter: str | None = Query(default=None, alias="status"),
     category: str | None = Query(default=None),
     priority: str | None = Query(default=None),

@@ -83,7 +83,9 @@ class _FakeResult:
 
 
 def _http_get_json(url: str) -> dict:
-    with urllib.request.urlopen(url, timeout=5) as resp:
+    # Bypass host/sandbox proxy environment variables so loopback requests hit local mail capture directly.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(url, timeout=5) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -130,7 +132,8 @@ async def test_dev_mail_server_captures_smtp_and_exposes_mailpit_api(
         assert detail["Subject"] == subject
         assert "GBS AI" in detail["HTML"]
 
-        with urllib.request.urlopen(
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(
             urllib.request.Request(
                 f"http://127.0.0.1:{server.web_port}/api/v1/messages", method="DELETE"
             ),

@@ -367,6 +367,7 @@ export function CreativeStudioWorkspace({
 
       {(tab === "brand_assets" || tab === "brand_kits") && (
         <BrandAssetsAndGuidelinesView
+          key={tab}
           accessToken={accessToken}
           activeOrgId={activeOrgId}
           mode={tab === "brand_assets" ? "assets" : "guidelines"}
@@ -381,6 +382,7 @@ export function CreativeStudioWorkspace({
 
       {(tab === "projects" || tab === "exports_analytics") && (
         <TemplateGalleryAndOpsView
+          key={tab}
           accessToken={accessToken}
           activeOrgId={activeOrgId}
           mode={tab === "projects" ? "projects" : "exports_analytics"}

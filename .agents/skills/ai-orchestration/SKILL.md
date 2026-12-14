@@ -25,10 +25,10 @@ Governs the architecture, execution, and cost management of all Generative AI ca
 - For standard backend database CRUD routes (use `python-fastapi`).
 
 ## Required Documentation References
-- [`docs/ai/AI_ORCHESTRATION.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/AI_ORCHESTRATION.md)
-- [`docs/ai/AI_PROVIDER_MANAGEMENT.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/AI_PROVIDER_MANAGEMENT.md)
-- [`docs/ai/AI_USAGE_AND_COST_MANAGEMENT.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/AI_USAGE_AND_COST_MANAGEMENT.md)
-- [`docs/ai/AI_CONTENT_GENERATION.md`](file:///d:/scratch/Social_Media_Tool/docs/ai/AI_CONTENT_GENERATION.md)
+- [`docs/ai/AI_ORCHESTRATION.md`](../../../docs/ai/AI_ORCHESTRATION.md)
+- [`docs/ai/AI_PROVIDER_MANAGEMENT.md`](../../../docs/ai/AI_PROVIDER_MANAGEMENT.md)
+- [`docs/ai/AI_USAGE_AND_COST_MANAGEMENT.md`](../../../docs/ai/AI_USAGE_AND_COST_MANAGEMENT.md)
+- [`docs/ai/AI_CONTENT_GENERATION.md`](../../../docs/ai/AI_CONTENT_GENERATION.md)
 
 ---
 

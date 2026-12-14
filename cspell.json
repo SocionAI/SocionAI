@@ -17,7 +17,10 @@
     "**/*.tsbuildinfo",
     "**/.gitignore",
     "**/.dockerignore",
-    "**/reports/**"
+    "**/reports/**",
+    "**/test_result/**",
+    "**/test_result.zip",
+    "**/.agents/skills/vercel-react-*/**"
   ],
   "words": [
     "aarav",
@@ -201,6 +204,7 @@
     "hmacsha",
     "hostnames",
     "hsts",
+    "htmlcov",
     "httpx",
     "IDAT",
     "idat",
@@ -630,6 +634,22 @@
     "Prereq",
     "nuxt",
     "RAKSHAKAR",
-    "Accs"
+    "Accs",
+    "docstrings",
+    "TERT",
+    "reimplementations",
+    "marketingapp",
+    "SQLI",
+    "redirections",
+    "clickability",
+    "domcontentloaded",
+    "openpyxl",
+    "pids",
+    "topbar",
+    "toplevel",
+    "unrequested",
+    "unrun",
+    "toggleable",
+    "isready"
   ]
 }

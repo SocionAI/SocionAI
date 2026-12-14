@@ -893,3 +893,19 @@ class CrmInboxLinkRequestDTO(BaseModel):
     create_lead: bool = False
     confirmed_match: bool = False
     lead_source_key: str = "SOCIAL_INBOX"
+
+
+class CrmAdminOverviewDTO(BaseModel):
+    organizations_total: int = 0
+    crm_enabled_organizations: int = 0
+    total_contacts: int = 0
+    total_leads: int = 0
+    qualified_leads: int = 0
+    converted_leads: int = 0
+    total_opportunities: int = 0
+    won_opportunities: int = 0
+    active_pipelines: int = 0
+    active_segments: int = 0
+    import_jobs_total: int = 0
+    export_jobs_total: int = 0
+    privacy_notice: str = "Aggregated non-PII CRM governance counts across active organizations."

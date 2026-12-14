@@ -627,11 +627,11 @@ async def list_projects(
             or_(CreativeProject.name.ilike(pat), CreativeProject.description.ilike(pat))
         )
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
-    sort_exprs = resolve_sort_expressions(
-        query_params.sort_by,
-        query_params.sort_order,
-        allowlist={"created_at": CreativeProject.created_at, "name": CreativeProject.name},
-        default_column=CreativeProject.created_at,
+    sort_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query_params.sort_by,
+        sort_order=query_params.sort_order,
+        allowed_columns={"created_at": CreativeProject.created_at, "name": CreativeProject.name},
+        default_sort=("created_at", "desc"),
     )
     rows = list(
         (
@@ -646,10 +646,10 @@ async def list_projects(
         total_items=total,
         page=query_params.page,
         page_size=query_params.page_size,
-        sort_by=query_params.sort_by,
-        sort_order=query_params.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
-    return rows, meta
+    return rows, meta.model_dump()
 
 
 async def update_project(
@@ -861,16 +861,16 @@ async def list_documents(
         stmt = stmt.where(CreativeDocument.title.ilike(pat))
 
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
-    sort_exprs = resolve_sort_expressions(
-        query_params.sort_by,
-        query_params.sort_order,
-        allowlist={
+    sort_exprs, primary_sort, primary_dir = resolve_sort_expressions(
+        sort_by=query_params.sort_by,
+        sort_order=query_params.sort_order,
+        allowed_columns={
             "created_at": CreativeDocument.created_at,
             "updated_at": CreativeDocument.updated_at,
             "title": CreativeDocument.title,
             "status": CreativeDocument.status,
         },
-        default_column=CreativeDocument.updated_at,
+        default_sort=("updated_at", "desc"),
     )
     rows = list(
         (
@@ -885,10 +885,10 @@ async def list_documents(
         total_items=total,
         page=query_params.page,
         page_size=query_params.page_size,
-        sort_by=query_params.sort_by,
-        sort_order=query_params.sort_order,
+        sort_by=primary_sort,
+        sort_order=primary_dir,
     )
-    return rows, meta
+    return rows, meta.model_dump()
 
 
 async def update_document(

@@ -32,6 +32,7 @@ describe("Prompt 37 Enterprise AI Creative Studio Workspace & Visual Design Edit
   let container: HTMLDivElement | null = null;
 
   afterEach(() => {
+    vi.restoreAllMocks();
     if (root) {
       act(() => {
         root?.unmount();
@@ -452,6 +453,7 @@ describe("Prompt 37 Enterprise AI Creative Studio Workspace & Visual Design Edit
   });
 
   it("renders CreativeVisualEditor with undo/redo, element addition, and document save", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     seedSession();
     const saveMock = vi.fn().mockResolvedValue({
       success: true,

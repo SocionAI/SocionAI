@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminSystemTemplateSummaryDTO, AiProviderDTO } from "@damco/ts-types";
+import type { AdminSystemTemplateSummaryDTO, AiAdminOverviewDTO } from "@damco/ts-types";
 import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
@@ -51,7 +51,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
   const providersQuery = useQuery({
     queryKey: ["admin-creative-ai-providers"],
     queryFn: async () =>
-      (await apiRequest<AiProviderDTO[]>("/api/v1/ai/admin/providers", authOpts)).data,
+      (await apiRequest<AiAdminOverviewDTO>("/api/v1/ai/admin/overview", authOpts)).data.providers,
   });
 
   const handleUpsertTemplate = async (e: React.FormEvent): Promise<void> => {

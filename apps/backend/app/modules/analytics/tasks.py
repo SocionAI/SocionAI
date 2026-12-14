@@ -9,7 +9,7 @@ import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -89,7 +89,7 @@ async def _run_org_rollup_async(organization_id: uuid.UUID) -> dict:
 async def _sweep_scheduled_reports_async() -> dict:
     from app.modules.tenancy.models import OrgStatus
 
-    engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    engine = create_async_engine(get_settings().DATABASE_URL, pool_size=2, max_overflow=2)
     sessions = async_sessionmaker(
         engine, class_=OrganizationAsyncSession, expire_on_commit=False, autoflush=False
     )
@@ -111,8 +111,28 @@ async def _sweep_scheduled_reports_async() -> dict:
                 .scalars()
                 .all()
             )
+            due_org_ids: list[uuid.UUID] = []
+            for org_id in org_ids:
+                await db.execute(
+                    text("SELECT set_config('app.current_organization_id', :org_id, true);"),
+                    {"org_id": str(org_id)},
+                )
+                has_due = (
+                    await db.execute(
+                        select(BiScheduledReport.id)
+                        .where(
+                            BiScheduledReport.is_active.is_(True),
+                            BiScheduledReport.deleted_at.is_(None),
+                            BiScheduledReport.next_run_at.is_not(None),
+                            BiScheduledReport.next_run_at <= now + timedelta(seconds=30),
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if has_due is not None:
+                    due_org_ids.append(org_id)
 
-        for org_id in org_ids:
+        for org_id in due_org_ids:
             async with sessions() as db:
                 await bind_organization_context(db, org_id)
                 due = (

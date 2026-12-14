@@ -20,9 +20,9 @@ Governs test architecture, test writing, mocking standards, coverage thresholds,
 - For high-level requirements definition (use `product-discovery`).
 
 ## Required Documentation References
-- [`docs/testing/TESTING_STRATEGY.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/TESTING_STRATEGY.md)
-- [`.agents/rules/testing.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/testing.md)
-- [`docs/architecture/RECOMMENDATIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/RECOMMENDATIONS.md)
+- [`docs/testing/TESTING_STRATEGY.md`](../../../docs/testing/TESTING_STRATEGY.md)
+- [`.agents/rules/testing.md`](../../rules/testing.md)
+- [`docs/architecture/RECOMMENDATIONS.md`](../../../docs/architecture/RECOMMENDATIONS.md)
 
 ---
 

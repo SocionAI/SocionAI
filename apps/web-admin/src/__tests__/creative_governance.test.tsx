@@ -58,23 +58,28 @@ describe("AdminCreativeStudioPanel", () => {
           ],
         };
       }
-      if (path === "/api/v1/ai/admin/providers") {
+      if (path === "/api/v1/ai/admin/overview") {
         return {
           success: true,
-          data: [
-            {
-              id: "prov-1",
-              provider_key: "stability",
-              display_name: "Stability AI",
-              supports_text: false,
-              supports_structured_json: false,
-              supports_image: true,
-              supports_video: false,
-              health_status: "HEALTHY",
-              default_priority: 20,
-              is_active: true,
-            },
-          ],
+          data: {
+            sandbox_mode: true,
+            providers: [
+              {
+                id: "prov-1",
+                provider_key: "stability",
+                display_name: "Stability AI",
+                vendor_name: "Stability",
+                supports_text: false,
+                supports_structured_json: false,
+                supports_image: true,
+                supports_video: false,
+                health_status: "HEALTHY",
+                env_key_present: false,
+                default_timeout_seconds: 30,
+                default_priority: 20,
+              },
+            ],
+          },
         };
       }
       return { success: true, data: {} };

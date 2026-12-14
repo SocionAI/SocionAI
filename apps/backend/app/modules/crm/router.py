@@ -12,10 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
-from app.core.authorization import Permission, PermissionDeniedException
+from app.core.authorization import Permission, PermissionDeniedException, PlatformPermission
 from app.core.database import get_db_session
 from app.core.exceptions import ResourceNotFoundException, ValidationException
-from app.core.tenancy import TenantContext, require_permission
+from app.core.tenancy import TenantContext, require_permission, require_platform_permission
 from app.modules.crm import (
     ai_assist,
     analytics_service,
@@ -44,6 +44,7 @@ from app.modules.crm.schemas import (
     CrmActivityCreateDTO,
     CrmActivityDTO,
     CrmActivityUpdateDTO,
+    CrmAdminOverviewDTO,
     CrmAiAssistRequestDTO,
     CrmAiAssistResponseDTO,
     CrmAssignmentRuleCreateDTO,
@@ -1270,3 +1271,15 @@ async def list_crm_audit_logs_endpoint(
             for r in rows
         ]
     )
+
+
+@router.get("/admin/overview", response_model=StandardResponseEnvelope[CrmAdminOverviewDTO])
+async def get_crm_admin_overview_endpoint(
+    _: Annotated[
+        TenantContext,
+        Depends(require_platform_permission(PlatformPermission.ANALYTICS_PLATFORM_VIEW.value)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[CrmAdminOverviewDTO]:
+    data = await analytics_service.get_admin_crm_overview(db)
+    return StandardResponseEnvelope(data=CrmAdminOverviewDTO(**data))

@@ -20,9 +20,9 @@ Governs the development, testing, and maintenance of third-party channel adapter
 - For frontend UI development (use `frontend-development`).
 
 ## Required Documentation References
-- [`docs/architecture/INTEGRATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/INTEGRATION_ARCHITECTURE.md)
+- [`docs/architecture/INTEGRATION_ARCHITECTURE.md`](../../../docs/architecture/INTEGRATION_ARCHITECTURE.md)
 - Channel integration guides: `docs/integrations/*.md`
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`.agents/rules/security.md`](../../rules/security.md)
 
 ---
 

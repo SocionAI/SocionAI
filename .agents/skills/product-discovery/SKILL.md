@@ -20,10 +20,10 @@ Guides the systematic discovery, elicitation, structuring, and prioritization of
 - For third-party API endpoint verification (use `api-research`).
 
 ## Required Documentation References
-- [`docs/product/PRODUCT_VISION.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRODUCT_VISION.md)
-- [`docs/product/PRD.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRD.md)
-- [`docs/product/BUSINESS_MODEL.md`](file:///d:/scratch/Social_Media_Tool/docs/product/BUSINESS_MODEL.md)
-- [`docs/product/USER_PERSONAS.md`](file:///d:/scratch/Social_Media_Tool/docs/product/USER_PERSONAS.md)
+- [`docs/product/PRODUCT_VISION.md`](../../../docs/product/PRODUCT_VISION.md)
+- [`docs/product/PRD.md`](../../../docs/product/PRD.md)
+- [`docs/product/BUSINESS_MODEL.md`](../../../docs/product/BUSINESS_MODEL.md)
+- [`docs/product/USER_PERSONAS.md`](../../../docs/product/USER_PERSONAS.md)
 
 ---
 
@@ -67,4 +67,4 @@ All requirements must receive a permanent, unique prefix and sequence:
 
 ## Completion Criteria & Expected Deliverables
 - Numbered requirement entries formatted in the standard specification template.
-- Synchronization of [`docs/product/PRD.md`](file:///d:/scratch/Social_Media_Tool/docs/product/PRD.md) and [`docs/project-management/IMPLEMENTATION_STATUS.md`](file:///d:/scratch/Social_Media_Tool/docs/project-management/IMPLEMENTATION_STATUS.md).
+- Synchronization of [`docs/product/PRD.md`](../../../docs/product/PRD.md) and [`docs/project-management/IMPLEMENTATION_STATUS.md`](../../../docs/project-management/IMPLEMENTATION_STATUS.md).

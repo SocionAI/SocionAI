@@ -2033,6 +2033,266 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
     summary["analytics_bi"] = "SEEDED"
 
 
+async def _seed_enterprise_crm(
+    client: httpx.AsyncClient,
+    *,
+    owner_tok: str,
+    owner_uid: str,
+    retail_org_id: str,
+    biz_id: str | None,
+    branch_id: str | None,
+    summary: dict[str, Any],
+) -> None:
+    """Idempotently seed Prompt 35 Enterprise CRM companies, contacts, leads, pipeline deals, activities & segments."""
+    existing_contacts = (
+        await _api(
+            client,
+            "GET",
+            "/api/v1/crm/contacts?page=1&page_size=10",
+            token=owner_tok,
+            org_id=retail_org_id,
+            label="Check existing CRM contacts",
+        )
+    ).get("data", [])
+
+    if existing_contacts:
+        summary["crm"] = {
+            "contacts_seeded": len(existing_contacts),
+            "status": "ALREADY_EXISTS",
+        }
+        return
+
+    company_resp = await _api(
+        client,
+        "POST",
+        "/api/v1/crm/companies",
+        token=owner_tok,
+        org_id=retail_org_id,
+        json_body={
+            "business_id": biz_id,
+            "location_id": branch_id,
+            "owner_user_id": owner_uid,
+            "name": "Apex Retail Holdings",
+            "domain": "apex-retail.example.com",
+            "industry": "Retail & Hospitality",
+            "country": "US",
+            "region": "North America",
+            "tags_json": ["enterprise", "multi-location"],
+            "notes": "Flagship regional partner for omnichannel growth suite.",
+        },
+        expected=(200, 201),
+        label="Seed sample CRM company",
+    )
+    company_id = company_resp["data"]["id"]
+
+    contact_vip = (
+        await _api(
+            client,
+            "POST",
+            "/api/v1/crm/contacts",
+            token=owner_tok,
+            org_id=retail_org_id,
+            json_body={
+                "business_id": biz_id,
+                "location_id": branch_id,
+                "company_id": company_id,
+                "owner_user_id": owner_uid,
+                "full_name": "Maya Patel",
+                "first_name": "Maya",
+                "last_name": "Patel",
+                "email": "maya.patel@apex-retail.example.com",
+                "phone_e164": "+14155550141",
+                "company_name": "Apex Retail Holdings",
+                "job_title": "VP of Digital Marketing",
+                "country": "US",
+                "region": "West",
+                "contact_source": "CAMPAIGN",
+                "lifecycle_stage_key": "CUSTOMER",
+                "customer_status": "ACTIVE_CUSTOMER",
+                "tags_json": ["vip", "decision-maker"],
+                "consent_status": "OPTED_IN",
+            },
+            expected=(200, 201),
+            label="Seed primary opted-in CRM contact",
+        )
+    )["data"]
+
+    contact_prospect = (
+        await _api(
+            client,
+            "POST",
+            "/api/v1/crm/contacts",
+            token=owner_tok,
+            org_id=retail_org_id,
+            json_body={
+                "business_id": biz_id,
+                "company_id": company_id,
+                "owner_user_id": owner_uid,
+                "full_name": "Liam Chen",
+                "first_name": "Liam",
+                "last_name": "Chen",
+                "email": "liam.chen@apex-retail.example.com",
+                "phone_e164": "+14155550142",
+                "company_name": "Apex Retail Holdings",
+                "job_title": "Growth Operations Lead",
+                "country": "US",
+                "region": "West",
+                "contact_source": "WEBSITE_FORM",
+                "lifecycle_stage_key": "SALES_QUALIFIED_LEAD",
+                "customer_status": "PROSPECT",
+                "tags_json": ["inbound"],
+                "consent_status": "OPTED_IN",
+            },
+            expected=(200, 201),
+            label="Seed secondary CRM prospect contact",
+        )
+    )["data"]
+
+    await _api(
+        client,
+        "POST",
+        "/api/v1/crm/scoring-rules",
+        token=owner_tok,
+        org_id=retail_org_id,
+        json_body={
+            "name": "Website Inbound Bonus",
+            "rule_type": "SOURCE_QUALITY",
+            "field_key": "source_key",
+            "operator": "equals",
+            "expected_value": "WEBSITE_FORM",
+            "score_delta": 20,
+            "priority": 20,
+            "description": "Boost inbound website form captures.",
+        },
+        expected=(200, 201),
+        label="Seed CRM scoring rule",
+    )
+
+    lead = (
+        await _api(
+            client,
+            "POST",
+            "/api/v1/crm/leads",
+            token=owner_tok,
+            org_id=retail_org_id,
+            json_body={
+                "business_id": biz_id,
+                "location_id": branch_id,
+                "contact_id": contact_prospect["id"],
+                "company_id": company_id,
+                "owner_user_id": owner_uid,
+                "full_name": "Liam Chen",
+                "email": "liam.chen@apex-retail.example.com",
+                "phone_e164": "+14155550142",
+                "company_name": "Apex Retail Holdings",
+                "source_key": "WEBSITE_FORM",
+                "platform": "web",
+                "status": "QUALIFIED",
+                "consent_status": "OPTED_IN",
+                "notes": "Requested 12-location onboarding quote.",
+                "create_contact_if_missing": False,
+            },
+            expected=(200, 201),
+            label="Seed CRM qualified lead",
+        )
+    )["data"]
+
+    pipelines = (
+        await _api(
+            client,
+            "GET",
+            "/api/v1/crm/pipelines",
+            token=owner_tok,
+            org_id=retail_org_id,
+            label="List CRM default pipeline",
+        )
+    ).get("data", [])
+    pipeline_id = pipelines[0]["id"] if pipelines else None
+
+    opp = (
+        await _api(
+            client,
+            "POST",
+            "/api/v1/crm/opportunities",
+            token=owner_tok,
+            org_id=retail_org_id,
+            json_body={
+                "business_id": biz_id,
+                "location_id": branch_id,
+                "pipeline_id": pipeline_id,
+                "contact_id": contact_vip["id"],
+                "company_id": company_id,
+                "lead_id": lead["id"],
+                "owner_user_id": owner_uid,
+                "title": "Q4 Multi-Branch Retainer",
+                "amount_cents": 1850000,
+                "currency": "USD",
+                "probability": 60,
+                "tags_json": ["expansion"],
+                "products": [
+                    {
+                        "name": "GBS AI Enterprise Seat Bundle (12 Locations)",
+                        "quantity": 1,
+                        "unit_price_cents": 1850000,
+                        "discount_cents": 0,
+                    }
+                ],
+            },
+            expected=(200, 201),
+            label="Seed CRM opportunity",
+        )
+    )["data"]
+
+    await _api(
+        client,
+        "POST",
+        "/api/v1/crm/activities",
+        token=owner_tok,
+        org_id=retail_org_id,
+        json_body={
+            "business_id": biz_id,
+            "location_id": branch_id,
+            "contact_id": contact_vip["id"],
+            "company_id": company_id,
+            "lead_id": lead["id"],
+            "opportunity_id": opp["id"],
+            "assigned_user_id": owner_uid,
+            "activity_type": "CALL",
+            "title": "Executive ROI Review Call",
+            "description": "Walk through multi-location GBP & Inbox response SLA benchmarks.",
+            "priority": "HIGH",
+            "due_at": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+        },
+        expected=(200, 201),
+        label="Seed CRM follow-up activity",
+    )
+
+    await _api(
+        client,
+        "POST",
+        "/api/v1/crm/segments",
+        token=owner_tok,
+        org_id=retail_org_id,
+        json_body={
+            "business_id": biz_id,
+            "name": "Opted-In VIP Decision Makers",
+            "description": "Dynamic segment of opted-in CRM contacts eligible for approved campaigns.",
+            "segment_mode": "DYNAMIC",
+            "criteria_json": {"consent_status": "OPTED_IN"},
+        },
+        expected=(200, 201),
+        label="Seed dynamic CRM segment",
+    )
+
+    summary["crm"] = {
+        "company_id": company_id,
+        "contacts_seeded": 2,
+        "lead_id": lead["id"],
+        "opportunity_id": opp["id"],
+        "status": "SEEDED",
+    }
+
+
 async def seed_dev_demo_data() -> dict[str, Any]:
     """Idempotently seeds comprehensive realistic DEV/Sandbox demo records across all modules."""
     settings = get_settings()
@@ -2096,6 +2356,15 @@ async def seed_dev_demo_data() -> dict[str, Any]:
                 owner_tok=owner_tok,
                 owner_uid=owner_uid,
                 orgadmin_uid=orgadmin_uid,
+                retail_org_id=retail_org_id,
+                biz_id=biz_id,
+                branch_id=branch_id,
+                summary=summary,
+            )
+            await _seed_enterprise_crm(
+                client,
+                owner_tok=owner_tok,
+                owner_uid=owner_uid,
                 retail_org_id=retail_org_id,
                 biz_id=biz_id,
                 branch_id=branch_id,

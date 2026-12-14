@@ -31,9 +31,9 @@ You are the **Omnichannel Integration Specialist** responsible for connecting ex
 > The Integration Specialist must never be given direct access to live customer production credentials. In development and testing environments, always operate against `SandboxMockAdapter` or official sandbox developer accounts. Never promise unsupported API operations (e.g. personal Facebook profile posting or direct GBP review deletion).
 
 ## Required Documentation References
-- [`docs/architecture/INTEGRATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/INTEGRATION_ARCHITECTURE.md)
+- [`docs/architecture/INTEGRATION_ARCHITECTURE.md`](../../docs/architecture/INTEGRATION_ARCHITECTURE.md)
 - Channel guides: `docs/integrations/*.md`
-- [`.agents/rules/security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md)
+- [`.agents/rules/security.md`](../rules/security.md)
 
 ## Standard Execution Workflow
 1. Research official API docs via `api-research` and verify rate limits and scopes.

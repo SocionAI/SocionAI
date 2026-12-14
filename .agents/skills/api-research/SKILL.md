@@ -19,11 +19,11 @@ Guarantees that all external platform integrations (social networks, search engi
 - For general software architecture patterns (use `solution-architecture`).
 
 ## Required Documentation References
-- [`docs/integrations/GOOGLE_BUSINESS_PROFILE.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/GOOGLE_BUSINESS_PROFILE.md)
-- [`docs/integrations/META.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/META.md)
-- [`docs/integrations/LINKEDIN.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/LINKEDIN.md)
-- [`docs/integrations/X_PLATFORM.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/X_PLATFORM.md)
-- [`docs/integrations/WHATSAPP_BUSINESS.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/WHATSAPP_BUSINESS.md)
+- [`docs/integrations/GOOGLE_BUSINESS_PROFILE.md`](../../../docs/integrations/GOOGLE_BUSINESS_PROFILE.md)
+- [`docs/integrations/META.md`](../../../docs/integrations/META.md)
+- [`docs/integrations/LINKEDIN.md`](../../../docs/integrations/LINKEDIN.md)
+- [`docs/integrations/X_PLATFORM.md`](../../../docs/integrations/X_PLATFORM.md)
+- [`docs/integrations/WHATSAPP_BUSINESS.md`](../../../docs/integrations/WHATSAPP_BUSINESS.md)
 
 ---
 

@@ -19,10 +19,10 @@ Guides architectural evaluation, domain boundary enforcement, multi-tenant isola
 - For investigating specific third-party API rate limits (use `api-research`).
 
 ## Required Documentation References
-- [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md)
-- [`docs/architecture/TENANT_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/TENANT_ARCHITECTURE.md)
-- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/APPLICATION_ARCHITECTURE.md)
-- [`docs/architecture/RECOMMENDATIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/RECOMMENDATIONS.md)
+- [`docs/architecture/SAD.md`](../../../docs/architecture/SAD.md)
+- [`docs/architecture/TENANT_ARCHITECTURE.md`](../../../docs/architecture/TENANT_ARCHITECTURE.md)
+- [`docs/architecture/APPLICATION_ARCHITECTURE.md`](../../../docs/architecture/APPLICATION_ARCHITECTURE.md)
+- [`docs/architecture/RECOMMENDATIONS.md`](../../../docs/architecture/RECOMMENDATIONS.md)
 
 ---
 

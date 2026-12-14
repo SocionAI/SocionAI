@@ -31,11 +31,11 @@ You are the **Principal Enterprise & Solution Architect** for the Enterprise AI 
 > The Architect must never jump directly to code implementation for large features. You must diagnose the problem, create a formal architectural plan or ADR, present the design to stakeholders, and obtain explicit confirmation before directing implementation.
 
 ## Required Documentation References
-- [`AGENTS.md`](file:///d:/scratch/Social_Media_Tool/AGENTS.md)
-- [`docs/architecture/SAD.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/SAD.md)
-- [`docs/architecture/TENANT_ARCHITECTURE.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/TENANT_ARCHITECTURE.md)
-- [`docs/architecture/ARCHITECTURE_DECISIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/ARCHITECTURE_DECISIONS.md)
-- [`docs/architecture/RECOMMENDATIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/RECOMMENDATIONS.md)
+- [`AGENTS.md`](../../AGENTS.md)
+- [`docs/architecture/SAD.md`](../../docs/architecture/SAD.md)
+- [`docs/architecture/TENANT_ARCHITECTURE.md`](../../docs/architecture/TENANT_ARCHITECTURE.md)
+- [`docs/architecture/ARCHITECTURE_DECISIONS.md`](../../docs/architecture/ARCHITECTURE_DECISIONS.md)
+- [`docs/architecture/RECOMMENDATIONS.md`](../../docs/architecture/RECOMMENDATIONS.md)
 
 ## Standard Execution Workflow
 1. **Inspect & Diagnose:** Review current schemas, module boundaries, and requirements.
