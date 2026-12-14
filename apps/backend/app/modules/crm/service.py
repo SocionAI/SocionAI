@@ -80,8 +80,8 @@ async def ensure_crm_entitlement(
     db: AsyncSession, org_id: uuid.UUID, feature_key: str = "crm.enabled"
 ) -> None:
     decision = await check_entitlement(db, organization_id=org_id, feature_key=feature_key)
-    if not decision.allowed:
-        raise EntitlementDeniedException(feature_key, decision.reason)
+    if not decision.is_allowed:
+        raise EntitlementDeniedException(decision.code, decision.message, feature_key)
 
 
 def record_crm_audit(

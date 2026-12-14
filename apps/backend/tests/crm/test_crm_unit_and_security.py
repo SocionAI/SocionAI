@@ -537,9 +537,18 @@ async def test_crm_export_pii_masking_and_expiry() -> None:
             create_mock_result(scalars=[ct]),
         ]
     )
+    from app.core.entitlements import EntitlementDecision
+
     with patch(
         "app.modules.crm.service.check_entitlement",
-        new=AsyncMock(return_value=SimpleNamespace(allowed=True, reason="ok")),
+        new=AsyncMock(
+            return_value=EntitlementDecision(
+                is_allowed=True,
+                code="ALLOWED",
+                message="ok",
+                feature_key="crm.import_export.enabled",
+            )
+        ),
     ):
         job = await import_export.create_export_job(
             db,
@@ -671,9 +680,18 @@ async def test_import_preview_and_execute_with_duplicate_skip() -> None:
     csv_b64 = base64.b64encode(
         b"full_name,email,phone_e164\nExisting Person,existing@example.com,+15550101111\nNew Person,new@example.com,+15550102222\n"
     ).decode("ascii")
+    from app.core.entitlements import EntitlementDecision
+
     with patch(
         "app.modules.crm.service.check_entitlement",
-        new=AsyncMock(return_value=SimpleNamespace(allowed=True, reason="ok")),
+        new=AsyncMock(
+            return_value=EntitlementDecision(
+                is_allowed=True,
+                code="ALLOWED",
+                message="ok",
+                feature_key="crm.import_export.enabled",
+            )
+        ),
     ):
         job = await import_export.preview_import(
             db,
@@ -964,3 +982,42 @@ async def test_crm_list_endpoints_pagination_and_sorting_real_services() -> None
                 assert body["data"] == []
                 assert body["meta"]["sort_by"] == sort_col
                 assert body["meta"]["sort_order"] == "asc"
+
+
+@pytest.mark.asyncio
+async def test_ensure_crm_entitlement_uses_real_decision_fields() -> None:
+    from app.core.entitlements import EntitlementDecision, EntitlementDeniedException
+    from app.modules.crm import service as crm_service
+
+    db = create_mock_db_session()
+    org_id = uuid.uuid4()
+    with patch(
+        "app.modules.crm.service.check_entitlement",
+        new=AsyncMock(
+            return_value=EntitlementDecision(
+                is_allowed=True,
+                code="ALLOWED",
+                message="OK",
+                feature_key="crm.enabled",
+            )
+        ),
+    ):
+        await crm_service.ensure_crm_entitlement(db, org_id, "crm.enabled")
+
+    with (
+        patch(
+            "app.modules.crm.service.check_entitlement",
+            new=AsyncMock(
+                return_value=EntitlementDecision(
+                    is_allowed=False,
+                    code="FEATURE_NOT_IN_PLAN",
+                    message="CRM is not enabled on this plan.",
+                    feature_key="crm.enabled",
+                )
+            ),
+        ),
+        pytest.raises(EntitlementDeniedException) as exc_info,
+    ):
+        await crm_service.ensure_crm_entitlement(db, org_id, "crm.enabled")
+    assert exc_info.value.code == "FEATURE_NOT_IN_PLAN"
+    assert exc_info.value.status_code == 403

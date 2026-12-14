@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
+
 from tests.e2e.conftest import EvidenceRecorder, TrackedClient
 from tests.e2e.test_e2e_auth_tenancy_billing_business import _ensure_platform_admin_account
 
@@ -53,7 +55,8 @@ def _register_and_subscribe_org(
     return token, org_id
 
 
-def test_crm_lifecycle_pipeline_and_tenant_isolation_e2e(
+@pytest.mark.asyncio
+async def test_crm_lifecycle_pipeline_and_tenant_isolation_e2e(
     api_client: TrackedClient,
     evidence: EvidenceRecorder,
     run_id: str,
@@ -171,7 +174,18 @@ def test_crm_lifecycle_pipeline_and_tenant_isolation_e2e(
     assert analytics_resp.status_code == 200, analytics_resp.text
     assert analytics_resp.json()["data"]["total_contacts"] >= 1
 
-    admin_tok = _ensure_platform_admin_account(api_client, run_id, test_name)
+    admin_email = f"crm-admin-{run_id}@damco.example.com"
+    admin_pw = f"CrmAdminPass!{run_id}"
+    await _ensure_platform_admin_account(admin_email, admin_pw, "CRM Platform Admin")
+    login_admin = api_client.request(
+        "POST",
+        "/api/v1/auth/login",
+        test_name=test_name,
+        summary="Authenticate Platform Admin for CRM governance E2E",
+        json_body={"email": admin_email, "password": admin_pw},
+    )
+    assert login_admin.status_code == 200, login_admin.text
+    admin_tok = login_admin.json()["data"]["access_token"]
     admin_crm = api_client.request(
         "GET",
         "/api/v1/crm/admin/overview",
