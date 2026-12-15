@@ -783,8 +783,10 @@ def _apply_rls(table_name: str) -> None:
     op.execute(text(f"DROP POLICY IF EXISTS tenant_isolation_policy ON {table_name}"))
     op.execute(
         text(
-            f"CREATE POLICY tenant_isolation_policy ON {table_name} "
-            f"FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid)"
+            f"""CREATE POLICY tenant_isolation_policy ON {table_name}
+            FOR ALL
+            USING (organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid)
+            WITH CHECK (organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid)"""
         )
     )
 

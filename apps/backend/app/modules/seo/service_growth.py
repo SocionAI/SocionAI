@@ -50,7 +50,6 @@ from app.modules.integrations.meta.models import (
     MetaFacebookPage,
     MetaInstagramAccount,
 )
-from app.modules.integrations.models import IntegrationConnection, ProviderKey
 from app.modules.integrations.pinterest.models import PinterestAccount, PinterestBusinessMapping
 from app.modules.integrations.x.models import XAccount, XBusinessMapping
 from app.modules.integrations.youtube.models import YouTubeBusinessMapping, YouTubeChannel
@@ -76,6 +75,7 @@ from app.modules.seo.schemas import (
 )
 from app.modules.seo.service_core import (
     _enforce_quota_or_count,
+    _find_gsc_connection,
     _resolve_gsc_token,
     _stage_seo_event,
     _upsert_recommendation,
@@ -105,26 +105,11 @@ async def get_search_console_performance(
     days: int = 30,
 ) -> dict[str, Any]:
     website = await get_seo_website(db, ctx=ctx, website_id=website_id)
-    conn: IntegrationConnection | None = None
-    if website.gsc_connection_id:
-        conn = (
-            await db.execute(
-                select(IntegrationConnection).where(
-                    IntegrationConnection.id == website.gsc_connection_id,
-                    IntegrationConnection.organization_id == ctx.organization.id,
-                )
-            )
-        ).scalar_one_or_none()
-    if conn is None:
-        conn = (
-            await db.execute(
-                select(IntegrationConnection).where(
-                    IntegrationConnection.organization_id == ctx.organization.id,
-                    IntegrationConnection.provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
-                    IntegrationConnection.status == "CONNECTED",
-                )
-            )
-        ).scalar_one_or_none()
+    conn = await _find_gsc_connection(
+        db,
+        organization_id=ctx.organization.id,
+        connection_id=website.gsc_connection_id,
+    )
     if conn is None:
         return {
             "available": False,
@@ -169,15 +154,11 @@ async def inspect_website_url_in_gsc(
 ) -> dict[str, Any]:
     website = await get_seo_website(db, ctx=ctx, website_id=website_id)
     validated = await validate_external_url(inspection_url, require_https=False, resolve_dns=True)
-    conn = (
-        await db.execute(
-            select(IntegrationConnection).where(
-                IntegrationConnection.organization_id == ctx.organization.id,
-                IntegrationConnection.provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
-                IntegrationConnection.status == "CONNECTED",
-            )
-        )
-    ).scalar_one_or_none()
+    conn = await _find_gsc_connection(
+        db,
+        organization_id=ctx.organization.id,
+        connection_id=website.gsc_connection_id,
+    )
     if conn is None:
         return {
             "available": False,
@@ -1056,7 +1037,7 @@ async def generate_seo_ai_optimization(
     try:
         brand_ctx = await assemble_brand_context(
             db,
-            organization_id=ctx.organization.id,
+            tenant_context=ctx,
             business_id=payload.business_id,
             location_id=payload.location_id,
         )
@@ -1098,7 +1079,7 @@ async def generate_seo_ai_optimization(
                 user_prompt=prompt,
                 temperature=0.4,
                 max_output_tokens=1200,
-                response_format="json",
+                response_format="JSON",
                 metadata={"module": "seo", "content_type": payload.content_type},
             ),
         )
@@ -1176,7 +1157,6 @@ async def get_seo_dashboard(
         start_date=start_date,
         end_date=end_date,
         timezone_name=timezone_name,
-        compare_previous=True,
     )
 
     site_stmt = select(SeoWebsite).where(
@@ -1189,8 +1169,10 @@ async def get_seo_dashboard(
         site_stmt = site_stmt.where(SeoWebsite.primary_domain == domain.strip().lower())
     if location_id:
         site_stmt = site_stmt.where(SeoWebsite.location_id == location_id)
-    if ctx.restricted_business_ids is not None:
-        site_stmt = site_stmt.where(SeoWebsite.business_id.in_(ctx.restricted_business_ids))
+    if ctx.is_agency_delegate and ctx.restricted_business_ids:
+        site_stmt = site_stmt.where(
+            SeoWebsite.business_id.in_([uuid.UUID(str(b)) for b in ctx.restricted_business_ids])
+        )
 
     websites = list((await db.execute(site_stmt)).scalars().all())
     site_ids = [w.id for w in websites]
@@ -1255,15 +1237,7 @@ async def get_seo_dashboard(
     keywords = list((await db.execute(kw_stmt)).scalars().all())
 
     measured_kws = [k for k in keywords if k.latest_impressions is not None]
-    gsc_conn = (
-        await db.execute(
-            select(IntegrationConnection).where(
-                IntegrationConnection.organization_id == ctx.organization.id,
-                IntegrationConnection.provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
-                IntegrationConnection.status == "CONNECTED",
-            )
-        )
-    ).scalar_one_or_none()
+    gsc_conn = await _find_gsc_connection(db, organization_id=ctx.organization.id)
 
     if measured_kws:
         search_impressions: int | None = sum(int(k.latest_impressions or 0) for k in measured_kws)
@@ -1366,12 +1340,10 @@ async def get_seo_dashboard(
             "preset": preset,
             "start_date": window.start_date.isoformat(),
             "end_date": window.end_date.isoformat(),
-            "previous_start_date": window.previous_start_date.isoformat()
-            if window.previous_start_date
+            "previous_start_date": window.prev_start_date.isoformat()
+            if window.prev_start_date
             else None,
-            "previous_end_date": window.previous_end_date.isoformat()
-            if window.previous_end_date
-            else None,
+            "previous_end_date": window.prev_end_date.isoformat() if window.prev_end_date else None,
             "timezone_name": window.timezone_name,
         },
         "kpis": {

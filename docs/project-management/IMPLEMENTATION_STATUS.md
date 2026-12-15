@@ -969,6 +969,11 @@ build validation. These focused checks precede the final combined checkpoint.
 - **Cross-Platform Interfaces:**
   - Shared `@damco/ts-types` (`packages/ts-types/src/seo.ts`), Customer Web `SEO & SMO` workspace (`SeoWorkspacePanel.tsx`, `SeoAuditAndKeywordsViews.tsx`, `SeoGrowthAndReportsViews.tsx`), Admin Web `SEO & Crawler` (`AdminSeoSettingsPanel.tsx`), and Mobile `SEO & SMO` (`apps/mobile/app/(tabs)/seo.tsx`).
 
+### 28.2 Verification & Deferred Live-Provider Boundaries
+- **Isolated Containerized & Sandbox Verification (`verify_backend_services.ps1 -VerifyPortals`, Run `fb0ee96082f344f4950d18f11dfa75fc`):** Executed against `pgvector/pgvector:pg16` (`NOSUPERUSER NOBYPASSRLS` application role), `redis:7.2-alpine`, `pgsty/silo:latest`, Mailpit, FastAPI API, Celery Worker, and Celery Beat. Fixed `20261203_0027` RLS `NULLIF(..., '')::uuid`, `_find_gsc_connection` provider join (`IntegrationProvider`), `resolve_date_window` / `prev_*` dashboard bounds, `OAuthTokenBundle.raw_metadata` & `DiscoveredExternalAccount.provider_account_id` in `GoogleSearchConsoleAdapter`, `is_agency_delegate and restricted_business_ids` filtering in `service_core`/`service_growth`, `assemble_brand_context(tenant_context=...)` in `generate_seo_ai_optimization`, per-org `admin/seo/overview` RLS binding, and `web-customer` logout query cancellation.
+- **Verified Suites (`exit_code: 0`):** Backend unit/integration suite (**878/878**), isolated Docker backend E2E (**60/60**, including `test_e2e_seo.py`), Chromium Playwright portal workflows (**18/18**, including `tests/e2e/playwright/seo.spec.ts`), `pnpm type-check`, `pnpm lint`, `pnpm build`, `@damco/ui` (**43/43**), `web-customer` (**121/121**), `web-admin` (**34/34**), `mobile` (**45/45**), `ruff check`, and `cspell`.
+- **Deferred External Live Credentials:** Live Google Search Console OAuth/API queries (`google_search_console`) and commercial third-party backlink API keys (`BacklinkProviderPort` external adapters) are verified only via deterministic sandbox adapters (`GoogleSearchConsoleAdapter` sandbox mode, `SandboxMockBacklinkProvider`) and await production domain deployment credentials per explicit user directive.
+
 ---
 
 ## 29. Milestone 29 — Advanced AI Creative Studio, Brand Asset Management & Enterprise Design Templates (Prompt 37)

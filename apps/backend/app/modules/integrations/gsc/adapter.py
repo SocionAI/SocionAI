@@ -123,7 +123,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
                 refresh_token=f"mock_gsc_refresh_{digest}",
                 expires_in_seconds=3600,
                 granted_scopes=scopes or ["https://www.googleapis.com/auth/webmasters.readonly"],
-                account_type="GSC_SITE_PROPERTY",
+                raw_metadata={"account_type": "GSC_SITE_PROPERTY"},
             )
         spec = PROVIDER_SEEDS_BY_KEY[ProviderKey.GOOGLE_SEARCH_CONSOLE.value]
         raw = await self._client.exchange_code(
@@ -139,7 +139,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
             refresh_token=raw.get("refresh_token"),
             expires_in_seconds=int(raw.get("expires_in", 3600)),
             granted_scopes=str(raw.get("scope", "")).split(),
-            account_type="GSC_SITE_PROPERTY",
+            raw_metadata={"account_type": "GSC_SITE_PROPERTY"},
         )
 
     async def refresh_token(
@@ -158,7 +158,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
                 refresh_token=refresh_token,
                 expires_in_seconds=3600,
                 granted_scopes=["https://www.googleapis.com/auth/webmasters.readonly"],
-                account_type="GSC_SITE_PROPERTY",
+                raw_metadata={"account_type": "GSC_SITE_PROPERTY"},
             )
         spec = PROVIDER_SEEDS_BY_KEY[ProviderKey.GOOGLE_SEARCH_CONSOLE.value]
         raw = await self._client.refresh_access_token(
@@ -172,7 +172,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
             refresh_token=raw.get("refresh_token") or refresh_token,
             expires_in_seconds=int(raw.get("expires_in", 3600)),
             granted_scopes=str(raw.get("scope", "")).split(),
-            account_type="GSC_SITE_PROPERTY",
+            raw_metadata={"account_type": "GSC_SITE_PROPERTY"},
         )
 
     async def revoke_token(
@@ -334,7 +334,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
             return SyncPageResult(items_processed=0, has_more=False)
         rows = await self.query_search_analytics(
             access_token=access_token,
-            site_url=accounts[0].external_account_id,
+            site_url=accounts[0].provider_account_id,
             start_date="2026-11-01",
             end_date="2026-11-30",
             dimensions=["query"],
@@ -345,7 +345,7 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
             items_processed=len(rows.get("rows", [])),
             next_cursor=None,
             has_more=False,
-            metadata={"site_url": accounts[0].external_account_id},
+            metadata={"site_url": accounts[0].provider_account_id},
         )
 
     async def query_search_analytics(

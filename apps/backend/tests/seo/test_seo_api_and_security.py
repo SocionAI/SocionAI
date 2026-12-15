@@ -113,6 +113,29 @@ def test_alembic_migration_0027_enforces_rls_on_all_seo_tables() -> None:
 @pytest.mark.asyncio
 async def test_google_search_console_adapter_sandbox_and_mock_http() -> None:
     adapter = GoogleSearchConsoleAdapter(sandbox_mode=True)
+    token_bundle = await adapter.exchange_authorization_code(
+        provider_key="google_search_console",
+        token_url="https://oauth2.googleapis.com/token",
+        code="mock_gsc_code",
+        redirect_uri="http://localhost:3001/integrations/callback",
+        client_id="cid",
+        client_secret="csec",
+    )
+    assert token_bundle.access_token.startswith("mock_gsc_access_")
+    refreshed = await adapter.refresh_token(
+        provider_key="google_search_console",
+        token_url="https://oauth2.googleapis.com/token",
+        refresh_token=token_bundle.refresh_token or "mock_gsc_ref",
+        client_id="cid",
+        client_secret="csec",
+    )
+    assert refreshed.access_token.startswith("mock_gsc_access_ref_")
+    sync_page = await adapter.fetch_sync_page(
+        provider_key="google_search_console",
+        access_token="mock_gsc",
+        resource_type="search_analytics",
+    )
+    assert sync_page.items_processed > 0
     accounts = await adapter.discover_accounts(
         provider_key="google_search_console", access_token="mock_gsc"
     )
@@ -231,7 +254,7 @@ async def test_seo_ai_optimization_uses_gateway_and_finops() -> None:
         patch(
             "app.modules.seo.service_growth.assemble_brand_context",
             AsyncMock(return_value=fake_brand),
-        ),
+        ) as mock_brand_ctx,
         patch(
             "app.modules.seo.service_growth.execute_text_with_failover",
             AsyncMock(
@@ -251,6 +274,12 @@ async def test_seo_ai_optimization_uses_gateway_and_finops() -> None:
                 keywords=["local seo"],
             ),
         )
+    mock_brand_ctx.assert_awaited_once_with(
+        db,
+        tenant_context=ctx,
+        business_id=biz_id,
+        location_id=None,
+    )
     assert res["requires_human_approval"] is True
     assert res["is_editable_draft"] is True
     assert res["tokens_used"] == 200
@@ -620,3 +649,47 @@ async def test_seo_scheduled_sweep_uses_task_scoped_session_safely() -> None:
     assert res1 == {"dispatched": 0}
     assert res2 == {"dispatched": 0}
     assert calls == 2
+
+
+@pytest.mark.asyncio
+async def test_seo_dashboard_executes_date_window_and_gsc_provider_join() -> None:
+    """Exercise get_seo_dashboard directly (no mocking of resolve_date_window or _find_gsc_connection)."""
+    org_id = uuid.uuid4()
+    ctx = SimpleNamespace(
+        organization=SimpleNamespace(id=org_id),
+        is_agency_delegate=False,
+        restricted_business_ids=[],
+    )
+    db = create_mock_db_session()
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalars=[]),  # websites
+            create_mock_result(scalar=0),  # audits_completed
+            create_mock_result(scalar=0),  # critical_issues
+            create_mock_result(scalar=0),  # resolved_recs
+            create_mock_result(scalar=0),  # open_recs
+            create_mock_result(scalars=[]),  # keywords
+            create_mock_result(scalar=None),  # _find_gsc_connection
+            create_mock_result(scalars=[]),  # ga4_maps
+            create_mock_result(scalars=[]),  # ga4_records
+            create_mock_result(scalars=[]),  # smo_rows
+        ]
+    )
+
+    payload = await service_growth.get_seo_dashboard(db, ctx=ctx, preset="last_30d")  # type: ignore[arg-type]
+
+    assert payload["period"]["preset"] == "last_30d"
+    assert payload["kpis"]["websites_monitored"] == 0
+    assert payload["kpis"]["search_availability_status"] == "NOT_CONNECTED"
+    assert payload["kpis"]["ga4_availability_status"] == "NOT_CONNECTED"
+    assert payload["kpis"]["social_availability_status"] == "NOT_SYNCHRONIZED"
+
+    # Non-delegate empty restricted_business_ids must NOT emit an empty IN() filter.
+    site_sql = str(db.execute.await_args_list[0].args[0])
+    assert "business_id IN" not in site_sql
+
+    # Verify the GSC connection lookup SQL joins integration_providers cleanly.
+    gsc_stmt = db.execute.await_args_list[6].args[0]
+    compiled_sql = str(gsc_stmt)
+    assert "integration_providers" in compiled_sql
+    assert "integration_connections" in compiled_sql

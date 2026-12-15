@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
 from app.core.authorization import Permission, PlatformPermission
-from app.core.database import get_db_session
+from app.core.database import bind_organization_context, get_db_session
 from app.core.tenancy import (
     TenantContext,
     require_permission,
@@ -65,6 +65,7 @@ from app.modules.seo.schemas import (
     SeoWebsiteDTO,
     SeoWebsiteUpdateDTO,
 )
+from app.modules.tenancy.models import Organization
 
 seo_router = APIRouter(prefix="/seo", tags=["Enterprise SEO & SMO"])
 admin_seo_router = APIRouter(prefix="/platform/admin/seo", tags=["Admin SEO & Crawler Governance"])
@@ -798,13 +799,44 @@ async def admin_seo_overview_endpoint(
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
-    settings_rows = list((await db.execute(select(SeoSettings))).scalars().all())
-    providers = list((await db.execute(select(SeoBacklinkProviderConfig))).scalars().all())
-    schedules = list(
-        (await db.execute(select(SeoAuditSchedule).where(SeoAuditSchedule.is_deleted.is_(False))))
+    org_ids = list(
+        (await db.execute(select(Organization.id).where(Organization.deleted_at.is_(None))))
         .scalars()
         .all()
     )
+    settings_rows: list[SeoSettings] = []
+    providers: list[SeoBacklinkProviderConfig] = []
+    schedules: list[SeoAuditSchedule] = []
+    for org_id in org_ids:
+        await bind_organization_context(db, org_id)
+        settings_rows.extend(
+            (await db.execute(select(SeoSettings).where(SeoSettings.organization_id == org_id)))
+            .scalars()
+            .all()
+        )
+        providers.extend(
+            (
+                await db.execute(
+                    select(SeoBacklinkProviderConfig).where(
+                        SeoBacklinkProviderConfig.organization_id == org_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        schedules.extend(
+            (
+                await db.execute(
+                    select(SeoAuditSchedule).where(
+                        SeoAuditSchedule.organization_id == org_id,
+                        SeoAuditSchedule.is_deleted.is_(False),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
     return StandardResponseEnvelope(
         data={
             "organizations_configured": len(settings_rows),

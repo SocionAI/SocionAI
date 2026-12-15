@@ -120,6 +120,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     setLogoutError(null);
     setIsSigningOut(true);
     try {
+      await queryClient.cancelQueries();
       await logoutCookieSession();
     } catch {
       setLogoutError("We couldn't confirm sign-out. Select Sign Out to try again.");

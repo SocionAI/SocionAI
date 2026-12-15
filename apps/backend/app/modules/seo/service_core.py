@@ -53,7 +53,12 @@ from app.modules.integrations.gbp.models import (
 )
 from app.modules.integrations.google_ads.models import GoogleAdsBusinessMapping, GoogleAdsKeyword
 from app.modules.integrations.gsc.adapter import GoogleSearchConsoleAdapter
-from app.modules.integrations.models import IntegrationConnection, ProviderKey
+from app.modules.integrations.models import (
+    ConnectionLifecycleStatus,
+    IntegrationConnection,
+    IntegrationProvider,
+    ProviderKey,
+)
 from app.modules.integrations.vault import TokenVaultService
 from app.modules.seo.analyzers import analyze_crawl_session, extract_links_from_html
 from app.modules.seo.backlinks import encrypt_provider_secret
@@ -573,8 +578,10 @@ async def list_seo_websites(
     if business_id is not None:
         await authorize_business_access(db, ctx, business_id, Permission.SEO_VIEW.value)
         stmt = stmt.where(SeoWebsite.business_id == business_id)
-    elif ctx.restricted_business_ids is not None:
-        stmt = stmt.where(SeoWebsite.business_id.in_(ctx.restricted_business_ids))
+    elif ctx.is_agency_delegate and ctx.restricted_business_ids:
+        stmt = stmt.where(
+            SeoWebsite.business_id.in_([uuid.UUID(str(b)) for b in ctx.restricted_business_ids])
+        )
 
     if verification_status:
         stmt = stmt.where(SeoWebsite.verification_status == verification_status)
@@ -1605,26 +1612,11 @@ async def sync_website_keywords_from_sources(
     gsc_source = "UNAVAILABLE"
 
     # 1. Google Search Console
-    conn: IntegrationConnection | None = None
-    if website.gsc_connection_id:
-        conn = (
-            await db.execute(
-                select(IntegrationConnection).where(
-                    IntegrationConnection.id == website.gsc_connection_id,
-                    IntegrationConnection.organization_id == ctx.organization.id,
-                )
-            )
-        ).scalar_one_or_none()
-    if conn is None:
-        conn = (
-            await db.execute(
-                select(IntegrationConnection).where(
-                    IntegrationConnection.organization_id == ctx.organization.id,
-                    IntegrationConnection.provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
-                    IntegrationConnection.status == "CONNECTED",
-                )
-            )
-        ).scalar_one_or_none()
+    conn = await _find_gsc_connection(
+        db,
+        organization_id=ctx.organization.id,
+        connection_id=website.gsc_connection_id,
+    )
 
     if conn is not None:
         access_token = await _resolve_gsc_token(db, conn)
@@ -1763,6 +1755,43 @@ async def sync_website_keywords_from_sources(
         "google_ads_keywords_linked": len(ads_kws),
         "volume_and_difficulty_status": "UNAVAILABLE_NO_EXTERNAL_VENDOR",
     }
+
+
+async def _find_gsc_connection(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    connection_id: uuid.UUID | None = None,
+) -> IntegrationConnection | None:
+    """Resolve an active Google Search Console connection via IntegrationProvider join."""
+    if connection_id is not None:
+        conn = (
+            await db.execute(
+                select(IntegrationConnection).where(
+                    IntegrationConnection.id == connection_id,
+                    IntegrationConnection.organization_id == organization_id,
+                    IntegrationConnection.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if conn is not None:
+            return conn
+    return (
+        await db.execute(
+            select(IntegrationConnection)
+            .join(
+                IntegrationProvider,
+                IntegrationProvider.id == IntegrationConnection.provider_id,
+            )
+            .where(
+                IntegrationConnection.organization_id == organization_id,
+                IntegrationConnection.is_deleted.is_(False),
+                IntegrationConnection.status == ConnectionLifecycleStatus.CONNECTED.value,
+                IntegrationProvider.provider_key == ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
 
 
 async def _resolve_gsc_token(db: AsyncSession, conn: IntegrationConnection) -> str:
