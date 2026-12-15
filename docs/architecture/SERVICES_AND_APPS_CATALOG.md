@@ -17,11 +17,11 @@ Defined in [`docker-compose.yml`](../../docker-compose.yml) (plus environment ov
 | **`redis`** | `marketing_platform_redis` | Redis 7.2 Alpine (`redis:7.2-alpine`) | `6379` | DB `0`: cache, JWT/rate-limit buckets, FinOps token reservations, distributed locks; DB `1`: Celery broker; DB `2`: Celery result backend. |
 | **`minio`** | `marketing_platform_minio` | Silo S3 (`pgsty/silo:latest`, MinIO-compatible) | `9000` (API)<br/>`9001` (Console) | Direct-to-object presigned media uploads/downloads (`marketing-platform-media` bucket) for brand kits, AI creatives, publishing attachments, and social media assets. |
 | **`mailpit`** | `marketing_platform_mailpit` | Mailpit (`axllent/mailpit:latest`, DEV only) | `1025` (SMTP)<br/>`8025` (Web UI) | Local DEV transactional email & OTP capture server + web inbox (disabled in QA/PROD; Windows native fallback via `notifications/dev_mail_server.py`). |
-| **`backend`** | `marketing_platform_backend` | Python 3.12 + FastAPI (`Dockerfile.backend`) | `8000` | Runs `alembic upgrade head` on startup and serves the versioned REST OpenAPI gateway (`/api/v1/*`, `/docs`, `/redoc`). |
+| **`backend`** | `marketing_platform_backend` | Python 3.15.2 + FastAPI (`Dockerfile.backend`) | `8000` | Runs behind one-shot `migrate` (`alembic upgrade head`) and serves the versioned REST OpenAPI gateway (`/api/v1/*`, `/docs`, `/redoc`). |
 | **`worker`** | `marketing_platform_worker` | Celery Distributed Worker | *(internal)* | Consumes isolated queues `-Q default,publishing,ai_gen,sync` with late acks (`task_acks_late=True`) and worker-lost requeuing. |
 | **`beat`** | `marketing_platform_beat` | Celery Beat Scheduler | *(internal)* | Triggers 18 periodic sweeps (publishing dispatch, approvals SLAs, Inbox SLAs, campaign lifecycle sweeps, and social channel sync/dispatch). |
-| **`web-admin`** | `marketing_platform_web_admin` | Next.js 15 + React 19 (`Dockerfile.web-admin`) | `3000` | DAMCO Platform Control Center for platform super-admins, release engineers, billing ops, and AI governance. |
-| **`web-customer`** | `marketing_platform_web_customer` | Next.js 15 + React 19 (`Dockerfile.web-customer`) | `3001` | Tenant Customer & Agency Portal unifying omnichannel marketing, AI Creative Studio, Campaigns, Approvals, Calendar, Inbox, Analytics, and Billing. |
+| **`web-admin`** | `marketing_platform_web_admin` | Next.js 16.4.6 + React 19.3.1 (`Dockerfile.web-admin`) | `3000` | DAMCO Platform Control Center for platform super-admins, release engineers, billing ops, and AI governance. |
+| **`web-customer`** | `marketing_platform_web_customer` | Next.js 16.4.6 + React 19.3.1 (`Dockerfile.web-customer`) | `3001` | Tenant Customer & Agency Portal unifying omnichannel marketing, AI Creative Studio, Campaigns, Approvals, Calendar, Inbox, Analytics, and Billing. |
 
 ### Celery Task Queues & Periodic Beat Schedule ([`celery_app.py`](../../apps/backend/app/core/celery_app.py))
 
@@ -179,14 +179,19 @@ Protected by `CustomerAuthGate.tsx` (login, registration, Forgot Password 2-step
 | **Analytics & Growth** | `google_ads`, `google_analytics` | `GoogleAdsPanel`, `GoogleAnalyticsPanel` | Google Ads account mapping, campaign/budget creation & GAQL metrics; GA4 property mapping, traffic & conversion analytics. |
 | **Account** | `billing`, `support` | `BillingUsagePanel`, `CustomerReportsAndSupportPanel` | Plan checkout/coupon upgrades, quota usage meters, invoices; cross-module CSV/JSON exports & diagnostic support ticket portal. |
 
-### 4.3 Mobile Companion App (`apps/mobile` — React Native + Expo SDK 52)
+### 4.3 Mobile Companion App (`apps/mobile` — React Native + Expo SDK 58)
 File-based routing under `apps/mobile/app/` styled with NativeWind, backed by Zustand session state (`session.ts`), strict `apiClient.ts`, and `EnvironmentPill.tsx`:
 - `(auth)/login.tsx`: Tenant login and environment tier display.
 - `(tabs)/index.tsx`: Executive snapshot of unread Inbox, pending approvals, and active campaigns.
 - `(tabs)/campaigns.tsx`: Mobile Campaign Directory with status filtering, detail KPIs, pause/resume/submit transitions, and budget utilization meters.
+- `(tabs)/creative.tsx`: Mobile AI Creative Studio & Brand Assets gallery/prompt runner.
 - `(tabs)/approvals.tsx`: Swipe/tap review queue for pending publishing schedules and campaigns (`Approve` / `Request Revision` / `Reject`).
 - `(tabs)/inbox.tsx`: Priority customer threads and quick operator replies.
 - `(tabs)/calendar.tsx`: Upcoming scheduled posts timeline across connected networks.
+- `(tabs)/crm.tsx`: Mobile CRM contacts, leads, pipeline stages, and follow-up tasks.
+- `(tabs)/seo.tsx`: Mobile SEO & SMO site audits, tracked keywords, and alerts.
+- `(tabs)/analytics.tsx`: Mobile cross-channel BI analytics summary.
+- `automations/index.tsx`: Mobile workflow automations status and run viewer.
 - `(tabs)/accounts.tsx`: Organization switcher, connection health summary, and sign-out controls.
 
 ### 4.4 Shared Workspace Packages (`packages/`)
@@ -206,12 +211,12 @@ Root PowerShell orchestrator [`enterprise.ps1`](../../enterprise.ps1) automates 
 
 > **Safety Guardrail:** Both seeders refuse execution if `ENVIRONMENT == "production"` and never dispatch calls to external SaaS APIs (`SandboxMockAdapter`).
 
-| Role | Organization | Email | Password | Portal |
+| Role | Organization | Email | Password | Portal / App |
 | :--- | :--- | :--- | :--- | :--- |
-| Platform Super Admin | *(Platform Plane)* | `admin@damco.example.com` | `AdminPass123!` | `http://localhost:3000` |
-| Tenant Owner | `DAMCO Demo Retail Group` | `owner@damco.example.com` | `OwnerPass123!` | `http://localhost:3001` |
-| Tenant Admin | `DAMCO Demo Retail Group` | `orgadmin@damco.example.com` | `OrgAdmin123!` | `http://localhost:3001` |
-| Tenant Member | `DAMCO Demo Retail Group` | `member@damco.example.com` | `MemberPass123!` | `http://localhost:3001` |
-| Collaborator | `DAMCO Demo Retail Group` | `collab@damco.example.com` | `CollabPass123!` | `http://localhost:3001` |
-| Viewer | `DAMCO Demo Retail Group` | `viewer@damco.example.com` | `ViewerPass123!` | `http://localhost:3001` |
-| Partner Agency Owner | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | `http://localhost:3001` |
+| Platform Super Admin | *(Platform Plane)* | `admin@damco.example.com` | `AdminPass123!` | `http://localhost:3000` (`apps/web-admin`) |
+| Tenant Owner | `DAMCO Demo Retail Group` | `owner@damco.example.com` | `OwnerPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Tenant Admin | `DAMCO Demo Retail Group` | `orgadmin@damco.example.com` | `OrgAdminPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Tenant Member | `DAMCO Demo Retail Group` | `member@damco.example.com` | `MemberPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Collaborator | `DAMCO Demo Retail Group` | `collaborator@damco.example.com` | `CollabPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Viewer | `DAMCO Demo Retail Group` | `viewer@damco.example.com` | `ViewerPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Partner Agency Owner | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | `http://localhost:3001` & `apps/mobile` |

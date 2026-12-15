@@ -58,12 +58,13 @@ Social_Media_Tool/
 ├── GEMINI.md                # Gemini CLI & Antigravity IDE Configuration
 ├── CLAUDE.md                # Claude Code Configuration
 ├── enterprise.ps1           # Unified Enterprise CLI Orchestrator (Dev, Test, E2E, Deploy)
-├── docker-compose.yml       # Full 7-service Compose stack (Postgres, Redis, Silo S3, Backend, Worker, Portals)
+├── docker-compose.yml       # Full 9-service (+ migrate job) DEV Compose stack (Postgres, Redis, Silo S3, Mailpit, Backend, Worker, Beat, Portals)
 │
 ├── apps/
 │   ├── backend/             # Python 3.15.2 + FastAPI + SQLAlchemy 2.0 + Celery
 │   ├── web-admin/           # Next.js 16.4.6 + React 19.3.1 + TypeScript (Admin Console, :3000)
-│   └── web-customer/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Agency Portal, :3001)
+│   ├── web-customer/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Agency Portal, :3001)
+│   └── mobile/              # Expo SDK 58 + React Native 0.88 + TypeScript (Mobile App, :8000 API)
 │
 ├── packages/
 │   ├── ui/                  # Shared UI Design System (Tailwind CSS v4 + DAMCO Identity)
@@ -110,12 +111,12 @@ Social_Media_Tool/
 .\enterprise.ps1 -Action stop
 ```
 
-### Docker Compose Stack (All 7 Services)
+### Docker Compose Stack (All 9 Runtime Services)
 ```powershell
 # Start PostgreSQL 16 (pgvector), Redis 7.2, and Silo S3 only
 docker compose up -d --wait db redis minio
 
-# Build and start all 7 platform containers
+# Build and start all 9 runtime containers (plus one-shot migrate job)
 docker compose up -d --build --wait
 
 # Seed default role accounts against the running Docker Postgres database
@@ -138,9 +139,9 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 
 | Role | Scope / Flag | Email | Password | Permissions |
 | :--- | :--- | :--- | :--- | :--- |
-| **Platform Administrator** | `is_platform_admin=true`<br/>`DAMCO Platform Administration` (`ENTERPRISE` · `OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Full cross-platform governance: Organizations inspect/suspend/reinstate, Plans & Coupons CRUD, Feature Catalogue, Taxonomy seeding, Health & Celery worker diagnostics |
+| **Platform Administrator (`SUPER_ADMIN`)** | `is_platform_admin=true`<br/>`DAMCO Platform Administration` (`ENTERPRISE` · `OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Full cross-platform governance: Organizations inspect/suspend/reinstate, Plans & Coupons CRUD, Feature Catalogue, Taxonomy seeding, Health & Celery worker diagnostics, Security/SOC & DR controls |
 
-> Note: Non-admin accounts are automatically blocked from signing into the Admin Console (`http://localhost:3000`).
+> Note: Non-admin accounts are automatically blocked from signing into the Admin Console (`http://localhost:3000`). Additional platform RBAC roles (`OPS_ADMIN`, `SUPPORT_ADMIN`, `SECURITY_ADMIN`, `BILLING_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`) are defined in [`apps/backend/app/core/authorization.py`](./apps/backend/app/core/authorization.py); `scripts/seed_default_accounts.py` seeds `admin@damco.example.com` with full `SUPER_ADMIN` effective access by default.
 
 ### 2. Customer & Agency Portal (`http://localhost:3001`)
 
@@ -153,13 +154,19 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 | **Read-Only Viewer (`VIEWER`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `viewer@damco.example.com` | `ViewerPass123!` | Read-only access to workspace overview, billing views, businesses, branches, catalogue, brand guidelines, and analytics |
 | **Partner Agency Owner (`OWNER`)** | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | Full owner control on `AGENCY` workspace + Agency profile (`agency:request` / `agency:assign` delegation workflows) |
 
-### 3. API Gateway, Infrastructure & Backing Services
+### 3. Mobile Companion App (`apps/mobile` — Expo SDK 58 / React Native)
+
+- **Backend API Endpoint:** `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:8000` in `DEV`, or `http://10.0.2.2:8000` inside an Android emulator) via `POST /api/v1/auth/login`.
+- **Supported Seeded Accounts:** Uses the exact same role accounts listed above — all **Customer & Agency roles** (`owner@damco.example.com`, `orgadmin@damco.example.com`, `member@damco.example.com`, `collaborator@damco.example.com`, `viewer@damco.example.com`, `agency@damco.example.com`) sign into their respective workspaces, and `admin@damco.example.com` can sign into `DAMCO Platform Administration`. Role-based RBAC permissions apply identically across the mobile tabs (`Home`, `Campaigns`, `Creative Studio`, `Approvals`, `Inbox`, `Calendar`, `CRM`, `SEO & SMO`, `Analytics`, `Automations`, `Accounts`).
+
+### 4. API Gateway, Infrastructure & Backing Services
 
 | Service | Endpoint / URL | Username / Access Key | Password / Secret Key | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **FastAPI OpenAPI Swagger UI** | `http://localhost:8000/docs` | Bearer JWT (from `/api/v1/auth/login`) | N/A | Interactive REST API explorer |
-| **PostgreSQL 16 (`pgvector`)** | `localhost:5432` (DB: `marketing_platform`) | `postgres` | `dev_postgres_secret` | Enforces Row-Level Security (`RLS`) |
-| **Redis 7.2 Broker & Cache** | `localhost:6379` | *(default user)* | `dev_redis_secret` | DB 0 cache, DB 1/2 Celery broker & results |
+| **DEV Email Inbox (Mailpit)** | Web: `http://localhost:8025`<br/>SMTP: `localhost:1025` | *(none required in DEV)* | *(none required in DEV)* | Captures registration, verification & password-reset OTP emails locally |
+| **PostgreSQL 16 (`pgvector`)** | `localhost:5432` (DB: `marketing_platform`) | Admin: `postgres`<br/>App Role: `gbs_app` | `dev_postgres_secret` (or `.env` value) | App role enforces Row-Level Security (`RLS`) |
+| **Redis 7.2 Broker & Cache** | `localhost:6379` | *(default user)* | `dev_redis_secret` (or `.env` value) | DB 0 cache, DB 1/2 Celery broker & results |
 | **Silo / MinIO S3 Object Store** | API: `http://localhost:9000`<br/>Console: `http://localhost:9001` | `minioadmin` | `minioadmin` | Bucket: `marketing-platform-media` |
 
 ---
