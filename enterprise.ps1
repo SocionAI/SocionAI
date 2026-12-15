@@ -1063,7 +1063,8 @@ try {
         'report' { Show-LatestAuditReport }
         'release-report' { Show-ReleaseReadinessReport }
         'env-validate' {
-            Assert-LocalRuntimeEndpoints
+            Assert-LocalRuntimeEndpoints -Map (Read-EnvMap (Resolve-EnvFilePath))
+            Write-Host '[PASS] Local runtime environment and endpoint routing validated.' -ForegroundColor Green
             $validateScript = Join-Path $Root 'scripts\validate_infrastructure.ps1'
             Invoke-External -Executable 'powershell' -Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $validateScript) | Out-Null
         }
