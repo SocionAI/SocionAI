@@ -13,4 +13,6 @@ enableGlobalVirtualStore: false
 verifyDepsBeforeRun: error
 overrides:
   postcss: ^8.5.34
-  "@expo/fingerprint@0.22.0>minimatch": ^11.0.9
+  "@expo/fingerprint@0.22.0>minimatch": ^11.0.10
+  "minimatch@^11.0.0": ^11.0.10
+  "cross-spawn@^7.0.0": ^7.1.1
