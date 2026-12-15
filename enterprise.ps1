@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Enterprise AI Business Growth Platform - Unified Enterprise CLI Orchestrator
 .DESCRIPTION
