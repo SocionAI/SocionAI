@@ -43,7 +43,11 @@ type CrmSubView =
   | "import_export"
   | "settings";
 
-export function CrmWorkspacePanel(): React.ReactElement {
+export function CrmWorkspacePanel({
+  onOpenSetup,
+}: {
+  onOpenSetup?: () => void;
+} = {}): React.ReactElement {
   const { activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [subView, setSubView] = useState<CrmSubView>("dashboard");
@@ -680,7 +684,7 @@ export function CrmWorkspacePanel(): React.ReactElement {
       {subView === "activities" && <CrmActivitiesView onError={setErrorMsg} onSuccess={notifyOk} />}
       {subView === "segments" && <CrmSegmentsView onError={setErrorMsg} onSuccess={notifyOk} />}
       {subView === "import_export" && <CrmImportExportView onError={setErrorMsg} onSuccess={notifyOk} />}
-      {subView === "settings" && <CrmSettingsView onError={setErrorMsg} onSuccess={notifyOk} />}
+      {subView === "settings" && <CrmSettingsView onError={setErrorMsg} onSuccess={notifyOk} onOpenSetup={onOpenSetup} />}
 
       <ConfirmDialog
         open={mergeConfirm !== null}

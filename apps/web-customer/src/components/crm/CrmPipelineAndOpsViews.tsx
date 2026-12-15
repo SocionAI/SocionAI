@@ -784,9 +784,11 @@ export function CrmImportExportView({
 export function CrmSettingsView({
   onError,
   onSuccess,
+  onOpenSetup,
 }: {
   onError: (msg: string | null) => void;
   onSuccess: (msg: string) => void;
+  onOpenSetup?: () => void;
 }): React.ReactElement {
   const { activeOrgId } = useCustomerSessionStore();
   const queryClient = useQueryClient();
@@ -951,6 +953,19 @@ export function CrmSettingsView({
 
       <PulseCard title="Lifecycle Stages, Tags, Custom Fields & AI Governance">
         <div className="space-y-3 text-xs">
+          {onOpenSetup && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-3 py-2 dark:border-[#3A322C] dark:bg-[#1E1813]">
+              <span>Need to connect Google Calendar, WhatsApp, Meta Lead Ads, or X BYOK?</span>
+              <button
+                type="button"
+                data-testid="crm-open-setup-hub-btn"
+                onClick={onOpenSetup}
+                className="rounded bg-[#E32200] px-2.5 py-1 font-bold text-white"
+              >
+                Open Setup & Service Connections
+              </button>
+            </div>
+          )}
           <div>
             <p className="mb-1 font-bold">Configured Lifecycle Stages ({stagesQuery.data?.length ?? 0})</p>
             <div className="flex flex-wrap gap-1.5">

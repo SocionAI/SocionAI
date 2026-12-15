@@ -1026,3 +1026,13 @@ build validation. These focused checks precede the final combined checkpoint.
   - Live billing execution (`BILLING_PROVIDER_UNAVAILABLE`) and remote QA/PROD deploy/restore actions remain intentionally fail-closed (`BLOCKED`).
   - Host-level CPU/RAM metrics, S3 bucket byte totals, and external API quotas are explicitly reported as `UNAVAILABLE` when unmeasured by the current environment.
   - Enterprise-wide Prompts 1–38 completion audit remains gated on explicit user authorization per Prompt 38 Section 30.
+
+---
+
+## 31. Unified Setup, Service Connections & Platform Credential Vault
+
+- **Platform Admin Setup & Service Vault (`apps/backend/app/modules/integrations/setup_service.py`, Migration `20261215_0030`):**
+  - Added `platform_service_configs` storing platform OAuth App credentials (`google_oauth`, `meta_oauth`, `linkedin_oauth`, `x_oauth`, `youtube_oauth`, `pinterest_oauth`, `whatsapp_oauth`, `google_calendar`), Email/SMTP (`smtp_email`), Billing (`stripe_billing`, `razorpay_billing`), and Webhooks (`webhook_security`) using `TokenVaultService` AES-256-GCM encryption (unique IVs + AAD) and audit logging (`PlatformOpsAuditLog`), plus env-var precedence fallback in `resolve_connection_oauth_client_pair_with_vault`.
+  - Built Platform Admin **Setup & Service Connections** tab ([`AdminServiceSetupPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-admin/src/components/AdminServiceSetupPanel.tsx)) supporting encrypted saves, secret clearing, connection readiness tests, and quick links to AI Provider Governance.
+- **Customer Portal Setup & Settings Hub (`GET /api/v1/integrations/setup-readiness`, [`SetupSettingsHubPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-customer/src/components/SetupSettingsHubPanel.tsx)):**
+  - Added unified **Setup & Settings** workspace combining onboarding readiness steps, embedded 11-provider OAuth management (`ConnectedAccountsHubPanel`), CRM Channel & Calendar readiness + Settings link, X (Twitter) BYOK credentials, and SEO Backlink provider setup.

@@ -204,6 +204,27 @@ def resolve_connection_oauth_client_pair(
     return cid, csec, "PLATFORM"
 
 
+async def resolve_connection_oauth_client_pair_with_vault(
+    db: AsyncSession,
+    oauth_cfg: ProviderOAuthConfig,
+    *,
+    connection: IntegrationConnection | None = None,
+    oauth_session: OAuthAuthorizationSession | None = None,
+) -> tuple[str, str, str]:
+    """Async OAuth client resolution honoring BYOK -> env vars -> PlatformServiceConnectionConfig vault."""
+    try:
+        return resolve_connection_oauth_client_pair(
+            oauth_cfg, connection=connection, oauth_session=oauth_session
+        )
+    except BasePlatformException:
+        from app.modules.integrations.setup_service import resolve_platform_vault_oauth_pair
+
+        vault_pair = await resolve_platform_vault_oauth_pair(db, oauth_cfg)
+        if vault_pair is not None:
+            return vault_pair[0], vault_pair[1], "PLATFORM_VAULT"
+        raise
+
+
 def _validate_oauth_redirect_uri(redirect_uri: str, provider_key: str) -> str:
     """Enforces strict exact/prefix allow-list validation preventing open-redirect & SSRF attacks."""
     settings = get_settings()
@@ -692,8 +713,8 @@ async def initiate_oauth_authorization(
     )
     db.add(oauth_session)
 
-    client_id, _, cred_source = resolve_connection_oauth_client_pair(
-        oauth_cfg, oauth_session=oauth_session
+    client_id, _, cred_source = await resolve_connection_oauth_client_pair_with_vault(
+        db, oauth_cfg, oauth_session=oauth_session
     )
 
     adapter = get_integration_adapter(provider.provider_key)
@@ -865,8 +886,8 @@ async def handle_oauth_callback(
         code_verifier, _ = vault.decrypt_secret(oauth_session.code_verifier_encrypted, aad=aad)
 
     oauth_cfg = await _resolve_oauth_config(db, provider.id)
-    client_id, client_secret, cred_source = resolve_connection_oauth_client_pair(
-        oauth_cfg, oauth_session=oauth_session
+    client_id, client_secret, cred_source = await resolve_connection_oauth_client_pair_with_vault(
+        db, oauth_cfg, oauth_session=oauth_session
     )
     adapter = get_integration_adapter(provider.provider_key)
 
@@ -1194,8 +1215,8 @@ async def reconnect_connection(
         )
         cred = (await db.execute(cred_stmt)).scalar_one_or_none()
         if cred and cred.encrypted_refresh_token and cred.revoked_at is None:
-            client_id, client_secret, _ = resolve_connection_oauth_client_pair(
-                oauth_cfg, connection=conn
+            client_id, client_secret, _ = await resolve_connection_oauth_client_pair_with_vault(
+                db, oauth_cfg, connection=conn
             )
             vault = TokenVaultService()
             await vault.refresh_credentials(
@@ -1252,8 +1273,8 @@ async def disconnect_connection(
     now = datetime.now(timezone.utc)
 
     if dto.revoke_upstream_token:
-        client_id, client_secret, _ = resolve_connection_oauth_client_pair(
-            oauth_cfg, connection=conn
+        client_id, client_secret, _ = await resolve_connection_oauth_client_pair_with_vault(
+            db, oauth_cfg, connection=conn
         )
         vault = TokenVaultService()
         await vault.revoke_credentials(
@@ -1413,8 +1434,8 @@ async def run_connection_health_check(
         and bundle.refresh_token
     ):
         oauth_cfg = await _resolve_oauth_config(db, provider.id)
-        client_id, client_secret, _ = resolve_connection_oauth_client_pair(
-            oauth_cfg, connection=conn
+        client_id, client_secret, _ = await resolve_connection_oauth_client_pair_with_vault(
+            db, oauth_cfg, connection=conn
         )
         try:
             await vault.refresh_credentials(

@@ -319,3 +319,8 @@ lease tokens and credentials are excluded. See [the acceptance plan](../product/
 - **Local SEO, Competitors & Backlinks:** `GET /local`, `GET/POST /competitors`, `POST /competitors/{competitor_id}/analyze`, `GET/POST /backlinks/providers`, `GET /backlinks`, `POST /backlinks/sync`.
 - **SMO, AI Content & Recommendations:** `GET /smo`, `POST /smo/analyze`, `POST /ai/optimize`, `GET /recommendations`, `PATCH /recommendations/{recommendation_id}`, `GET/PATCH /settings`, `POST /reports/export` (Prompt 34 PDF/XLSX/CSV exporter).
 - **Platform Admin SEO (`/api/v1/platform/admin/seo/overview`):** Guarded by `PlatformPermission.SEO_SETTINGS_MANAGE`.
+
+## 15. Setup & Service Connections Hub Endpoints
+
+- **Customer Workspace Setup Readiness (`/api/v1/integrations/setup-readiness`):** Returns consolidated tenant onboarding checklist covering Business Profiles/Branches, Subscription Plan, all 11 OAuth Providers, X BYOK (`PUT /api/v1/integrations/x/connections/{connection_id}/byok`), WhatsApp templates, CRM Calendar/Meta-Lead-Ads readiness, SEO Backlinks (`POST /api/v1/seo/backlinks/providers`), and AI Gateway availability.
+- **Platform Admin Service & OAuth Vault (`/api/v1/integrations/admin/service-connections*`):** `GET /service-connections` (`PlatformPermission.INTEGRATIONS_ADMIN_READ`), `PUT /service-connections/{service_key}` (`PlatformPermission.CONFIG_MANAGE` encrypting secrets via AES-256-GCM), and `POST /service-connections/{service_key}/test` (`PlatformPermission.CONFIG_MANAGE`).

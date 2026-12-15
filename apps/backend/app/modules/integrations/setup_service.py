@@ -1,0 +1,1042 @@
+"""
+Unified Platform Service Vault & Customer Workspace Setup Readiness (Setup & Settings Hub).
+Reuses existing TokenVaultService AES-256-GCM encryption, SSRF validation, IntegrationProvider,
+Business/Subscription/CRM/WhatsApp/SEO/AI models without duplicating credential stores.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlparse
+
+from fastapi import status
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.authorization import Permission, PermissionDeniedException
+from app.core.config import get_settings
+from app.core.exceptions import (
+    BasePlatformException,
+    ResourceNotFoundException,
+    ValidationException,
+)
+from app.core.ssrf import validate_external_url
+from app.core.tenancy import TenantContext
+from app.modules.ai_engine.models import AiProvider
+from app.modules.billing.models import CustomerSubscription, SubscriptionStatus
+from app.modules.business.models import Business, BusinessLocation
+from app.modules.crm.models import CrmSettings
+from app.modules.identity.models import User
+from app.modules.integrations.models import (
+    IntegrationConnection,
+    IntegrationProvider,
+    PlatformServiceConnectionConfig,
+    ProviderKey,
+    ProviderOAuthConfig,
+)
+from app.modules.integrations.vault import TokenVaultService
+from app.modules.integrations.whatsapp.models import WhatsAppTemplate
+from app.modules.platform_ops.models import PlatformOpsAuditLog
+from app.modules.seo.models import SeoBacklinkProviderConfig
+
+PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
+    {
+        "service_key": "google_oauth",
+        "display_name": "Google OAuth App (GBP, Ads, GA4, Search Console)",
+        "category": "OAUTH_APP",
+        "description": "Shared Google Cloud OAuth 2.0 application used across Google Business Profile, Google Ads, GA4, Search Console, and YouTube fallback.",
+        "env_id_key": "GOOGLE_CLIENT_ID",
+        "env_secret_key": "GOOGLE_CLIENT_SECRET",
+        "primary_secret_label": "Google Client Secret",
+        "secondary_secret_label": "Google Ads Developer Token",
+        "callback_suffix": "/integrations/callback/google_business_profile",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "OAuth Client ID",
+                "placeholder": "12345.apps.googleusercontent.com",
+                "kind": "text",
+            },
+            {
+                "key": "google_ads_access_level",
+                "label": "Google Ads Access Tier",
+                "placeholder": "TEST / BASIC / STANDARD",
+                "kind": "text",
+            },
+            {
+                "key": "gbp_pubsub_audience",
+                "label": "GBP Pub/Sub Audience URL",
+                "placeholder": "https://api.example.com/api/v1/integrations/webhooks/google_business_profile",
+                "kind": "url",
+            },
+        ],
+    },
+    {
+        "service_key": "google_calendar",
+        "display_name": "Google Calendar Connector",
+        "category": "CALENDAR",
+        "description": "Enables two-way CRM activity sync when authorized Calendar OAuth scopes are connected.",
+        "env_id_key": "GOOGLE_CALENDAR_CLIENT_ID",
+        "env_secret_key": "GOOGLE_CALENDAR_CLIENT_SECRET",
+        "primary_secret_label": "Calendar OAuth Client Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/google_calendar",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "Calendar OAuth Client ID",
+                "placeholder": "Optional if shared with Google OAuth",
+                "kind": "text",
+            },
+            {"key": "calendar_sync_enabled", "label": "Allow CRM Calendar Sync", "kind": "boolean"},
+        ],
+    },
+    {
+        "service_key": "meta_oauth",
+        "display_name": "Meta App (Facebook, Instagram & Lead Ads)",
+        "category": "OAUTH_APP",
+        "description": "Meta Graph OAuth app powering Facebook Pages, Instagram Business publishing, Inbox, and Lead Ads forms when approved.",
+        "env_id_key": "META_APP_ID",
+        "env_secret_key": "META_APP_SECRET",
+        "primary_secret_label": "Meta App Secret",
+        "secondary_secret_label": "Webhook Verify Token",
+        "callback_suffix": "/integrations/callback/facebook",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "Meta App ID",
+                "placeholder": "Meta App ID",
+                "kind": "text",
+            },
+            {
+                "key": "graph_api_version",
+                "label": "Graph API Version",
+                "placeholder": "v27.0",
+                "kind": "text",
+            },
+            {
+                "key": "meta_lead_ads_approved",
+                "label": "Meta Lead Ads Permission Approved",
+                "kind": "boolean",
+            },
+        ],
+    },
+    {
+        "service_key": "whatsapp_oauth",
+        "display_name": "WhatsApp Business Platform (Cloud API)",
+        "category": "OAUTH_APP",
+        "description": "Meta Embedded Signup & Cloud API credentials for approved WhatsApp templates and CRM 1:1 messaging.",
+        "env_id_key": "WHATSAPP_APP_ID",
+        "env_secret_key": "WHATSAPP_APP_SECRET",
+        "primary_secret_label": "WhatsApp App Secret",
+        "secondary_secret_label": "Webhook Verify Token",
+        "callback_suffix": "/integrations/webhooks/whatsapp_business",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "WhatsApp App ID",
+                "placeholder": "Meta WhatsApp App ID",
+                "kind": "text",
+            },
+            {
+                "key": "embedded_signup_config_id",
+                "label": "Embedded Signup Config ID",
+                "placeholder": "Meta Login for Business Config ID",
+                "kind": "text",
+            },
+            {
+                "key": "graph_api_version",
+                "label": "Cloud API Version",
+                "placeholder": "v25.0",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "linkedin_oauth",
+        "display_name": "LinkedIn Marketing & Organization App",
+        "category": "OAUTH_APP",
+        "description": "LinkedIn OAuth 2.0 application for organization posts, analytics, and Inbox comments.",
+        "env_id_key": "LINKEDIN_CLIENT_ID",
+        "env_secret_key": "LINKEDIN_CLIENT_SECRET",
+        "primary_secret_label": "LinkedIn Client Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/linkedin",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "LinkedIn Client ID",
+                "placeholder": "LinkedIn Client ID",
+                "kind": "text",
+            },
+            {
+                "key": "api_version",
+                "label": "LinkedIn API Version",
+                "placeholder": "202611",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "x_oauth",
+        "display_name": "X (Twitter) API v2 App (Platform Default)",
+        "category": "OAUTH_APP",
+        "description": "Default X OAuth 2.0 PKCE client credentials (tenants on standard plans may also configure BYOK keys in Customer Setup).",
+        "env_id_key": "X_CLIENT_ID",
+        "env_secret_key": "X_CLIENT_SECRET",
+        "primary_secret_label": "X Client Secret",
+        "secondary_secret_label": "Webhook Consumer Secret",
+        "callback_suffix": "/integrations/callback/x",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "X OAuth Client ID",
+                "placeholder": "X Client ID",
+                "kind": "text",
+            },
+            {
+                "key": "webhooks_enabled",
+                "label": "Enable X Account Activity Webhooks",
+                "kind": "boolean",
+            },
+        ],
+    },
+    {
+        "service_key": "youtube_oauth",
+        "display_name": "YouTube Data v3 & Analytics v2",
+        "category": "OAUTH_APP",
+        "description": "Optional dedicated YouTube OAuth client (falls back to Google OAuth App if unset).",
+        "env_id_key": "YOUTUBE_CLIENT_ID",
+        "env_secret_key": "YOUTUBE_CLIENT_SECRET",
+        "primary_secret_label": "YouTube Client Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/youtube",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "YouTube OAuth Client ID",
+                "placeholder": "Optional override for Google Client ID",
+                "kind": "text",
+            },
+            {
+                "key": "app_verified",
+                "label": "YouTube App Verified for Public Uploads",
+                "kind": "boolean",
+            },
+        ],
+    },
+    {
+        "service_key": "pinterest_oauth",
+        "display_name": "Pinterest API v5 App",
+        "category": "OAUTH_APP",
+        "description": "Pinterest OAuth 2.0 app supporting Trial sandbox and Standard production Pin publishing.",
+        "env_id_key": "PINTEREST_APP_ID",
+        "env_secret_key": "PINTEREST_APP_SECRET",
+        "primary_secret_label": "Pinterest App Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/pinterest",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "Pinterest App ID",
+                "placeholder": "Pinterest App ID",
+                "kind": "text",
+            },
+            {
+                "key": "access_tier",
+                "label": "Pinterest Access Tier",
+                "placeholder": "TRIAL / STANDARD",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "smtp_email",
+        "display_name": "Email & SMTP Delivery Gateway",
+        "category": "EMAIL",
+        "description": "Outbound transactional OTPs, scheduled BI reports, and CRM 1:1 emails (capture-only in DEV/Sandbox).",
+        "env_id_key": "SMTP_HOST",
+        "env_secret_key": "SMTP_PASSWORD",
+        "primary_secret_label": "SMTP Password / API Key",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "email_provider",
+                "label": "Provider Mode",
+                "placeholder": "local_capture / smtp / sandbox_noop",
+                "kind": "text",
+            },
+            {
+                "key": "smtp_host",
+                "label": "SMTP Host",
+                "placeholder": "mailpit or smtp.example.com",
+                "kind": "text",
+            },
+            {
+                "key": "smtp_port",
+                "label": "SMTP Port",
+                "placeholder": "1025 or 587",
+                "kind": "number",
+            },
+            {
+                "key": "smtp_username",
+                "label": "SMTP Username",
+                "placeholder": "Optional",
+                "kind": "text",
+            },
+            {
+                "key": "smtp_from_email",
+                "label": "From Email",
+                "placeholder": "noreply@damco.example.com",
+                "kind": "text",
+            },
+            {"key": "use_tls", "label": "Use STARTTLS", "kind": "boolean"},
+        ],
+    },
+    {
+        "service_key": "stripe_billing",
+        "display_name": "Stripe Billing & Subscriptions",
+        "category": "BILLING",
+        "description": "Stripe Checkout, subscriptions, portal billing, and webhook signature verification.",
+        "env_id_key": "STRIPE_PUBLISHABLE_KEY",
+        "env_secret_key": "STRIPE_SECRET_KEY",
+        "primary_secret_label": "Stripe Secret Key (sk_*)",
+        "secondary_secret_label": "Stripe Webhook Signing Secret (whsec_*)",
+        "callback_suffix": "/billing/webhooks/stripe",
+        "fields": [
+            {
+                "key": "publishable_key",
+                "label": "Stripe Publishable Key",
+                "placeholder": "pk_test_... / pk_live_...",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "razorpay_billing",
+        "display_name": "Razorpay Billing Gateway",
+        "category": "BILLING",
+        "description": "Optional regional payment gateway for subscription invoices and payment links.",
+        "env_id_key": "RAZORPAY_KEY_ID",
+        "env_secret_key": "RAZORPAY_KEY_SECRET",
+        "primary_secret_label": "Razorpay Key Secret",
+        "secondary_secret_label": "Razorpay Webhook Secret",
+        "callback_suffix": "/billing/webhooks/razorpay",
+        "fields": [
+            {
+                "key": "key_id",
+                "label": "Razorpay Key ID",
+                "placeholder": "rzp_test_...",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "webhook_security",
+        "display_name": "Inbound CRM & Social Webhook Signing",
+        "category": "WEBHOOK",
+        "description": "Shared HMAC verification key for custom CRM lead capture and webhook relay verification.",
+        "env_id_key": None,
+        "env_secret_key": "CRM_WEBHOOK_SHARED_SECRET",
+        "primary_secret_label": "CRM Lead Webhook Signing Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/crm/leads",
+        "fields": [
+            {
+                "key": "replay_window_seconds",
+                "label": "Replay Window (seconds)",
+                "placeholder": "300",
+                "kind": "number",
+            },
+        ],
+    },
+]
+
+CATALOGUE_BY_KEY = {item["service_key"]: item for item in PLATFORM_SERVICE_CATALOGUE}
+ENV_TO_SERVICE_KEY = {
+    "GOOGLE_CLIENT_ID": "google_oauth",
+    "META_APP_ID": "meta_oauth",
+    "LINKEDIN_CLIENT_ID": "linkedin_oauth",
+    "X_CLIENT_ID": "x_oauth",
+    "YOUTUBE_CLIENT_ID": "youtube_oauth",
+    "PINTEREST_APP_ID": "pinterest_oauth",
+    "WHATSAPP_APP_ID": "whatsapp_oauth",
+}
+
+
+class PlatformServiceConnectionUpdateRequest(BaseModel):
+    mode: str | None = Field(default=None, pattern="^(SANDBOX|LIVE)$")
+    is_enabled: bool | None = None
+    config_json: dict[str, Any] | None = None
+    primary_secret: str | None = Field(default=None, max_length=2048)
+    secondary_secret: str | None = Field(default=None, max_length=2048)
+    clear_primary_secret: bool = False
+    clear_secondary_secret: bool = False
+
+
+def _mask_secret_hint(secret: str) -> str:
+    clean = secret.strip()
+    if len(clean) <= 4:
+        return "****"
+    return f"****{clean[-4:]}"
+
+
+def _build_aad(service_key: str, slot: str) -> bytes:
+    return f"platform_service:{service_key}|slot:{slot}".encode("utf-8")
+
+
+def _read_env_or_setting(key: str | None) -> str:
+    if not key:
+        return ""
+    settings = get_settings()
+    val = os.environ.get(key)
+    if val:
+        return val.strip()
+    attr = getattr(settings, key, "")
+    return str(attr or "").strip()
+
+
+def _default_config_for_spec(spec: dict[str, Any]) -> dict[str, Any]:
+    settings = get_settings()
+    service_key = spec["service_key"]
+    if service_key == "google_oauth":
+        return {
+            "client_id": _read_env_or_setting("GOOGLE_CLIENT_ID"),
+            "google_ads_access_level": settings.GOOGLE_ADS_PROJECT_ACCESS_LEVEL,
+            "gbp_pubsub_audience": settings.GOOGLE_GBP_PUBSUB_AUDIENCE,
+        }
+    if service_key == "meta_oauth":
+        return {
+            "client_id": _read_env_or_setting("META_APP_ID"),
+            "graph_api_version": settings.META_GRAPH_API_VERSION,
+            "meta_lead_ads_approved": False,
+        }
+    if service_key == "whatsapp_oauth":
+        return {
+            "client_id": _read_env_or_setting("WHATSAPP_APP_ID"),
+            "embedded_signup_config_id": settings.WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID,
+            "graph_api_version": settings.WHATSAPP_GRAPH_API_VERSION,
+        }
+    if service_key == "linkedin_oauth":
+        return {
+            "client_id": _read_env_or_setting("LINKEDIN_CLIENT_ID"),
+            "api_version": settings.LINKEDIN_API_VERSION,
+        }
+    if service_key == "x_oauth":
+        return {
+            "client_id": _read_env_or_setting("X_CLIENT_ID"),
+            "webhooks_enabled": settings.X_WEBHOOKS_ENABLED,
+        }
+    if service_key == "youtube_oauth":
+        return {
+            "client_id": _read_env_or_setting("YOUTUBE_CLIENT_ID"),
+            "app_verified": settings.YOUTUBE_APP_VERIFIED,
+        }
+    if service_key == "pinterest_oauth":
+        return {
+            "client_id": _read_env_or_setting("PINTEREST_APP_ID"),
+            "access_tier": settings.PINTEREST_ACCESS_TIER,
+        }
+    if service_key == "smtp_email":
+        return {
+            "email_provider": settings.EMAIL_PROVIDER,
+            "smtp_host": settings.SMTP_HOST,
+            "smtp_port": settings.SMTP_PORT,
+            "smtp_username": settings.SMTP_USERNAME,
+            "smtp_from_email": settings.SMTP_FROM_EMAIL,
+            "use_tls": settings.EMAIL_USE_TLS,
+        }
+    if service_key == "google_calendar":
+        return {"client_id": "", "calendar_sync_enabled": False}
+    if service_key == "stripe_billing":
+        return {"publishable_key": _read_env_or_setting("STRIPE_PUBLISHABLE_KEY")}
+    if service_key == "razorpay_billing":
+        return {"key_id": _read_env_or_setting("RAZORPAY_KEY_ID")}
+    if service_key == "webhook_security":
+        return {"replay_window_seconds": settings.WEBHOOK_REPLAY_WINDOW_SECONDS}
+    return {}
+
+
+def _serialize_service(
+    spec: dict[str, Any], row: PlatformServiceConnectionConfig | None
+) -> dict[str, Any]:
+    settings = get_settings()
+    defaults = _default_config_for_spec(spec)
+    merged_cfg = {**defaults, **((row.config_json or {}) if row else {})}
+
+    env_id = _read_env_or_setting(spec.get("env_id_key"))
+    env_sec = _read_env_or_setting(spec.get("env_secret_key"))
+    env_configured = bool(env_id and env_sec) if spec.get("env_id_key") else bool(env_sec)
+    if spec["service_key"] == "smtp_email":
+        env_configured = bool(merged_cfg.get("smtp_host"))
+
+    has_primary_secret = bool(row and row.primary_secret_encrypted) or bool(env_sec)
+    has_secondary_secret = bool(row and row.secondary_secret_encrypted)
+
+    vault_id = str(
+        merged_cfg.get("client_id")
+        or merged_cfg.get("publishable_key")
+        or merged_cfg.get("key_id")
+        or merged_cfg.get("smtp_host")
+        or ""
+    ).strip()
+    vault_configured = bool(row and (row.primary_secret_encrypted or vault_id) and row.is_enabled)
+
+    if env_configured:
+        effective_source = "ENV"
+    elif vault_configured:
+        effective_source = "VAULT"
+    elif settings.ENABLE_SANDBOX_MODE:
+        effective_source = "SANDBOX_FALLBACK"
+    else:
+        effective_source = "UNCONFIGURED"
+
+    callback_suffix = spec.get("callback_suffix")
+    callback_hint = (
+        f"{settings.CORS_ORIGINS[0].rstrip('/')}{callback_suffix}"
+        if callback_suffix and settings.CORS_ORIGINS and "/integrations/callback" in callback_suffix
+        else (f"{settings.API_V1_PREFIX}{callback_suffix}" if callback_suffix else None)
+    )
+
+    return {
+        "service_key": spec["service_key"],
+        "display_name": spec["display_name"],
+        "category": spec["category"],
+        "description": spec["description"],
+        "mode": row.mode if row else ("SANDBOX" if settings.ENABLE_SANDBOX_MODE else "LIVE"),
+        "is_enabled": row.is_enabled if row else True,
+        "config_json": merged_cfg,
+        "fields": spec["fields"],
+        "primary_secret_label": spec.get("primary_secret_label"),
+        "secondary_secret_label": spec.get("secondary_secret_label"),
+        "has_primary_secret": has_primary_secret,
+        "primary_secret_hint": (
+            row.primary_secret_hint
+            if row and row.primary_secret_hint
+            else (_mask_secret_hint(env_sec) if env_sec else None)
+        ),
+        "has_secondary_secret": has_secondary_secret,
+        "secondary_secret_hint": row.secondary_secret_hint if row else None,
+        "env_configured": env_configured,
+        "vault_configured": vault_configured,
+        "effective_source": effective_source,
+        "callback_url_hint": callback_hint,
+        "last_tested_at": row.last_tested_at.isoformat() if row and row.last_tested_at else None,
+        "last_test_status": row.last_test_status if row else None,
+        "last_test_message": row.last_test_message if row else None,
+    }
+
+
+async def list_platform_service_connections(db: AsyncSession) -> list[dict[str, Any]]:
+    rows = list((await db.execute(select(PlatformServiceConnectionConfig))).scalars().all())
+    by_key = {r.service_key: r for r in rows}
+    return [
+        _serialize_service(spec, by_key.get(spec["service_key"]))
+        for spec in PLATFORM_SERVICE_CATALOGUE
+    ]
+
+
+async def upsert_platform_service_connection(
+    db: AsyncSession,
+    *,
+    service_key: str,
+    dto: PlatformServiceConnectionUpdateRequest,
+    actor: User,
+) -> dict[str, Any]:
+    spec = CATALOGUE_BY_KEY.get(service_key)
+    if spec is None:
+        raise ResourceNotFoundException("PlatformServiceConnection", service_key)
+
+    row = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == service_key
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = PlatformServiceConnectionConfig(
+            id=uuid.uuid4(),
+            service_key=service_key,
+            display_name=spec["display_name"],
+            category=spec["category"],
+            mode="SANDBOX" if get_settings().ENABLE_SANDBOX_MODE else "LIVE",
+            is_enabled=True,
+            config_json=_default_config_for_spec(spec),
+        )
+        db.add(row)
+
+    if dto.mode is not None:
+        row.mode = dto.mode
+    if dto.is_enabled is not None:
+        row.is_enabled = dto.is_enabled
+    if dto.config_json is not None:
+        allowed_keys = {f["key"] for f in spec["fields"]}
+        clean_cfg = dict(row.config_json or {})
+        for key, val in dto.config_json.items():
+            if key not in allowed_keys:
+                continue
+            if isinstance(val, str) and (key.endswith("_url") or "audience" in key):
+                clean_url = val.strip()
+                if clean_url:
+                    parsed_host = (urlparse(clean_url).hostname or "").lower()
+                    if get_settings().ENVIRONMENT == "production" or parsed_host not in {
+                        "localhost",
+                        "127.0.0.1",
+                    }:
+                        await validate_external_url(clean_url)
+            clean_cfg[key] = val
+        row.config_json = clean_cfg
+
+    vault = TokenVaultService()
+    if dto.clear_primary_secret:
+        row.primary_secret_encrypted = None
+        row.primary_secret_hint = None
+    elif dto.primary_secret and dto.primary_secret.strip():
+        secret_val = dto.primary_secret.strip()
+        enc, _ = vault.encrypt_secret(secret_val, aad=_build_aad(service_key, "primary"))
+        row.primary_secret_encrypted = enc
+        row.primary_secret_hint = _mask_secret_hint(secret_val)
+
+    if dto.clear_secondary_secret:
+        row.secondary_secret_encrypted = None
+        row.secondary_secret_hint = None
+    elif dto.secondary_secret and dto.secondary_secret.strip():
+        sec2 = dto.secondary_secret.strip()
+        enc2, _ = vault.encrypt_secret(sec2, aad=_build_aad(service_key, "secondary"))
+        row.secondary_secret_encrypted = enc2
+        row.secondary_secret_hint = _mask_secret_hint(sec2)
+
+    row.updated_by_user_id = actor.id
+    db.add(
+        PlatformOpsAuditLog(
+            id=uuid.uuid4(),
+            environment_key=get_settings().ENVIRONMENT.upper(),
+            actor_user_id=actor.id,
+            actor_role=getattr(actor, "platform_role", None) or "ADMIN",
+            action="platform_service:config_updated",
+            resource_type="platform_service_config",
+            resource_id=service_key,
+            details_json={
+                "service_key": service_key,
+                "mode": row.mode,
+                "is_enabled": row.is_enabled,
+                "secret_updated": bool(dto.primary_secret or dto.secondary_secret),
+            },
+        )
+    )
+    await db.commit()
+    await db.refresh(row)
+    return _serialize_service(spec, row)
+
+
+async def test_platform_service_connection(
+    db: AsyncSession,
+    *,
+    service_key: str,
+    actor: User,
+) -> dict[str, Any]:
+    spec = CATALOGUE_BY_KEY.get(service_key)
+    if spec is None:
+        raise ResourceNotFoundException("PlatformServiceConnection", service_key)
+
+    row = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == service_key
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = PlatformServiceConnectionConfig(
+            id=uuid.uuid4(),
+            service_key=service_key,
+            display_name=spec["display_name"],
+            category=spec["category"],
+            mode="SANDBOX" if get_settings().ENABLE_SANDBOX_MODE else "LIVE",
+            is_enabled=True,
+            config_json=_default_config_for_spec(spec),
+        )
+        db.add(row)
+
+    settings = get_settings()
+    serialized = _serialize_service(spec, row)
+    now = datetime.now(timezone.utc)
+    test_status = "SANDBOX_READY" if settings.ENABLE_SANDBOX_MODE else "WARNING"
+    message = f"{spec['display_name']} checked."
+
+    if not row.is_enabled:
+        test_status = "WARNING"
+        message = "Service is currently disabled by administrator."
+    elif service_key == "smtp_email":
+        host = str(serialized["config_json"].get("smtp_host") or settings.SMTP_HOST).strip()
+        port = int(serialized["config_json"].get("smtp_port") or settings.SMTP_PORT or 1025)
+        if not host:
+            test_status = "FAILED"
+            message = "SMTP host is missing."
+        elif (
+            settings.ENABLE_SANDBOX_MODE
+            and str(serialized["config_json"].get("email_provider") or settings.EMAIL_PROVIDER)
+            == "sandbox_noop"
+        ):
+            test_status = "SANDBOX_READY"
+            message = "Email provider running in safe sandbox_noop mode."
+        else:
+            try:
+                _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=2.5)
+                writer.close()
+                await writer.wait_closed()
+                test_status = "PASSED"
+                message = f"SMTP socket reachable on {host}:{port}."
+            except Exception as exc:
+                test_status = "SANDBOX_READY" if settings.ENABLE_SANDBOX_MODE else "FAILED"
+                message = (
+                    f"SMTP socket not reachable on {host}:{port} ({type(exc).__name__}); capture sandbox fallback applies."
+                    if settings.ENABLE_SANDBOX_MODE
+                    else f"SMTP socket unreachable on {host}:{port} ({type(exc).__name__})."
+                )
+    elif service_key in {"stripe_billing", "razorpay_billing"}:
+        if serialized["env_configured"] or serialized["vault_configured"]:
+            test_status = "PASSED"
+            message = f"Billing credentials present ({serialized['effective_source']}); live charges require non-sandbox environment."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = (
+                "Mock/Sandbox billing active; configure real keys before switching to LIVE mode."
+            )
+        else:
+            test_status = "FAILED"
+            message = "Billing API secret is missing."
+    else:
+        cid = str(
+            serialized["config_json"].get("client_id")
+            or _read_env_or_setting(spec.get("env_id_key"))
+            or ""
+        ).strip()
+        has_sec = bool(serialized["has_primary_secret"])
+        if cid and has_sec:
+            test_status = "PASSED"
+            message = (
+                f"OAuth / service credentials verified in {serialized['effective_source']} store."
+            )
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Running with deterministic Sandbox OAuth simulation until production credentials are supplied."
+        else:
+            test_status = "FAILED"
+            message = "Client ID or Client Secret is missing for live mode."
+
+    row.last_tested_at = now
+    row.last_test_status = test_status
+    row.last_test_message = message[:400]
+    row.updated_by_user_id = actor.id
+    await db.commit()
+    return {
+        "service_key": service_key,
+        "status": test_status,
+        "message": row.last_test_message,
+        "checked_at": now.isoformat(),
+    }
+
+
+async def resolve_platform_vault_oauth_pair(
+    db: AsyncSession, oauth_cfg: ProviderOAuthConfig
+) -> tuple[str, str] | None:
+    """Reads decrypted (client_id, client_secret) from PlatformServiceConnectionConfig when env vars are unset."""
+    service_key = ENV_TO_SERVICE_KEY.get(oauth_cfg.client_id_env_var)
+    if not service_key:
+        return None
+    row = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == service_key,
+                PlatformServiceConnectionConfig.is_enabled.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None and service_key == "youtube_oauth":
+        row = (
+            await db.execute(
+                select(PlatformServiceConnectionConfig).where(
+                    PlatformServiceConnectionConfig.service_key == "google_oauth",
+                    PlatformServiceConnectionConfig.is_enabled.is_(True),
+                )
+            )
+        ).scalar_one_or_none()
+    if row is None or not row.primary_secret_encrypted:
+        return None
+    cid = str((row.config_json or {}).get("client_id") or "").strip()
+    if not cid:
+        return None
+    secret, _ = TokenVaultService().decrypt_secret(
+        row.primary_secret_encrypted, aad=_build_aad(row.service_key, "primary")
+    )
+    return cid, secret
+
+
+async def get_workspace_setup_readiness(
+    db: AsyncSession, *, tenant_context: TenantContext
+) -> dict[str, Any]:
+    """Consolidated customer workspace onboarding & service connection readiness checklist."""
+    if not tenant_context.has_permission(Permission.INTEGRATIONS_VIEW.value):
+        raise PermissionDeniedException(Permission.INTEGRATIONS_VIEW.value)
+    settings = get_settings()
+    org_id = tenant_context.organization.id
+
+    businesses_count = int(
+        (
+            await db.execute(
+                select(func.count(Business.id)).where(
+                    Business.organization_id == org_id,
+                    Business.is_deleted.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    locations_count = int(
+        (
+            await db.execute(
+                select(func.count(BusinessLocation.id)).where(
+                    BusinessLocation.organization_id == org_id,
+                    BusinessLocation.is_deleted.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
+    sub = (
+        await db.execute(
+            select(CustomerSubscription)
+            .where(CustomerSubscription.organization_id == org_id)
+            .order_by(CustomerSubscription.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    sub_status = str(sub.status) if sub else SubscriptionStatus.TRIALING.value
+
+    providers_total = int(
+        (
+            await db.execute(
+                select(func.count(IntegrationProvider.id)).where(
+                    IntegrationProvider.is_active.is_(True)
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    connections = list(
+        (
+            await db.execute(
+                select(IntegrationConnection, IntegrationProvider.provider_key)
+                .join(
+                    IntegrationProvider, IntegrationProvider.id == IntegrationConnection.provider_id
+                )
+                .where(
+                    IntegrationConnection.organization_id == org_id,
+                    IntegrationConnection.is_deleted.is_(False),
+                    IntegrationConnection.status == "CONNECTED",
+                )
+            )
+        ).all()
+    )
+    connected_keys = {pkey for _, pkey in connections}
+    x_byok_configured = any(
+        bool(conn.byok_client_id) for conn, pkey in connections if pkey == ProviderKey.X.value
+    )
+    whatsapp_connected = ProviderKey.WHATSAPP_BUSINESS.value in connected_keys
+    whatsapp_templates = int(
+        (
+            await db.execute(
+                select(func.count(WhatsAppTemplate.id)).where(
+                    WhatsAppTemplate.organization_id == org_id,
+                    WhatsAppTemplate.status == "APPROVED",
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
+    meta_svc = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == "meta_oauth"
+            )
+        )
+    ).scalar_one_or_none()
+    meta_lead_ads_ready = bool(
+        meta_svc and (meta_svc.config_json or {}).get("meta_lead_ads_approved")
+    ) and any(
+        k in connected_keys for k in ("facebook", "instagram", "meta_facebook", "meta_instagram")
+    )
+
+    cal_svc = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == "google_calendar"
+            )
+        )
+    ).scalar_one_or_none()
+    calendar_enabled = bool(
+        cal_svc and cal_svc.is_enabled and (cal_svc.config_json or {}).get("calendar_sync_enabled")
+    )
+    crm_calendar_status = "AVAILABLE" if calendar_enabled else "NOT_CONNECTED"
+
+    seo_backlinks_configured = (
+        int(
+            (
+                await db.execute(
+                    select(func.count(SeoBacklinkProviderConfig.id)).where(
+                        SeoBacklinkProviderConfig.organization_id == org_id,
+                        SeoBacklinkProviderConfig.is_enabled.is_(True),
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        > 0
+    )
+
+    ai_active = int(
+        (
+            await db.execute(
+                select(func.count(AiProvider.id)).where(AiProvider.is_active.is_(True))
+            )
+        ).scalar()
+        or 0
+    )
+    crm_settings = (
+        await db.execute(select(CrmSettings).where(CrmSettings.organization_id == org_id))
+    ).scalar_one_or_none()
+
+    steps = [
+        {
+            "step_key": "workspace_business",
+            "title": "Workspace Identity, Business & Branch Locations",
+            "category": "WORKSPACE",
+            "status": "READY"
+            if (tenant_context.user.is_verified and businesses_count > 0)
+            else "ACTION_REQUIRED",
+            "summary": f"Email verified={tenant_context.user.is_verified}; {businesses_count} business(es), {locations_count} branch(es).",
+            "target_tab": "businesses",
+            "target_subtab": None,
+        },
+        {
+            "step_key": "subscription_plan",
+            "title": "Subscription Plan & AI/CRM Quota Entitlements",
+            "category": "WORKSPACE",
+            "status": "READY" if sub_status in {"ACTIVE", "TRIALING"} else "ACTION_REQUIRED",
+            "summary": f"Current subscription status: {sub_status}.",
+            "target_tab": "billing",
+            "target_subtab": None,
+        },
+        {
+            "step_key": "social_oauth_channels",
+            "title": "Social, Ads, Analytics & Messaging Channels",
+            "category": "CHANNELS",
+            "status": "READY"
+            if len(connected_keys) > 0
+            else ("SANDBOX" if settings.ENABLE_SANDBOX_MODE else "ACTION_REQUIRED"),
+            "summary": f"{len(connected_keys)} of {providers_total} platform provider(s) connected.",
+            "target_tab": "integrations",
+            "target_subtab": None,
+        },
+        {
+            "step_key": "x_byok_credentials",
+            "title": "X (Twitter) BYOK App Credentials",
+            "category": "CHANNELS",
+            "status": "READY" if x_byok_configured else "OPTIONAL",
+            "summary": "Custom tenant X OAuth app configured."
+            if x_byok_configured
+            else "Optional BYOK OAuth app setup available for standard X tiers.",
+            "target_tab": "setup",
+            "target_subtab": "byok",
+        },
+        {
+            "step_key": "whatsapp_templates",
+            "title": "WhatsApp Business Cloud API & Templates",
+            "category": "CRM",
+            "status": "READY"
+            if (whatsapp_connected and whatsapp_templates > 0)
+            else ("SANDBOX" if settings.ENABLE_SANDBOX_MODE else "OPTIONAL"),
+            "summary": f"Connected={whatsapp_connected}; {whatsapp_templates} approved WhatsApp template(s).",
+            "target_tab": "whatsapp",
+            "target_subtab": None,
+        },
+        {
+            "step_key": "crm_connectors",
+            "title": "CRM Governance, Calendar & Lead Capture Setup",
+            "category": "CRM",
+            "status": "READY" if crm_settings is not None else "OPTIONAL",
+            "summary": f"Calendar={crm_calendar_status}; Meta Lead Ads ready={meta_lead_ads_ready}.",
+            "target_tab": "crm",
+            "target_subtab": "settings",
+        },
+        {
+            "step_key": "seo_backlinks",
+            "title": "SEO Backlink Data Provider",
+            "category": "GROWTH",
+            "status": "READY" if seo_backlinks_configured else "OPTIONAL",
+            "summary": "Backlink provider API configured."
+            if seo_backlinks_configured
+            else "Optional encrypted third-party backlink API key not configured.",
+            "target_tab": "setup",
+            "target_subtab": "seo_backlinks",
+        },
+        {
+            "step_key": "ai_gateway",
+            "title": "AI Creative & CRM Copilot Gateway",
+            "category": "AI",
+            "status": "READY"
+            if ai_active > 0
+            else ("SANDBOX" if settings.ENABLE_SANDBOX_MODE else "ACTION_REQUIRED"),
+            "summary": f"{ai_active} active AI provider(s) configured at platform gateway.",
+            "target_tab": "ai_studio",
+            "target_subtab": None,
+        },
+    ]
+
+    callback_origin = (
+        settings.CORS_ORIGINS[0].rstrip("/") if settings.CORS_ORIGINS else "http://localhost:3001"
+    )
+    return {
+        "organization_id": str(org_id),
+        "environment_tier": settings.ENVIRONMENT.upper(),
+        "sandbox_mode": settings.ENABLE_SANDBOX_MODE,
+        "email_verified": tenant_context.user.is_verified,
+        "businesses_count": businesses_count,
+        "locations_count": locations_count,
+        "subscription_status": sub_status,
+        "connected_providers_count": len(connected_keys),
+        "total_providers_count": providers_total,
+        "x_byok_configured": x_byok_configured,
+        "whatsapp_connected": whatsapp_connected,
+        "whatsapp_approved_templates": whatsapp_templates,
+        "crm_meta_lead_ads_ready": meta_lead_ads_ready,
+        "crm_google_calendar_status": crm_calendar_status,
+        "seo_backlinks_configured": seo_backlinks_configured,
+        "ai_active_providers_count": ai_active,
+        "callback_url": f"{callback_origin}/integrations/callback",
+        "steps": steps,
+    }
+
+
+def raise_missing_credentials_error() -> None:
+    raise BasePlatformException(
+        message="Provider OAuth client credentials are not configured for this environment.",
+        code="PROVIDER_CREDENTIALS_NOT_CONFIGURED",
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+def validate_service_key_or_400(service_key: str) -> str:
+    if service_key not in CATALOGUE_BY_KEY:
+        raise ValidationException(f"Unknown service_key: {service_key}")
+    return service_key

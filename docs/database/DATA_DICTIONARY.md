@@ -375,3 +375,9 @@ that engine's reviewer, decision and audit records.
 | `crm_communication_logs` | Yes (`ENABLE + FORCE`) | Consent-gated 1:1 Email/WhatsApp outbound records with delivery status and template/approval references. |
 | `crm_import_jobs` / `crm_export_jobs` | Yes (`ENABLE + FORCE`) | Previewed CSV/XLSX bulk import jobs and private S3-backed CRM export executions with SHA-256 checksums. |
 | `crm_audit_logs` | Yes (`ENABLE + FORCE`) | Immutable CRM operational audit log (PII redaction never exposes raw contact secrets in admin views). |
+
+## 20. Platform Service & OAuth Vault (`20261215_0030`)
+
+| Table Name | Tenant RLS (`organization_id`) | Purpose |
+| :--- | :---: | :--- |
+| `platform_service_configs` | Global | Platform-wide OAuth App credentials, SMTP gateway settings, Billing/Webhook keys, tier flags (`meta_lead_ads_approved`), masked hints, test telemetry, and AES-256-GCM encrypted secrets. |

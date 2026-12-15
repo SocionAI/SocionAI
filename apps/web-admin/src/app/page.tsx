@@ -25,6 +25,7 @@ import { AdminOrganizationsPanel } from "@/components/AdminOrganizationsPanel";
 import { AdminOverviewPanel } from "@/components/AdminOverviewPanel";
 import { AdminReleaseGovernancePanel } from "@/components/AdminReleaseGovernancePanel";
 import { AdminSecurityAuditPanel } from "@/components/AdminSecurityAuditPanel";
+import { AdminServiceSetupPanel } from "@/components/AdminServiceSetupPanel";
 import { AdminSeoSettingsPanel } from "@/components/AdminSeoSettingsPanel";
 import { AdminSupportDrConfigPanel } from "@/components/AdminSupportDrConfigPanel";
 import { AdminTaxonomyBusinessPanel } from "@/components/AdminTaxonomyBusinessPanel";
@@ -51,6 +52,7 @@ type AdminTab =
   | "billing"
   | "taxonomy"
   | "ai_governance"
+  | "service_setup"
   | "creative_governance";
 
 export default function AdminDashboardPage(): React.ReactElement {
@@ -114,6 +116,7 @@ export default function AdminDashboardPage(): React.ReactElement {
     { id: "bi", label: "Platform BI & Reporting" },
     { id: "seo_settings", label: "SEO & Crawler Governance" },
     { id: "ai_governance", label: "AI Providers & Models" },
+    { id: "service_setup", label: "Setup & Service Connections" },
     { id: "creative_governance", label: "Creative Studio & Templates" },
     { id: "organizations", label: "Organizations" },
     { id: "billing", label: "Plans & Coupons" },
@@ -175,6 +178,9 @@ export default function AdminDashboardPage(): React.ReactElement {
         {activeTab === "billing" && <AdminBillingPanel />}
         {activeTab === "taxonomy" && <AdminTaxonomyBusinessPanel />}
         {activeTab === "ai_governance" && <AiGovernancePanel />}
+        {activeTab === "service_setup" && (
+          <AdminServiceSetupPanel onNavigateAiGovernance={() => navigateTab("ai_governance")} />
+        )}
         {activeTab === "creative_governance" && <AdminCreativeStudioPanel />}
     </AppShell>
   );

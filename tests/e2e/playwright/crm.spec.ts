@@ -31,6 +31,13 @@ test("Customer Enterprise CRM workspace tabs, contacts, leads, pipelines & setti
     timeout: 20_000,
   });
 
+  // Setup & Settings Hub (all channels, CRM connectors, BYOK & SEO backlink config)
+  await page.getByTestId("crm-open-setup-hub-btn").click();
+  await expect(page.getByTestId("workspace-setup-hub")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("setup-step-social_oauth_channels")).toBeVisible({
+    timeout: 20_000,
+  });
+
   await realApi.idle();
   await captureEvidence(page, realApi, testInfo, "p35-customer-crm.png", "customer");
   realApi.assertHealthy();
@@ -45,6 +52,10 @@ test("Admin Portal Enterprise CRM cross-tenant governance overview", async ({
   await page.getByTestId("admin-nav-crm_governance").click();
   await expect(page.getByTestId("admin-crm-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("admin-crm-orgs")).toBeVisible({ timeout: 20_000 });
+
+  await page.getByTestId("admin-nav-service_setup").click();
+  await expect(page.getByTestId("admin-service-setup-panel")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("admin-setup-edit-google_oauth")).toBeVisible({ timeout: 20_000 });
 
   await realApi.idle();
   await captureEvidence(page, realApi, testInfo, "p35-admin-crm-governance.png", "admin");

@@ -851,3 +851,32 @@ class IntegrationAuditLog(Base, UUIDPrimaryKeyMixin):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+
+class PlatformServiceConnectionConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """
+    Platform-wide External Service & OAuth App Configuration Vault.
+    Non-tenant table storing public identifiers (client IDs, hosts, tier flags) alongside
+    AES-256-GCM encrypted secrets via TokenVaultService (never exposed in plaintext).
+    """
+
+    __tablename__ = "platform_service_configs"
+
+    service_key: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    mode: Mapped[str] = mapped_column(String(24), default="SANDBOX", nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    primary_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    primary_secret_hint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    secondary_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    secondary_secret_hint: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_test_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_test_message: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )

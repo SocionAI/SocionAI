@@ -18,6 +18,7 @@ import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
 import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
 import { MetaSocialPanel } from "@/components/MetaSocialPanel";
 import { PinterestPanel } from "@/components/PinterestPanel";
+import { SetupSettingsHubPanel } from "@/components/SetupSettingsHubPanel";
 import { WhatsAppPanel } from "@/components/WhatsAppPanel";
 import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
 import { XSocialPanel } from "@/components/XSocialPanel";
@@ -36,6 +37,7 @@ type CustomerTab =
   | "dashboard"
   | "agency"
   | "integrations"
+  | "setup"
   | "workspace"
   | "businesses"
   | "ai_studio"
@@ -171,6 +173,7 @@ export default function CustomerPortalPage(): React.ReactElement {
       ? [{ id: "agency" as CustomerTab, label: "Agency Portfolio", group: "Overview" }]
       : [{ id: "agency" as CustomerTab, label: "Agency View", group: "Overview" }]),
     { id: "integrations", label: "Connected Accounts", group: "Overview" },
+    { id: "setup", label: "Setup & Settings", group: "Account" },
     { id: "businesses", label: "Businesses & Brand", group: "Workspace" },
     { id: "workspace", label: "Workspace & Team", group: "Workspace" },
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
@@ -261,6 +264,7 @@ export default function CustomerPortalPage(): React.ReactElement {
             onOpenProviderWorkspace={(pk) => navigateTab(PROVIDER_TO_TAB[pk] ?? "integrations")}
           />
         )}
+        {activeTab === "setup" && <SetupSettingsHubPanel onNavigateTab={navigateTab} />}
         {activeTab === "workspace" && <WorkspaceTeamPanel />}
         {activeTab === "businesses" && (
           <BusinessesPanel onNavigateBilling={() => navigateTab("billing")} />
@@ -283,7 +287,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "seo" && <SeoWorkspacePanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
-        {activeTab === "crm" && <CrmWorkspacePanel />}
+        {activeTab === "crm" && <CrmWorkspacePanel onOpenSetup={() => navigateTab("setup")} />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}

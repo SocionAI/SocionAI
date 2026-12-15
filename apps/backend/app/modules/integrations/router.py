@@ -15,10 +15,16 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
+from app.core.authorization import PlatformPermission
 from app.core.database import get_db_session
-from app.core.tenancy import TenantContext, get_current_tenant_context, require_platform_admin
+from app.core.tenancy import (
+    TenantContext,
+    get_current_tenant_context,
+    require_platform_admin,
+    require_platform_permission,
+)
 from app.modules.identity.models import User
-from app.modules.integrations import services
+from app.modules.integrations import services, setup_service
 from app.modules.integrations.schemas import (
     AccountMapRequestDTO,
     BusinessIntegrationMappingResponseDTO,
@@ -649,4 +655,72 @@ async def get_admin_integrations_overview_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     data = await services.get_admin_integrations_summary(db)
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get(
+    "/setup-readiness",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Customer Workspace Setup & Service Connections Readiness",
+)
+async def get_workspace_setup_readiness_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await setup_service.get_workspace_setup_readiness(db, tenant_context=tenant_context)
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get(
+    "/admin/service-connections",
+    response_model=StandardResponseEnvelope[list[dict[str, Any]]],
+    summary="List Platform Service Vault & OAuth App Configurations",
+)
+async def list_platform_service_connections_endpoint(
+    _: Annotated[
+        User,
+        Depends(require_platform_permission(PlatformPermission.INTEGRATIONS_ADMIN_READ.value)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[dict[str, Any]]]:
+    data = await setup_service.list_platform_service_connections(db)
+    return StandardResponseEnvelope(data=data)
+
+
+@router.put(
+    "/admin/service-connections/{service_key}",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Update Platform Service Configuration & Encrypted Secrets (AES-256-GCM)",
+)
+async def update_platform_service_connection_endpoint(
+    service_key: str,
+    dto: setup_service.PlatformServiceConnectionUpdateRequest,
+    actor: Annotated[
+        User,
+        Depends(require_platform_permission(PlatformPermission.CONFIG_MANAGE.value)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await setup_service.upsert_platform_service_connection(
+        db, service_key=service_key, dto=dto, actor=actor
+    )
+    return StandardResponseEnvelope(data=data)
+
+
+@router.post(
+    "/admin/service-connections/{service_key}/test",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Validate & Test Platform Service Connection Readiness",
+)
+async def test_platform_service_connection_endpoint(
+    service_key: str,
+    actor: Annotated[
+        User,
+        Depends(require_platform_permission(PlatformPermission.CONFIG_MANAGE.value)),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await setup_service.test_platform_service_connection(
+        db, service_key=service_key, actor=actor
+    )
     return StandardResponseEnvelope(data=data)

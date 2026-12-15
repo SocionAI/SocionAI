@@ -1051,3 +1051,4 @@ export * from "./analytics";
 export * from "./crm";
 export * from "./seo";
 export * from "./creative_studio";
+export * from "./setup";
