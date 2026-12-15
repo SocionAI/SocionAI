@@ -174,7 +174,10 @@ test("Customer executes both branches, approves the real waiting task and retrie
     "POST",
     () => page.getByTestId("review-approve-btn").click(),
   );
+  await expect(page.getByText(/Workflow updated: status is now APPROVED\./i)).toBeVisible();
+  await realApi.idle();
   await page.getByTestId("close-review-drawer").click();
+  await expect(page.getByTestId("content-review-drawer")).toBeHidden();
   await realApi.idle();
   await page.goto(runUrl);
   await realApi.idle();

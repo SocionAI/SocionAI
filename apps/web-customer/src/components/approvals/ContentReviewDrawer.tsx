@@ -87,13 +87,16 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
   });
 
   const invalidateAll = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["approval-instance-detail"] });
-    await queryClient.invalidateQueries({ queryKey: ["approval-tasks"] });
-    await queryClient.invalidateQueries({ queryKey: ["approval-instances"] });
-    await queryClient.invalidateQueries({ queryKey: ["approval-metrics"] });
-    await queryClient.invalidateQueries({ queryKey: ["publishing-calendar"] });
-    await queryClient.invalidateQueries({ queryKey: ["publishing-queue"] });
-    await queryClient.invalidateQueries({ queryKey: ["publishing-notifications"] });
+    // Invalidate related queries concurrently so metrics/lists settle without a waterfall gap.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["approval-instance-detail"] }),
+      queryClient.invalidateQueries({ queryKey: ["approval-tasks"] }),
+      queryClient.invalidateQueries({ queryKey: ["approval-instances"] }),
+      queryClient.invalidateQueries({ queryKey: ["approval-metrics"] }),
+      queryClient.invalidateQueries({ queryKey: ["publishing-calendar"] }),
+      queryClient.invalidateQueries({ queryKey: ["publishing-queue"] }),
+      queryClient.invalidateQueries({ queryKey: ["publishing-notifications"] }),
+    ]);
   };
 
   const decisionMutation = useMutation({
