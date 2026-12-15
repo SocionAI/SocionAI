@@ -116,6 +116,9 @@ class Settings(BaseSettings):
             "http://localhost:3000/integrations/callback",
             "http://localhost:3001/integrations/callback",
             "http://localhost:8000/api/v1/integrations/oauth/callback",
+            "http://127.0.0.1:3000/integrations/callback",
+            "http://127.0.0.1:3001/integrations/callback",
+            "http://127.0.0.1:8000/api/v1/integrations/oauth/callback",
         ]
     )
 
@@ -233,7 +236,14 @@ class Settings(BaseSettings):
 
     # CORS Allow-list
     CORS_ORIGINS: list[str] = Field(
-        default=["http://localhost:3000", "http://localhost:3001", "http://localhost:8081"]
+        default=[
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://localhost:8081",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
+            "http://127.0.0.1:8081",
+        ]
     )
 
     @field_validator("CORS_ORIGINS", mode="before")

@@ -109,7 +109,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
-      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
@@ -120,7 +120,7 @@ services:
       AES_KEY_VERSION: ${AES_KEY_VERSION:-v1}
       AES_ROTATION_KEYS: ${AES_ROTATION_KEYS:-{}}
       INTEGRATION_KMS_PROVIDER: ${INTEGRATION_KMS_PROVIDER:-local_env}
-      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:3001","http://localhost:8081"]}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:3001","http://localhost:8081","http://127.0.0.1:3000","http://127.0.0.1:3001","http://127.0.0.1:8081"]}
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
       DEFAULT_PAYMENT_PROVIDER: ${DEFAULT_PAYMENT_PROVIDER:-mock}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -181,7 +181,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
-      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
@@ -252,7 +252,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
-      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback"]}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0

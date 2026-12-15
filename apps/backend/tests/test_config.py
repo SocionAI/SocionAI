@@ -13,6 +13,10 @@ def test_settings_defaults():
     assert settings.API_PORT == 8000
     assert settings.ENABLE_SANDBOX_MODE is True
     assert "http://localhost:3000" in settings.CORS_ORIGINS
+    assert "http://127.0.0.1:3000" in settings.CORS_ORIGINS
+    assert "http://127.0.0.1:3001" in settings.CORS_ORIGINS
+    assert "http://127.0.0.1:3000/integrations/callback" in settings.OAUTH_ALLOWED_REDIRECT_URIS
+    assert "http://127.0.0.1:3001/integrations/callback" in settings.OAUTH_ALLOWED_REDIRECT_URIS
     assert settings.MAX_REQUEST_SIZE_BYTES == 10_485_760
 
 

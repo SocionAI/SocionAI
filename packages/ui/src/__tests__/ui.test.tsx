@@ -1,9 +1,18 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, ApiClientError } from "../api-client";
+import { apiRequest, ApiClientError, resolveApiBaseUrl } from "../api-client";
+
+const ORIGINAL_NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL;
+const ORIGINAL_WINDOW = globalThis.window;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (ORIGINAL_NEXT_PUBLIC_API_URL === undefined) {
+    delete process.env.NEXT_PUBLIC_API_URL;
+  } else {
+    process.env.NEXT_PUBLIC_API_URL = ORIGINAL_NEXT_PUBLIC_API_URL;
+  }
+  vi.stubGlobal("window", ORIGINAL_WINDOW);
 });
 
 describe("@damco/ui apiRequest & error handling", () => {
@@ -63,5 +72,18 @@ describe("@damco/ui apiRequest & error handling", () => {
 
   it("normalizes React element types", () => {
     expect(React.isValidElement(React.createElement("div"))).toBe(true);
+  });
+
+  it("aligns loopback API hostname with active browser origin", () => {
+    process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
+    vi.stubGlobal("window", { location: { hostname: "127.0.0.1" } } as unknown as Window);
+    expect(resolveApiBaseUrl()).toBe("http://127.0.0.1:8000");
+
+    vi.stubGlobal("window", { location: { hostname: "localhost" } } as unknown as Window);
+    expect(resolveApiBaseUrl()).toBe("http://localhost:8000");
+
+    process.env.NEXT_PUBLIC_API_URL = "https://api.damco-platform.com";
+    vi.stubGlobal("window", { location: { hostname: "127.0.0.1" } } as unknown as Window);
+    expect(resolveApiBaseUrl()).toBe("https://api.damco-platform.com");
   });
 });

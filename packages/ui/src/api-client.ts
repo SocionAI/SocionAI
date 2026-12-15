@@ -59,8 +59,33 @@ export function buildQueryString(params?: Record<string, unknown>): string {
   return encoded ? `?${encoded}` : "";
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * Resolves the browser/SSR API base URL, aligning loopback hostnames
+ * (`localhost` vs `127.0.0.1`) to match the active page origin so CORS and
+ * `SameSite=strict` auth cookies behave identically across both URLs.
+ */
 export function resolveApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const configured = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").trim();
+  if (typeof window === "undefined") {
+    return configured;
+  }
+  const pageHost = window.location?.hostname?.toLowerCase();
+  if (!pageHost || !LOOPBACK_HOSTS.has(pageHost)) {
+    return configured;
+  }
+  try {
+    const parsed = new URL(configured);
+    const apiHost = parsed.hostname.toLowerCase();
+    if (LOOPBACK_HOSTS.has(apiHost) && apiHost !== pageHost) {
+      parsed.hostname = pageHost;
+      return parsed.toString().replace(/\/+$/, "");
+    }
+  } catch {
+    return configured;
+  }
+  return configured;
 }
 
 export function createIdempotencyKey(): string {

@@ -19,6 +19,7 @@ import {
   LoadingState,
   Pagination,
   PulseCard,
+  resolveApiBaseUrl,
   SearchInput,
   StatusBadge,
   usePaginatedQuery,
@@ -144,8 +145,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
 
   const handleExportReport = (fmt: "csv" | "json"): void => {
     if (typeof window === "undefined") return;
-    const base =
-      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+    const base = resolveApiBaseUrl().replace(/\/+$/, "");
     void fetch(`${base}/api/v1/campaigns/analytics/export?export_format=${fmt}`, {
       credentials: "include",
       headers: {
