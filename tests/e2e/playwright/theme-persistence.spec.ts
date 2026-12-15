@@ -32,7 +32,7 @@ function watchUnexpectedErrors(page: Page, errors: string[] = []): string[] {
 }
 
 type UiApiFixture = { data: unknown } | { load: () => Promise<unknown> };
-const fixtureApiOrigin = "http://localhost:8000";
+const fixtureApiOrigins = ["http://localhost:8000", "http://127.0.0.1:8000"];
 const environmentMetadataFixture = {
   environment: "development",
   environment_tier: "DEV",
@@ -55,7 +55,7 @@ async function mockRuntime(
     const pathname = source.pathname;
     if (
       Object.keys(fixtures).length &&
-      ![new URL(url).origin, fixtureApiOrigin].includes(source.origin)
+      ![new URL(url).origin, ...fixtureApiOrigins].includes(source.origin)
     ) {
       await route.abort("blockedbyclient");
       throw new Error(
@@ -426,7 +426,7 @@ async function isolateHubUiFixture(
   context.on("page", attach);
   const allowedOrigins = new Set([
     new URL(CUSTOMER_URL).origin,
-    fixtureApiOrigin,
+    ...fixtureApiOrigins,
   ]);
   for (const origin of allowedOrigins)
     expect(["localhost", "127.0.0.1", "[::1]"]).toContain(
