@@ -239,11 +239,21 @@ test("Theme preference synchronizes across both portal tabs", async ({
   await mockRuntime(customer, CUSTOMER_URL);
   await page.goto(ADMIN_URL);
   await customer.goto(CUSTOMER_URL);
+  await expect(page.getByTestId("environment-banner")).toHaveAttribute(
+    "data-env-verified",
+    "true",
+  );
+  await expect(customer.getByTestId("environment-banner")).toHaveAttribute(
+    "data-env-verified",
+    "true",
+  );
   await page.bringToFront();
   await page.getByLabel("Theme preference").first().selectOption("dark");
+  await expect(page.locator("html")).toHaveClass(/dark/);
   await customer.bringToFront();
   await expect(customer.locator("html")).toHaveClass(/dark/);
   await customer.getByLabel("Theme preference").first().selectOption("light");
+  await expect(customer.locator("html")).not.toHaveClass(/dark/);
   await page.bringToFront();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
