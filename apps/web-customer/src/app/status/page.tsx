@@ -17,9 +17,9 @@ export default function PublicSystemStatusPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#100D08] dark:bg-[#100D08] dark:text-white">
-      <header className="border-b border-[#E5DDD5] bg-white px-6 py-4 dark:border-[#3A322C] dark:bg-[#181410]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+      <header className="border-b border-[#E5DDD5] bg-white px-4 py-4 sm:px-6 dark:border-[#3A322C] dark:bg-[#181410]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <BrandLogo size="standard" />
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">

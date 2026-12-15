@@ -2,15 +2,41 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * Multi-Device Portrait & Landscape Responsiveness + Mobile Menu/Footer Check
- * Target URLs: RESPONSIVE_BASE_URL (default http://localhost:3000)
- * Target Routes: RESPONSIVE_ROUTES (comma-separated, default /)
+ * Uses RESPONSIVE_BASE_URL + RESPONSIVE_ROUTES when provided, or checks both
+ * ADMIN_URL and CUSTOMER_URL across key routes when running in portal verification.
  */
 
-const BASE_URL = process.env.RESPONSIVE_BASE_URL || "http://localhost:3000";
-const ROUTES = (process.env.RESPONSIVE_ROUTES || "/")
+type ResponsiveTarget = { label: string; baseUrl: string; route: string };
+
+const EXPLICIT_BASE = process.env.RESPONSIVE_BASE_URL?.trim();
+const EXPLICIT_ROUTES = (process.env.RESPONSIVE_ROUTES || "/")
   .split(",")
   .map((r) => r.trim())
   .filter(Boolean);
+
+const TARGETS: ResponsiveTarget[] = EXPLICIT_BASE
+  ? EXPLICIT_ROUTES.map((route) => ({
+      label: `custom ${route}`,
+      baseUrl: EXPLICIT_BASE,
+      route,
+    }))
+  : [
+      {
+        label: "admin /",
+        baseUrl: process.env.ADMIN_URL || "http://localhost:3000",
+        route: "/",
+      },
+      {
+        label: "customer /",
+        baseUrl: process.env.CUSTOMER_URL || "http://localhost:3001",
+        route: "/",
+      },
+      {
+        label: "customer /status",
+        baseUrl: process.env.CUSTOMER_URL || "http://localhost:3001",
+        route: "/status",
+      },
+    ];
 
 const VIEWPORTS = [
   { name: "mobile-portrait-sm", width: 375, height: 812 },
@@ -67,12 +93,33 @@ async function checkMobileHeaderAndFooterMenus(page: Page) {
 
 for (const vp of VIEWPORTS) {
   test.describe(`Responsive [${vp.name} ${vp.width}x${vp.height}]`, () => {
-    for (const route of ROUTES) {
-      test(`Route ${route} passes overflow, footer/mobile menu, and console hygiene`, async ({ page }) => {
+    for (const target of TARGETS) {
+      test(`${target.label} passes overflow, footer/mobile menu, and console hygiene`, async ({ page }) => {
         const errors: string[] = [];
         const consoleWarnings: string[] = [];
+        const expectedAnonymousAuthUrls = new Set<string>();
         page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+        page.on("response", (res) => {
+          const url = new URL(res.url());
+          if (
+            res.status() === 401 &&
+            /^\/api\/v1\/auth\/(me|refresh)$/.test(url.pathname)
+          ) {
+            expectedAnonymousAuthUrls.add(url.href);
+            return;
+          }
+          if (res.status() >= 400) {
+            errors.push(`HTTP ${res.status()} on ${res.request().method()} ${url.pathname}`);
+          }
+        });
         page.on("console", (msg) => {
+          if (
+            msg.type() === "error" &&
+            expectedAnonymousAuthUrls.has(msg.location().url) &&
+            /401\b/.test(msg.text())
+          ) {
+            return;
+          }
           if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
           if (msg.type() === "warning" && /hydration|did not match|warning:/i.test(msg.text())) {
             consoleWarnings.push(msg.text());
@@ -80,9 +127,11 @@ for (const vp of VIEWPORTS) {
         });
 
         await page.setViewportSize({ width: vp.width, height: vp.height });
-        const url = new URL(route, BASE_URL).toString();
+        const url = new URL(target.route, target.baseUrl).toString();
         const res = await page.goto(url, { waitUntil: "domcontentloaded" });
         expect(res?.status() ?? 0, `HTTP status for ${url}`).toBeLessThan(500);
+        await expect(page.locator("body")).toBeVisible();
+        await page.waitForTimeout(300);
 
         const overflow = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -90,15 +139,15 @@ for (const vp of VIEWPORTS) {
         }));
         expect(
           overflow.scrollWidth,
-          `Horizontal overflow on ${route} @ ${vp.width}x${vp.height}`
+          `Horizontal overflow on ${target.label} @ ${vp.width}x${vp.height}`
         ).toBeLessThanOrEqual(overflow.innerWidth + 1);
 
         if (vp.width <= 844) {
           await checkMobileHeaderAndFooterMenus(page);
         }
 
-        expect(consoleWarnings, `Hydration/React console warnings on ${route}`).toEqual([]);
-        expect(errors, `Runtime/console errors on ${route}`).toEqual([]);
+        expect(consoleWarnings, `Hydration/React console warnings on ${target.label}`).toEqual([]);
+        expect(errors, `Runtime/console errors on ${target.label}`).toEqual([]);
       });
     }
   });
