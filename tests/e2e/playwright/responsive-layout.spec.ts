@@ -1,9 +1,21 @@
-import { test, expect, type Page } from "@playwright/test";
+import {
+  ADMIN_URL,
+  CUSTOMER_URL,
+  attachRuntimeErrorGuard,
+  expect,
+  sensitivePortalOptions,
+  test,
+} from "./fixtures";
+import { settlePortalPage } from "./portal-runtime";
+import type { Page } from "@playwright/test";
+
+test.use(sensitivePortalOptions);
+test.describe.configure({ retries: 0 });
 
 /**
  * Multi-Device Portrait & Landscape Responsiveness + Mobile Menu/Footer Check
  * Uses RESPONSIVE_BASE_URL + RESPONSIVE_ROUTES when provided, or checks both
- * ADMIN_URL and CUSTOMER_URL across key routes when running in portal verification.
+ * ADMIN_URL and CUSTOMER_URL across key routes using isolated portal routing.
  */
 
 type ResponsiveTarget = { label: string; baseUrl: string; route: string };
@@ -23,17 +35,17 @@ const TARGETS: ResponsiveTarget[] = EXPLICIT_BASE
   : [
       {
         label: "admin /",
-        baseUrl: process.env.ADMIN_URL || "http://localhost:3000",
+        baseUrl: ADMIN_URL,
         route: "/",
       },
       {
         label: "customer /",
-        baseUrl: process.env.CUSTOMER_URL || "http://localhost:3001",
+        baseUrl: CUSTOMER_URL,
         route: "/",
       },
       {
         label: "customer /status",
-        baseUrl: process.env.CUSTOMER_URL || "http://localhost:3001",
+        baseUrl: CUSTOMER_URL,
         route: "/status",
       },
     ];
@@ -95,43 +107,14 @@ for (const vp of VIEWPORTS) {
   test.describe(`Responsive [${vp.name} ${vp.width}x${vp.height}]`, () => {
     for (const target of TARGETS) {
       test(`${target.label} passes overflow, footer/mobile menu, and console hygiene`, async ({ page }) => {
-        const errors: string[] = [];
-        const consoleWarnings: string[] = [];
-        const expectedAnonymousAuthUrls = new Set<string>();
-        page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
-        page.on("response", (res) => {
-          const url = new URL(res.url());
-          if (
-            res.status() === 401 &&
-            /^\/api\/v1\/auth\/(me|refresh)$/.test(url.pathname)
-          ) {
-            expectedAnonymousAuthUrls.add(url.href);
-            return;
-          }
-          if (res.status() >= 400) {
-            errors.push(`HTTP ${res.status()} on ${res.request().method()} ${url.pathname}`);
-          }
-        });
-        page.on("console", (msg) => {
-          if (
-            msg.type() === "error" &&
-            expectedAnonymousAuthUrls.has(msg.location().url) &&
-            /401\b/.test(msg.text())
-          ) {
-            return;
-          }
-          if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
-          if (msg.type() === "warning" && /hydration|did not match|warning:/i.test(msg.text())) {
-            consoleWarnings.push(msg.text());
-          }
-        });
+        const errors = attachRuntimeErrorGuard(page);
 
         await page.setViewportSize({ width: vp.width, height: vp.height });
         const url = new URL(target.route, target.baseUrl).toString();
         const res = await page.goto(url, { waitUntil: "domcontentloaded" });
         expect(res?.status() ?? 0, `HTTP status for ${url}`).toBeLessThan(500);
         await expect(page.locator("body")).toBeVisible();
-        await page.waitForTimeout(300);
+        await settlePortalPage(page);
 
         const overflow = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -146,7 +129,6 @@ for (const vp of VIEWPORTS) {
           await checkMobileHeaderAndFooterMenus(page);
         }
 
-        expect(consoleWarnings, `Hydration/React console warnings on ${target.label}`).toEqual([]);
         expect(errors, `Runtime/console errors on ${target.label}`).toEqual([]);
       });
     }
