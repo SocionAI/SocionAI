@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   EmptyState,
   PulseCard,
+  SearchableSelect,
   StatusBadge,
   apiRequest,
 } from "@damco/ui";
@@ -112,33 +113,37 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
           why: "Centralizes celery queue executions & beat schedules governance and day-to-day workflow execution.",
         }}
       >
-        <div className="mb-4 flex flex-wrap gap-2 text-xs">
-          <select
-            aria-label="Filter job queue"
+        <div className="mb-4 flex flex-wrap items-end gap-3 text-xs">
+          <SearchableSelect
+            label="Queue"
             value={queueFilter}
-            onChange={(e) => setQueueFilter(e.target.value)}
-            className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
-          >
-            <option value="">All Queues</option>
-            {["default", "publishing", "ai_gen", "sync"].map((q) => (
-              <option key={q} value={q}>
-                {q}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Filter job status"
+            onChange={setQueueFilter}
+            placeholder="All Queues"
+            testId="admin-job-queue-select"
+            className="min-w-[160px]"
+            options={[
+              { value: "", label: "All Queues" },
+              ...["default", "publishing", "ai_gen", "sync"].map((q) => ({
+                value: q,
+                label: q,
+              })),
+            ]}
+          />
+          <SearchableSelect
+            label="Status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
-          >
-            <option value="">All Statuses</option>
-            {["QUEUED", "RUNNING", "COMPLETED", "FAILED", "RETRIED", "CANCELLED"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={setStatusFilter}
+            placeholder="All Statuses"
+            testId="admin-job-status-select"
+            className="min-w-[160px]"
+            options={[
+              { value: "", label: "All Statuses" },
+              ...["QUEUED", "RUNNING", "COMPLETED", "FAILED", "RETRIED", "CANCELLED"].map((s) => ({
+                value: s,
+                label: s,
+              })),
+            ]}
+          />
         </div>
 
         {jobsQuery.data?.jobs.length ? (

@@ -914,35 +914,20 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           why: "Centralizes granular platform dimensions governance and day-to-day workflow execution.",
         }}
       >
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                            {cols.map((col) => (
-                              <th key={col} className="py-2 pr-3 uppercase">
-                                {col.replace(/_/g, " ")}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {platformQuery.data.breakdown_rows.map((row, idx) => (
-                            <tr
-                              key={idx}
-                              className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                            >
-                              {cols.map((col) => (
-                                <td key={col} className="py-2 pr-3">
-                                  {row[col] !== null && row[col] !== undefined
-                                    ? String(row[col])
-                                    : "N/A"}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable<Record<string, unknown>>
+                      testId="analytics-platform-breakdown-table"
+                      exportFilename="platform-breakdown"
+                      rows={platformQuery.data.breakdown_rows.map((row, idx) => ({ ...row, _idx: idx }))}
+                      rowKey={(row) => String(row._idx)}
+                      columns={cols.map((col) => ({
+                        key: col,
+                        header: col.replace(/_/g, " "),
+                        exportValue: (row: Record<string, unknown>) =>
+                          row[col] !== null && row[col] !== undefined ? String(row[col]) : "N/A",
+                        render: (row: Record<string, unknown>) =>
+                          row[col] !== null && row[col] !== undefined ? String(row[col]) : "N/A",
+                      }))}
+                    />
                   </PulseCard>
                 );
               })()}
@@ -957,35 +942,20 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           why: "Centralizes top queries, videos & content items governance and day-to-day workflow execution.",
         }}
       >
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                            {cols.map((col) => (
-                              <th key={col} className="py-2 pr-3 uppercase">
-                                {col.replace(/_/g, " ")}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {platformQuery.data.top_items.map((row, idx) => (
-                            <tr
-                              key={idx}
-                              className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                            >
-                              {cols.map((col) => (
-                                <td key={col} className="py-2 pr-3">
-                                  {row[col] !== null && row[col] !== undefined
-                                    ? String(row[col])
-                                    : "N/A"}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable<Record<string, unknown>>
+                      testId="analytics-platform-top-items-table"
+                      exportFilename="platform-top-items"
+                      rows={platformQuery.data.top_items.map((row, idx) => ({ ...row, _idx: idx }))}
+                      rowKey={(row) => String(row._idx)}
+                      columns={cols.map((col) => ({
+                        key: col,
+                        header: col.replace(/_/g, " "),
+                        exportValue: (row: Record<string, unknown>) =>
+                          row[col] !== null && row[col] !== undefined ? String(row[col]) : "N/A",
+                        render: (row: Record<string, unknown>) =>
+                          row[col] !== null && row[col] !== undefined ? String(row[col]) : "N/A",
+                      }))}
+                    />
                   </PulseCard>
                 );
               })()}
@@ -1016,59 +986,77 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
         }}
       >
-                {campaignsQuery.data.items.length === 0 ? (
-                  <p className="text-xs opacity-75">No campaigns matched this reporting period.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                          <th className="py-2 pr-3">Campaign</th>
-                          <th className="py-2 pr-3">Status</th>
-                          <th className="py-2 pr-3">Budget</th>
-                          <th className="py-2 pr-3">Spend</th>
-                          <th className="py-2 pr-3">Leads</th>
-                          <th className="py-2 pr-3">Conversions</th>
-                          <th className="py-2 pr-3">ROI</th>
-                          <th className="py-2 pr-3">UTM Tags</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {campaignsQuery.data.items.map((item) => (
-                          <tr
-                            key={item.campaign_id}
-                            className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                          >
-                            <td className="py-2 pr-3 font-bold">{item.name}</td>
-                            <td className="py-2 pr-3">
-                              <StatusBadge status={item.status} />
-                            </td>
-                            <td className="py-2 pr-3">
-                              {item.budget_amount !== null && item.budget_amount !== undefined
-                                ? `${item.budget_amount} ${item.currency_code || ""}`
-                                : "N/A"}
-                            </td>
-                            <td className="py-2 pr-3">
-                              {item.actual_spend !== null && item.actual_spend !== undefined
-                                ? `${item.actual_spend} ${item.currency_code || ""}`
-                                : "N/A"}
-                            </td>
-                            <td className="py-2 pr-3">{item.leads ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{item.conversions ?? "N/A"}</td>
-                            <td className="py-2 pr-3">
-                              {item.roi_percent !== null && item.roi_percent !== undefined
-                                ? `${item.roi_percent}%`
-                                : "Insufficient Data"}
-                            </td>
-                            <td className="py-2 pr-3">
-                              {item.utm_breakdown.length} links
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable
+                  testId="analytics-campaigns-table"
+                  exportFilename="campaign-attribution"
+                  rows={campaignsQuery.data.items}
+                  rowKey={(item) => item.campaign_id}
+                  emptyTitle="No campaigns matched this reporting period"
+                  columns={[
+                    {
+                      key: "name",
+                      header: "Campaign",
+                      exportValue: (item) => item.name,
+                      render: (item) => <span className="font-bold">{item.name}</span>,
+                    },
+                    {
+                      key: "status",
+                      header: "Status",
+                      exportValue: (item) => item.status,
+                      render: (item) => <StatusBadge status={item.status} />,
+                    },
+                    {
+                      key: "budget",
+                      header: "Budget",
+                      exportValue: (item) =>
+                        item.budget_amount != null
+                          ? `${item.budget_amount} ${item.currency_code || ""}`
+                          : "N/A",
+                      render: (item) =>
+                        item.budget_amount != null
+                          ? `${item.budget_amount} ${item.currency_code || ""}`
+                          : "N/A",
+                    },
+                    {
+                      key: "spend",
+                      header: "Spend",
+                      exportValue: (item) =>
+                        item.actual_spend != null
+                          ? `${item.actual_spend} ${item.currency_code || ""}`
+                          : "N/A",
+                      render: (item) =>
+                        item.actual_spend != null
+                          ? `${item.actual_spend} ${item.currency_code || ""}`
+                          : "N/A",
+                    },
+                    {
+                      key: "leads",
+                      header: "Leads",
+                      exportValue: (item) => item.leads ?? "N/A",
+                      render: (item) => item.leads ?? "N/A",
+                    },
+                    {
+                      key: "conversions",
+                      header: "Conversions",
+                      exportValue: (item) => item.conversions ?? "N/A",
+                      render: (item) => item.conversions ?? "N/A",
+                    },
+                    {
+                      key: "roi_percent",
+                      header: "ROI",
+                      exportValue: (item) =>
+                        item.roi_percent != null ? `${item.roi_percent}%` : "Insufficient Data",
+                      render: (item) =>
+                        item.roi_percent != null ? `${item.roi_percent}%` : "Insufficient Data",
+                    },
+                    {
+                      key: "utm",
+                      header: "UTM Tags",
+                      exportValue: (item) => `${item.utm_breakdown.length} links`,
+                      render: (item) => `${item.utm_breakdown.length} links`,
+                    },
+                  ]}
+                />
               </PulseCard>
             </>
           ) : null}
@@ -1130,61 +1118,68 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           why: "Centralizes top performing content & reuse candidates (manual republish only) governance and day-to-day workflow execution.",
         }}
       >
-                {contentQuery.data.top_performing.length === 0 ? (
-                  <p className="text-xs opacity-75">
-                    No post-level metrics recorded yet in this window.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                          <th className="py-2 pr-3">Title</th>
-                          <th className="py-2 pr-3">Format</th>
-                          <th className="py-2 pr-3">Impressions</th>
-                          <th className="py-2 pr-3">Engagements</th>
-                          <th className="py-2 pr-3">Reuse Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {contentQuery.data.top_performing.map((item) => (
-                          <tr
-                            key={item.post_id}
-                            className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                          >
-                            <td className="py-2 pr-3 font-bold">{item.title}</td>
-                            <td className="py-2 pr-3">{item.content_type}</td>
-                            <td className="py-2 pr-3">{item.impressions ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{item.engagement ?? "N/A"}</td>
-                            <td className="py-2 pr-3">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void runAction(`reuse-${item.post_id}`, async () => {
-                                    await apiRequest(
-                                      `/api/v1/analytics/content/${item.post_id}/reuse-candidate?is_reuse_candidate=${String(!item.is_reuse_candidate)}`,
-                                      {
-                                        method: "POST",
-                                        accessToken,
-                                        organizationId: activeOrgId,
-                                      },
-                                    );
-                                    await queryClient.invalidateQueries({
-                                      queryKey: ["analytics-content", activeOrgId],
-                                    });
-                                  })
-                                }
-                                className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
-                              >
-                                {item.is_reuse_candidate ? "Marked for Reuse" : "Mark Reuse"}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable
+                  testId="analytics-top-content-table"
+                  exportFilename="top-performing-content"
+                  rows={contentQuery.data.top_performing}
+                  rowKey={(item) => item.post_id}
+                  emptyTitle="No post-level metrics recorded yet in this window"
+                  columns={[
+                    {
+                      key: "title",
+                      header: "Title",
+                      exportValue: (item) => item.title,
+                      render: (item) => <span className="font-bold">{item.title}</span>,
+                    },
+                    {
+                      key: "content_type",
+                      header: "Format",
+                      exportValue: (item) => item.content_type,
+                      render: (item) => item.content_type,
+                    },
+                    {
+                      key: "impressions",
+                      header: "Impressions",
+                      exportValue: (item) => item.impressions ?? "N/A",
+                      render: (item) => item.impressions ?? "N/A",
+                    },
+                    {
+                      key: "engagement",
+                      header: "Engagements",
+                      exportValue: (item) => item.engagement ?? "N/A",
+                      render: (item) => item.engagement ?? "N/A",
+                    },
+                    {
+                      key: "reuse",
+                      header: "Reuse Status",
+                      exportValue: (item) =>
+                        item.is_reuse_candidate ? "Marked for Reuse" : "Not Marked",
+                      render: (item) => (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void runAction(`reuse-${item.post_id}`, async () => {
+                              await apiRequest(
+                                `/api/v1/analytics/content/${item.post_id}/reuse-candidate?is_reuse_candidate=${String(!item.is_reuse_candidate)}`,
+                                {
+                                  method: "POST",
+                                  accessToken,
+                                  organizationId: activeOrgId,
+                                },
+                              );
+                              await queryClient.invalidateQueries({
+                                queryKey: ["analytics-content", activeOrgId],
+                              });
+                            })
+                          }
+                          className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
+                        >
+                          {item.is_reuse_candidate ? "Marked for Reuse" : "Mark Reuse"}
+                        </button>
+                      ),
+                    },
+                  ]}
+                />
               </PulseCard>
             </>
           ) : null}
@@ -1204,43 +1199,53 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           why: "Centralizes organization & delegated client comparison governance and day-to-day workflow execution.",
         }}
       >
-                {agencyLocQuery.data.clients.length === 0 ? (
-                  <p className="text-xs opacity-75">No authorized businesses or client organizations found.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                          <th className="py-2 pr-3">Business / Client</th>
-                          <th className="py-2 pr-3">Scope</th>
-                          <th className="py-2 pr-3">Impressions</th>
-                          <th className="py-2 pr-3">Engagements</th>
-                          <th className="py-2 pr-3">Conversions</th>
-                          <th className="py-2 pr-3">Spend</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {agencyLocQuery.data.clients.map((c) => (
-                          <tr
-                            key={c.business_id}
-                            className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                          >
-                            <td className="py-2 pr-3 font-bold">{c.business_name}</td>
-                            <td className="py-2 pr-3">{c.relationship_type}</td>
-                            <td className="py-2 pr-3">{c.impressions ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{c.engagement ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{c.conversions ?? "N/A"}</td>
-                            <td className="py-2 pr-3">
-                              {c.spend !== null && c.spend !== undefined
-                                ? `${c.spend} ${c.currency_code || ""}`
-                                : "N/A"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable
+                  testId="analytics-agency-clients-table"
+                  exportFilename="agency-client-comparison"
+                  rows={agencyLocQuery.data.clients}
+                  rowKey={(c) => c.business_id}
+                  emptyTitle="No authorized businesses or client organizations found"
+                  columns={[
+                    {
+                      key: "business_name",
+                      header: "Business / Client",
+                      exportValue: (c) => c.business_name,
+                      render: (c) => <span className="font-bold">{c.business_name}</span>,
+                    },
+                    {
+                      key: "relationship_type",
+                      header: "Scope",
+                      exportValue: (c) => c.relationship_type,
+                      render: (c) => c.relationship_type,
+                    },
+                    {
+                      key: "impressions",
+                      header: "Impressions",
+                      exportValue: (c) => c.impressions ?? "N/A",
+                      render: (c) => c.impressions ?? "N/A",
+                    },
+                    {
+                      key: "engagement",
+                      header: "Engagements",
+                      exportValue: (c) => c.engagement ?? "N/A",
+                      render: (c) => c.engagement ?? "N/A",
+                    },
+                    {
+                      key: "conversions",
+                      header: "Conversions",
+                      exportValue: (c) => c.conversions ?? "N/A",
+                      render: (c) => c.conversions ?? "N/A",
+                    },
+                    {
+                      key: "spend",
+                      header: "Spend",
+                      exportValue: (c) =>
+                        c.spend != null ? `${c.spend} ${c.currency_code || ""}` : "N/A",
+                      render: (c) =>
+                        c.spend != null ? `${c.spend} ${c.currency_code || ""}` : "N/A",
+                    },
+                  ]}
+                />
               </PulseCard>
 
               <PulseCard eyebrow="MULTI-LOCATION" title="Branch & Storefront Comparisons"
@@ -1250,44 +1255,57 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           why: "Centralizes branch & storefront comparisons governance and day-to-day workflow execution.",
         }}
       >
-                {agencyLocQuery.data.locations.length === 0 ? (
-                  <p className="text-xs opacity-75">No branch locations configured.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                          <th className="py-2 pr-3">Branch</th>
-                          <th className="py-2 pr-3">City</th>
-                          <th className="py-2 pr-3">Impressions</th>
-                          <th className="py-2 pr-3">Calls</th>
-                          <th className="py-2 pr-3">Directions</th>
-                          <th className="py-2 pr-3">Reviews</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {agencyLocQuery.data.locations.map((loc) => (
-                          <tr
-                            key={loc.location_id}
-                            className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                          >
-                            <td className="py-2 pr-3 font-bold">{loc.location_name}</td>
-                            <td className="py-2 pr-3">{loc.city || "-"}</td>
-                            <td className="py-2 pr-3">{loc.impressions ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{loc.calls ?? "N/A"}</td>
-                            <td className="py-2 pr-3">{loc.direction_requests ?? "N/A"}</td>
-                            <td className="py-2 pr-3">
-                              {loc.reviews_count}{" "}
-                              {loc.average_rating !== null && loc.average_rating !== undefined
-                                ? `(${loc.average_rating}★)`
-                                : ""}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable
+                  testId="analytics-agency-locations-table"
+                  exportFilename="branch-location-comparison"
+                  rows={agencyLocQuery.data.locations}
+                  rowKey={(loc) => loc.location_id}
+                  emptyTitle="No branch locations configured"
+                  columns={[
+                    {
+                      key: "location_name",
+                      header: "Branch",
+                      exportValue: (loc) => loc.location_name,
+                      render: (loc) => <span className="font-bold">{loc.location_name}</span>,
+                    },
+                    {
+                      key: "city",
+                      header: "City",
+                      exportValue: (loc) => loc.city || "-",
+                      render: (loc) => loc.city || "-",
+                    },
+                    {
+                      key: "impressions",
+                      header: "Impressions",
+                      exportValue: (loc) => loc.impressions ?? "N/A",
+                      render: (loc) => loc.impressions ?? "N/A",
+                    },
+                    {
+                      key: "calls",
+                      header: "Calls",
+                      exportValue: (loc) => loc.calls ?? "N/A",
+                      render: (loc) => loc.calls ?? "N/A",
+                    },
+                    {
+                      key: "direction_requests",
+                      header: "Directions",
+                      exportValue: (loc) => loc.direction_requests ?? "N/A",
+                      render: (loc) => loc.direction_requests ?? "N/A",
+                    },
+                    {
+                      key: "reviews",
+                      header: "Reviews",
+                      exportValue: (loc) =>
+                        `${loc.reviews_count}${loc.average_rating != null ? ` (${loc.average_rating})` : ""}`,
+                      render: (loc) => (
+                        <span>
+                          {loc.reviews_count}{" "}
+                          {loc.average_rating != null ? `(${loc.average_rating}★)` : ""}
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
               </PulseCard>
             </>
           ) : null}
@@ -1441,86 +1459,93 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
         }}
       >
-            {(savedReportsQuery.data || []).length === 0 ? (
-              <p className="text-xs opacity-75">No saved BI reports yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                      <th className="py-2 pr-3">Name</th>
-                      <th className="py-2 pr-3">Template</th>
-                      <th className="py-2 pr-3">Export Formats</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(savedReportsQuery.data || []).map((rep) => (
-                      <tr
-                        key={rep.id}
-                        className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                      >
-                        <td className="py-2 pr-3 font-bold">{rep.name}</td>
-                        <td className="py-2 pr-3">{rep.template_key || "Custom"}</td>
-                        <td className="py-2 pr-3">
-                          <div className="flex gap-2">
-                            {(["PDF", "XLSX", "CSV"] as const).map((fmt) => (
-                              <button
-                                key={fmt}
-                                type="button"
-                                data-testid={`bi-export-${fmt.toLowerCase()}-${rep.id}`}
-                                onClick={() => void handleExportReport(rep.id, fmt)}
-                                className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
-                              >
-                                {fmt}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <DataTable
+              testId="analytics-saved-reports-table"
+              exportFilename="saved-bi-reports"
+              rows={savedReportsQuery.data || []}
+              rowKey={(rep) => rep.id}
+              emptyTitle="No saved BI reports yet"
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  exportValue: (rep) => rep.name,
+                  render: (rep) => <span className="font-bold">{rep.name}</span>,
+                },
+                {
+                  key: "template_key",
+                  header: "Template",
+                  exportValue: (rep) => rep.template_key || "Custom",
+                  render: (rep) => rep.template_key || "Custom",
+                },
+                {
+                  key: "exports",
+                  header: "Export Formats",
+                  exportValue: () => "PDF, XLSX, CSV",
+                  render: (rep) => (
+                    <div className="flex gap-2">
+                      {(["PDF", "XLSX", "CSV"] as const).map((fmt) => (
+                        <button
+                          key={fmt}
+                          type="button"
+                          data-testid={`bi-export-${fmt.toLowerCase()}-${rep.id}`}
+                          onClick={() => void handleExportReport(rep.id, fmt)}
+                          className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
+                        >
+                          {fmt}
+                        </button>
+                      ))}
+                    </div>
+                  ),
+                },
+              ]}
+            />
 
             {(executionsQuery.data || []).length > 0 && (
               <div className="mt-5">
                 <p className="mb-2 text-xs font-bold uppercase opacity-75">
                   Recent Report Exports (Authenticated Download Only)
                 </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                        <th className="py-1.5 pr-3">Filename</th>
-                        <th className="py-1.5 pr-3">Format</th>
-                        <th className="py-1.5 pr-3">Size</th>
-                        <th className="py-1.5 pr-3">Download</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(executionsQuery.data || []).map((ex) => (
-                        <tr
-                          key={ex.id}
-                          className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
+                <DataTable
+                  testId="analytics-report-executions-table"
+                  exportFilename="recent-report-exports"
+                  rows={executionsQuery.data || []}
+                  rowKey={(ex) => ex.id}
+                  columns={[
+                    {
+                      key: "filename",
+                      header: "Filename",
+                      exportValue: (ex) => ex.filename,
+                      render: (ex) => <span className="font-semibold">{ex.filename}</span>,
+                    },
+                    {
+                      key: "export_format",
+                      header: "Format",
+                      exportValue: (ex) => ex.export_format,
+                      render: (ex) => ex.export_format,
+                    },
+                    {
+                      key: "file_size_bytes",
+                      header: "Size",
+                      exportValue: (ex) => `${ex.file_size_bytes} B`,
+                      render: (ex) => `${ex.file_size_bytes} B`,
+                    },
+                    {
+                      key: "download",
+                      header: "Download",
+                      exportValue: () => "",
+                      render: (ex) => (
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadExecution(ex)}
+                          className="font-bold text-[#E32200] underline"
                         >
-                          <td className="py-1.5 pr-3 font-semibold">{ex.filename}</td>
-                          <td className="py-1.5 pr-3">{ex.export_format}</td>
-                          <td className="py-1.5 pr-3">{ex.file_size_bytes} B</td>
-                          <td className="py-1.5 pr-3">
-                            <button
-                              type="button"
-                              onClick={() => void handleDownloadExecution(ex)}
-                              className="font-bold text-[#E32200] underline"
-                            >
-                              Download
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          Download
+                        </button>
+                      ),
+                    },
+                  ]}
+                />
               </div>
             )}
           </PulseCard>
@@ -1593,51 +1618,64 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             </div>
 
             {(schedulesQuery.data || []).length > 0 && (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                      <th className="py-1.5 pr-3">Schedule</th>
-                      <th className="py-1.5 pr-3">Frequency</th>
-                      <th className="py-1.5 pr-3">Format</th>
-                      <th className="py-1.5 pr-3">Next Run</th>
-                      <th className="py-1.5 pr-3">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(schedulesQuery.data || []).map((sc) => (
-                      <tr
-                        key={sc.id}
-                        className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                      >
-                        <td className="py-1.5 pr-3 font-bold">{sc.name}</td>
-                        <td className="py-1.5 pr-3">{sc.frequency}</td>
-                        <td className="py-1.5 pr-3">{sc.export_format}</td>
-                        <td className="py-1.5 pr-3">
-                          {sc.next_run_at ? new Date(sc.next_run_at).toLocaleString() : "-"}
-                        </td>
-                        <td className="py-1.5 pr-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void runAction(`exec-${sc.id}`, async () => {
-                                await apiRequest(`/api/v1/reports/schedules/${sc.id}/execute`, {
-                                  method: "POST",
-                                  accessToken,
-                                  organizationId: activeOrgId,
-                                });
-                                setActionSuccess(`Executed schedule '${sc.name}'.`);
-                              })
-                            }
-                            className="font-bold text-[#E32200] underline"
-                          >
-                            Send Now
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="mt-4">
+                <DataTable
+                  testId="analytics-report-schedules-table"
+                  exportFilename="scheduled-bi-reports"
+                  rows={schedulesQuery.data || []}
+                  rowKey={(sc) => sc.id}
+                  columns={[
+                    {
+                      key: "name",
+                      header: "Schedule",
+                      exportValue: (sc) => sc.name,
+                      render: (sc) => <span className="font-bold">{sc.name}</span>,
+                    },
+                    {
+                      key: "frequency",
+                      header: "Frequency",
+                      exportValue: (sc) => sc.frequency,
+                      render: (sc) => sc.frequency,
+                    },
+                    {
+                      key: "export_format",
+                      header: "Format",
+                      exportValue: (sc) => sc.export_format,
+                      render: (sc) => sc.export_format,
+                    },
+                    {
+                      key: "next_run_at",
+                      header: "Next Run",
+                      exportValue: (sc) =>
+                        sc.next_run_at ? new Date(sc.next_run_at).toLocaleString() : "-",
+                      render: (sc) =>
+                        sc.next_run_at ? new Date(sc.next_run_at).toLocaleString() : "-",
+                    },
+                    {
+                      key: "action",
+                      header: "Action",
+                      exportValue: () => "",
+                      render: (sc) => (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void runAction(`exec-${sc.id}`, async () => {
+                              await apiRequest(`/api/v1/reports/schedules/${sc.id}/execute`, {
+                                method: "POST",
+                                accessToken,
+                                organizationId: activeOrgId,
+                              });
+                              setActionSuccess(`Executed schedule '${sc.name}'.`);
+                            })
+                          }
+                          className="font-bold text-[#E32200] underline"
+                        >
+                          Send Now
+                        </button>
+                      ),
+                    },
+                  ]}
+                />
               </div>
             )}
           </PulseCard>

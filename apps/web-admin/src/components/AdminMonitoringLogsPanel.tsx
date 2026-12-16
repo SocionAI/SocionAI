@@ -6,7 +6,7 @@ import type {
   OperationalLogQueryResultDTO,
   ServiceProbeDTO,
 } from "@damco/ts-types";
-import { DataTable, EmptyState, PulseCard, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
+import { DataTable, EmptyState, PulseCard, SearchableSelect, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -375,34 +375,35 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
                 placeholder="Search redacted messages..."
               />
             </div>
-            <select
-              aria-label="Filter log category"
+            <SearchableSelect
+              label="Category"
               value={logCategory}
-              onChange={(e) => setLogCategory(e.target.value)}
-              className="rounded border px-2 py-2 dark:bg-[#100D08]"
-            >
-              <option value="">All Categories</option>
-              {["APP", "API", "WORKER", "INTEGRATION", "AUTH", "SECURITY", "DEPLOYMENT", "DATABASE"].map(
-                (c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
+              onChange={setLogCategory}
+              placeholder="All Categories"
+              testId="admin-log-category-select"
+              className="min-w-[160px]"
+              options={[
+                { value: "", label: "All Categories" },
+                ...["APP", "API", "WORKER", "INTEGRATION", "AUTH", "SECURITY", "DEPLOYMENT", "DATABASE"].map(
+                  (c) => ({ value: c, label: c }),
                 ),
-              )}
-            </select>
-            <select
-              aria-label="Filter log severity"
+              ]}
+            />
+            <SearchableSelect
+              label="Severity"
               value={logSeverity}
-              onChange={(e) => setLogSeverity(e.target.value)}
-              className="rounded border px-2 py-2 dark:bg-[#100D08]"
-            >
-              <option value="">All Severities</option>
-              {["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              onChange={setLogSeverity}
+              placeholder="All Severities"
+              testId="admin-log-severity-select"
+              className="min-w-[160px]"
+              options={[
+                { value: "", label: "All Severities" },
+                ...["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].map((s) => ({
+                  value: s,
+                  label: s,
+                })),
+              ]}
+            />
             <input
               type="text"
               value={logCorrelation}
