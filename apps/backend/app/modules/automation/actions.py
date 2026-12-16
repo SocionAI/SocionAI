@@ -99,6 +99,26 @@ class FetchLandingPagePayload(BaseModel):
     url: str = Field(min_length=8, max_length=1000)
 
 
+class FetchUnprocessedFeedbackPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID
+    include_baserow: bool = True
+
+
+class AnalyzeProcessFeedbackPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID
+    feedback_items: list[dict] | None = None
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str = Field(default="gpt-4o", max_length=120)
+
+
+class ApplySopImprovementsPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID
+    suggestion_ids: list[str] | None = None
+
+
 class AnalyzeLandingPageCroPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     business_id: uuid.UUID
@@ -157,6 +177,9 @@ _ALLOWED_STEP_FIELDS = {
     "final_url",
     "roast_summary",
     "overall_score",
+    "feedback_items",
+    "suggestion_ids",
+    "summary",
 }
 
 
@@ -165,6 +188,10 @@ def _dummy_for_step_ref(field: str) -> object:
         return str(uuid.UUID(int=2))
     if field == "hashtags":
         return ["LinkedIn"]
+    if field == "feedback_items":
+        return [{"feedback_id": str(uuid.UUID(int=2))}]
+    if field == "suggestion_ids":
+        return [str(uuid.UUID(int=2))]
     if field == "signals":
         return {"title": "Placeholder"}
     if field == "overall_score":
@@ -221,6 +248,9 @@ def validate_action(action: str, payload: dict) -> BaseModel:
         "fetch_landing_page": FetchLandingPagePayload,
         "analyze_landing_page_cro": AnalyzeLandingPageCroPayload,
         "lead_gen_run": LeadGenRunRequestDTO,
+        "fetch_unprocessed_feedback": FetchUnprocessedFeedbackPayload,
+        "analyze_process_feedback": AnalyzeProcessFeedbackPayload,
+        "apply_sop_improvements": ApplySopImprovementsPayload,
     }
     contract = contracts.get(action)
     if contract is None or set(payload) - contract.model_fields.keys():
@@ -570,5 +600,34 @@ async def execute_action(
             db,
             tenant_context=tenant_context,
             dto=dto,
+        )
+    if action == "fetch_unprocessed_feedback":
+        from app.modules.automation.process_improvement import fetch_unprocessed_feedback
+
+        return await fetch_unprocessed_feedback(
+            db,
+            ctx=tenant_context,
+            business_id=dto.business_id,
+            include_baserow=dto.include_baserow,
+        )
+    if action == "analyze_process_feedback":
+        from app.modules.automation.process_improvement import analyze_process_feedback
+
+        return await analyze_process_feedback(
+            db,
+            ctx=tenant_context,
+            business_id=dto.business_id,
+            feedback_items=dto.feedback_items,
+            provider_key=dto.provider_key,
+            model_key=dto.model_key,
+        )
+    if action == "apply_sop_improvements":
+        from app.modules.automation.process_improvement import apply_sop_improvements
+
+        return await apply_sop_improvements(
+            db,
+            ctx=tenant_context,
+            business_id=dto.business_id,
+            suggestion_ids=dto.suggestion_ids,
         )
     raise ValidationException("Action is unavailable.")

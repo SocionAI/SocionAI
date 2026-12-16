@@ -33,6 +33,7 @@ import { AutomationWorkflowEditor } from "./AutomationWorkflowEditor";
 import { LandingPageCroPresetModal } from "./LandingPageCroPresetModal";
 import { LeadGenerationAgentModal } from "./LeadGenerationAgentModal";
 import { LinkedInAutopilotPresetModal } from "./LinkedInAutopilotPresetModal";
+import { ProcessImprovementPresetModal } from "./ProcessImprovementPresetModal";
 import { ViralVideoPipelineModal } from "./ViralVideoPipelineModal";
 import { automationStyles as styles } from "./automationStyles";
 import { automationErrorMessage } from "./automationGraph";
@@ -88,6 +89,7 @@ function AutomationWorkspaceContent({
   const [croPresetOpen, setCroPresetOpen] = useState(false);
   const [viralVideoOpen, setViralVideoOpen] = useState(false);
   const [leadGenOpen, setLeadGenOpen] = useState(false);
+  const [processImproveOpen, setProcessImproveOpen] = useState(false);
   const [section, setSection] = useState<"workflows" | "runs">(() =>
     readSelection().run ? "runs" : "workflows",
   );
@@ -382,6 +384,14 @@ function AutomationWorkspaceContent({
             </button>
             <button
               type="button"
+              className={styles.button}
+              data-testid="open-process-improvement-preset-btn"
+              onClick={() => setProcessImproveOpen(true)}
+            >
+              SOP Improvement (AI)
+            </button>
+            <button
+              type="button"
               className={styles.primary}
               onClick={() => select({ workflow: "new", run: null })}
             >
@@ -638,11 +648,21 @@ function AutomationWorkspaceContent({
       <ViralVideoPipelineModal
         open={viralVideoOpen}
         onClose={() => setViralVideoOpen(false)}
+        onWorkflowCreated={() => {
+          void client.invalidateQueries({ queryKey: ["automation"] });
+        }}
       />
       <LeadGenerationAgentModal
         open={leadGenOpen}
         onClose={() => setLeadGenOpen(false)}
         onWorkflowCreated={(workflow) => {
+          saved(workflow);
+        }}
+      />
+      <ProcessImprovementPresetModal
+        open={processImproveOpen}
+        onClose={() => setProcessImproveOpen(false)}
+        onCreated={(workflow) => {
           saved(workflow);
         }}
       />

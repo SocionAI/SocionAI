@@ -222,6 +222,7 @@ def _extract_json_block(raw: str) -> dict[str, Any] | None:
 async def _plan_viral_concept_with_llm(
     db: AsyncSession,
     *,
+    organization_id: uuid.UUID,
     topic: str,
     niche: str,
     scene_count: int,
@@ -238,8 +239,10 @@ async def _plan_viral_concept_with_llm(
         if resolved_topic.lower() in {"", "auto", "trending", "asmr"}:
             idea_res, _ = await execute_text_with_failover(
                 db,
-                preferred_provider="openai",
+                organization_id=organization_id,
+                preferred_provider_key="openai",
                 request=AiGenerationRequest(
+                    model_key="gpt-4o",
                     system_instructions=(
                         "You are Stage 1 (Viral Idea Agent) for an autonomous ASMR YouTube Shorts factory. "
                         "Return ONE specific, visually mesmerizing, tactile ASMR video concept in 1 sentence."
@@ -247,6 +250,7 @@ async def _plan_viral_concept_with_llm(
                     user_prompt=f"Generate a trending {niche} ASMR YouTube Shorts concept.",
                     temperature=0.8,
                     max_output_tokens=120,
+                    response_format="TEXT",
                 ),
             )
             if idea_res.text and not idea_res.is_sandbox:
@@ -254,8 +258,10 @@ async def _plan_viral_concept_with_llm(
 
         plan_res, _ = await execute_text_with_failover(
             db,
-            preferred_provider="openai",
+            organization_id=organization_id,
+            preferred_provider_key="openai",
             request=AiGenerationRequest(
+                model_key="gpt-4o",
                 system_instructions=(
                     "You are Stage 2 (Production Planner Agent). Return ONLY valid JSON with keys: "
                     "concept_title (<=100 chars, include #Shorts), caption, hashtags (array of 4-8 strings), "
@@ -268,7 +274,7 @@ async def _plan_viral_concept_with_llm(
                 ),
                 temperature=0.7,
                 max_output_tokens=900,
-                response_format="json_object",
+                response_format="JSON",
             ),
         )
         parsed = _extract_json_block(plan_res.text or "")
@@ -438,6 +444,7 @@ async def _execute_viral_video_run(
         if dto.use_llm_planner:
             concept = await _plan_viral_concept_with_llm(
                 db,
+                organization_id=org_id,
                 topic=dto.topic,
                 niche=dto.niche,
                 scene_count=dto.scene_count,
@@ -545,15 +552,20 @@ async def _execute_viral_video_run(
                         tenant_context=tenant_context,
                         req=PublishingDispatchRequest(
                             organization_id=org_id,
-                            business_id=dto.business_id,
+                            schedule_id=run.id,
+                            target_id=uuid.uuid5(run.id, platform),
+                            business_id=dto.business_id or getattr(eligible, "business_id", None) or org_id,
                             location_id=eligible.location_id,
                             provider_key=platform,
                             external_account_ref_id=eligible.external_account_ref_id,
-                            content_type="SHORT_VIDEO",
-                            title=run.concept_title or run.topic,
-                            body=run.caption or run.topic,
+                            integration_connection_id=getattr(
+                                eligible, "integration_connection_id", None
+                            ),
+                            title=(run.concept_title or run.topic)[:250],
+                            body_text=run.caption or run.topic,
+                            link_url=None,
                             hashtags=run.hashtags_json,
-                            media_assets=[media_asset],
+                            content_type="SHORT_VIDEO",
                             variant_payload={
                                 "title": (run.concept_title or run.topic)[:100],
                                 "aspect_ratio": dto.aspect_ratio,
@@ -561,6 +573,7 @@ async def _execute_viral_video_run(
                                 "category_id": "22",
                                 "made_for_kids": False,
                             },
+                            media_assets=[media_asset],
                             idempotency_key=f"viral:{run.id}:{platform}",
                         ),
                     )

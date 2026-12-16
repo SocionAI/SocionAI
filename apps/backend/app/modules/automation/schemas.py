@@ -37,6 +37,9 @@ ACTION_PERMISSIONS = {
     "fetch_landing_page": "seo:ai_optimize",
     "analyze_landing_page_cro": "seo:ai_optimize",
     "lead_gen_run": "automation:execute",
+    "fetch_unprocessed_feedback": "automation:execute",
+    "analyze_process_feedback": "automation:execute",
+    "apply_sop_improvements": "automation:manage",
 }
 
 
@@ -309,6 +312,34 @@ class LandingPageCroPresetRequest(Contract):
                 minute=self.minute,
                 days_of_week=self.days_of_week,
             )
+        return self
+
+
+class ProcessImprovementPresetRequest(Contract):
+    business_id: uuid.UUID
+    name: str = Field(
+        default="SOP Process Improvement (AI + Baserow)", min_length=2, max_length=160
+    )
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str = Field(default="gpt-4o", max_length=120)
+    include_baserow: bool = True
+    cadence: Literal["once", "daily", "weekly"] = "weekly"
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    days_of_week: list[int] = Field(default_factory=lambda: [0], max_length=7)
+    activate_immediately: bool = True
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> ProcessImprovementPresetRequest:
+        try:
+            ZoneInfo(self.timezone)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("Invalid recurrence time zone.") from exc
+        if self.cadence == "weekly" and not self.days_of_week:
+            raise ValueError("Weekly recurrence requires at least one day of week.")
+        if any(d < 0 or d > 6 for d in self.days_of_week):
+            raise ValueError("Days of week must be between 0 (Monday) and 6 (Sunday).")
         return self
 
 

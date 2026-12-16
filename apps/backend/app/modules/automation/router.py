@@ -4,6 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import ListQueryParams, get_list_query_params
@@ -13,6 +14,7 @@ from app.core.tenancy import TenantContext, require_permission, require_platform
 from app.modules.automation import (
     agent_orchestrator,
     lead_gen_agent,
+    process_improvement,
     service,
     viral_video_pipeline,
 )
@@ -30,6 +32,7 @@ from app.modules.automation.schemas import (
     LandingPageCroPresetRequest,
     Lifecycle,
     LinkedInAutopilotPresetRequest,
+    ProcessImprovementPresetRequest,
     RunControl,
     RunRequest,
     WorkflowCreate,
@@ -134,6 +137,164 @@ async def create_lead_generation_agent_preset(
     return StandardResponseEnvelope(
         data=await service.create_lead_generation_agent_preset(db, ctx, dto, key)
     )
+
+
+@router.post("/presets/process-improvement", status_code=201)
+async def create_process_improvement_preset(
+    dto: ProcessImprovementPresetRequest, db: Session, ctx: Manager, key: Key
+) -> StandardResponseEnvelope[dict]:
+    return StandardResponseEnvelope(
+        data=await service.create_process_improvement_preset(db, ctx, dto, key)
+    )
+
+
+class SopStepInputDTO(BaseModel):
+    step_order: int = Field(default=1, ge=1, le=500)
+    title: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=4000)
+
+
+class SopProcedureCreateDTO(BaseModel):
+    business_id: uuid.UUID
+    name: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=4000)
+    category: str = Field(default="Operations", max_length=80)
+    steps: list[SopStepInputDTO] = Field(default_factory=list)
+
+
+class SopFeedbackCreateDTO(BaseModel):
+    business_id: uuid.UUID
+    procedure_id: uuid.UUID
+    step_id: uuid.UUID | None = None
+    feedback_text: str = Field(min_length=3, max_length=4000)
+    employee_name: str | None = Field(default=None, max_length=120)
+
+
+class SopSuggestionReviewDTO(BaseModel):
+    decision: str = Field(pattern="^(APPROVED|REJECTED)$")
+    apply_immediately: bool = True
+
+
+class SopBaserowConnectDTO(BaseModel):
+    business_id: uuid.UUID
+    base_url: str = Field(default="https://api.baserow.io", min_length=8, max_length=500)
+    api_token: str = Field(min_length=4, max_length=500)
+    procedures_table_id: str | None = Field(default=None, max_length=64)
+    steps_table_id: str | None = Field(default=None, max_length=64)
+    tasks_table_id: str | None = Field(default=None, max_length=64)
+    suggestions_table_id: str | None = Field(default=None, max_length=64)
+    is_enabled: bool = True
+
+
+@router.get("/sop/procedures")
+async def list_sop_procedures(
+    db: Session, ctx: Viewer, business_id: uuid.UUID = Query(...)
+) -> StandardResponseEnvelope[list[dict]]:
+    return StandardResponseEnvelope(
+        data=await process_improvement.list_procedures(db, ctx, business_id)
+    )
+
+
+@router.post("/sop/procedures", status_code=201)
+async def create_sop_procedure(
+    dto: SopProcedureCreateDTO, db: Session, ctx: Manager
+) -> StandardResponseEnvelope[dict]:
+    data = await process_improvement.create_procedure(
+        db,
+        ctx,
+        business_id=dto.business_id,
+        name=dto.name,
+        description=dto.description,
+        category=dto.category,
+        steps=[s.model_dump() for s in dto.steps],
+    )
+    await db.commit()
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get("/sop/feedback")
+async def list_sop_feedback(
+    db: Session,
+    ctx: Viewer,
+    business_id: uuid.UUID = Query(...),
+    processed: bool | None = Query(default=None),
+) -> StandardResponseEnvelope[list[dict]]:
+    return StandardResponseEnvelope(
+        data=await process_improvement.list_feedback(db, ctx, business_id, processed=processed)
+    )
+
+
+@router.post("/sop/feedback", status_code=201)
+async def submit_sop_feedback(
+    dto: SopFeedbackCreateDTO, db: Session, ctx: Executor
+) -> StandardResponseEnvelope[dict]:
+    data = await process_improvement.submit_feedback(
+        db,
+        ctx,
+        business_id=dto.business_id,
+        procedure_id=dto.procedure_id,
+        step_id=dto.step_id,
+        feedback_text=dto.feedback_text,
+        employee_name=dto.employee_name,
+    )
+    await db.commit()
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get("/sop/suggestions")
+async def list_sop_suggestions(
+    db: Session,
+    ctx: Viewer,
+    business_id: uuid.UUID = Query(...),
+    status: str | None = Query(default=None, max_length=24),
+) -> StandardResponseEnvelope[list[dict]]:
+    return StandardResponseEnvelope(
+        data=await process_improvement.list_suggestions(db, ctx, business_id, status=status)
+    )
+
+
+@router.post("/sop/suggestions/{suggestion_id}/review")
+async def review_sop_suggestion(
+    suggestion_id: uuid.UUID, dto: SopSuggestionReviewDTO, db: Session, ctx: Manager
+) -> StandardResponseEnvelope[dict]:
+    data = await process_improvement.review_suggestion(
+        db,
+        ctx,
+        suggestion_id=suggestion_id,
+        decision=dto.decision,
+        apply_immediately=dto.apply_immediately,
+    )
+    await db.commit()
+    return StandardResponseEnvelope(data=data)
+
+
+@router.get("/sop/baserow")
+async def get_sop_baserow(
+    db: Session, ctx: Viewer, business_id: uuid.UUID = Query(...)
+) -> StandardResponseEnvelope[dict | None]:
+    return StandardResponseEnvelope(
+        data=await process_improvement.get_baserow_connection_status(db, ctx, business_id)
+    )
+
+
+@router.put("/sop/baserow")
+async def upsert_sop_baserow(
+    dto: SopBaserowConnectDTO, db: Session, ctx: Manager
+) -> StandardResponseEnvelope[dict]:
+    data = await process_improvement.upsert_baserow_connection(
+        db,
+        ctx,
+        business_id=dto.business_id,
+        base_url=dto.base_url,
+        api_token=dto.api_token,
+        procedures_table_id=dto.procedures_table_id,
+        steps_table_id=dto.steps_table_id,
+        tasks_table_id=dto.tasks_table_id,
+        suggestions_table_id=dto.suggestions_table_id,
+        is_enabled=dto.is_enabled,
+    )
+    await db.commit()
+    return StandardResponseEnvelope(data=data)
 
 
 @router.post("/presets/asmr-youtube-shorts", status_code=201)

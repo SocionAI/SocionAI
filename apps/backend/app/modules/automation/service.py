@@ -37,6 +37,7 @@ from app.modules.automation.schemas import (
     LandingPageCroPresetRequest,
     Lifecycle,
     LinkedInAutopilotPresetRequest,
+    ProcessImprovementPresetRequest,
     RunControl,
     WorkflowCreate,
     WorkflowUpdate,
@@ -1167,6 +1168,43 @@ async def create_lead_generation_agent_preset(
                 f"Automated Lead Generation Agent for {dto.industry} in {dto.location}: "
                 "discovers businesses, extracts contact emails via Gemini, upserts CRM leads, "
                 "and drafts personalized cold outreach emails."
+            ),
+            graph=graph,
+        ),
+        key,
+    )
+    if dto.activate_immediately and created.get("status") != "ACTIVE":
+        wf_id = uuid.UUID(str(created["id"]))
+        return await lifecycle(
+            db,
+            ctx,
+            wf_id,
+            Lifecycle(action="activate", expected_revision=int(created["revision"])),
+            uuid.uuid5(key, "activate"),
+        )
+    return created
+
+
+async def create_process_improvement_preset(
+    db: AsyncSession,
+    ctx: TenantContext,
+    dto: ProcessImprovementPresetRequest,
+    key: uuid.UUID,
+) -> dict:
+    """Create (and optionally activate) a turnkey SOP Process Improvement workflow (n8n-8677)."""
+    from app.modules.automation.process_improvement import build_process_improvement_graph
+
+    graph = build_process_improvement_graph(dto)
+    created = await create_workflow(
+        db,
+        ctx,
+        WorkflowCreate(
+            business_id=dto.business_id,
+            name=dto.name,
+            description=(
+                "Automates SOP process improvement: pulls unprocessed employee feedback "
+                "(internal + optional Baserow), generates AI step updates/splits/merges, "
+                "pauses for manager approval, and applies approved SOP changes."
             ),
             graph=graph,
         ),

@@ -1046,6 +1046,61 @@ export interface AutomationAdminOverviewDTO {
   organizations_scanned: number;
   partial: boolean;
 }
+export interface SopProcedureStepDTO {
+  id: string;
+  procedure_id: string;
+  step_order: number;
+  title: string;
+  description: string;
+}
+export interface SopProcedureDTO {
+  id: string;
+  business_id: string;
+  name: string;
+  description: string;
+  category: string;
+  status: string;
+  created_at: string | null;
+  steps: SopProcedureStepDTO[];
+}
+export interface SopTaskFeedbackDTO {
+  id: string;
+  business_id: string;
+  procedure_id: string;
+  step_id: string | null;
+  employee_name: string;
+  feedback_text: string;
+  processed: boolean;
+  processed_at: string | null;
+  created_at: string | null;
+}
+export interface SopImprovementSuggestionDTO {
+  id: string;
+  business_id: string;
+  procedure_id: string;
+  target_step_id: string | null;
+  feedback_id: string | null;
+  action_type: "UPDATE" | "SPLIT" | "MERGE" | "APPEND";
+  proposed_title: string;
+  proposed_description: string;
+  rationale: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "APPLIED";
+  reviewed_at: string | null;
+  applied_at: string | null;
+  created_at: string | null;
+}
+export interface SopBaserowConnectionDTO {
+  id: string;
+  business_id: string;
+  base_url: string;
+  api_token_hint: string;
+  procedures_table_id: string | null;
+  steps_table_id: string | null;
+  tasks_table_id: string | null;
+  suggestions_table_id: string | null;
+  is_enabled: boolean;
+  last_synced_at: string | null;
+}
 
 export * from "./analytics";
 export * from "./crm";

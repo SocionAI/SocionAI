@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.exceptions import NotFoundException, ValidationException
+from app.core.exceptions import ResourceNotFoundException, ValidationException
 from app.core.ssrf import validate_external_url_sync
 from app.core.tenancy import TenantContext
 from app.modules.ai_engine.gateway import execute_text_with_failover
@@ -137,7 +137,7 @@ async def upsert_baserow_connection(
 async def get_baserow_connection_status(
     db: AsyncSession, ctx: TenantContext, business_id: uuid.UUID
 ) -> dict[str, Any] | None:
-    await authorize_business_access(db, ctx, business_id, "automation:read")
+    await authorize_business_access(db, ctx, business_id, "automation:view")
     row = (
         await db.execute(
             select(SopBaserowConnection).where(
@@ -228,7 +228,7 @@ async def create_procedure(
 async def list_procedures(
     db: AsyncSession, ctx: TenantContext, business_id: uuid.UUID
 ) -> list[dict[str, Any]]:
-    await authorize_business_access(db, ctx, business_id, "automation:read")
+    await authorize_business_access(db, ctx, business_id, "automation:view")
     procs = list(
         (
             await db.execute(
@@ -305,7 +305,7 @@ async def submit_feedback(
         )
     ).scalar_one_or_none()
     if proc is None:
-        raise NotFoundException("SOP procedure not found.")
+        raise ResourceNotFoundException("SopProcedure", "SOP procedure not found.")
     if step_id is not None:
         step = (
             await db.execute(
@@ -317,7 +317,7 @@ async def submit_feedback(
             )
         ).scalar_one_or_none()
         if step is None:
-            raise NotFoundException("SOP procedure step not found.")
+            raise ResourceNotFoundException("SopProcedureStep", "SOP procedure step not found.")
     fb = SopTaskFeedback(
         organization_id=ctx.organization.id,
         tenant_id=ctx.organization.id,
@@ -341,7 +341,7 @@ async def list_feedback(
     *,
     processed: bool | None = None,
 ) -> list[dict[str, Any]]:
-    await authorize_business_access(db, ctx, business_id, "automation:read")
+    await authorize_business_access(db, ctx, business_id, "automation:view")
     stmt = (
         select(SopTaskFeedback)
         .where(
@@ -377,7 +377,7 @@ async def list_suggestions(
     *,
     status: str | None = None,
 ) -> list[dict[str, Any]]:
-    await authorize_business_access(db, ctx, business_id, "automation:read")
+    await authorize_business_access(db, ctx, business_id, "automation:view")
     stmt = (
         select(SopImprovementSuggestion)
         .where(
@@ -427,7 +427,7 @@ async def review_suggestion(
         )
     ).scalar_one_or_none()
     if row is None:
-        raise NotFoundException("Improvement suggestion not found.")
+        raise ResourceNotFoundException("SopImprovementSuggestion", "Improvement suggestion not found.")
     await authorize_business_access(db, ctx, row.business_id, "automation:manage")
     if decision not in {"APPROVED", "REJECTED"}:
         raise ValidationException("Decision must be APPROVED or REJECTED.")
