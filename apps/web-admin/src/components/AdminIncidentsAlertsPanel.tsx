@@ -5,7 +5,7 @@ import type {
   PlatformIncidentDTO,
   PlatformMaintenanceAnnouncementDTO,
 } from "@damco/ts-types";
-import { ApiClientError, EmptyState, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, EmptyState, PulseCard, SearchableSelect, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -164,13 +164,12 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
             placeholder="Incident title..."
             className="rounded border px-3 py-2 dark:bg-[#100D08]"
           />
-          <select
-            aria-label="Incident category"
+          <SearchableSelect
+            label="Category"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="rounded border px-3 py-2 dark:bg-[#100D08]"
-          >
-            {[
+            onChange={setCategory}
+            testId="admin-incident-category-select"
+            options={[
               "APPLICATION_OUTAGE",
               "API_FAILURE",
               "DATABASE_ISSUE",
@@ -181,24 +180,18 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
               "EMAIL_DELIVERY_FAILURE",
               "STORAGE_ISSUE",
               "DEPLOYMENT_FAILURE",
-            ].map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Incident severity"
+            ].map((c) => ({ value: c, label: c }))}
+          />
+          <SearchableSelect
+            label="Severity"
             value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
-            className="rounded border px-3 py-2 dark:bg-[#100D08]"
-          >
-            {["SEV1_CRITICAL", "SEV2_HIGH", "SEV3_MEDIUM", "SEV4_LOW"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={setSeverity}
+            testId="admin-incident-severity-select"
+            options={["SEV1_CRITICAL", "SEV2_HIGH", "SEV3_MEDIUM", "SEV4_LOW"].map((s) => ({
+              value: s,
+              label: s,
+            }))}
+          />
           <textarea
             required
             minLength={5}

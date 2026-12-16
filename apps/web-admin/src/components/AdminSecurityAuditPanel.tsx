@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   EmptyState,
   PulseCard,
+  SearchableSelect,
   SearchInput,
   StatusBadge,
   apiRequest,
@@ -164,19 +165,18 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
         </div>
 
         <div className="mb-3 flex items-center gap-2 text-xs">
-          <select
-            aria-label="Filter security severity"
+          <SearchableSelect
+            label="Security Severity"
             value={secSeverity}
-            onChange={(e) => setSecSeverity(e.target.value)}
-            className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
-          >
-            <option value="">All Severities</option>
-            {["LOW", "MEDIUM", "HIGH", "CRITICAL"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={setSecSeverity}
+            placeholder="All Severities"
+            testId="admin-security-severity-select"
+            className="min-w-[160px]"
+            options={[
+              { value: "", label: "All Severities" },
+              ...["LOW", "MEDIUM", "HIGH", "CRITICAL"].map((s) => ({ value: s, label: s })),
+            ]}
+          />
         </div>
 
         {(secEventsQuery.data ?? []).length === 0 ? (
