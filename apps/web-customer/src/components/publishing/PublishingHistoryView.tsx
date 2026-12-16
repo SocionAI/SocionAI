@@ -1,7 +1,7 @@
 "use client";
 
 import type { PublishingAuditLogDTO, PublishingHistoryResponseDTO } from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -83,31 +83,68 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <PulseCard title="Attempts">
+        <PulseCard title="Attempts"
+        hint={{
+          what: "Displays and manages attempts controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes attempts governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold">{summary?.total_attempts ?? 0}</div>
         </PulseCard>
-        <PulseCard title="Published">
+        <PulseCard title="Published"
+        hint={{
+          what: "Displays and manages published controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes published governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#16A34A]">
             {summary?.published_count ?? 0}
           </div>
         </PulseCard>
-        <PulseCard title="Failed">
+        <PulseCard title="Failed"
+        hint={{
+          what: "Displays and manages failed controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes failed governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#E32200]">
             {summary?.failed_count ?? 0}
           </div>
         </PulseCard>
-        <PulseCard title="Needs Reauth / Attention">
+        <PulseCard title="Needs Reauth / Attention"
+        hint={{
+          what: "Displays and manages needs reauth / attention controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes needs reauth / attention governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#D97706]">
             {summary?.requires_attention_count ?? 0}
           </div>
         </PulseCard>
-        <PulseCard title="Failure Rate">
+        <PulseCard title="Failure Rate"
+        hint={{
+          what: "Displays and manages failure rate controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes failure rate governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="text-2xl font-extrabold">{summary?.failure_rate_percent ?? 0}%</div>
         </PulseCard>
       </div>
 
       {summary && Object.keys(summary.by_provider).length > 0 && (
-        <PulseCard title="Results by Platform">
+        <PulseCard title="Results by Platform"
+        hint={{
+          what: "Displays and manages results by platform controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes results by platform governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {Object.entries(summary.by_provider).map(([pkey, counts]) => (
               <div
@@ -131,58 +168,79 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
         </PulseCard>
       )}
 
-      <PulseCard title="Execution Attempt Ledger">
-        {!data?.recent_attempts.length ? (
-          <p className="text-xs text-[#6B6257]">No publishing execution attempts recorded yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#E5DEC9] text-left text-xs dark:divide-[#3E352B]">
-              <thead>
-                <tr className="text-[11px] font-bold uppercase text-[#4F473E]">
-                  <th className="py-2 pr-4">Attempt</th>
-                  <th className="py-2 pr-4">Mode</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">Started</th>
-                  <th className="py-2 pr-4">Remote ID / Error</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5DEC9] dark:divide-[#3E352B]">
-                {data.recent_attempts.map((a) => (
-                  <tr key={a.id}>
-                    <td className="py-2 pr-4 font-bold">#{a.attempt_number}</td>
-                    <td className="py-2 pr-4">{a.execution_mode}</td>
-                    <td className="py-2 pr-4">
-                      <StatusBadge status={a.status} />
-                    </td>
-                    <td className="py-2 pr-4">{new Date(a.started_at).toLocaleString()}</td>
-                    <td className="py-2 pr-4">
-                      {a.external_post_url ? (
-                        <a
-                          href={a.external_post_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-semibold text-[#E32200] underline"
-                        >
-                          {a.external_post_id || "View Post"}
-                        </a>
-                      ) : a.sanitized_error ? (
-                        <span className="text-[#991B1B] dark:text-[#FCA5A5]">
-                          {a.error_code ? `[${a.error_code}] ` : ""}
-                          {a.sanitized_error}
-                        </span>
-                      ) : (
-                        <span>{a.external_post_id || "Completed"}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <PulseCard title="Execution Attempt Ledger"
+        hint={{
+          what: "Displays and manages execution attempt ledger controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes execution attempt ledger governance and day-to-day workflow execution.",
+        }}
+      >
+        <DataTable
+          testId="publishing-history-table"
+          exportFilename="publishing-execution-attempts"
+          rows={data?.recent_attempts ?? []}
+          rowKey={(a) => a.id}
+          emptyTitle="No publishing execution attempts recorded yet"
+          columns={[
+            {
+              key: "attempt_number",
+              header: "Attempt",
+              exportValue: (a) => `#${a.attempt_number}`,
+              render: (a) => <span className="font-bold">#{a.attempt_number}</span>,
+            },
+            {
+              key: "execution_mode",
+              header: "Mode",
+              exportValue: (a) => a.execution_mode,
+              render: (a) => a.execution_mode,
+            },
+            {
+              key: "status",
+              header: "Status",
+              exportValue: (a) => a.status,
+              render: (a) => <StatusBadge status={a.status} />,
+            },
+            {
+              key: "started_at",
+              header: "Started",
+              exportValue: (a) => new Date(a.started_at).toLocaleString(),
+              render: (a) => new Date(a.started_at).toLocaleString(),
+            },
+            {
+              key: "result",
+              header: "Remote ID / Error",
+              exportValue: (a) =>
+                a.external_post_url || a.sanitized_error || a.external_post_id || "Completed",
+              render: (a) =>
+                a.external_post_url ? (
+                  <a
+                    href={a.external_post_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-[#E32200] underline"
+                  >
+                    {a.external_post_id || "View Post"}
+                  </a>
+                ) : a.sanitized_error ? (
+                  <span className="text-[#991B1B] dark:text-[#FCA5A5]">
+                    {a.error_code ? `[${a.error_code}] ` : ""}
+                    {a.sanitized_error}
+                  </span>
+                ) : (
+                  <span>{a.external_post_id || "Completed"}</span>
+                ),
+            },
+          ]}
+        />
       </PulseCard>
 
-      <PulseCard title="Scheduler & Lifecycle Audit Trail">
+      <PulseCard title="Scheduler & Lifecycle Audit Trail"
+        hint={{
+          what: "Displays and manages scheduler & lifecycle audit trail controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes scheduler & lifecycle audit trail governance and day-to-day workflow execution.",
+        }}
+      >
         {!auditQuery.data?.length ? (
           <p className="text-xs text-[#6B6257]">No audit entries found.</p>
         ) : (

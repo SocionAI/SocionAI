@@ -336,7 +336,13 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
   return (
     <div className="space-y-6" data-testid="unified-calendar-panel">
       {/* Header & Top Action Bar */}
-      <PulseCard title="Omnichannel Content Calendar & Publishing Scheduler">
+      <PulseCard title="Omnichannel Content Calendar & Publishing Scheduler"
+        hint={{
+          what: "Displays and manages omnichannel content calendar & publishing scheduler controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes omnichannel content calendar & publishing scheduler governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <button

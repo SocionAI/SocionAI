@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Page, type APIRequestContext } from "@playwright/test";
 import {
+  clickPortalNav,
   isolatedPortalWorkflows,
   observeRealApi,
   runtimeErrors,
@@ -14,7 +15,7 @@ import {
   type PortalRuntime,
 } from "./portal-runtime";
 
-export { expect };
+export { clickPortalNav, expect };
 
 export interface AdminCredentials {
   email: string;
@@ -76,7 +77,15 @@ export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<v
   await fillCredentialInput(page, '[data-testid="admin-login-email"]', creds.email);
   await fillCredentialInput(page, '[data-testid="admin-login-password"]', creds.password);
   await page.click('[data-testid="admin-login-submit"]');
-  await page.waitForSelector('[data-testid="admin-logout-btn"]', { timeout: 20_000 });
+  await page.waitForSelector('[data-testid="admin-user-menu-trigger"]', { timeout: 20_000 });
+}
+
+/** Open the reusable UserMenu and click Sign Out for the given portal. */
+export async function signOutPortal(page: Page, portal: "admin" | "customer"): Promise<void> {
+  await page.getByTestId(`${portal}-user-menu-trigger`).click();
+  await page.getByTestId(`${portal}-logout-btn`).click();
+  await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("damco-brand-logo").locator("img").first()).toHaveJSProperty("complete", true);
 }
 
 /** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */
@@ -106,7 +115,7 @@ export async function registerCustomerPortalAccount(
   await page.fill('[data-testid="customer-register-email"]', opts.email);
   await fillCredentialInput(page, '[data-testid="customer-register-password"]', password);
   await page.click('[data-testid="customer-register-submit"]');
-  await page.waitForSelector('[data-testid="customer-logout-btn"]', { timeout: 20_000 });
+  await page.waitForSelector('[data-testid="customer-user-menu-trigger"]', { timeout: 20_000 });
 }
 
 /**

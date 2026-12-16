@@ -153,14 +153,14 @@ for (const portal of [
         "true",
       );
       await expect(
-        page.getByRole("img", { name: "GBS AI" }).first(),
+        page.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." }).first(),
       ).toBeVisible();
-      const preference = page.getByLabel("Theme preference").first();
-      await preference.selectOption("dark");
+      const themeToggle = page.getByTestId("theme-toggle").first();
+      await themeToggle.click();
       await expect(page.locator("html")).toHaveClass(/dark/);
       await page.reload();
       await expect(page.locator("html")).toHaveClass(/dark/);
-      await expect(preference).toHaveValue("dark");
+      await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
       expect(
         await page
           .locator("section")
@@ -182,15 +182,11 @@ for (const portal of [
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,
         ),
       ).toBe(true);
-      await page.getByTestId("theme-toggle").first().focus();
-      await page.keyboard.press("Tab");
-      await expect(preference).toBeFocused();
-      await preference.selectOption("system");
+      await themeToggle.focus();
+      await expect(themeToggle).toBeFocused();
+      await themeToggle.click();
       await expect(page.locator("html")).not.toHaveClass(/dark/);
-      await page.emulateMedia({ colorScheme: "dark" });
-      await expect(page.locator("html")).toHaveClass(/dark/);
-      await preference.selectOption("light");
-      await expect(page.locator("html")).not.toHaveClass(/dark/);
+      await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
       const lightScreenshot = testInfo.outputPath("light-responsive.png");
       await page.screenshot({
         path: lightScreenshot,
@@ -248,11 +244,11 @@ test("Theme preference synchronizes across both portal tabs", async ({
     "true",
   );
   await page.bringToFront();
-  await page.getByLabel("Theme preference").first().selectOption("dark");
+  await page.getByTestId("theme-toggle").first().click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await customer.bringToFront();
   await expect(customer.locator("html")).toHaveClass(/dark/);
-  await customer.getByLabel("Theme preference").first().selectOption("light");
+  await customer.getByTestId("theme-toggle").first().click();
   await expect(customer.locator("html")).not.toHaveClass(/dark/);
   await page.bringToFront();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
@@ -279,7 +275,7 @@ for (const [name, query] of [
     ).toBeVisible();
     expect(new URL(page.url()).search).toBe("");
     await expect(page.getByText("sensitive-callback-code")).toHaveCount(0);
-    await page.getByLabel("Theme preference").selectOption("dark");
+    await page.getByTestId("theme-toggle").first().click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     expect(
       await page.evaluate(
@@ -406,6 +402,16 @@ function authenticatedHubFixtures(
       },
     },
     "GET /api/v1/businesses": { data: [] },
+    "GET /api/v1/automations/agent/state": {
+      data: {
+        mode: "off",
+        status: "idle",
+        last_run_at: null,
+        last_run_id: null,
+        stages: [],
+        attention_items: [],
+      },
+    },
     "POST /api/v1/integrations/providers/facebook/authorize": {
       load: authorize,
     },
@@ -500,7 +506,7 @@ test.describe("Customer OAuth window with authenticated local API fixtures", () 
       }),
     );
     await page.goto(CUSTOMER_URL);
-    await expect(page.getByTestId("customer-logout-btn")).toBeVisible();
+    await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible();
     await page.getByTestId("dash-quick-connect-btn").click();
     const popupPromise = context.waitForEvent("page");
     await page.getByTestId("hub-connect-facebook").click();
@@ -576,7 +582,7 @@ test.describe("Customer OAuth window with authenticated local API fixtures", () 
       }),
     );
     await page.goto(CUSTOMER_URL);
-    await expect(page.getByTestId("customer-logout-btn")).toBeVisible();
+    await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible();
     await page.getByTestId("dash-quick-connect-btn").click();
     await page.getByTestId("hub-connect-facebook").click();
     await expect(
@@ -631,8 +637,10 @@ test.describe("Customer OAuth window with authenticated local API fixtures", () 
       }, true),
     );
     await page.goto(CUSTOMER_URL);
-    await expect(page.getByTestId("customer-logout-btn")).toBeVisible();
-    await page.getByLabel("Theme preference").selectOption("dark");
+    await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible();
+    await page.getByTestId("customer-user-menu-trigger").click();
+    await page.getByTestId("theme-toggle").first().click();
+    await page.keyboard.press("Escape");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.getByTestId("dash-quick-connect-btn").click();
     await verifyMobileHeaderLayout(page);

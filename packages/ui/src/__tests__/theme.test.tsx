@@ -84,10 +84,13 @@ describe("shared theme preference", () => {
       container
         .querySelector('[data-logo-variant="dark-knockout"] img')
         ?.getAttribute("alt"),
-    ).toBe("GBS AI");
+    ).toBe("DAMCO — Ensuring Your Success, Always.");
     act(() => root?.unmount());
     mount();
-    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.textContent,
+    ).toContain("Dark Mode");
   });
 
   it("follows system changes only while System is selected", async () => {
@@ -97,18 +100,15 @@ describe("shared theme preference", () => {
       media.dispatchEvent(new Event("change"));
     });
     expect(document.documentElement.dataset.theme).toBe("dark");
-    const select = container.querySelector("select");
-    expect(select?.labels?.[0]?.textContent).toBe("Theme preference");
-    await act(async () => {
-      if (select) select.value = "light";
-      select?.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    const button = container.querySelector<HTMLButtonElement>(
+      '[data-testid="theme-toggle"]',
+    );
+    await act(async () => button?.click());
     expect(document.documentElement.dataset.theme).toBe("light");
     await act(async () => media.dispatchEvent(new Event("change")));
     expect(document.documentElement.dataset.theme).toBe("light");
     await act(async () => {
-      if (select) select.value = "system";
-      select?.dispatchEvent(new Event("change", { bubbles: true }));
+      setThemePreference("system");
     });
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
@@ -119,7 +119,10 @@ describe("shared theme preference", () => {
       document.cookie = "gbs-ai-theme=dark; Path=/";
       window.dispatchEvent(new Event("focus"));
     });
-    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.textContent,
+    ).toContain("Dark Mode");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
@@ -132,7 +135,10 @@ describe("shared theme preference", () => {
       document.cookie = "gbs-ai-theme=dark; Path=/";
       cookieStore.dispatchEvent(new Event("change"));
     });
-    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.textContent,
+    ).toContain("Dark Mode");
     expect(document.documentElement.dataset.theme).toBe("dark");
     act(() => root?.unmount());
     root = undefined;
@@ -190,15 +196,19 @@ describe("shared theme preference", () => {
     expect(getThemePreference()).toBe("dark");
     expect(
       Array.from(
-        container.querySelectorAll("select"),
-        (select) => select.value,
+        container.querySelectorAll<HTMLButtonElement>('[data-testid="theme-toggle"]'),
+        (btn) => btn.getAttribute("aria-pressed"),
       ),
-    ).toEqual(["dark", "dark"]);
+    ).toEqual(["true", "true"]);
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(document.documentElement.dataset.theme).toBe("dark");
     act(() => root?.unmount());
     mount();
-    expect(container.querySelector("select")?.value).toBe("dark");
+    expect(
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("includes the visible current theme in the quick switch accessible name", async () => {

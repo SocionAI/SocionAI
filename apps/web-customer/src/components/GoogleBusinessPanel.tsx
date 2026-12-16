@@ -10,7 +10,7 @@ import type {
   GBPStatusSummary,
   GBPSyncLog,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -339,7 +339,14 @@ export function GoogleBusinessPanel(): React.ReactElement {
 
       {/* 1. Connection Health & Capabilities Summary */}
       <div data-testid="gbp-command-center">
-        <PulseCard>
+        <PulseCard
+        title="Google Business Profile"
+        icon={<ProviderBrandIcon providerKey="google_business" size="md" />}
+        hint={{
+          what: "Manage verified Google Business Profile locations, local posts, and customer reviews.",
+          when: "Syncs via Cloud Pub/Sub notifications and manual location refresh.",
+          why: "Drives local search visibility and protects review SLA.",
+        }}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -537,37 +544,59 @@ export function GoogleBusinessPanel(): React.ReactElement {
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-neutral-200 dark:border-neutral-800">
-                  <th className="py-2 pr-3">Field</th>
-                  <th className="py-2 pr-3">DAMCO Value</th>
-                  <th className="py-2 pr-3">Google Value</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {diffQuery.data.diffs.map((item) => (
-                  <tr key={item.field_key} className="border-b border-neutral-100 dark:border-neutral-900">
-                    <td className="py-2 pr-3 font-medium">{item.label}</td>
-                    <td className="py-2 pr-3 text-neutral-600 dark:text-neutral-300">
+          <div className="mt-4">
+            <DataTable
+              testId="gbp-sync-diffs-table"
+              exportFilename="gbp-sync-diffs"
+              rows={diffQuery.data.diffs}
+              rowKey={(item) => item.field_key}
+              columns={[
+                {
+                  key: "label",
+                  header: "Field",
+                  exportValue: (item) => item.label,
+                  render: (item) => <span className="font-medium">{item.label}</span>,
+                },
+                {
+                  key: "damco_value",
+                  header: "DAMCO Value",
+                  exportValue: (item) =>
+                    typeof item.damco_value === "string"
+                      ? item.damco_value || "—"
+                      : JSON.stringify(item.damco_value),
+                  render: (item) => (
+                    <span className="text-neutral-600 dark:text-neutral-300">
                       {typeof item.damco_value === "string"
                         ? item.damco_value || "—"
                         : JSON.stringify(item.damco_value)}
-                    </td>
-                    <td className="py-2 pr-3 text-neutral-600 dark:text-neutral-300">
+                    </span>
+                  ),
+                },
+                {
+                  key: "gbp_value",
+                  header: "Google Value",
+                  exportValue: (item) =>
+                    typeof item.gbp_value === "string"
+                      ? item.gbp_value || "—"
+                      : JSON.stringify(item.gbp_value),
+                  render: (item) => (
+                    <span className="text-neutral-600 dark:text-neutral-300">
                       {typeof item.gbp_value === "string"
                         ? item.gbp_value || "—"
                         : JSON.stringify(item.gbp_value)}
-                    </td>
-                    <td className="py-2">
-                      <StatusBadge status={item.has_conflict ? "CONFLICT" : "IN_SYNC"} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  exportValue: (item) => (item.has_conflict ? "CONFLICT" : "IN_SYNC"),
+                  render: (item) => (
+                    <StatusBadge status={item.has_conflict ? "CONFLICT" : "IN_SYNC"} />
+                  ),
+                },
+              ]}
+            />
           </div>
         </PulseCard>
       )}

@@ -279,6 +279,12 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
         variant="default"
         eyebrow="THREE-ENVIRONMENT ISOLATION"
         title="DEV, QA & PROD Environments"
+      
+        hint={{
+          what: "Displays and manages dev, qa & prod environments controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes dev, qa & prod environments governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-4 md:grid-cols-3">
           {(envsQuery.data ?? []).map((env) => (
@@ -313,6 +319,12 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
         variant="cream"
         eyebrow="RELEASE IMPACT & PROMOTION GATE"
         title="Register Release, Inspect Impact & Approve Promotions"
+      
+        hint={{
+          what: "Displays and manages register release, inspect impact & approve promotions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes register release, inspect impact & approve promotions governance and day-to-day workflow execution.",
+        }}
       >
         <form onSubmit={(e) => void handleCreateRelease(e)} className="grid gap-3 md:grid-cols-4">
           <input
@@ -462,6 +474,12 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
         variant="default"
         eyebrow="DEPLOYMENTS & BACKUPS"
         title="Approval-Gated Deployment Trigger, Snapshot Backups & Rollback Log"
+      
+        hint={{
+          what: "Displays and manages approval-gated deployment trigger, snapshot backups & rollback log controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes approval-gated deployment trigger, snapshot backups & rollback log governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-6 lg:grid-cols-2">
           <form onSubmit={(e) => void handleCreateBackup(e)} className="space-y-2 rounded border p-3">

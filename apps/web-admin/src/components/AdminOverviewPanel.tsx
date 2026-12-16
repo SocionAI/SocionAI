@@ -1,8 +1,30 @@
 "use client";
 
 import type { EnterpriseControlCenterDTO } from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import {
+  ErrorState,
+  KpiStatCard,
+  PageLoader,
+  PulseCard,
+  StatusBadge,
+  apiRequest,
+} from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  CreditCard,
+  Database,
+  DollarSign,
+  HardDrive,
+  LayoutDashboard,
+  Megaphone,
+  Server,
+  Share2,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
 import React from "react";
 import { useAdminSessionStore } from "@/store/session";
 
@@ -35,8 +57,24 @@ export function AdminOverviewPanel({
         variant="hero"
         eyebrow="ENTERPRISE CONTROL CENTER"
         title="Platform-Wide Governance & Telemetry Overview"
+        icon={<LayoutDashboard className="h-5 w-5" />}
+        hint={{
+          what: "Cross-tenant platform telemetry summarizing active organizations, API health, background Celery queues, AI spend, and open incidents.",
+          when: "Refreshes on dashboard load and every 30s query stale window or manual workspace navigation.",
+          why: "Gives platform operators a single pane to spot SLA degradation, queue backlogs, or tenant anomalies early.",
+          formula: "SLA Uptime % = ((Total Probes - Failed Probes) / Total Probes) * 100",
+        }}
         actions={
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="admin-overview-banner-btn"
+              onClick={() => onNavigate("support_dr")}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E32200]/30 bg-[#FBEEDB] px-3 py-1.5 text-xs font-bold uppercase text-[#94122C] hover:bg-[#E32200] hover:text-white dark:bg-[#26201A] dark:text-[#FF9408]"
+            >
+              <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+              Configure Top Banner
+            </button>
             <button
               type="button"
               onClick={() => onNavigate("monitoring_logs")}
@@ -62,82 +100,94 @@ export function AdminOverviewPanel({
         }
       >
         {overviewQuery.isLoading ? (
-          <p className="text-sm opacity-75">Loading live platform telemetry...</p>
+          <PageLoader title="Loading live platform telemetry..." />
         ) : data ? (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">
-                  Organizations & Agencies
-                </p>
-                <p className="mt-1 text-2xl font-bold" data-testid="admin-kpi-orgs">
-                  {data.tenancy.total_organizations}
-                </p>
-                <p className="mt-1 text-xs opacity-75">
-                  {data.tenancy.active_organizations} active ·{" "}
-                  {data.tenancy.agency_organizations} agencies
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">
-                  Users & Active Campaigns
-                </p>
-                <p className="mt-1 text-2xl font-bold">{data.users.active_users}</p>
-                <p className="mt-1 text-xs opacity-75">
-                  {data.users.total_users} total ·{" "}
-                  {data.platform_overview?.active_campaigns ?? 0} active campaigns
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">
-                  Subscriptions & AI Usage
-                </p>
-                <p className="mt-1 text-2xl font-bold">
-                  {data.billing.subscriptions_active}
-                </p>
-                <p className="mt-1 text-xs opacity-75">
-                  {data.billing.subscriptions_trialing} trialing ·{" "}
-                  {data.ai_totals.total_tokens.toLocaleString()} AI tokens
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
-                <p className="text-xs font-bold uppercase opacity-70">
-                  Storage & Governance
-                </p>
-                <p className="mt-1 text-2xl font-bold">
-                  {data.platform_overview?.storage_consumption?.available
+              <KpiStatCard
+                title="Organizations & Agencies"
+                value={data.tenancy.total_organizations}
+                valueTestId="admin-kpi-orgs"
+                icon={<Building2 className="h-4 w-4" />}
+                subtitle={`${data.tenancy.active_organizations} active · ${data.tenancy.agency_organizations} agencies`}
+                hint={{
+                  what: "Total provisioned tenant organizations, active workspaces, and multi-client agency accounts.",
+                  when: "Updated immediately on organization onboarding, suspension, or agency conversion.",
+                  why: "Tracks SaaS customer growth and tenant activation across Option C tenancy.",
+                  formula: "Activation Rate % = (Active Orgs / Total Orgs) * 100",
+                }}
+              />
+              <KpiStatCard
+                title="Users & Active Campaigns"
+                value={data.users.active_users}
+                icon={<Users className="h-4 w-4" />}
+                subtitle={`${data.users.total_users} total · ${data.platform_overview?.active_campaigns ?? 0} active campaigns`}
+                hint={{
+                  what: "Active authenticated platform users and currently running marketing campaigns across tenants.",
+                  when: "Recalculated on user sign-in, invite acceptance, or campaign status transitions.",
+                  why: "Measures daily platform engagement and active campaign workload.",
+                  formula: "Active User Ratio % = (Active Users / Total Users) * 100",
+                }}
+              />
+              <KpiStatCard
+                title="Subscriptions & AI Usage"
+                value={data.billing.subscriptions_active}
+                icon={<CreditCard className="h-4 w-4" />}
+                subtitle={`${data.billing.subscriptions_trialing} trialing · ${data.ai_totals.total_tokens.toLocaleString()} AI tokens`}
+                hint={{
+                  what: "Active paid subscriptions, trialing tenants, and cumulative AI token consumption.",
+                  when: "Updated on Stripe billing webhooks and two-phase FinOps AI token settlement.",
+                  why: "Correlates recurring revenue base with AI compute consumption.",
+                  formula: "Tokens per Sub = Total AI Tokens / MAX(Active + Trialing Subs, 1)",
+                }}
+              />
+              <KpiStatCard
+                title="Storage & Governance"
+                value={
+                  data.platform_overview?.storage_consumption?.available
                     ? `${Math.round((data.platform_overview.storage_consumption.bytes ?? 0) / (1024 * 1024))} MB`
-                    : "Unavailable"}
-                </p>
-                <p className="mt-1 text-xs opacity-75">
-                  {data.release_governance.pending_promotions} pending promos ·{" "}
-                  {data.release_governance.open_alerts} open alerts
-                </p>
-              </div>
+                    : "Unavailable"
+                }
+                icon={<HardDrive className="h-4 w-4" />}
+                subtitle={`${data.release_governance.pending_promotions} pending promos · ${data.release_governance.open_alerts} open alerts`}
+                hint={{
+                  what: "Object storage footprint (MinIO/S3) alongside pending release promotions and open governance alerts.",
+                  when: "Polled from storage health probes and release governance records.",
+                  why: "Prevents media bucket exhaustion and highlights blocked release approvals.",
+                  formula: "Storage MB = ROUND(Total Bucket Bytes / (1024 * 1024))",
+                }}
+              />
             </div>
 
             {data.system_health && data.system_health.length > 0 && (
               <div>
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
+                  <Server className="h-4 w-4 text-[#E32200]" aria-hidden="true" />
                   System Health Probes
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   {data.system_health.map((svc) => (
-                    <div
+                    <KpiStatCard
                       key={svc.service_key}
-                      className="rounded-[8px] border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold">{svc.service_name}</span>
-                        <StatusBadge status={svc.status} />
-                      </div>
-                      <p className="mt-1.5 opacity-75">{svc.details}</p>
-                      {svc.response_time_ms != null && (
-                        <p className="mt-1 font-mono text-[11px] opacity-70">
-                          {svc.response_time_ms} ms
-                        </p>
-                      )}
-                    </div>
+                      tone="surface"
+                      title={svc.service_name}
+                      icon={<Activity className="h-4 w-4" />}
+                      badge={<StatusBadge status={svc.status} />}
+                      value={
+                        svc.response_time_ms != null ? (
+                          <span className="font-mono text-base">{svc.response_time_ms} ms</span>
+                        ) : (
+                          <span className="text-sm">Live</span>
+                        )
+                      }
+                      subtitle={svc.details}
+                      hint={{
+                        what: `Live dependency probe for ${svc.service_name} (${svc.service_key}).`,
+                        when: "Executed on each control-center telemetry poll.",
+                        why: "Verifies core infrastructure availability and latency before tenant requests fail.",
+                        formula: "Probe Latency (ms) = ROUND((t_response - t_request) * 1000)",
+                      }}
+                    />
                   ))}
                 </div>
               </div>
@@ -145,41 +195,67 @@ export function AdminOverviewPanel({
 
             {data.operational_activity && (
               <div>
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
+                  <Activity className="h-4 w-4 text-[#E32200]" aria-hidden="true" />
                   Operational Activity Summary
                 </h3>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
-                    <p className="font-bold uppercase opacity-70">Open Incidents & Tickets</p>
-                    <p className="mt-1 text-lg font-bold">
-                      {data.operational_activity.open_incidents} incidents ·{" "}
-                      {data.operational_activity.open_support_tickets} tickets
-                    </p>
-                  </div>
-                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
-                    <p className="font-bold uppercase opacity-70">Failures & Errors</p>
-                    <p className="mt-1 text-lg font-bold">
-                      {data.operational_activity.failed_background_jobs} jobs ·{" "}
-                      {data.operational_activity.failed_integrations} integrations
-                    </p>
-                    <p className="opacity-70">
-                      {data.operational_activity.system_errors_in_buffer} buffered system errors
-                    </p>
-                  </div>
-                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
-                    <p className="font-bold uppercase opacity-70">Security Alerts</p>
-                    <p className="mt-1 text-lg font-bold">
-                      {data.operational_activity.security_alerts} high/critical
-                    </p>
-                  </div>
-                  <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
-                    <p className="font-bold uppercase opacity-70">Latest Backup</p>
-                    <p className="mt-1 font-bold">
-                      {data.operational_activity.latest_backup
-                        ? `${data.operational_activity.latest_backup.status} (${data.operational_activity.latest_backup.environment_key})`
-                        : "None recorded"}
-                    </p>
-                  </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <KpiStatCard
+                    tone="surface"
+                    title="Open Incidents & Tickets"
+                    icon={<AlertTriangle className="h-4 w-4" />}
+                    value={`${data.operational_activity.open_incidents} / ${data.operational_activity.open_support_tickets}`}
+                    subtitle="incidents · support tickets"
+                    hint={{
+                      what: "Unresolved platform incidents and open customer support tickets.",
+                      when: "Updated whenever an incident or ticket is opened, escalated, or resolved.",
+                      why: "Tracks operational support backlog and SLA response pressure.",
+                    }}
+                  />
+                  <KpiStatCard
+                    tone="surface"
+                    title="Failures & Errors"
+                    icon={<AlertTriangle className="h-4 w-4" />}
+                    value={`${data.operational_activity.failed_background_jobs} / ${data.operational_activity.failed_integrations}`}
+                    subtitle={`${data.operational_activity.system_errors_in_buffer} buffered system errors`}
+                    hint={{
+                      what: "Failed Celery background jobs, failing OAuth/webhook integrations, and recent buffered server errors.",
+                      when: "Aggregated from Celery task state, integration health, and ring-buffer logs.",
+                      why: "Pinpoints asynchronous worker or third-party connector failures.",
+                    }}
+                  />
+                  <KpiStatCard
+                    tone="surface"
+                    title="Security Alerts"
+                    icon={<ShieldAlert className="h-4 w-4" />}
+                    value={data.operational_activity.security_alerts}
+                    subtitle="high/critical alerts"
+                    hint={{
+                      what: "High and critical security events (SSRF blocks, replay rejections, auth anomalies).",
+                      when: "Recorded in real time by security middleware and audit loggers.",
+                      why: "Enables immediate triage of potential tenant or perimeter threats.",
+                    }}
+                  />
+                  <KpiStatCard
+                    tone="surface"
+                    title="Latest Backup"
+                    icon={<Database className="h-4 w-4" />}
+                    value={
+                      data.operational_activity.latest_backup
+                        ? data.operational_activity.latest_backup.status
+                        : "None"
+                    }
+                    subtitle={
+                      data.operational_activity.latest_backup
+                        ? `Env: ${data.operational_activity.latest_backup.environment_key}`
+                        : "No backup recorded yet"
+                    }
+                    hint={{
+                      what: "Status and target environment of the most recent PostgreSQL backup snapshot.",
+                      when: "Updated by scheduled backups and pre-deploy promotion gates.",
+                      why: "Confirms rollback readiness prior to QA or PROD schema migrations.",
+                    }}
+                  />
                 </div>
               </div>
             )}
@@ -190,13 +266,12 @@ export function AdminOverviewPanel({
               </h3>
               <div className="grid gap-4 md:grid-cols-3">
                 {data.release_governance.environments.map((env) => (
-                  <div
+                  <KpiStatCard
                     key={env.env_key}
-                    data-testid={`admin-overview-env-${env.env_key}`}
-                    className="rounded-[8px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold">{env.env_key}</span>
+                    tone="surface"
+                    title={env.env_key}
+                    icon={<Server className="h-4 w-4" />}
+                    badge={
                       <StatusBadge
                         status={
                           env.is_deployment_locked
@@ -206,59 +281,69 @@ export function AdminOverviewPanel({
                               : "ACTIVE"
                         }
                       />
-                    </div>
-                    <p className="mt-2 font-mono text-xs">
-                      Version:{" "}
-                      {env.current_version ? `v${env.current_version}` : "Unpinned"}
-                    </p>
-                    <p className="font-mono text-xs opacity-70">
-                      SHA: {env.current_commit_sha || "—"}
-                    </p>
-                  </div>
+                    }
+                    value={
+                      <span className="font-mono text-base">
+                        {env.current_version ? `v${env.current_version}` : "Unpinned"}
+                      </span>
+                    }
+                    subtitle={
+                      <span className="font-mono">SHA: {env.current_commit_sha || "—"}</span>
+                    }
+                    testId={`admin-overview-env-${env.env_key}`}
+                    hint={{
+                      what: `Current deployed version, commit SHA, sandbox flag, and lock state for ${env.env_key}.`,
+                      when: "Updated on release promotion, rollback, or deployment lock toggle.",
+                      why: "Enforces strict DEV -> QA -> PROD isolation and promotion governance.",
+                    }}
+                  />
                 ))}
               </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
-                <h4 className="text-xs font-bold uppercase tracking-wider">
-                  Social Fleet & Webhooks
-                </h4>
-                <p className="mt-2 text-sm">
-                  <strong>{data.integrations.connected_connections}</strong> /{" "}
-                  {data.integrations.total_connections} connected across{" "}
-                  {data.integrations.total_providers} platforms
-                </p>
-                <p className="mt-1 text-xs opacity-75">
-                  {data.integrations.attention_connections} connections needing reauth ·{" "}
-                  {data.integrations.failed_webhook_events} failed webhook events
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
-                <h4 className="text-xs font-bold uppercase tracking-wider">
-                  Verified Paid Billing Revenue
-                </h4>
-                {Object.keys(data.billing.revenue_by_currency).length === 0 ? (
-                  <p className="mt-2 text-xs opacity-70">No paid invoices recorded yet.</p>
-                ) : (
-                  <div className="mt-2 space-y-1 text-xs">
-                    {Object.entries(data.billing.revenue_by_currency).map(
-                      ([cur, stats]) => (
-                        <p key={cur}>
-                          <strong>
-                            {cur} {stats.total_amount}
-                          </strong>{" "}
-                          ({stats.paid_invoices} paid invoice(s))
-                        </p>
-                      ),
-                    )}
-                  </div>
-                )}
-              </div>
+              <KpiStatCard
+                tone="surface"
+                title="Social Fleet & Webhooks"
+                icon={<Share2 className="h-4 w-4" />}
+                value={`${data.integrations.connected_connections} / ${data.integrations.total_connections}`}
+                subtitle={`${data.integrations.total_providers} platforms · ${data.integrations.attention_connections} reauth · ${data.integrations.failed_webhook_events} failed webhooks`}
+                hint={{
+                  what: "Connected social/marketing accounts across supported providers and webhook delivery health.",
+                  when: "Updated on OAuth connection, token refresh, or webhook ingestion.",
+                  why: "Highlights expiring OAuth tokens or webhook signature failures.",
+                  formula: "Fleet Health % = (Connected / MAX(Total Connections, 1)) * 100",
+                }}
+              />
+              <KpiStatCard
+                tone="surface"
+                title="Verified Paid Billing Revenue"
+                icon={<DollarSign className="h-4 w-4" />}
+                value={
+                  Object.keys(data.billing.revenue_by_currency).length === 0
+                    ? "$0"
+                    : Object.entries(data.billing.revenue_by_currency)
+                        .map(([cur, stats]) => `${cur} ${stats.total_amount}`)
+                        .join(" · ")
+                }
+                subtitle={
+                  Object.keys(data.billing.revenue_by_currency).length === 0
+                    ? "No paid invoices recorded yet."
+                    : Object.entries(data.billing.revenue_by_currency)
+                        .map(([cur, stats]) => `${cur}: ${stats.paid_invoices} paid invoice(s)`)
+                        .join(" · ")
+                }
+                hint={{
+                  what: "Settled subscription and usage revenue grouped by billing currency.",
+                  when: "Updated from verified Stripe invoice.paid webhook ledger entries.",
+                  why: "Tracks net realized platform revenue with currency accuracy.",
+                  formula: "Revenue(Currency) = SUM(paid_invoice.amount_paid)",
+                }}
+              />
             </div>
           </div>
         ) : (
-          <p className="text-sm text-[#E32200]">Unable to fetch overview telemetry.</p>
+          <ErrorState message="Unable to fetch overview telemetry." onRetry={() => void overviewQuery.refetch()} />
         )}
       </PulseCard>
     </div>

@@ -10,6 +10,7 @@ import {
   ensurePublicPlanAndCoupon,
   registerCustomerPortalAccount,
   sensitivePortalOptions,
+  clickPortalNav,
 } from "./fixtures";
 
 test.use(sensitivePortalOptions);
@@ -21,7 +22,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     const errors = attachRuntimeErrorGuard(page);
     await adminLogin(page);
 
-    await page.getByTestId("admin-nav-creative_governance").click();
+    await clickPortalNav(page, "admin-nav", "creative_governance");
     await expect(page.getByTestId("admin-creative-studio-panel")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/sys_social_post/i)).toBeVisible({ timeout: 20_000 });
 
@@ -43,7 +44,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
       orgName: `Studio Alpha ${stamp}`,
     });
 
-    await page.click('[data-testid="customer-nav-billing"]');
+    await clickPortalNav(page, "customer-nav", "billing");
     await expect(page.getByTestId(`plan-card-${planCode}`)).toBeVisible({ timeout: 20_000 });
     await page.fill('[data-testid="checkout-coupon-input"]', couponCode);
     await page.click(`[data-testid="subscribe-plan-${planCode}"]`);
@@ -53,7 +54,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
 
     // 2. Create Customer Business
     const bizName = `Harbor Roasters ${stamp}`;
-    await page.click('[data-testid="customer-nav-businesses"]');
+    await clickPortalNav(page, "customer-nav", "businesses");
     await page.fill('[data-testid="business-name-input"]', bizName);
     await page.click('[data-testid="business-create-submit"]');
     await expect(page.getByTestId("business-feedback")).toContainText(bizName, {
@@ -61,7 +62,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     });
 
     // 3. Navigate to AI Creative Studio -> Design Studio & Brand Assets
-    await page.click('[data-testid="customer-nav-ai_studio"]');
+    await clickPortalNav(page, "customer-nav", "ai_studio");
     await page.getByRole("button", { name: /Design Studio & Brand Assets/i }).click();
     await expect(page.getByTestId("enterprise-creative-studio")).toBeVisible({ timeout: 20_000 });
 
@@ -87,12 +88,15 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     await expect(page.getByText(/Saved creative/i)).toBeVisible({ timeout: 20_000 });
 
     // 6. Verify Tenant B isolation: register Tenant B and ensure Tenant A Brand Kit is invisible
+    await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
+    await expect(page.getByTestId("customer-login-submit")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("damco-brand-logo").locator("img").first()).toHaveJSProperty("complete", true);
     await registerCustomerPortalAccount(page, {
       email: `cs-b-${stamp}@e2e.example.com`,
       orgName: `Studio Beta ${stamp}`,
     });
-    await page.click('[data-testid="customer-nav-ai_studio"]');
+    await clickPortalNav(page, "customer-nav", "ai_studio");
     await page.getByRole("button", { name: /Design Studio & Brand Assets/i }).click();
     await page.getByTestId("creative-subtab-brand_kits").click();
     await expect(page.getByText(kitName)).toHaveCount(0);

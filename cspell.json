@@ -168,6 +168,7 @@
     "evts",
     "executeautomation",
     "exfiltration",
+    "explainability",
     "extid",
     "fanout",
     "fastapi",
@@ -547,6 +548,7 @@
     "OOXML",
     "nendobj",
     "nendstream",
+    "networkidle",
     "endobj",
     "nstartxref",
     "mkey",
@@ -656,6 +658,8 @@
     "INSTREAM",
     "zINSTREAM",
     "zPING",
-    "vercel"
+    "vercel",
+    "beforeinstallprompt",
+    "appinstalled"
   ]
 }

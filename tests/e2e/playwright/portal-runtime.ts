@@ -107,16 +107,23 @@ export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
   const context = await page.getByTestId("app-shell-context").boundingBox();
   const actions = await page.getByTestId("app-shell-actions").boundingBox();
   const logo = await page
-    .getByRole("img", { name: "GBS AI", exact: true })
+    .getByRole("img", { name: "DAMCO — Ensuring Your Success, Always.", exact: true })
     .first()
     .boundingBox();
   if (!context || !actions || !logo)
     throw new Error("The mobile workspace header is incomplete.");
-  expect(context.y + context.height).toBeLessThanOrEqual(actions.y + 1);
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  expect(context.x + context.width).toBeLessThanOrEqual(actions.x + 1);
+  expect(actions.x + actions.width).toBeLessThanOrEqual(viewportWidth + 1);
   expect(logo.x).toBeGreaterThanOrEqual(context.x - 1);
   expect(logo.x + logo.width).toBeLessThanOrEqual(
     context.x + context.width + 1,
   );
+  const cmdTrigger = await page.getByTestId("app-shell-command-trigger").boundingBox();
+  if (cmdTrigger) {
+    expect(cmdTrigger.x).toBeGreaterThanOrEqual(0);
+    expect(cmdTrigger.x + cmdTrigger.width).toBeLessThanOrEqual(viewportWidth + 1);
+  }
   const switcher = page.getByTestId("customer-org-switcher");
   if (await switcher.count()) {
     const box = await switcher.boundingBox();
@@ -346,4 +353,31 @@ export async function observeRealApi(
     }
   });
   return monitor.runtime;
+}
+
+export async function clickPortalNav(
+  page: Page,
+  prefix: "admin-nav" | "customer-nav",
+  tabId: string,
+): Promise<void> {
+  const navItem = page.getByTestId(`${prefix}-${tabId}`);
+  if (await navItem.isVisible()) {
+    await navItem.click();
+    return;
+  }
+  const collapsedGroups = page.locator(
+    `[data-testid^="${prefix}-group-"][aria-expanded="false"]`,
+  );
+  const count = await collapsedGroups.count();
+  for (let i = 0; i < count; i += 1) {
+    const groupBtn = collapsedGroups.first();
+    if (await groupBtn.isVisible()) {
+      await groupBtn.click();
+      if (await navItem.isVisible()) {
+        await navItem.click();
+        return;
+      }
+    }
+  }
+  await navItem.click();
 }

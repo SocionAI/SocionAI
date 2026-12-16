@@ -344,23 +344,48 @@ export function CrmWorkspacePanel({
       {subView === "dashboard" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <PulseCard title="Total Contacts">
+            <PulseCard title="Total Contacts"
+        hint={{
+          what: "Displays and manages total contacts controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes total contacts governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-2xl font-extrabold">{analyticsQuery.data?.total_contacts ?? 0}</p>
             </PulseCard>
-            <PulseCard title="Total Leads">
+            <PulseCard title="Total Leads"
+        hint={{
+          what: "Displays and manages total leads controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes total leads governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-2xl font-extrabold">{analyticsQuery.data?.total_leads ?? 0}</p>
               <p className="text-[11px] opacity-75">
                 Qualified: {analyticsQuery.data?.lead_qualification_rate_pct ?? 0}% • Converted:{" "}
                 {analyticsQuery.data?.lead_conversion_rate_pct ?? 0}%
               </p>
             </PulseCard>
-            <PulseCard title="Open Pipeline Value">
+            <PulseCard title="Open Pipeline Value"
+        hint={{
+          what: "Displays and manages open pipeline value controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes open pipeline value governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-2xl font-extrabold">
                 ${((analyticsQuery.data?.pipeline_value_cents ?? 0) / 100).toLocaleString()}
               </p>
               <p className="text-[11px] opacity-75">Win rate: {analyticsQuery.data?.opportunity_win_rate_pct ?? 0}%</p>
             </PulseCard>
-            <PulseCard title="Won Revenue">
+            <PulseCard title="Won Revenue"
+        hint={{
+          what: "Displays and manages won revenue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes won revenue governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
               <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
                 ${((analyticsQuery.data?.won_revenue_cents ?? 0) / 100).toLocaleString()}
               </p>
@@ -372,7 +397,14 @@ export function CrmWorkspacePanel({
           </div>
 
           {analyticsQuery.data && analyticsQuery.data.data_limitations.length > 0 && (
-            <PulseCard title="Data & Attribution Limitations">
+            <PulseCard title="Data & Attribution Limitations"
+        hint={{
+          what: "Displays and manages data & attribution limitations controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes data & attribution limitations governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
               <ul className="list-disc space-y-1 pl-4 text-xs opacity-80">
                 {analyticsQuery.data.data_limitations.map((lim) => (
                   <li key={lim}>{lim}</li>

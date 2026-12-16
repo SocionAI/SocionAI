@@ -264,7 +264,13 @@ export function BrandAssetsAndGuidelinesView({
           </div>
         )}
 
-        <PulseCard title="Create Customer Brand Guideline Profile">
+        <PulseCard title="Create Customer Brand Guideline Profile"
+        hint={{
+          what: "Displays and manages create customer brand guideline profile controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create customer brand guideline profile governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleCreateGuideline(e)} className="grid grid-cols-1 gap-3 text-xs md:grid-cols-3">
             <label className="block">
               <span className="font-bold">Business</span>
@@ -441,7 +447,13 @@ export function BrandAssetsAndGuidelinesView({
         </div>
       )}
 
-      <PulseCard title="Upload Brand Asset (Private Signed Storage + Validation)">
+      <PulseCard title="Upload Brand Asset (Private Signed Storage + Validation)"
+        hint={{
+          what: "Displays and manages upload brand asset (private signed storage + validation) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes upload brand asset (private signed storage + validation) governance and day-to-day workflow execution.",
+        }}
+      >
         <form onSubmit={(e) => void handleUploadAsset(e)} className="grid grid-cols-1 gap-3 text-xs md:grid-cols-3">
           <label className="block">
             <span className="font-bold">Business</span>

@@ -12,7 +12,7 @@ import type {
   GoogleAnalyticsProperty,
   GoogleAnalyticsStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -484,6 +484,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
       {/* Command Center Overview Header */}
       <PulseCard
+        icon={<ProviderBrandIcon providerKey="google_analytics" size="md" />}
+        hint={{
+          what: "GA4 property streams, realtime monitor, custom reports, and cross-provider attribution.",
+          when: "Updated on GA4 Data API query execution and property sync.",
+          why: "Connects social/ad spend to downstream web and app conversions.",
+          formula: "Engagement Rate % = (Engaged Sessions / Total Sessions) * 100",
+        }}
         eyebrow="Google Analytics 4 · Data & Admin API v1beta"
         title="GA4 Web/App Analytics & Cross-Platform Attribution Command Center"
         actions={
@@ -534,7 +541,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="OAuth 2.0 PKCE + Admin API v1beta"
           title="Connect GA4 & Map Business / Branch"
-        >
+        
+        hint={{
+          what: "Displays and manages connect ga4 & map business / branch controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connect ga4 & map business / branch governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
@@ -636,7 +649,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="Admin API v1beta (Read-Only)"
           title="Data Streams, Custom Definitions & Ads Links"
-        >
+        
+        hint={{
+          what: "Displays and manages data streams, custom definitions & ads links controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes data streams, custom definitions & ads links governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3 text-xs">
             <div>
               <p className="font-bold uppercase opacity-70">Discovered Data Streams</p>
@@ -721,6 +740,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             </button>
           </div>
         }
+      
+        hint={{
+          what: "Displays and manages dashboards, realtime monitor, custom builder & cross-provider attribution controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes dashboards, realtime monitor, custom builder & cross-provider attribution governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <div className="mb-4 flex flex-wrap gap-2">
           <button
@@ -903,43 +929,32 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 suppressed.
               </p>
             )}
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#100D08]/15 dark:border-white/15">
-                    {activeReport.dimensions.map((d) => (
-                      <th key={d} className="px-2 py-2 font-bold uppercase">
-                        {d}
-                      </th>
-                    ))}
-                    {activeReport.metrics.map((m) => (
-                      <th key={m} className="px-2 py-2 font-bold uppercase">
-                        {m}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeReport.rows.map((row, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-b border-[#100D08]/10 dark:border-white/10"
-                    >
-                      {activeReport.dimensions.map((d) => (
-                        <td key={d} className="px-2 py-1.5 font-medium">
-                          {row.dimensions[d] ?? ""}
-                        </td>
-                      ))}
-                      {activeReport.metrics.map((m) => (
-                        <td key={m} className="px-2 py-1.5 font-mono">
-                          {row.metrics[m] ?? "0"}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              testId="ga4-active-report-table"
+              exportFilename="ga4-report"
+              rows={activeReport.rows.map((row, idx) => ({ ...row, _idx: idx }))}
+              rowKey={(row) => String(row._idx)}
+              columns={[
+                ...activeReport.dimensions.map((d) => ({
+                  key: `dim-${d}`,
+                  header: d,
+                  exportValue: (row: { dimensions: Record<string, string> }) =>
+                    row.dimensions[d] ?? "",
+                  render: (row: { dimensions: Record<string, string> }) => (
+                    <span className="font-medium">{row.dimensions[d] ?? ""}</span>
+                  ),
+                })),
+                ...activeReport.metrics.map((m) => ({
+                  key: `met-${m}`,
+                  header: m,
+                  exportValue: (row: { metrics: Record<string, string | number> }) =>
+                    row.metrics[m] ?? "0",
+                  render: (row: { metrics: Record<string, string | number> }) => (
+                    <span className="font-mono">{row.metrics[m] ?? "0"}</span>
+                  ),
+                })),
+              ]}
+            />
           </div>
         )}
 
@@ -957,40 +972,31 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 {realtimeReport.freshness_notice}
               </span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#100D08]/15 dark:border-white/15">
-                    {realtimeReport.dimensions.map((d) => (
-                      <th key={d} className="px-2 py-2 font-bold uppercase">
-                        {d}
-                      </th>
-                    ))}
-                    {realtimeReport.metrics.map((m) => (
-                      <th key={m} className="px-2 py-2 font-bold uppercase">
-                        {m}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {realtimeReport.rows.map((row, idx) => (
-                    <tr key={idx} className="border-b border-[#100D08]/10 dark:border-white/10">
-                      {realtimeReport.dimensions.map((d) => (
-                        <td key={d} className="px-2 py-1.5">
-                          {row.dimensions[d] ?? ""}
-                        </td>
-                      ))}
-                      {realtimeReport.metrics.map((m) => (
-                        <td key={m} className="px-2 py-1.5 font-mono font-bold">
-                          {row.metrics[m] ?? "0"}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              testId="ga4-realtime-table"
+              exportFilename="ga4-realtime"
+              rows={realtimeReport.rows.map((row, idx) => ({ ...row, _idx: idx }))}
+              rowKey={(row) => String(row._idx)}
+              columns={[
+                ...realtimeReport.dimensions.map((d) => ({
+                  key: `realtime-dim-${d}`,
+                  header: d,
+                  exportValue: (row: { dimensions: Record<string, string> }) =>
+                    row.dimensions[d] ?? "",
+                  render: (row: { dimensions: Record<string, string> }) =>
+                    row.dimensions[d] ?? "",
+                })),
+                ...realtimeReport.metrics.map((m) => ({
+                  key: `realtime-metric-${m}`,
+                  header: m,
+                  exportValue: (row: { metrics: Record<string, string | number> }) =>
+                    row.metrics[m] ?? "0",
+                  render: (row: { metrics: Record<string, string | number> }) => (
+                    <span className="font-mono font-bold">{row.metrics[m] ?? "0"}</span>
+                  ),
+                })),
+              ]}
+            />
           </div>
         )}
 

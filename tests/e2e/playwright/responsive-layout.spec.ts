@@ -129,6 +129,22 @@ for (const vp of VIEWPORTS) {
           await checkMobileHeaderAndFooterMenus(page);
         }
 
+        const a11y = await page.evaluate(() => {
+          const imgsWithoutAlt = Array.from(document.querySelectorAll("img")).filter(
+            (img) => !img.hasAttribute("alt"),
+          ).length;
+          const unlabeledButtons = Array.from(document.querySelectorAll("button")).filter((btn) => {
+            const rect = btn.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return false;
+            const text = (btn.textContent || "").trim();
+            const aria = (btn.getAttribute("aria-label") || btn.getAttribute("title") || "").trim();
+            return !text && !aria;
+          }).length;
+          return { imgsWithoutAlt, unlabeledButtons };
+        });
+        expect(a11y.imgsWithoutAlt, `Missing img alt on ${target.label}`).toBe(0);
+        expect(a11y.unlabeledButtons, `Unlabeled buttons on ${target.label}`).toBe(0);
+
         expect(errors, `Runtime/console errors on ${target.label}`).toEqual([]);
       });
     }

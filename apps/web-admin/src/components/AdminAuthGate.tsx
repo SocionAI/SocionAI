@@ -106,7 +106,13 @@ export function AdminAuthGate(): React.ReactElement {
               <StatusBadge status="PENDING" />
             )
           }
-        >
+        
+        hint={{
+          what: "Displays and manages platform administration console controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform administration console governance and day-to-day workflow execution.",
+        }}
+      >
           <p className="mb-6 text-base text-[#100D08]/80 dark:text-white/80">
             Govern multi-tenant organizations, subscription entitlements, promo
             coupons, business verifications, and Celery/S3 infrastructure.

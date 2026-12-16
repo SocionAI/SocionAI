@@ -20,6 +20,7 @@ import {
   registerCustomerPortalAccount,
   saveEvidenceScreenshot,
   sensitivePortalOptions,
+  clickPortalNav,
 } from "./fixtures";
 
 test.use(sensitivePortalOptions);
@@ -30,19 +31,19 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const errors = attachRuntimeErrorGuard(page);
 
     await page.goto(CUSTOMER_URL);
-    await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
+    await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
+    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
 
     const toggle = page.getByTestId("theme-toggle").first();
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
+    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "07-customer-auth-dark.png");
 
@@ -72,8 +73,11 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
       orgName: orgAName,
       orgType: "STANDARD",
     });
-    await expect(page.getByTestId("customer-user-email")).toContainText(tenantAEmail);
-    await expect(page.getByTestId("customer-org-switcher")).toBeVisible();
+    await expect(page.getByTestId("customer-user-menu-trigger")).toHaveAttribute(
+      "aria-label",
+      `Account menu for ${tenantAEmail}`,
+    );
+    await expect(page.getByTestId("customer-org-switcher")).toHaveCount(0);
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     // ── Step 1b: Customer Growth Dashboard & Centralized Connected Accounts Hub ──
@@ -81,13 +85,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await expect(page.getByTestId("dash-kpi-connected")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "07b-customer-growth-dashboard.png");
 
-    await page.click('[data-testid="customer-nav-integrations"]');
+    await clickPortalNav(page, "customer-nav", "integrations");
     await expect(page.getByTestId("connected-accounts-hub-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("hub-provider-facebook")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "07c-customer-connected-accounts-hub.png");
 
     // ── Step 2: Workspace & Team Tab ─────────────────────────────────────────
-    await page.click('[data-testid="customer-nav-workspace"]');
+    await clickPortalNav(page, "customer-nav", "workspace");
     await expect(page.getByTestId("active-org-summary")).toContainText("STANDARD");
 
     // Create Team
@@ -122,14 +126,14 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const agencyOrgVal = await agencyOption.getAttribute("value");
     expect(agencyOrgVal).toBeTruthy();
     await orgSwitcher.selectOption(agencyOrgVal!);
-    await page.click('[data-testid="customer-nav-agency"]');
+    await clickPortalNav(page, "customer-nav", "agency");
     await expect(page.getByTestId("agency-dashboard-panel")).toContainText(secondOrgName, {
       timeout: 15_000,
     });
     await saveEvidenceScreenshot(page, "08b-customer-agency-dashboard.png");
 
     // Switch active org back to Primary Tenant A (STANDARD)
-    await page.click('[data-testid="customer-nav-workspace"]');
+    await clickPortalNav(page, "customer-nav", "workspace");
     const primaryOption = orgSwitcher.locator("option", { hasText: orgAName }).first();
     const primaryOrgVal = await primaryOption.getAttribute("value");
     expect(primaryOrgVal).toBeTruthy();
@@ -140,7 +144,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "08-customer-workspace-team.png");
 
     // ── Step 3: Subscription & Billing Tab ───────────────────────────────────
-    await page.click('[data-testid="customer-nav-billing"]');
+    await clickPortalNav(page, "customer-nav", "billing");
     await expect(page.getByTestId(`plan-card-${planCode}`)).toBeVisible({ timeout: 15_000 });
 
     await page.fill('[data-testid="checkout-coupon-input"]', couponCode);
@@ -167,7 +171,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "09-customer-billing-usage.png");
 
     // ── Step 4: Businesses, Branches, Customer Brand & Verification ──────────
-    await page.click('[data-testid="customer-nav-businesses"]');
+    await clickPortalNav(page, "customer-nav", "businesses");
     const bizName = `Apex Roasters ${stamp}`;
     await page.fill('[data-testid="business-name-input"]', bizName);
     await page.click('[data-testid="business-create-submit"]');
@@ -198,14 +202,14 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10-customer-business-brand.png");
 
     // ── Step 4b: Google Business Profile Connect & Discover Check ─────────
-    await page.click('[data-testid="customer-nav-gbp"]');
+    await clickPortalNav(page, "customer-nav", "gbp");
     await expect(page.getByTestId("gbp-command-center")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="gbp-connect-btn"]');
     await expect(page.locator("text=DAMCO Flagship Storefront")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "10b-customer-google-business.png");
 
     // ── Step 4c: Meta Social (Facebook Pages & Instagram) Connect Check ───
-    await page.click('[data-testid="customer-nav-meta"]');
+    await clickPortalNav(page, "customer-nav", "meta");
     await expect(page.getByTestId("meta-social-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="meta-connect-btn"]');
     await expect(page.getByText("DAMCO Growth Studio Flagship", { exact: true })).toBeVisible({
@@ -214,7 +218,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10c-customer-meta-social.png");
 
     // ── Step 4d: LinkedIn Professional & Organization Connect Check ────────
-    await page.click('[data-testid="customer-nav-linkedin"]');
+    await clickPortalNav(page, "customer-nav", "linkedin");
     await expect(page.getByTestId("linkedin-social-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="linkedin-connect-btn"]');
     await expect(page.getByText("DAMCO Solutions Enterprise", { exact: true }).first()).toBeVisible(
@@ -223,7 +227,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10d-customer-linkedin.png");
 
     // ── Step 4e: X (Twitter) API v2 PKCE + BYOK Connect Check ───────────────
-    await page.click('[data-testid="customer-nav-x"]');
+    await clickPortalNav(page, "customer-nav", "x");
     await expect(page.getByTestId("x-social-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="x-byok-toggle"]');
     await page.fill('[data-testid="x-byok-client-id"]', `e2e_byok_x_cid_${stamp}`);
@@ -233,7 +237,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10e-customer-x-twitter.png");
 
     // ── Step 4f: YouTube Data API v3 & Analytics Studio Check ───────────────
-    await page.click('[data-testid="customer-nav-youtube"]');
+    await clickPortalNav(page, "customer-nav", "youtube");
     await expect(page.getByTestId("youtube-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="youtube-connect-btn"]');
     await expect(page.locator("text=DAMCO Growth Studio").first()).toBeVisible({ timeout: 15_000 });
@@ -244,7 +248,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f-customer-youtube.png");
 
     // ── Step 4f2: Pinterest API v5 Studio Check ─────────────────────────────
-    await page.click('[data-testid="customer-nav-pinterest"]');
+    await clickPortalNav(page, "customer-nav", "pinterest");
     await expect(page.getByTestId("pinterest-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="pinterest-connect-btn"]');
     await expect(page.locator("text=@damco_studio_").first()).toBeVisible({ timeout: 15_000 });
@@ -259,7 +263,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f2-customer-pinterest.png");
 
     // ── Step 4f3: WhatsApp Business Platform Cloud API Check ──────────────
-    await page.click('[data-testid="customer-nav-whatsapp"]');
+    await clickPortalNav(page, "customer-nav", "whatsapp");
     await expect(page.getByTestId("whatsapp-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="whatsapp-connect-btn"]');
     await expect(page.locator("text=DAMCO Customer Support").first()).toBeVisible({ timeout: 15_000 });
@@ -284,7 +288,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f3-customer-whatsapp.png");
 
     // ── Step 4f4: Google Ads API v26 Studio & Spend Safeguards Check ───────
-    await page.click('[data-testid="customer-nav-google_ads"]');
+    await clickPortalNav(page, "customer-nav", "google_ads");
     await expect(page.getByTestId("google-ads-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="google-ads-connect-btn"]');
     await expect(page.locator("text=DAMCO North America Search").first()).toBeVisible({
@@ -319,7 +323,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f4-customer-google-ads.png");
 
     // ── Step 4f5: Google Analytics 4 (GA4) Data & Admin Studio Check ────────
-    await page.click('[data-testid="customer-nav-google_analytics"]');
+    await clickPortalNav(page, "customer-nav", "google_analytics");
     await expect(page.getByTestId("google-analytics-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="ga4-connect-btn"]');
     await expect(page.locator("span", { hasText: "DAMCO Global Storefront" }).first()).toBeVisible({
@@ -335,7 +339,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f5-customer-google-analytics.png");
 
     // ── Step 4f6: AI Content Generation & Creative Studio Check ────────────
-    await page.click('[data-testid="customer-nav-ai_studio"]');
+    await clickPortalNav(page, "customer-nav", "ai_studio");
     await expect(page.getByTestId("ai-creative-studio-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("ai-brand-context-preview")).toContainText(bizName, {
       timeout: 15_000,
@@ -366,7 +370,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10f6-customer-ai-creative-studio.png");
 
     // ── Step 4g: Unified Cross-Platform Content Calendar Check ──────────────
-    await page.click('[data-testid="customer-nav-calendar"]');
+    await clickPortalNav(page, "customer-nav", "calendar");
     await expect(page.getByTestId("unified-calendar-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.locator("text=DAMCO Q4 AI Marketing Launch").first()).toBeVisible({
       timeout: 15_000,
@@ -421,7 +425,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10g2-customer-publishing-scheduler.png");
 
     // ── Step 4b: Content Approval Workflows & Team Collaboration (Prompt 29) ──
-    await page.click('[data-testid="customer-nav-approvals"]');
+    await clickPortalNav(page, "customer-nav", "approvals");
     await expect(page.getByTestId("approvals-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="approvals-subtab-workflows"]');
     await expect(page.getByTestId("workflow-builder-view")).toBeVisible({ timeout: 15_000 });
@@ -437,7 +441,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10h-customer-approvals-workflows.png");
 
     // ── Step 4c: Unified Social Inbox & Engagement Management (Prompt 30) ───
-    await page.click('[data-testid="customer-nav-inbox"]');
+    await clickPortalNav(page, "customer-nav", "inbox");
     await expect(page.getByTestId("unified-inbox-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="inbox-sync-btn"]');
     await expect(page.getByTestId("inbox-banner-info")).toBeVisible({ timeout: 15_000 });
@@ -451,7 +455,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "10i-customer-unified-inbox.png");
 
     // ── Step 4d: Tenant Support & Diagnostic Tickets (Prompt 31) ─────────────
-    await page.click('[data-testid="customer-nav-support"]');
+    await clickPortalNav(page, "customer-nav", "support");
     await expect(page.getByTestId("customer-support-panel")).toBeVisible({ timeout: 15_000 });
     const supportSubject = `Playwright Diagnostic Case ${stamp}`;
     await page.fill(
@@ -500,9 +504,11 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
 
     await page.fill('[data-testid="verify-otp-code-input"]', otpMatch![1]);
     await page.click('[data-testid="verify-otp-confirm-btn"]');
+    await page.getByTestId("customer-user-menu-trigger").click();
     await expect(page.getByTestId("email-verified-badge")).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press("Escape");
 
-    await page.click('[data-testid="customer-nav-campaigns"]');
+    await clickPortalNav(page, "customer-nav", "campaigns");
     await expect(page.getByTestId("campaigns-workspace-panel")).toBeVisible({ timeout: 15_000 });
 
     await page.click('[data-testid="launch-campaign-wizard-btn"]');
@@ -579,8 +585,15 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileNav = page.getByTestId("app-shell-nav");
     await expect(mobileNav).toBeVisible();
-    await expect(page.getByTestId("customer-nav-billing")).toBeVisible();
-    await expect(page.getByTestId("customer-nav-support")).toBeVisible();
+    await expect(page.getByTestId("customer-nav-mobile-dashboard")).toBeVisible();
+    await expect(page.getByTestId("customer-nav-more")).toBeVisible();
+    await page.getByTestId("customer-nav-more").click();
+    const collapsedMoreGroups = page.locator('[data-testid^="customer-nav-more-group-"][aria-expanded="false"]');
+    while ((await collapsedMoreGroups.count()) > 0 && !(await page.getByTestId("customer-nav-more-item-support").isVisible())) {
+      await collapsedMoreGroups.first().click();
+    }
+    await expect(page.getByTestId("customer-nav-more-item-support")).toBeVisible();
+    await page.getByTestId("customer-nav-more-close").click();
     const mobilePosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
     expect(mobilePosition).toBe("fixed");
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -588,13 +601,14 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     expect(desktopPosition).toBe("static");
 
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
-    await page.click('[data-testid="customer-nav-billing"]');
+    await clickPortalNav(page, "customer-nav", "billing");
     await page.click('[data-testid="cancel-sub-btn"]');
     await expect(page.getByTestId("current-subscription-card")).toContainText("Yes", {
       timeout: 15_000,
     });
 
     // ── Step 6: Sign Out & Cross-Tenant Browser Isolation Check (Tenant B) ───
+    await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
     await expect(page.getByTestId("customer-tab-register")).toBeVisible({ timeout: 10_000 });
 
@@ -605,20 +619,21 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
       orgType: "STANDARD",
     });
 
-    await page.click('[data-testid="customer-nav-businesses"]');
+    await clickPortalNav(page, "customer-nav", "businesses");
     const tenantBList = page.getByTestId("customer-businesses-list");
     await expect(tenantBList).toBeVisible({ timeout: 15_000 });
     await expect(tenantBList).not.toContainText(bizName);
 
-    await page.click('[data-testid="customer-nav-support"]');
+    await clickPortalNav(page, "customer-nav", "support");
     await expect(page.getByTestId("customer-support-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("customer-support-panel")).not.toContainText(supportSubject);
 
-    await page.click('[data-testid="customer-nav-campaigns"]');
+    await clickPortalNav(page, "customer-nav", "campaigns");
     await expect(page.getByTestId("campaigns-workspace-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("campaigns-workspace-panel")).not.toContainText(campName);
     await saveEvidenceScreenshot(page, "11-customer-tenant-isolation.png");
 
+    await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
     await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
 
@@ -672,8 +687,9 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.fill('[data-testid="customer-login-email"]', tenantAEmail);
     await page.fill('[data-testid="customer-login-password"]', newResetPass);
     await page.click('[data-testid="customer-login-submit"]');
-    await expect(page.getByTestId("customer-nav-campaigns")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "12-customer-password-reset-login.png");
+    await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
     await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
 

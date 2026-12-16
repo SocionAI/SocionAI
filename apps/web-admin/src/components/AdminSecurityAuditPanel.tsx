@@ -113,7 +113,13 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
         <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
-      <PulseCard eyebrow="SECURITY OPERATIONS CENTER (SOC)" title="Events & Privileged Security Actions">
+      <PulseCard eyebrow="SECURITY OPERATIONS CENTER (SOC)" title="Events & Privileged Security Actions"
+        hint={{
+          what: "Displays and manages events & privileged security actions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes events & privileged security actions governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="mb-4 grid gap-3 rounded border p-3 md:grid-cols-4 text-xs">
           <input
             type="text"
@@ -204,7 +210,13 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
         )}
       </PulseCard>
 
-      <PulseCard eyebrow="AUDIT & GOVERNANCE CENTER" title="Consolidated Immutable Audit History">
+      <PulseCard eyebrow="AUDIT & GOVERNANCE CENTER" title="Consolidated Immutable Audit History"
+        hint={{
+          what: "Displays and manages consolidated immutable audit history controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes consolidated immutable audit history governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           <div className="min-w-[220px] flex-1">
             <SearchInput

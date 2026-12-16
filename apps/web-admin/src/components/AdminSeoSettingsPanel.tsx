@@ -38,6 +38,13 @@ export function AdminSeoSettingsPanel(): React.ReactElement {
         variant="hero"
         eyebrow="SEARCH, CRAWLER & PROVIDER GOVERNANCE"
         title="SEO & SMO Platform Configuration"
+      
+        hint={{
+          what: "Displays and manages seo & smo platform configuration controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes seo & smo platform configuration governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         {overviewQuery.isLoading ? (
           <p className="text-xs opacity-75">Loading SEO governance telemetry...</p>
@@ -65,7 +72,14 @@ export function AdminSeoSettingsPanel(): React.ReactElement {
       </PulseCard>
 
       {data && (
-        <PulseCard eyebrow="ENCRYPTED & MASKED CREDENTIALS" title="Configured SEO Backlink Providers">
+        <PulseCard eyebrow="ENCRYPTED & MASKED CREDENTIALS" title="Configured SEO Backlink Providers"
+        hint={{
+          what: "Displays and manages configured seo backlink providers controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes configured seo backlink providers governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {data.providers.length === 0 ? (
             <p className="text-xs opacity-75">
               No external backlink providers configured yet. API keys remain AES-256-GCM encrypted

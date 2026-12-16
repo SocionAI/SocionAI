@@ -102,6 +102,13 @@ export function DelegationsView() {
       <PulseCard
         title="Delegate Approval Responsibility"
         eyebrow="Explicitly Authorized · Non-Chaining · Preserves Original Approver"
+      
+        hint={{
+          what: "Displays and manages delegate approval responsibility controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes delegate approval responsibility governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           <select
@@ -163,7 +170,13 @@ export function DelegationsView() {
         </div>
       </PulseCard>
 
-      <PulseCard title="Delegation History & Active Authorizations">
+      <PulseCard title="Delegation History & Active Authorizations"
+        hint={{
+          what: "Displays and manages delegation history & active authorizations controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes delegation history & active authorizations governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-2">
           {(delegationsQuery.data ?? []).map((d) => (
             <div

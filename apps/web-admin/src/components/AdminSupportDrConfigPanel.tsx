@@ -7,6 +7,9 @@ import type {
   SlaAnalyticsDTO,
   SupportCommentDTO,
   SupportTicketDTO,
+  TopBannerConfigDTO,
+  TopBannerMode,
+  TopBannerTone,
 } from "@damco/ts-types";
 import { ApiClientError, EmptyState, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +27,16 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
 
   const [cfgKey, setCfgKey] = useState("monitoring.health_check_interval_seconds");
   const [cfgSeconds, setCfgSeconds] = useState(30);
+  const [bannerEnv, setBannerEnv] = useState("ALL");
+  const [bannerEnabled, setBannerEnabled] = useState(true);
+  const [bannerMode, setBannerMode] = useState<TopBannerMode>("environment");
+  const [bannerTone, setBannerTone] = useState<TopBannerTone>("brand");
+  const [bannerBadge, setBannerBadge] = useState("");
+  const [bannerMessage, setBannerMessage] = useState("");
+  const [bannerCoupon, setBannerCoupon] = useState("");
+  const [bannerCtaLabel, setBannerCtaLabel] = useState("");
+  const [bannerCtaHref, setBannerCtaHref] = useState("");
+  const [bannerAnimated, setBannerAnimated] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -150,7 +163,13 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="CUSTOMER SUPPORT & TRIAGE" title="Support Queue & Internal Notes">
+        <PulseCard eyebrow="CUSTOMER SUPPORT & TRIAGE" title="Support Queue & Internal Notes"
+        hint={{
+          what: "Displays and manages support queue & internal notes controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes support queue & internal notes governance and day-to-day workflow execution.",
+        }}
+      >
           {(ticketsQuery.data ?? []).length === 0 ? (
             <EmptyState title="No support tickets" description="Customer tickets appear here." />
           ) : (
@@ -228,7 +247,14 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard eyebrow="SLA ANALYTICS" title="Response, Resolution & Workload">
+        <PulseCard eyebrow="SLA ANALYTICS" title="Response, Resolution & Workload"
+        hint={{
+          what: "Displays and manages response, resolution & workload controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes response, resolution & workload governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {slaQuery.data && (
             <div className="grid gap-3 sm:grid-cols-2 text-xs">
               <div className="rounded border p-3">
@@ -274,7 +300,13 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="BACKUP & DISASTER RECOVERY" title="RPO / RTO Readiness & Safeguards">
+        <PulseCard eyebrow="BACKUP & DISASTER RECOVERY" title="RPO / RTO Readiness & Safeguards"
+        hint={{
+          what: "Displays and manages rpo / rto readiness & safeguards controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes rpo / rto readiness & safeguards governance and day-to-day workflow execution.",
+        }}
+      >
           {drQuery.data && (
             <div className="space-y-2 text-xs">
               <p>
@@ -293,7 +325,13 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard eyebrow="OPERATIONAL SETTINGS" title="Runtime Monitoring & Threshold Configs">
+        <PulseCard eyebrow="OPERATIONAL SETTINGS" title="Runtime Monitoring & Threshold Configs"
+        hint={{
+          what: "Displays and manages runtime monitoring & threshold configs controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes runtime monitoring & threshold configs governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleSaveConfig(e)} className="mb-4 flex flex-wrap gap-2 text-xs">
             <input
               type="text"
@@ -328,6 +366,175 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
           </div>
         </PulseCard>
       </div>
+
+      <PulseCard
+        eyebrow="DYNAMIC TOP BANNER"
+        title="Environment, Notification & Coupon Banner Configuration"
+      
+        hint={{
+          what: "Displays and manages environment, notification & coupon banner configuration controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes environment, notification & coupon banner configuration governance and day-to-day workflow execution.",
+        }}
+      >
+        <form
+          data-testid="admin-banner-config-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErrorMsg(null);
+            setFeedback(null);
+            void apiRequest<TopBannerConfigDTO>(
+              `/api/v1/platform/banner?environment_key=${encodeURIComponent(bannerEnv)}`,
+              {
+                method: "PUT",
+                accessToken,
+                body: {
+                  banner_enabled: bannerEnabled,
+                  banner_mode: bannerMode,
+                  banner_tone: bannerTone,
+                  banner_badge: bannerBadge.trim() || null,
+                  banner_message: bannerMessage.trim() || null,
+                  banner_coupon_code: bannerCoupon.trim() || null,
+                  banner_cta_label: bannerCtaLabel.trim() || null,
+                  banner_cta_href: bannerCtaHref.trim() || null,
+                  banner_animated: bannerAnimated,
+                },
+              },
+            )
+              .then(() => {
+                setFeedback(`Saved top banner configuration for ${bannerEnv}.`);
+                void queryClient.invalidateQueries({ queryKey: ["admin-op-configs"] });
+              })
+              .catch((err: unknown) => {
+                setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to save banner.");
+              });
+          }}
+          className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>Target Environment</span>
+            <select
+              data-testid="admin-banner-env"
+              value={bannerEnv}
+              onChange={(e) => setBannerEnv(e.target.value)}
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value="ALL">ALL Tiers</option>
+              <option value="DEV">DEV</option>
+              <option value="QA">QA</option>
+              <option value="PROD">PROD</option>
+              <option value="SANDBOX">SANDBOX</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>Banner Mode</span>
+            <select
+              data-testid="admin-banner-mode"
+              value={bannerMode}
+              onChange={(e) => setBannerMode(e.target.value as TopBannerMode)}
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value="environment">Environment Status</option>
+              <option value="notification">Customer Notification</option>
+              <option value="coupon">Coupon / Promo</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>Tone (Solid DAMCO Palette)</span>
+            <select
+              data-testid="admin-banner-tone"
+              value={bannerTone}
+              onChange={(e) => setBannerTone(e.target.value as TopBannerTone)}
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            >
+              <option value="brand">Damco Red (#E32200)</option>
+              <option value="warning">Amber Warning (#FF9408)</option>
+              <option value="info">Plum Info (#330033)</option>
+              <option value="dark">Charcoal (#100D08)</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>Badge Label</span>
+            <input
+              type="text"
+              data-testid="admin-banner-badge"
+              value={bannerBadge}
+              onChange={(e) => setBannerBadge(e.target.value)}
+              placeholder="PROMO / NOTICE / DEV"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold sm:col-span-2">
+            <span>Announcement / Coupon Message</span>
+            <input
+              type="text"
+              data-testid="admin-banner-message"
+              value={bannerMessage}
+              onChange={(e) => setBannerMessage(e.target.value)}
+              placeholder="e.g., Save 20% on Annual Growth Plans with code DAMCO20"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>Coupon Code (optional)</span>
+            <input
+              type="text"
+              data-testid="admin-banner-coupon"
+              value={bannerCoupon}
+              onChange={(e) => setBannerCoupon(e.target.value)}
+              placeholder="DAMCO20"
+              className="min-h-10 rounded border px-2.5 py-1.5 font-mono uppercase dark:bg-[#100D08]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>CTA Label (optional)</span>
+            <input
+              type="text"
+              value={bannerCtaLabel}
+              onChange={(e) => setBannerCtaLabel(e.target.value)}
+              placeholder="Upgrade Now"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            <span>CTA URL (optional)</span>
+            <input
+              type="text"
+              value={bannerCtaHref}
+              onChange={(e) => setBannerCtaHref(e.target.value)}
+              placeholder="/?tab=billing"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3">
+            <label className="inline-flex items-center gap-2 font-bold">
+              <input
+                type="checkbox"
+                data-testid="admin-banner-enabled"
+                checked={bannerEnabled}
+                onChange={(e) => setBannerEnabled(e.target.checked)}
+              />
+              Enable Top Banner
+            </label>
+            <label className="inline-flex items-center gap-2 font-bold">
+              <input
+                type="checkbox"
+                data-testid="admin-banner-animated"
+                checked={bannerAnimated}
+                onChange={(e) => setBannerAnimated(e.target.checked)}
+              />
+              Animate Banner Notice
+            </label>
+            <button
+              type="submit"
+              data-testid="admin-banner-save-btn"
+              className="ml-auto min-h-10 rounded-[8px] bg-[#E32200] px-4 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#94122C]"
+            >
+              Save Top Banner
+            </button>
+          </div>
+        </form>
+      </PulseCard>
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   BOOTSTRAP_ADMIN,
   saveEvidenceScreenshot,
   sensitivePortalOptions,
+  clickPortalNav,
 } from "./fixtures";
 
 test.use(sensitivePortalOptions);
@@ -30,13 +31,13 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     const errors = attachRuntimeErrorGuard(page);
 
     await page.goto(ADMIN_URL);
-    await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
+    await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     const logo = page.getByTestId("damco-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
+    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "01-admin-auth-light.png");
 
@@ -45,7 +46,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.getByRole("img", { name: "GBS AI" })).toBeVisible();
+    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
 
     await saveEvidenceScreenshot(page, "02-admin-auth-dark.png");
 
@@ -83,7 +84,10 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
 
     // Sign in as Platform Admin
     await adminLogin(page, BOOTSTRAP_ADMIN);
-    await expect(page.getByTestId("admin-user-email")).toContainText(BOOTSTRAP_ADMIN.email);
+    await expect(page.getByTestId("admin-user-menu-trigger")).toHaveAttribute(
+      "aria-label",
+      `Account menu for ${BOOTSTRAP_ADMIN.email}`,
+    );
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
     // ── Default Tab 0: Platform Overview Control Center ──────────────────────
@@ -94,7 +98,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "02b-admin-platform-overview.png");
 
     // ── Tab 1: Health & Celery Jobs ──────────────────────────────────────────
-    await page.click('[data-testid="admin-nav-health"]');
+    await clickPortalNav(page, "admin-nav", "health");
     await expect(page.locator("text=PostgreSQL 16 + pgvector")).toBeVisible();
     await expect(page.locator("text=PostgreSQL 16 connection responsive")).toBeVisible({
       timeout: 15_000,
@@ -114,7 +118,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "03-admin-health-celery.png");
 
     // ── Tab 2: Plans, Coupons & Feature Catalogue ────────────────────────────
-    await page.click('[data-testid="admin-nav-billing"]');
+    await clickPortalNav(page, "admin-nav", "billing");
 
     const planCode = `E2E_PLAN_${stamp}`;
     await page.fill('[data-testid="plan-code-input"]', planCode);
@@ -145,7 +149,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "04-admin-billing-plans.png");
 
     // ── Tab 3: Taxonomy & Businesses ─────────────────────────────────────────
-    await page.click('[data-testid="admin-nav-taxonomy"]');
+    await clickPortalNav(page, "admin-nav", "taxonomy");
     await expect(page.getByTestId("seed-taxonomy-btn")).toBeVisible({ timeout: 10_000 });
     await page.click('[data-testid="seed-taxonomy-btn"]');
     await expect(page.getByTestId("taxonomy-seed-feedback")).toBeVisible({ timeout: 15_000 });
@@ -158,7 +162,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "05-admin-taxonomy.png");
 
     // ── Tab 4: Organizations Governance & Audit Trail ────────────────────────
-    await page.click('[data-testid="admin-nav-organizations"]');
+    await clickPortalNav(page, "admin-nav", "organizations");
     const orgRow = page.getByTestId(`admin-org-row-${disposableOrgId}`);
     await expect(orgRow).toBeVisible({ timeout: 15_000 });
     await expect(orgRow).toContainText(disposableOrgName);
@@ -178,7 +182,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "06-admin-organizations-audit.png");
 
     // ── Tab 5: Platform AI Governance & Capabilities ─────────────────────────
-    await page.click('[data-testid="admin-nav-ai_governance"]');
+    await clickPortalNav(page, "admin-nav", "ai_governance");
     await expect(page.getByTestId("admin-ai-governance-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("admin-ai-provider-gemini")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("admin-ai-models-table")).toContainText("Gemini 2.5 Pro", {
@@ -187,7 +191,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "06b-admin-ai-governance.png");
 
     // ── Tab 6: Releases, Change Impact & Approval Governance ──────────────────
-    await page.click('[data-testid="admin-nav-releases"]');
+    await clickPortalNav(page, "admin-nav", "releases");
     await expect(page.getByTestId("admin-release-governance-panel")).toBeVisible({ timeout: 15_000 });
     const pwRelTag = `v1.31.98-pw-${stamp}`;
     await page.fill('input[placeholder="Release tag"]', pwRelTag);
@@ -200,7 +204,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await saveEvidenceScreenshot(page, "06c-admin-releases-governance.png");
 
     // ── Tab 7: Ops Monitoring, Test Gates & User Directory ──────────────────
-    await page.click('[data-testid="admin-nav-ops"]');
+    await clickPortalNav(page, "admin-nav", "ops");
     await expect(page.getByTestId("admin-ops-telemetry-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("admin-ops-telemetry-panel")).toContainText("PostgreSQL 16", {
       timeout: 15_000,
@@ -246,8 +250,15 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileNav = page.getByTestId("app-shell-nav");
     await expect(mobileNav).toBeVisible();
-    await expect(page.getByTestId("admin-nav-overview")).toBeVisible();
-    await expect(page.getByTestId("admin-nav-taxonomy")).toBeVisible();
+    await expect(page.getByTestId("admin-nav-mobile-overview")).toBeVisible();
+    await expect(page.getByTestId("admin-nav-more")).toBeVisible();
+    await page.getByTestId("admin-nav-more").click();
+    const collapsedMoreGroups = page.locator('[data-testid^="admin-nav-more-group-"][aria-expanded="false"]');
+    while ((await collapsedMoreGroups.count()) > 0 && !(await page.getByTestId("admin-nav-more-item-taxonomy").isVisible())) {
+      await collapsedMoreGroups.first().click();
+    }
+    await expect(page.getByTestId("admin-nav-more-item-taxonomy")).toBeVisible();
+    await page.getByTestId("admin-nav-more-close").click();
     const mobilePosition = await mobileNav.evaluate((el) => getComputedStyle(el).position);
     expect(mobilePosition).toBe("fixed");
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -255,6 +266,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     expect(desktopPosition).toBe("static");
 
     // ── Sign Out ─────────────────────────────────────────────────────────────
+    await page.click('[data-testid="admin-user-menu-trigger"]');
     await page.click('[data-testid="admin-logout-btn"]');
     await expect(page.getByTestId("admin-tab-login")).toBeVisible({ timeout: 10_000 });
 

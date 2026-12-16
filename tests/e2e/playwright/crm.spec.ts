@@ -1,4 +1,4 @@
-import { expect, sensitivePortalOptions, test } from "./fixtures";
+import { clickPortalNav, expect, sensitivePortalOptions, test } from "./fixtures";
 import { captureEvidence, loginSeed } from "./automation-browser-helpers";
 
 test.use(sensitivePortalOptions);
@@ -11,7 +11,7 @@ test("Customer Enterprise CRM workspace tabs, contacts, leads, pipelines & setti
 }, testInfo) => {
   await loginSeed(page, realApi, "customer");
 
-  await page.getByTestId("customer-nav-crm").click();
+  await clickPortalNav(page, "customer-nav", "crm");
   await expect(page.getByTestId("crm-workspace-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Enterprise CRM & Lifecycle")).toBeVisible({ timeout: 20_000 });
 
@@ -49,11 +49,11 @@ test("Admin Portal Enterprise CRM cross-tenant governance overview", async ({
 }, testInfo) => {
   await loginSeed(page, realApi, "admin");
 
-  await page.getByTestId("admin-nav-crm_governance").click();
+  await clickPortalNav(page, "admin-nav", "crm_governance");
   await expect(page.getByTestId("admin-crm-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("admin-crm-orgs")).toBeVisible({ timeout: 20_000 });
 
-  await page.getByTestId("admin-nav-service_setup").click();
+  await clickPortalNav(page, "admin-nav", "service_setup");
   await expect(page.getByTestId("admin-service-setup-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("admin-setup-edit-google_oauth")).toBeVisible({ timeout: 20_000 });
 

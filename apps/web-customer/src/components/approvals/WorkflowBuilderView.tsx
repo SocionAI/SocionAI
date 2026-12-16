@@ -271,6 +271,12 @@ export function WorkflowBuilderView() {
       <PulseCard
         title="Starter Workflow Templates"
         eyebrow="One-Click Enterprise Topologies"
+      
+        hint={{
+          what: "Displays and manages starter workflow templates controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes starter workflow templates governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {(templatesQuery.data ?? []).map((tpl) => (
@@ -302,6 +308,12 @@ export function WorkflowBuilderView() {
       <PulseCard
         title="Custom Multi-Stage Workflow Designer"
         eyebrow="Sequential · Parallel · Conditional · Optional"
+      
+        hint={{
+          what: "Displays and manages custom multi-stage workflow designer controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes custom multi-stage workflow designer governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-3 md:grid-cols-3">
           <input
@@ -568,7 +580,13 @@ export function WorkflowBuilderView() {
         </div>
       </PulseCard>
 
-      <PulseCard title="Configured Approval Workflows" eyebrow="Active & Versioned Definitions">
+      <PulseCard title="Configured Approval Workflows" eyebrow="Active & Versioned Definitions"
+        hint={{
+          what: "Displays and manages configured approval workflows controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes configured approval workflows governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-3">
           {(workflowsQuery.data ?? []).map((wf) => (
             <div

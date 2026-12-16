@@ -8,9 +8,21 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class TopBannerConfigDTO(BaseModel):
+    banner_enabled: bool = True
+    banner_mode: Literal["environment", "notification", "coupon"] = "environment"
+    banner_tone: Literal["brand", "warning", "info", "dark"] = "brand"
+    banner_badge: str | None = Field(default=None, max_length=32)
+    banner_message: str | None = Field(default=None, max_length=280)
+    banner_coupon_code: str | None = Field(default=None, max_length=40)
+    banner_cta_label: str | None = Field(default=None, max_length=48)
+    banner_cta_href: str | None = Field(default=None, max_length=256)
+    banner_animated: bool = True
 
 
 class PublicEnvironmentBannerDTO(BaseModel):
@@ -24,6 +36,7 @@ class PublicEnvironmentBannerDTO(BaseModel):
     sandbox_mode: bool
     debug_mode: bool
     feature_flags: dict[str, bool] = Field(default_factory=dict)
+    banner: TopBannerConfigDTO | None = None
 
 
 class PlatformEnvironmentDTO(BaseModel):

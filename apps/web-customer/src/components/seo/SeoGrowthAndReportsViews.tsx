@@ -245,7 +245,14 @@ export function SeoGrowthAndReportsViews({
   if (subView === "local") {
     const ld = localQuery.data;
     return (
-      <PulseCard eyebrow="MULTI-LOCATION LOCAL SEO" title="NAP Consistency & GBP Monitoring">
+      <PulseCard eyebrow="MULTI-LOCATION LOCAL SEO" title="NAP Consistency & GBP Monitoring"
+        hint={{
+          what: "Displays and manages nap consistency & gbp monitoring controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes nap consistency & gbp monitoring governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
         {!selectedBusinessId ? (
           <p className="text-xs">Select a business to run Local SEO consistency checks.</p>
         ) : ld ? (
@@ -296,7 +303,13 @@ export function SeoGrowthAndReportsViews({
   if (subView === "competitors") {
     const comps = competitorsQuery.data ?? [];
     return (
-      <PulseCard eyebrow="PUBLIC COMPETITOR BENCHMARKS" title="Competitor Analysis">
+      <PulseCard eyebrow="PUBLIC COMPETITOR BENCHMARKS" title="Competitor Analysis"
+        hint={{
+          what: "Displays and manages competitor analysis controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes competitor analysis governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="mb-4 flex flex-wrap gap-2">
           <input
             aria-label="Competitor Name"
@@ -361,7 +374,13 @@ export function SeoGrowthAndReportsViews({
   if (subView === "backlinks") {
     const bl = backlinksQuery.data;
     return (
-      <PulseCard eyebrow="AUTHORIZED BACKLINK PROVIDER" title="Backlink Analysis">
+      <PulseCard eyebrow="AUTHORIZED BACKLINK PROVIDER" title="Backlink Analysis"
+        hint={{
+          what: "Displays and manages backlink analysis controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes backlink analysis governance and day-to-day workflow execution.",
+        }}
+      >
         {!selectedWebsiteId ? (
           <p className="text-xs">Select a website to inspect backlink data.</p>
         ) : bl && !bl.available ? (
@@ -413,6 +432,13 @@ export function SeoGrowthAndReportsViews({
             {analyzeSmoMutation.isPending ? "Analyzing..." : "Run SMO Audit"}
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages profile health, hashtags, captions & media readiness controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes profile health, hashtags, captions & media readiness governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <div className="mb-4 grid gap-2 sm:grid-cols-2">
           <input
@@ -458,7 +484,14 @@ export function SeoGrowthAndReportsViews({
 
   if (subView === "content_ai") {
     return (
-      <PulseCard eyebrow="AI GATEWAY & FINOPS" title="AI Content SEO & SMO Optimization">
+      <PulseCard eyebrow="AI GATEWAY & FINOPS" title="AI Content SEO & SMO Optimization"
+        hint={{
+          what: "Displays and manages ai content seo & smo optimization controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ai content seo & smo optimization governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
         <div className="mb-3 flex flex-wrap gap-2">
           <select
             aria-label="Optimization Type"
@@ -526,6 +559,13 @@ export function SeoGrowthAndReportsViews({
             <option value="DISMISSED">Dismissed</option>
           </select>
         }
+      
+        hint={{
+          what: "Displays and manages seo & smo recommendations controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes seo & smo recommendations governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         {recs.length === 0 ? (
           <EmptyState
@@ -592,7 +632,14 @@ export function SeoGrowthAndReportsViews({
 
   return (
     <div className="grid gap-6 md:grid-cols-2" data-testid="seo-reports-settings-view">
-      <PulseCard eyebrow="BI EXPORTS (PDF / XLSX / CSV)" title="SEO & SMO Reports">
+      <PulseCard eyebrow="BI EXPORTS (PDF / XLSX / CSV)" title="SEO & SMO Reports"
+        hint={{
+          what: "Displays and manages seo & smo reports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes seo & smo reports governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
         <p className="mb-3 text-xs opacity-80">
           Generate formula-safe exports using Prompt 34 BI exporters across Website Audits, Local SEO,
           Keyword Performance, Competitors, Backlinks, and SMO.
@@ -614,7 +661,14 @@ export function SeoGrowthAndReportsViews({
         {reportMsg && <p className="mt-2 text-xs font-semibold text-emerald-700">{reportMsg}</p>}
       </PulseCard>
 
-      <PulseCard eyebrow="CRAWLER & RETENTION CONFIGURATION" title="SEO Settings">
+      <PulseCard eyebrow="CRAWLER & RETENTION CONFIGURATION" title="SEO Settings"
+        hint={{
+          what: "Displays and manages seo settings controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes seo settings governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
         <div className="space-y-3 text-xs">
           <div>Current Max Crawl Pages: {settingsQuery.data?.default_max_crawl_pages ?? 25}</div>
           <div>Respect robots.txt: {settingsQuery.data?.respect_robots_txt ? "Yes" : "No"}</div>

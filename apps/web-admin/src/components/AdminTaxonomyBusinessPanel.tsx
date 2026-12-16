@@ -95,6 +95,12 @@ export function AdminTaxonomyBusinessPanel(): React.ReactElement {
             Seed Default Taxonomy
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages platform categories & industries controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform categories & industries governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-6 md:grid-cols-2">
           <div>
@@ -141,6 +147,12 @@ export function AdminTaxonomyBusinessPanel(): React.ReactElement {
         variant="cream"
         eyebrow="ACTIVE ORGANIZATION SCOPE"
         title="Business Profiles in Platform Org"
+      
+        hint={{
+          what: "Displays and manages business profiles in platform org controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes business profiles in platform org governance and day-to-day workflow execution.",
+        }}
       >
         <div className="space-y-2 text-sm">
           {(businessesQuery.data ?? []).map((b) => (

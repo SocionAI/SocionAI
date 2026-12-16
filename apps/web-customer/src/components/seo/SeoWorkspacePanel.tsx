@@ -203,6 +203,13 @@ export function SeoWorkspacePanel(): React.ReactElement {
             </select>
           </div>
         }
+      
+        hint={{
+          what: "Displays and manages search visibility, technical audits & social optimization controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes search visibility, technical audits & social optimization governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="SEO and SMO Sections">
           {navItems.map((tab) => (
@@ -311,7 +318,13 @@ export function SeoWorkspacePanel(): React.ReactElement {
 
       {subTab === "websites" && (
         <div className="space-y-6" data-testid="seo-websites-view">
-          <PulseCard eyebrow="WEBSITE & DOMAIN REGISTRATION" title="Websites & Ownership Verification">
+          <PulseCard eyebrow="WEBSITE & DOMAIN REGISTRATION" title="Websites & Ownership Verification"
+        hint={{
+          what: "Displays and manages websites & ownership verification controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes websites & ownership verification governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="mb-4 flex flex-wrap gap-2">
               <input
                 aria-label="Website Name"
@@ -367,7 +380,13 @@ export function SeoWorkspacePanel(): React.ReactElement {
             )}
           </PulseCard>
 
-          <PulseCard eyebrow="DNS TXT / HTML FILE / META TAG" title="Domain Verification">
+          <PulseCard eyebrow="DNS TXT / HTML FILE / META TAG" title="Domain Verification"
+        hint={{
+          what: "Displays and manages domain verification controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes domain verification governance and day-to-day workflow execution.",
+        }}
+      >
             {challengeToken && (
               <div className="mb-3 rounded-[6px] border border-amber-400 bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30">
                 DNS TXT Target & Value: <code>{challengeToken}</code>

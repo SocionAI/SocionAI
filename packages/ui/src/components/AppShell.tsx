@@ -1,17 +1,22 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface AppShellNavItem {
   id: string;
   label: string;
+  shortLabel?: string;
+  group?: string;
+  icon?: React.ReactNode;
+  keywords?: string[];
 }
 
 export interface AppShellProps {
-  productEyebrow: string;
-  productTitle: React.ReactNode;
+  productEyebrow?: string;
+  productTitle?: React.ReactNode;
   navAriaLabel: string;
   items: AppShellNavItem[];
+  groupIcons?: Record<string, React.ReactNode>;
   activeId: string;
   onNavigate: (id: string) => void;
   /** Prefix for per-item `data-testid`, for example `admin-nav` or `customer-nav`. */
@@ -22,17 +27,67 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
+interface GroupedNavSection {
+  group: string;
+  slug: string;
+  items: AppShellNavItem[];
+}
+
+function toGroupSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function groupNavItems(items: AppShellNavItem[]): GroupedNavSection[] {
+  const order: string[] = [];
+  const map = new Map<string, AppShellNavItem[]>();
+  for (const item of items) {
+    const groupName = item.group ?? "General";
+    if (!map.has(groupName)) {
+      order.push(groupName);
+      map.set(groupName, []);
+    }
+    map.get(groupName)!.push(item);
+  }
+  return order.map((group) => ({
+    group,
+    slug: toGroupSlug(group),
+    items: map.get(group)!,
+  }));
+}
+
+function getCompactBadge(label: string): string {
+  const words = label
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const first = words[0];
+  const second = words[1];
+  if (first && second) {
+    return `${first[0] ?? ""}${second[0] ?? ""}`.toUpperCase();
+  }
+  return (first ?? "GO").slice(0, 2).toUpperCase();
+}
+
+function getMobileShortLabel(item: AppShellNavItem): string {
+  if (item.shortLabel) return item.shortLabel;
+  const firstWord = item.label.split(/[\s&/]+/)[0] ?? item.label;
+  return firstWord.length > 8 ? firstWord.slice(0, 8) : firstWord;
+}
+
 /**
- * Full-bleed application frame.
- * Desktop (`md` and up) keeps section navigation under the header.
- * Phone widths pin the same navigation to the footer so every section stays reachable
- * without a hamburger menu. Targets are at least 40px, with safe-area padding.
+ * Full-bleed application frame:
+ * - Header: BrandLogo + optional OrgSwitcher | Centered AWS-style Ctrl+K search | UserMenu.
+ * - Desktop (`md+`): Expandable/collapsible grouped left sidebar with Group Icons + Item Icons.
+ * - Mobile (`< md`): Clean 5-slot bottom bar (4 primary [Icon]+label items + "More" sheet).
  */
 export function AppShell({
-  productEyebrow,
-  productTitle,
   navAriaLabel,
   items,
+  groupIcons = {},
   activeId,
   onNavigate,
   navTestIdPrefix,
@@ -41,51 +96,482 @@ export function AppShell({
   banner,
   children,
 }: AppShellProps): React.ReactElement {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  const groupedSections = useMemo(() => groupNavItems(items), [items]);
+  const mobilePrimaryItems = useMemo(() => items.slice(0, 4), [items]);
+
+  const activeGroup = useMemo(
+    () => items.find((item) => item.id === activeId)?.group ?? "General",
+    [items, activeId]
+  );
+
+  const isGroupExpanded = useCallback(
+    (groupName: string) => groupOverrides[groupName] ?? groupName === activeGroup,
+    [activeGroup, groupOverrides]
+  );
+
+  const toggleGroup = useCallback(
+    (groupName: string) => {
+      setGroupOverrides((prev) => {
+        const current = prev[groupName] ?? groupName === activeGroup;
+        return {
+          ...prev,
+          [groupName]: !current,
+        };
+      });
+    },
+    [activeGroup]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) => {
+      const hay = [item.label, item.group ?? "", ...(item.keywords ?? [])]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [items, query]);
+
+  const openPalette = useCallback(() => {
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    setQuery("");
+    setHighlightedIndex(0);
+    setPaletteOpen(true);
+  }, []);
+
+  const closePalette = useCallback(() => {
+    setPaletteOpen(false);
+    window.requestAnimationFrame(() => prevFocusRef.current?.focus());
+  }, []);
+
+  const handleSelectItem = useCallback(
+    (id: string) => {
+      onNavigate(id);
+      setMoreOpen(false);
+      closePalette();
+    },
+    [onNavigate, closePalette]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (paletteOpen) {
+          closePalette();
+        } else {
+          openPalette();
+        }
+      } else if (event.key === "Escape") {
+        if (paletteOpen) {
+          event.preventDefault();
+          closePalette();
+        } else if (moreOpen) {
+          event.preventDefault();
+          setMoreOpen(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [paletteOpen, moreOpen, openPalette, closePalette]);
+
+  useEffect(() => {
+    if (paletteOpen) {
+      window.requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [paletteOpen]);
+
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [query]);
+
+  const handlePaletteKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (filteredItems.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev + 1) % filteredItems.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev - 1 + filteredItems.length) % filteredItems.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = filteredItems[highlightedIndex] ?? filteredItems[0];
+      if (target) handleSelectItem(target.id);
+    }
+  };
+
   return (
-    <div className="min-h-screen w-full bg-[#FBEEDB]/40 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#100D08] md:pb-0 dark:bg-[#100D08] dark:text-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#FBEEDB]/40 pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-[#100D08] md:flex md:flex-col md:pb-0 dark:bg-[#100D08] dark:text-white">
       {banner}
-      <header className="w-full border-b-2 border-[#E32200] bg-white px-4 py-3 md:px-6 dark:bg-[#181410]">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div data-testid="app-shell-context" className="flex min-w-0 basis-full flex-wrap items-center gap-3 xl:basis-auto xl:flex-1">
+
+      <header className="sticky top-0 z-30 w-full border-b-2 border-[#E32200] bg-white/95 px-3 py-2.5 shadow-xs backdrop-blur-md md:px-6 dark:bg-[#181410]/95">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
+          <div
+            data-testid="app-shell-context"
+            className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3"
+          >
             {leading}
-            <div className="hidden min-w-0 border-l border-[#100D08]/20 pl-4 sm:block dark:border-white/20">
-              <p className="text-xs font-bold tracking-widest text-[#E32200] uppercase">{productEyebrow}</p>
-              <div className="font-heading truncate text-sm font-bold">{productTitle}</div>
-            </div>
           </div>
-          <div data-testid="app-shell-actions" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:gap-3">{trailing}</div>
+          <div className="order-3 flex w-full min-w-0 justify-center md:order-2 md:flex-1 md:px-4">
+            <button
+              type="button"
+              data-testid="app-shell-command-trigger"
+              onClick={openPalette}
+              aria-label="Open command palette (Ctrl+K)"
+              className="flex min-h-10 w-full max-w-md min-w-0 items-center justify-between gap-3 rounded-[8px] border border-[#100D08]/15 bg-[#FAF8F5] px-3 text-xs font-medium text-[#100D08]/75 transition-colors hover:border-[#E32200] hover:text-[#100D08] dark:border-white/15 dark:bg-[#26201A] dark:text-white/75 dark:hover:border-[#E32200] dark:hover:text-white"
+            >
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-3.5 w-3.5 shrink-0 text-[#E32200]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <span className="truncate">Search workspaces, channels, or settings...</span>
+              </span>
+              <kbd className="shrink-0 rounded border border-[#100D08]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#100D08]/70 dark:border-white/20 dark:bg-[#181410] dark:text-white/70">
+                Ctrl+K
+              </kbd>
+            </button>
+          </div>
+          <div
+            data-testid="app-shell-actions"
+            className="order-2 flex min-w-0 shrink-0 items-center gap-2 md:order-3 md:gap-3"
+          >
+            {trailing}
+          </div>
         </div>
       </header>
 
-      <nav
-        aria-label={navAriaLabel}
-        data-testid="app-shell-nav"
-        className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-[#E5DDD2] bg-white pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:border-t-0 md:border-b md:border-[#100D08]/10 md:bg-white md:pb-0 dark:border-[#3A322C] dark:bg-[#181410] md:dark:border-white/10 md:dark:bg-[#14100C]"
-      >
-        <div className="flex w-full gap-1.5 overflow-x-auto px-2 py-2 md:flex-wrap md:overflow-visible md:px-4 md:py-2.5 lg:px-6">
-          {items.map((item) => {
-            const active = item.id === activeId;
-            return (
+      <div className="flex w-full flex-1 md:items-stretch">
+        <aside className="shrink-0 md:w-64 md:border-r md:border-[#100D08]/10 md:bg-white dark:md:border-white/10 dark:md:bg-[#14100C]">
+          <nav
+            aria-label={navAriaLabel}
+            data-testid="app-shell-nav"
+            className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-[#E5DDD2] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:static md:z-auto md:flex md:h-full md:flex-col md:border-t-0 md:bg-transparent md:pb-0 md:backdrop-blur-none dark:border-[#3A322C] dark:bg-[#181410]/95 md:dark:bg-transparent"
+          >
+            {/* Desktop grouped expandable sidebar */}
+            <div className="hidden w-full space-y-2.5 overflow-y-auto px-3 py-4 md:block">
+              {groupedSections.map((section) => {
+                const expanded = isGroupExpanded(section.group);
+                const groupIcon = groupIcons[section.group];
+                return (
+                  <div key={section.group} className="space-y-1">
+                    <button
+                      type="button"
+                      data-testid={`${navTestIdPrefix}-group-${section.slug}`}
+                      aria-expanded={expanded}
+                      onClick={() => toggleGroup(section.group)}
+                      className="flex min-h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-left text-[11px] font-extrabold tracking-wider text-[#100D08]/75 uppercase transition-colors hover:bg-[#FBEEDB]/70 hover:text-[#100D08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] dark:text-white/75 dark:hover:bg-[#26201A] dark:hover:text-white"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {groupIcon ? (
+                          <span aria-hidden="true" className="shrink-0 text-[#E32200]">
+                            {groupIcon}
+                          </span>
+                        ) : null}
+                        <span className="truncate">{section.group}</span>
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                          expanded ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+
+                    {expanded ? (
+                      <div className="flex flex-col gap-1 pl-1">
+                        {section.items.map((item) => {
+                          const active = item.id === activeId;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              title={item.label}
+                              data-testid={`${navTestIdPrefix}-${item.id}`}
+                              aria-current={active ? "page" : undefined}
+                              onClick={() => onNavigate(item.id)}
+                              className={`flex min-h-10 w-full items-center justify-start gap-2.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-bold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${
+                                active
+                                  ? "bg-[#E32200] text-white shadow-sm"
+                                  : "text-[#100D08] hover:bg-[#FBEEDB] dark:text-white dark:hover:bg-[#26201A]"
+                              }`}
+                            >
+                              {item.icon ? (
+                                <span aria-hidden="true" className="shrink-0">
+                                  {item.icon}
+                                </span>
+                              ) : (
+                                <span aria-hidden="true" className="text-[10px] font-extrabold opacity-75">
+                                  {getCompactBadge(item.label)}
+                                </span>
+                              )}
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Mobile 5-slot bottom rail: 4 primary [Icon]+label items + More sheet */}
+            <div className="grid w-full grid-cols-5 gap-1 px-1.5 py-1.5 md:hidden">
+              {mobilePrimaryItems.map((item) => {
+                const active = item.id === activeId && !moreOpen;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.label}
+                    data-testid={`${navTestIdPrefix}-mobile-${item.id}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onNavigate(item.id);
+                    }}
+                    className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] ${
+                      active
+                        ? "bg-[#E32200] text-white shadow-sm"
+                        : "text-[#100D08]/85 hover:bg-[#FBEEDB] dark:text-white/85 dark:hover:bg-[#26201A]"
+                    }`}
+                  >
+                    <span aria-hidden="true" className="shrink-0">
+                      {item.icon ?? getCompactBadge(item.label)}
+                    </span>
+                    <span className="max-w-full truncate">{getMobileShortLabel(item)}</span>
+                  </button>
+                );
+              })}
+
               <button
-                key={item.id}
                 type="button"
-                data-testid={`${navTestIdPrefix}-${item.id}`}
-                aria-current={active ? "page" : undefined}
-                onClick={() => onNavigate(item.id)}
-                className={`min-h-10 shrink-0 rounded-[6px] px-3.5 text-xs font-bold tracking-wider uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${
-                  active
-                    ? "bg-[#E32200] text-white"
-                    : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white dark:hover:bg-[#E32200]"
+                data-testid={`${navTestIdPrefix}-more`}
+                aria-expanded={moreOpen}
+                aria-label="More workspaces"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] ${
+                  moreOpen
+                    ? "bg-[#E32200] text-white shadow-sm"
+                    : "text-[#100D08]/85 hover:bg-[#FBEEDB] dark:text-white/85 dark:hover:bg-[#26201A]"
                 }`}
               >
-                {item.label}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="19" cy="12" r="1" />
+                  <circle cx="5" cy="12" r="1" />
+                </svg>
+                <span>More</span>
               </button>
-            );
-          })}
-        </div>
-      </nav>
+            </div>
+          </nav>
+        </aside>
 
-      <main className="w-full px-4 py-6 md:px-6 md:py-8 lg:px-8">{children}</main>
+        <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">{children}</main>
+      </div>
+
+      {/* Mobile slide-up "More" workspaces sheet */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-xs md:hidden"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="All Workspaces"
+            data-testid={`${navTestIdPrefix}-more-sheet`}
+            className="max-h-[78vh] w-full overflow-y-auto rounded-t-[16px] border-t-2 border-[#E32200] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:bg-[#181410]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-[#100D08]/10 pb-2.5 dark:border-white/10">
+              <p className="text-sm font-extrabold">All Workspaces</p>
+              <button
+                type="button"
+                data-testid={`${navTestIdPrefix}-more-close`}
+                onClick={() => setMoreOpen(false)}
+                className="min-h-9 rounded-[6px] border border-[#100D08]/15 px-2.5 text-xs font-bold hover:border-[#E32200] dark:border-white/15"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {groupedSections.map((section) => {
+                const expanded = isGroupExpanded(section.group);
+                const groupIcon = groupIcons[section.group];
+                return (
+                  <div key={section.group} className="space-y-1.5">
+                    <button
+                      type="button"
+                      data-testid={`${navTestIdPrefix}-more-group-${section.slug}`}
+                      aria-expanded={expanded}
+                      onClick={() => toggleGroup(section.group)}
+                      className="flex min-h-9 w-full items-center justify-between rounded-[6px] bg-[#FAF8F5] px-2.5 text-xs font-extrabold tracking-wider text-[#100D08] uppercase dark:bg-[#26201A] dark:text-white"
+                    >
+                      <span className="flex items-center gap-2">
+                        {groupIcon ? (
+                          <span aria-hidden="true" className="text-[#E32200]">
+                            {groupIcon}
+                          </span>
+                        ) : null}
+                        <span>{section.group}</span>
+                      </span>
+                      <span>{expanded ? "−" : "+"}</span>
+                    </button>
+                    {expanded ? (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {section.items.map((item) => {
+                          const active = item.id === activeId;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              data-testid={`${navTestIdPrefix}-more-item-${item.id}`}
+                              onClick={() => {
+                                onNavigate(item.id);
+                                setMoreOpen(false);
+                              }}
+                              className={`flex min-h-10 items-center gap-2 rounded-[8px] px-2.5 text-left text-xs font-bold transition-colors ${
+                                active
+                                  ? "bg-[#E32200] text-white"
+                                  : "bg-[#FBEEDB]/60 text-[#100D08] hover:bg-[#FBEEDB] dark:bg-[#26201A]/80 dark:text-white"
+                              }`}
+                            >
+                              {item.icon ? (
+                                <span aria-hidden="true" className="shrink-0">
+                                  {item.icon}
+                                </span>
+                              ) : null}
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {paletteOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 p-4 pt-20 backdrop-blur-xs"
+          onClick={closePalette}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace Command Palette"
+            data-testid="app-shell-command-palette"
+            className="w-full max-w-lg overflow-hidden rounded-[12px] border border-[#100D08]/15 bg-white shadow-2xl dark:border-white/15 dark:bg-[#181410]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-[#100D08]/10 px-4 py-3 dark:border-white/10">
+              <input
+                ref={searchInputRef}
+                type="text"
+                data-testid="app-shell-command-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handlePaletteKeyDown}
+                placeholder="Type a workspace, channel, or setting..."
+                className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#100D08]/45 dark:placeholder:text-white/45"
+              />
+              <button
+                type="button"
+                onClick={closePalette}
+                className="rounded border border-[#100D08]/15 px-2 py-0.5 text-[11px] font-bold opacity-70 hover:opacity-100 dark:border-white/15"
+              >
+                ESC
+              </button>
+            </div>
+            <ul className="max-h-80 overflow-y-auto p-2">
+              {filteredItems.length === 0 ? (
+                <li className="px-3 py-6 text-center text-xs opacity-65">
+                  No matching workspace found.
+                </li>
+              ) : (
+                filteredItems.map((item, idx) => {
+                  const isHighlighted = idx === highlightedIndex;
+                  const isActive = item.id === activeId;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        data-testid={`command-item-${item.id}`}
+                        onClick={() => handleSelectItem(item.id)}
+                        onMouseEnter={() => setHighlightedIndex(idx)}
+                        className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
+                          isHighlighted
+                            ? "bg-[#E32200] text-white"
+                            : "hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 font-semibold">
+                          {item.icon ? (
+                            <span aria-hidden="true" className="shrink-0 opacity-85">
+                              {item.icon}
+                            </span>
+                          ) : null}
+                          <span>{item.label}</span>
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold uppercase ${
+                            isHighlighted ? "text-white/85" : "opacity-55"
+                          }`}
+                        >
+                          {isActive ? "Current" : (item.group ?? "Workspace")}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

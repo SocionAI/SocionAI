@@ -1,7 +1,7 @@
 "use client";
 
 import type { AgencyDashboardSummaryDTO } from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -55,6 +55,12 @@ export function AgencyDashboardPanel({
             Manage Client Requests
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages agency multi-client control controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes agency multi-client control governance and day-to-day workflow execution.",
+        }}
       >
         {agencyQuery.isLoading ? (
           <p className="text-sm opacity-75">Loading agency portfolio...</p>
@@ -97,49 +103,55 @@ export function AgencyDashboardPanel({
                 No linked client organizations yet. Request client access from Workspace & Team.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-[6px] border border-[#E5DDD5] bg-white dark:border-[#3A322C] dark:bg-[#100D08]">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF8F5] dark:bg-[#1E1813]">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">Client Organization</th>
-                      <th className="px-3 py-2 font-bold">Status</th>
-                      <th className="px-3 py-2 font-bold">Granted Scopes</th>
-                      <th className="px-3 py-2 font-bold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E5DDD5] dark:divide-[#3A322C]">
-                    {data.clients.map((client) => {
+              <DataTable
+                testId="agency-clients-table"
+                exportFilename="agency-clients"
+                rows={data.clients}
+                rowKey={(client) => client.relationship_id}
+                columns={[
+                  {
+                    key: "client_org_name",
+                    header: "Client Organization",
+                    exportValue: (c) => c.client_org_name,
+                    render: (c) => <span className="font-bold">{c.client_org_name}</span>,
+                  },
+                  {
+                    key: "relationship_status",
+                    header: "Status",
+                    exportValue: (c) => c.relationship_status,
+                    render: (c) => <StatusBadge status={c.relationship_status} />,
+                  },
+                  {
+                    key: "granted_permissions",
+                    header: "Granted Scopes",
+                    exportValue: (c) =>
+                      c.granted_permissions.slice(0, 4).join(", ") || "Role Default",
+                    render: (c) =>
+                      c.granted_permissions.slice(0, 4).join(", ") || "Role Default",
+                  },
+                  {
+                    key: "actions",
+                    header: "Actions",
+                    exportValue: () => "",
+                    render: (client) => {
                       const canSwitch = organizations.some(
                         (o) => o.organization_id === client.client_org_id
                       );
-                      return (
-                        <tr key={client.relationship_id}>
-                          <td className="px-3 py-2 font-bold">{client.client_org_name}</td>
-                          <td className="px-3 py-2">
-                            <StatusBadge status={client.relationship_status} />
-                          </td>
-                          <td className="px-3 py-2">
-                            {client.granted_permissions.slice(0, 4).join(", ") || "Role Default"}
-                          </td>
-                          <td className="px-3 py-2">
-                            {canSwitch ? (
-                              <button
-                                type="button"
-                                onClick={() => void switchToOrg(client.client_org_id)}
-                                className="rounded bg-[#E32200] px-2.5 py-1 text-[11px] font-bold text-white"
-                              >
-                                Switch Context
-                              </button>
-                            ) : (
-                              <span className="opacity-65">Assign staff in Workspace tab</span>
-                            )}
-                          </td>
-                        </tr>
+                      return canSwitch ? (
+                        <button
+                          type="button"
+                          onClick={() => void switchToOrg(client.client_org_id)}
+                          className="rounded bg-[#E32200] px-2.5 py-1 text-[11px] font-bold text-white"
+                        >
+                          Switch Context
+                        </button>
+                      ) : (
+                        <span className="opacity-65">Assign staff in Workspace tab</span>
                       );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                    },
+                  },
+                ]}
+              />
             )}
           </div>
         ) : null}

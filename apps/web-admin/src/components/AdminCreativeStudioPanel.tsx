@@ -103,13 +103,26 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
         title="Creative Studio System Templates & AI Capabilities"
         eyebrow="Platform Governance · Credentials Masked"
         variant="hero"
+      
+        hint={{
+          what: "Displays and manages creative studio system templates & ai capabilities controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes creative studio system templates & ai capabilities governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <p className="text-xs text-[#4A433B] dark:text-neutral-300">
           Manage platform-wide built-in design templates and review verified image/editing model capabilities across providers. Organization-level upload sizes, MIME allowlists, and approval rules are governed per tenant in Studio Settings.
         </p>
       </PulseCard>
 
-      <PulseCard title="Create / Update System Design Template">
+      <PulseCard title="Create / Update System Design Template"
+        hint={{
+          what: "Displays and manages create / update system design template controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create / update system design template governance and day-to-day workflow execution.",
+        }}
+      >
         <form onSubmit={(e) => void handleUpsertTemplate(e)} className="grid grid-cols-1 gap-3 text-xs md:grid-cols-3">
           <label className="block">
             <span className="font-bold">Template Key</span>

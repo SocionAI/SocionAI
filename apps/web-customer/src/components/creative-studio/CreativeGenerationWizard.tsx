@@ -209,7 +209,13 @@ export function CreativeGenerationWizard({
   };
 
   return (
-    <PulseCard title="AI Creative Generation Wizard">
+    <PulseCard title="AI Creative Generation Wizard"
+        hint={{
+          what: "Displays and manages ai creative generation wizard controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ai creative generation wizard governance and day-to-day workflow execution.",
+        }}
+      >
       <div className="mb-4 flex flex-wrap gap-2">
         {[
           { n: 1, label: "1. Brand & Format" },

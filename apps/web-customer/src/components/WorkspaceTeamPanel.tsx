@@ -217,7 +217,13 @@ export function WorkspaceTeamPanel(): React.ReactElement {
           eyebrow="ACTIVE ORGANIZATION"
           title={orgQuery.data?.name ?? "Workspace Overview"}
           actions={orgQuery.data ? <StatusBadge status={orgQuery.data.status} /> : null}
-        >
+        
+        hint={{
+          what: "Displays and manages active organization controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes active organization governance and day-to-day workflow execution.",
+        }}
+      >
           {orgQuery.data && (
             <dl className="grid gap-2 text-sm sm:grid-cols-2" data-testid="active-org-summary">
               <div>
@@ -274,7 +280,13 @@ export function WorkspaceTeamPanel(): React.ReactElement {
           </form>
         </PulseCard>
 
-        <PulseCard variant="cream" eyebrow="ACCESS CONTROL" title="Members & Invitations">
+        <PulseCard variant="cream" eyebrow="ACCESS CONTROL" title="Members & Invitations"
+        hint={{
+          what: "Displays and manages members & invitations controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes members & invitations governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={handleInviteMember} className="mb-4 flex flex-wrap gap-2">
             <input
               type="email"
@@ -344,7 +356,13 @@ export function WorkspaceTeamPanel(): React.ReactElement {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="DEPARTMENTS & PODS" title="Organization Teams">
+        <PulseCard eyebrow="DEPARTMENTS & PODS" title="Organization Teams"
+        hint={{
+          what: "Displays and manages organization teams controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes organization teams governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={handleCreateTeam} className="mb-4 flex flex-wrap gap-2">
             <input
               type="text"
@@ -388,7 +406,13 @@ export function WorkspaceTeamPanel(): React.ReactElement {
           </ul>
         </PulseCard>
 
-        <PulseCard eyebrow="INCOMING INVITATIONS & AGENCIES" title="Collaborations">
+        <PulseCard eyebrow="INCOMING INVITATIONS & AGENCIES" title="Collaborations"
+        hint={{
+          what: "Displays and manages collaborations controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes collaborations governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-4 text-sm">
             <div>
               <h3 className="mb-2 text-xs font-bold uppercase tracking-wider opacity-75">

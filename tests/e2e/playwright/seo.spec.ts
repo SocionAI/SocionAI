@@ -1,4 +1,4 @@
-import { expect, sensitivePortalOptions, test } from "./fixtures";
+import { clickPortalNav, expect, sensitivePortalOptions, test } from "./fixtures";
 import { captureEvidence, loginSeed } from "./automation-browser-helpers";
 
 test.use(sensitivePortalOptions);
@@ -11,7 +11,7 @@ test("Customer Enterprise SEO & SMO workspace sub-views, availability honesty & 
 }, testInfo) => {
   await loginSeed(page, realApi, "customer");
 
-  await page.getByTestId("customer-nav-seo").click();
+  await clickPortalNav(page, "customer-nav", "seo");
   await expect(page.getByTestId("seo-workspace-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Search Visibility, Technical Audits & Social Optimization")).toBeVisible({
     timeout: 20_000,
@@ -44,7 +44,7 @@ test("Admin Portal Enterprise SEO & Crawler Governance panel", async ({
 }, testInfo) => {
   await loginSeed(page, realApi, "admin");
 
-  await page.getByTestId("admin-nav-seo_settings").click();
+  await clickPortalNav(page, "admin-nav", "seo_settings");
   await expect(page.getByTestId("admin-seo-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("SEO & SMO Platform Configuration")).toBeVisible({ timeout: 20_000 });
 

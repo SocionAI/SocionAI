@@ -29,6 +29,12 @@ export function AdminCrmPanel(): React.ReactElement {
         variant="hero"
         eyebrow="ENTERPRISE CRM GOVERNANCE"
         title="Cross-Tenant CRM Adoption & Operational Overview"
+      
+        hint={{
+          what: "Displays and manages cross-tenant crm adoption & operational overview controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes cross-tenant crm adoption & operational overview governance and day-to-day workflow execution.",
+        }}
       >
         <p className="mb-4 text-xs opacity-75">
           {data?.privacy_notice ??

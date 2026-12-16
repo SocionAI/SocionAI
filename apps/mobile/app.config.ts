@@ -28,6 +28,15 @@ export default ({ config = {} }: ExpoConfigInput = {}): Record<string, unknown> 
   android: {
     package: `com.damcogroup.growth${bundleSuffix}`,
   },
+  web: {
+    bundler: "metro",
+    output: "single",
+    name: envTier === "PROD" ? "GBS AI" : `GBS AI (${envTier})`,
+    shortName: "GBS AI",
+    themeColor: "#E32200",
+    backgroundColor: "#FFFFFF",
+    display: "standalone",
+  },
   plugins: ["expo-router", "expo-secure-store"],
   experiments: {
     typedRoutes: true,

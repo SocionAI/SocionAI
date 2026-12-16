@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import React from "react";
 import { ThemeScript } from "@damco/ui/server";
 import { QueryProvider } from "@/components/QueryProvider";
@@ -9,6 +9,16 @@ export const metadata: Metadata = {
   title: "GBS AI Workspace",
   description:
     "GBS AI enterprise marketing, business, agency and billing workspace",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "GBS AI",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#E32200",
 };
 
 export default function RootLayout({

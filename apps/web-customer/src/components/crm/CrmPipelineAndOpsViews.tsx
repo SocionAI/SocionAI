@@ -193,18 +193,45 @@ export function CrmPipelinesView({
 
       {summaryQuery.data && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <PulseCard title="Open Pipeline">
+          <PulseCard title="Open Pipeline"
+        hint={{
+          what: "Displays and manages open pipeline controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes open pipeline governance and day-to-day workflow execution.",
+        }}
+      >
             <p className="text-lg font-extrabold">${(summaryQuery.data.open_pipeline_value_cents / 100).toLocaleString()}</p>
           </PulseCard>
-          <PulseCard title="Expected Revenue">
+          <PulseCard title="Expected Revenue"
+        hint={{
+          what: "Displays and manages expected revenue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes expected revenue governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
             <p className="text-lg font-extrabold">${(summaryQuery.data.expected_revenue_cents / 100).toLocaleString()}</p>
           </PulseCard>
-          <PulseCard title="Won Revenue">
+          <PulseCard title="Won Revenue"
+        hint={{
+          what: "Displays and manages won revenue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes won revenue governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
             <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
               ${(summaryQuery.data.won_revenue_cents / 100).toLocaleString()}
             </p>
           </PulseCard>
-          <PulseCard title="Win Rate">
+          <PulseCard title="Win Rate"
+        hint={{
+          what: "Displays and manages win rate controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes win rate governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <p className="text-lg font-extrabold">{summaryQuery.data.win_rate_pct}%</p>
           </PulseCard>
         </div>
@@ -691,7 +718,13 @@ export function CrmImportExportView({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <PulseCard title="Bulk CSV Import & Validation">
+      <PulseCard title="Bulk CSV Import & Validation"
+        hint={{
+          what: "Displays and manages bulk csv import & validation controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes bulk csv import & validation governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-3 text-xs">
           <div className="flex items-center gap-2">
             <select
@@ -737,7 +770,13 @@ export function CrmImportExportView({
         </div>
       </PulseCard>
 
-      <PulseCard title="Permissioned Secure Exports">
+      <PulseCard title="Permissioned Secure Exports"
+        hint={{
+          what: "Displays and manages permissioned secure exports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes permissioned secure exports governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-3 text-xs">
           <div className="flex items-center gap-2">
             <select
@@ -893,7 +932,13 @@ export function CrmSettingsView({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <PulseCard title="Lead Sources & Scoring Rules">
+      <PulseCard title="Lead Sources & Scoring Rules"
+        hint={{
+          what: "Displays and manages lead sources & scoring rules controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes lead sources & scoring rules governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-3 text-xs">
           <form onSubmit={(e) => void handleAddSource(e)} className="flex gap-2">
             <input
@@ -951,7 +996,13 @@ export function CrmSettingsView({
         </div>
       </PulseCard>
 
-      <PulseCard title="Lifecycle Stages, Tags, Custom Fields & AI Governance">
+      <PulseCard title="Lifecycle Stages, Tags, Custom Fields & AI Governance"
+        hint={{
+          what: "Displays and manages lifecycle stages, tags, custom fields & ai governance controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes lifecycle stages, tags, custom fields & ai governance governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-3 text-xs">
           {onOpenSetup && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-3 py-2 dark:border-[#3A322C] dark:bg-[#1E1813]">

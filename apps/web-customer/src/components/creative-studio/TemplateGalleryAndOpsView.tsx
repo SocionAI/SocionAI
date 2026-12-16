@@ -311,7 +311,13 @@ export function TemplateGalleryAndOpsView({
             {notice}
           </div>
         )}
-        <PulseCard title="Create Creative Project">
+        <PulseCard title="Create Creative Project"
+        hint={{
+          what: "Displays and manages create creative project controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create creative project governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleCreateProject(e)} className="flex flex-wrap gap-2 text-xs">
             <select
               value={activeBizId}
@@ -404,7 +410,14 @@ export function TemplateGalleryAndOpsView({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <PulseCard title="Creative Usage & Quotas">
+        <PulseCard title="Creative Usage & Quotas"
+        hint={{
+          what: "Displays and manages creative usage & quotas controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes creative usage & quotas governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           {!usageDashboard ? (
             <p className="text-xs">Loading usage metrics...</p>
           ) : (
@@ -441,7 +454,14 @@ export function TemplateGalleryAndOpsView({
           )}
         </PulseCard>
 
-        <PulseCard title="Creative Performance Analytics">
+        <PulseCard title="Creative Performance Analytics"
+        hint={{
+          what: "Displays and manages creative performance analytics controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes creative performance analytics governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {!analytics ? (
             <p className="text-xs">Loading creative analytics...</p>
           ) : (

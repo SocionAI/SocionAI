@@ -1,37 +1,146 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, ThemeToggle, logoutCookieSession } from "@damco/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, UserMenu, logoutCookieSession } from "@damco/ui";
+import {
+  BarChart3,
+  Bot,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  CreditCard,
+  Inbox,
+  LayoutDashboard,
+  LifeBuoy,
+  LineChart,
+  Link2,
+  Megaphone,
+  MessageSquare,
+  Palette,
+  Pin,
+  Search,
+  Settings,
+  Share2,
+  Store,
+  TrendingUp,
+  Users,
+  Video,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
-import { AgencyDashboardPanel } from "@/components/AgencyDashboardPanel";
-import { AiCreativeStudioPanel } from "@/components/AiCreativeStudioPanel";
-import { BillingUsagePanel } from "@/components/BillingUsagePanel";
-import { BusinessesPanel } from "@/components/BusinessesPanel";
-import { ConnectedAccountsHubPanel } from "@/components/ConnectedAccountsHubPanel";
-import { ContentCalendarPanel } from "@/components/ContentCalendarPanel";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
-import { CustomerDashboardPanel } from "@/components/CustomerDashboardPanel";
-import { CustomerReportsAndSupportPanel } from "@/components/CustomerReportsAndSupportPanel";
-import { GoogleAdsPanel } from "@/components/GoogleAdsPanel";
-import { GoogleAnalyticsPanel } from "@/components/GoogleAnalyticsPanel";
-import { GoogleBusinessPanel } from "@/components/GoogleBusinessPanel";
-import { LinkedInSocialPanel } from "@/components/LinkedInSocialPanel";
-import { MetaSocialPanel } from "@/components/MetaSocialPanel";
-import { PinterestPanel } from "@/components/PinterestPanel";
-import { SetupSettingsHubPanel } from "@/components/SetupSettingsHubPanel";
-import { WhatsAppPanel } from "@/components/WhatsAppPanel";
-import { WorkspaceTeamPanel } from "@/components/WorkspaceTeamPanel";
-import { XSocialPanel } from "@/components/XSocialPanel";
-import { YouTubePanel } from "@/components/YouTubePanel";
-import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
-import { AnalyticsWorkspacePanel } from "@/components/analytics/AnalyticsWorkspacePanel";
-import { CampaignsWorkspacePanel } from "@/components/campaigns/CampaignsWorkspacePanel";
-import { CrmWorkspacePanel } from "@/components/crm/CrmWorkspacePanel";
-import { SeoWorkspacePanel } from "@/components/seo/SeoWorkspacePanel";
-import { AutomationWorkspacePanel } from "@/components/automation/AutomationWorkspacePanel";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
-import { UnifiedInboxPanel } from "@/components/inbox/UnifiedInboxPanel";
 import { useCustomerSessionStore } from "@/store/session";
+
+const CustomerTabLoader = (): React.ReactElement => (
+  <PageLoader title="Loading workspace..." subtitle="Preparing your growth studio" />
+);
+
+const AgencyDashboardPanel = dynamic(
+  () => import("@/components/AgencyDashboardPanel").then((m) => m.AgencyDashboardPanel),
+  { loading: CustomerTabLoader },
+);
+const AiCreativeStudioPanel = dynamic(
+  () => import("@/components/AiCreativeStudioPanel").then((m) => m.AiCreativeStudioPanel),
+  { loading: CustomerTabLoader },
+);
+const BillingUsagePanel = dynamic(
+  () => import("@/components/BillingUsagePanel").then((m) => m.BillingUsagePanel),
+  { loading: CustomerTabLoader },
+);
+const BusinessesPanel = dynamic(
+  () => import("@/components/BusinessesPanel").then((m) => m.BusinessesPanel),
+  { loading: CustomerTabLoader },
+);
+const ConnectedAccountsHubPanel = dynamic(
+  () => import("@/components/ConnectedAccountsHubPanel").then((m) => m.ConnectedAccountsHubPanel),
+  { loading: CustomerTabLoader },
+);
+const ContentCalendarPanel = dynamic(
+  () => import("@/components/ContentCalendarPanel").then((m) => m.ContentCalendarPanel),
+  { loading: CustomerTabLoader },
+);
+const CustomerDashboardPanel = dynamic(
+  () => import("@/components/CustomerDashboardPanel").then((m) => m.CustomerDashboardPanel),
+  { loading: CustomerTabLoader },
+);
+const CustomerReportsAndSupportPanel = dynamic(
+  () => import("@/components/CustomerReportsAndSupportPanel").then((m) => m.CustomerReportsAndSupportPanel),
+  { loading: CustomerTabLoader },
+);
+const GoogleAdsPanel = dynamic(
+  () => import("@/components/GoogleAdsPanel").then((m) => m.GoogleAdsPanel),
+  { loading: CustomerTabLoader },
+);
+const GoogleAnalyticsPanel = dynamic(
+  () => import("@/components/GoogleAnalyticsPanel").then((m) => m.GoogleAnalyticsPanel),
+  { loading: CustomerTabLoader },
+);
+const GoogleBusinessPanel = dynamic(
+  () => import("@/components/GoogleBusinessPanel").then((m) => m.GoogleBusinessPanel),
+  { loading: CustomerTabLoader },
+);
+const LinkedInSocialPanel = dynamic(
+  () => import("@/components/LinkedInSocialPanel").then((m) => m.LinkedInSocialPanel),
+  { loading: CustomerTabLoader },
+);
+const MetaSocialPanel = dynamic(
+  () => import("@/components/MetaSocialPanel").then((m) => m.MetaSocialPanel),
+  { loading: CustomerTabLoader },
+);
+const PinterestPanel = dynamic(
+  () => import("@/components/PinterestPanel").then((m) => m.PinterestPanel),
+  { loading: CustomerTabLoader },
+);
+const SetupSettingsHubPanel = dynamic(
+  () => import("@/components/SetupSettingsHubPanel").then((m) => m.SetupSettingsHubPanel),
+  { loading: CustomerTabLoader },
+);
+const WhatsAppPanel = dynamic(
+  () => import("@/components/WhatsAppPanel").then((m) => m.WhatsAppPanel),
+  { loading: CustomerTabLoader },
+);
+const WorkspaceTeamPanel = dynamic(
+  () => import("@/components/WorkspaceTeamPanel").then((m) => m.WorkspaceTeamPanel),
+  { loading: CustomerTabLoader },
+);
+const XSocialPanel = dynamic(
+  () => import("@/components/XSocialPanel").then((m) => m.XSocialPanel),
+  { loading: CustomerTabLoader },
+);
+const YouTubePanel = dynamic(
+  () => import("@/components/YouTubePanel").then((m) => m.YouTubePanel),
+  { loading: CustomerTabLoader },
+);
+const ApprovalsPanel = dynamic(
+  () => import("@/components/approvals/ApprovalsPanel").then((m) => m.ApprovalsPanel),
+  { loading: CustomerTabLoader },
+);
+const AnalyticsWorkspacePanel = dynamic(
+  () => import("@/components/analytics/AnalyticsWorkspacePanel").then((m) => m.AnalyticsWorkspacePanel),
+  { loading: CustomerTabLoader },
+);
+const CampaignsWorkspacePanel = dynamic(
+  () => import("@/components/campaigns/CampaignsWorkspacePanel").then((m) => m.CampaignsWorkspacePanel),
+  { loading: CustomerTabLoader },
+);
+const CrmWorkspacePanel = dynamic(
+  () => import("@/components/crm/CrmWorkspacePanel").then((m) => m.CrmWorkspacePanel),
+  { loading: CustomerTabLoader },
+);
+const SeoWorkspacePanel = dynamic(
+  () => import("@/components/seo/SeoWorkspacePanel").then((m) => m.SeoWorkspacePanel),
+  { loading: CustomerTabLoader },
+);
+const AutomationWorkspacePanel = dynamic(
+  () => import("@/components/automation/AutomationWorkspacePanel").then((m) => m.AutomationWorkspacePanel),
+  { loading: CustomerTabLoader },
+);
+const UnifiedInboxPanel = dynamic(
+  () => import("@/components/inbox/UnifiedInboxPanel").then((m) => m.UnifiedInboxPanel),
+  { loading: CustomerTabLoader },
+);
 
 type CustomerTab =
   | "dashboard"
@@ -98,12 +207,13 @@ export default function CustomerPortalPage(): React.ReactElement {
   }, [hydrateFromStorage]);
 
   useEffect(() => {
-    const restoreAutomationTab = (): void => {
-      if (new URL(window.location.href).searchParams.get("tab") === "automations") setActiveTab("automations");
+    const restoreTabFromUrl = (): void => {
+      const tabParam = new URL(window.location.href).searchParams.get("tab");
+      if (tabParam) setActiveTab(tabParam as CustomerTab);
     };
-    restoreAutomationTab();
-    window.addEventListener("popstate", restoreAutomationTab);
-    return () => window.removeEventListener("popstate", restoreAutomationTab);
+    restoreTabFromUrl();
+    window.addEventListener("popstate", restoreTabFromUrl);
+    return () => window.removeEventListener("popstate", restoreTabFromUrl);
   }, []);
 
   const activeOrg = organizations.find((o) => o.organization_id === activeOrgId);
@@ -140,9 +250,13 @@ export default function CustomerPortalPage(): React.ReactElement {
       return;
     }
     const url = new URL(window.location.href);
-    if (tabId === "automations") url.searchParams.set("tab", "automations");
-    else if (url.searchParams.get("tab") === "automations") {
-      for (const key of ["tab", "workflow", "run"]) url.searchParams.delete(key);
+    if (tabId === "dashboard") {
+      url.searchParams.delete("tab");
+    } else {
+      url.searchParams.set("tab", tabId);
+    }
+    if (tabId !== "automations") {
+      for (const key of ["workflow", "run"]) url.searchParams.delete(key);
     }
     window.history.replaceState(null, "", url);
     setActiveTab(tabId as CustomerTab);
@@ -167,35 +281,44 @@ export default function CustomerPortalPage(): React.ReactElement {
     );
   }
 
-  const tabs: Array<{ id: CustomerTab; label: string; group: string }> = [
-    { id: "dashboard", label: "Dashboard", group: "Overview" },
+  const groupIcons: Record<string, React.ReactNode> = {
+    Overview: <LayoutDashboard className="h-3.5 w-3.5" />,
+    Account: <Settings className="h-3.5 w-3.5" />,
+    Workspace: <Building2 className="h-3.5 w-3.5" />,
+    "Studio & Operations": <Bot className="h-3.5 w-3.5" />,
+    Channels: <Share2 className="h-3.5 w-3.5" />,
+    "Analytics & Growth": <TrendingUp className="h-3.5 w-3.5" />,
+  };
+
+  const tabs: Array<{ id: CustomerTab; label: string; shortLabel?: string; group: string; icon: React.ReactNode }> = [
+    { id: "dashboard", label: "Dashboard", shortLabel: "Dash", group: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     ...(activeOrg?.org_type === "AGENCY"
-      ? [{ id: "agency" as CustomerTab, label: "Agency Portfolio", group: "Overview" }]
-      : [{ id: "agency" as CustomerTab, label: "Agency View", group: "Overview" }]),
-    { id: "integrations", label: "Connected Accounts", group: "Overview" },
-    { id: "setup", label: "Setup & Settings", group: "Account" },
-    { id: "businesses", label: "Businesses & Brand", group: "Workspace" },
-    { id: "workspace", label: "Workspace & Team", group: "Workspace" },
-    { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations" },
-    { id: "campaigns", label: "Campaigns", group: "Studio & Operations" },
-    { id: "crm", label: "CRM & Leads", group: "Studio & Operations" },
-    { id: "automations", label: "Marketing Automation", group: "Studio & Operations" },
-    { id: "calendar", label: "Content Calendar", group: "Studio & Operations" },
-    { id: "approvals", label: "Content Approvals", group: "Studio & Operations" },
-    { id: "inbox", label: "Unified Inbox", group: "Studio & Operations" },
-    { id: "gbp", label: "Google Business", group: "Channels" },
-    { id: "meta", label: "Meta Social", group: "Channels" },
-    { id: "linkedin", label: "LinkedIn", group: "Channels" },
-    { id: "x", label: "X (Twitter)", group: "Channels" },
-    { id: "youtube", label: "YouTube", group: "Channels" },
-    { id: "pinterest", label: "Pinterest", group: "Channels" },
-    { id: "whatsapp", label: "WhatsApp", group: "Channels" },
-    { id: "analytics", label: "Analytics & BI", group: "Analytics & Growth" },
-    { id: "seo", label: "SEO & SMO", group: "Analytics & Growth" },
-    { id: "google_ads", label: "Google Ads", group: "Analytics & Growth" },
-    { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth" },
-    { id: "billing", label: "Subscription & Billing", group: "Account" },
-    { id: "support", label: "Support", group: "Account" },
+      ? [{ id: "agency" as CustomerTab, label: "Agency Portfolio", shortLabel: "Agency", group: "Overview", icon: <Briefcase className="h-4 w-4" /> }]
+      : [{ id: "agency" as CustomerTab, label: "Agency View", shortLabel: "Agency", group: "Overview", icon: <Briefcase className="h-4 w-4" /> }]),
+    { id: "integrations", label: "Connected Accounts", shortLabel: "Accts", group: "Overview", icon: <Link2 className="h-4 w-4" /> },
+    { id: "setup", label: "Setup & Settings", shortLabel: "Setup", group: "Account", icon: <Settings className="h-4 w-4" /> },
+    { id: "businesses", label: "Businesses & Brand", group: "Workspace", icon: <Building2 className="h-4 w-4" /> },
+    { id: "workspace", label: "Workspace & Team", group: "Workspace", icon: <Users className="h-4 w-4" /> },
+    { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations", icon: <Palette className="h-4 w-4" /> },
+    { id: "campaigns", label: "Campaigns", group: "Studio & Operations", icon: <Megaphone className="h-4 w-4" /> },
+    { id: "crm", label: "CRM & Leads", group: "Studio & Operations", icon: <Users className="h-4 w-4" /> },
+    { id: "automations", label: "Marketing Automation", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
+    { id: "calendar", label: "Content Calendar", group: "Studio & Operations", icon: <CalendarDays className="h-4 w-4" /> },
+    { id: "approvals", label: "Content Approvals", group: "Studio & Operations", icon: <CheckCircle2 className="h-4 w-4" /> },
+    { id: "inbox", label: "Unified Inbox", group: "Studio & Operations", icon: <Inbox className="h-4 w-4" /> },
+    { id: "gbp", label: "Google Business", group: "Channels", icon: <Store className="h-4 w-4" /> },
+    { id: "meta", label: "Meta Social", group: "Channels", icon: <Share2 className="h-4 w-4" /> },
+    { id: "linkedin", label: "LinkedIn", group: "Channels", icon: <Briefcase className="h-4 w-4" /> },
+    { id: "x", label: "X (Twitter)", group: "Channels", icon: <MessageSquare className="h-4 w-4" /> },
+    { id: "youtube", label: "YouTube", group: "Channels", icon: <Video className="h-4 w-4" /> },
+    { id: "pinterest", label: "Pinterest", group: "Channels", icon: <Pin className="h-4 w-4" /> },
+    { id: "whatsapp", label: "WhatsApp", group: "Channels", icon: <MessageSquare className="h-4 w-4" /> },
+    { id: "analytics", label: "Analytics & BI", group: "Analytics & Growth", icon: <BarChart3 className="h-4 w-4" /> },
+    { id: "seo", label: "SEO & SMO", group: "Analytics & Growth", icon: <Search className="h-4 w-4" /> },
+    { id: "google_ads", label: "Google Ads", group: "Analytics & Growth", icon: <TrendingUp className="h-4 w-4" /> },
+    { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth", icon: <LineChart className="h-4 w-4" /> },
+    { id: "billing", label: "Subscription & Billing", group: "Account", icon: <CreditCard className="h-4 w-4" /> },
+    { id: "support", label: "Support", group: "Account", icon: <LifeBuoy className="h-4 w-4" /> },
   ];
 
   return (
@@ -205,19 +328,20 @@ export default function CustomerPortalPage(): React.ReactElement {
       navAriaLabel="Customer Portal Navigation"
       navTestIdPrefix="customer-nav"
       items={tabs}
+      groupIcons={groupIcons}
       activeId={activeTab}
       onNavigate={navigateTab}
       banner={<EnvironmentBanner />}
       leading={
         <>
           <BrandLogo size="standard" />
-          {organizations.length > 0 && (
+          {organizations.length > 1 && (
             <select
               aria-label="Active Organization"
               data-testid="customer-org-switcher"
               value={activeOrgId ?? ""}
               onChange={(e) => void handleOrgChange(e.target.value)}
-              className="max-w-[240px] min-h-10 min-w-0 flex-1 rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
+              className="max-w-[220px] min-h-10 min-w-0 flex-1 rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
             >
               {organizations.map((org) => (
                 <option key={org.organization_id} value={org.organization_id}>
@@ -229,30 +353,40 @@ export default function CustomerPortalPage(): React.ReactElement {
         </>
       }
       trailing={
-        <>
-          {user.is_verified ? (
-            <span
-              data-testid="email-verified-badge"
-              className="hidden rounded-[6px] bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 sm:inline dark:bg-emerald-900/50 dark:text-emerald-200"
-            >
-              Verified
-            </span>
-          ) : null}
-          <span data-testid="customer-user-email" className="hidden text-xs font-bold opacity-80 sm:inline">
-            {user.email}
-          </span>
-          <ThemeToggle />
-          <button
-            type="button"
-            data-testid="customer-logout-btn"
-            disabled={isSigningOut}
-            aria-busy={isSigningOut}
-            onClick={() => void handleLogout()}
-            className="min-h-10 rounded-[6px] bg-[#100D08] px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
-          >
-            {isSigningOut ? "Signing out..." : "Sign Out"}
-          </button>
-        </>
+        <UserMenu
+          email={user.email}
+          displayName={user.full_name}
+          organizationLabel={activeOrg?.organization_name}
+          roleLabel={activeOrg?.role ?? "Workspace Member"}
+          statusLabel={user.is_verified ? "Verified" : undefined}
+          statusTone="success"
+          statusTestId="email-verified-badge"
+          triggerTestId="customer-user-menu-trigger"
+          emailTestId="customer-user-email"
+          logoutTestId="customer-logout-btn"
+          signingOut={isSigningOut}
+          onSignOut={() => void handleLogout()}
+          quickLinks={[
+            {
+              id: "setup",
+              label: "Setup & Settings",
+              icon: <Settings className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("setup"),
+            },
+            {
+              id: "billing",
+              label: "Subscription & Billing",
+              icon: <CreditCard className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("billing"),
+            },
+            {
+              id: "support",
+              label: "Reports & Support",
+              icon: <LifeBuoy className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("support"),
+            },
+          ]}
+        />
       }
     >
       <FormErrorBanner message={logoutError} />

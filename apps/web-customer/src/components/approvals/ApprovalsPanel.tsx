@@ -186,23 +186,53 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
 
       {/* Metrics Summary */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <PulseCard title="Pending Queue">
+        <PulseCard title="Pending Queue"
+        hint={{
+          what: "Displays and manages pending queue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes pending queue governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold">{m?.pending_count ?? 0}</div>
         </PulseCard>
-        <PulseCard title="Overdue Tasks">
+        <PulseCard title="Overdue Tasks"
+        hint={{
+          what: "Displays and manages overdue tasks controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes overdue tasks governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#E32200]">
             {m?.overdue_tasks_count ?? 0}
           </div>
         </PulseCard>
-        <PulseCard title="Revision Requests">
+        <PulseCard title="Revision Requests"
+        hint={{
+          what: "Displays and manages revision requests controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes revision requests governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#D97706]">
             {m?.revision_requested_count ?? 0}
           </div>
         </PulseCard>
-        <PulseCard title="Approved">
+        <PulseCard title="Approved"
+        hint={{
+          what: "Displays and manages approved controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes approved governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold text-[#16A34A]">{m?.approved_count ?? 0}</div>
         </PulseCard>
-        <PulseCard title="Avg Turnaround">
+        <PulseCard title="Avg Turnaround"
+        hint={{
+          what: "Displays and manages avg turnaround controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes avg turnaround governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="text-2xl font-extrabold">{m?.average_turnaround_hours ?? 0}h</div>
         </PulseCard>
       </div>
@@ -311,7 +341,14 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             </div>
           )}
 
-          <PulseCard title="Approval Responsibilities" eyebrow={`View: ${taskCategory}`}>
+          <PulseCard title="Approval Responsibilities" eyebrow={`View: ${taskCategory}`}
+        hint={{
+          what: "Displays and manages approval responsibilities controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes approval responsibilities governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             {tasks.length === 0 ? (
               <p className="text-xs text-[#6B6257]">No approval tasks match this category.</p>
             ) : (
@@ -380,7 +417,13 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
       )}
 
       {sectionTab === "submissions" && (
-        <PulseCard title="Submitted Content Instances">
+        <PulseCard title="Submitted Content Instances"
+        hint={{
+          what: "Displays and manages submitted content instances controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes submitted content instances governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-2 text-xs">
             {(instancesQuery.data ?? []).map((inst) => (
               <div
@@ -420,7 +463,13 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
       {sectionTab === "delegations" && <DelegationsView />}
 
       {sectionTab === "audit" && (
-        <PulseCard title="Immutable Approval Audit Trail & Bottlenecks">
+        <PulseCard title="Immutable Approval Audit Trail & Bottlenecks"
+        hint={{
+          what: "Displays and manages immutable approval audit trail & bottlenecks controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes immutable approval audit trail & bottlenecks governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-4 grid gap-3 sm:grid-cols-3 text-xs">
             <div className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]">
               <p className="font-bold text-[#6B6257]">Approval Rate</p>

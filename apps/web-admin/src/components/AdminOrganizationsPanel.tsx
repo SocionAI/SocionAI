@@ -1,7 +1,17 @@
 "use client";
 
 import type { AuditLogEntry, Organization } from "@damco/ts-types";
-import { apiRequest, ApiClientError, PulseCard, StatusBadge } from "@damco/ui";
+import {
+  apiRequest,
+  ApiClientError,
+  DataTable,
+  FilterBar,
+  Pagination,
+  PulseCard,
+  SearchableMultiSelect,
+  SearchInput,
+  StatusBadge,
+} from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -14,6 +24,12 @@ export function AdminOrganizationsPanel(): React.ReactElement {
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<"name" | "org_type" | "status" | "country">("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const orgsQuery = useQuery({
     queryKey: ["admin-organizations", user?.id],
@@ -82,6 +98,12 @@ export function AdminOrganizationsPanel(): React.ReactElement {
             Reload Tenants
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages organizations directory controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes organizations directory governance and day-to-day workflow execution.",
+        }}
       >
         {actionMsg && (
           <div className="mb-4 rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]">
@@ -94,62 +116,160 @@ export function AdminOrganizationsPanel(): React.ReactElement {
           </div>
         )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm" data-testid="admin-orgs-table">
-            <thead>
-              <tr className="border-b-2 border-[#100D08] text-xs font-bold uppercase tracking-wider dark:border-white">
-                <th className="py-2.5 pr-4">Organization</th>
-                <th className="py-2.5 pr-4">Type</th>
-                <th className="py-2.5 pr-4">Status</th>
-                <th className="py-2.5 pr-4">Country</th>
-                <th className="py-2.5 text-right">Governance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#100D08]/10 dark:divide-white/10">
-              {(orgsQuery.data ?? []).map((org) => (
-                <tr key={org.id} data-testid={`admin-org-row-${org.id}`}>
-                  <td className="py-3 pr-4">
-                    <div className="font-bold">{org.name}</div>
-                    <div className="font-mono text-xs opacity-70">{org.id}</div>
-                  </td>
-                  <td className="py-3 pr-4">{org.org_type}</td>
-                  <td className="py-3 pr-4">
-                    <StatusBadge status={org.status} />
-                  </td>
-                  <td className="py-3 pr-4">{org.country || "US"}</td>
-                  <td className="space-x-2 py-3 text-right">
-                    <button
-                      type="button"
-                      data-testid={`inspect-audit-${org.id}`}
-                      onClick={() => setSelectedOrgId(org.id)}
-                      className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
-                    >
-                      Audit Logs
-                    </button>
-                    <button
-                      type="button"
-                      data-testid={`toggle-suspend-${org.id}`}
-                      onClick={() => void toggleOrgStatus(org)}
-                      className={`rounded-[6px] px-3 py-1 text-xs font-bold uppercase text-white ${
-                        org.status === "SUSPENDED"
-                          ? "bg-[#330033] hover:bg-[#721562]"
-                          : "bg-[#E32200] hover:bg-[#94122C]"
-                      }`}
-                    >
-                      {org.status === "SUSPENDED" ? "Reinstate" : "Suspend"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!orgsQuery.isLoading && (orgsQuery.data ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center opacity-70">
-                    No organizations registered yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="space-y-4">
+          <FilterBar>
+            <SearchInput
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Search organizations..."
+              testId="admin-orgs-search"
+              className="min-w-[220px] flex-1"
+            />
+            <SearchableMultiSelect
+              label="Status"
+              options={[
+                { value: "ACTIVE", label: "Active" },
+                { value: "TRIALING", label: "Trialing" },
+                { value: "SUSPENDED", label: "Suspended" },
+              ]}
+              selectedValues={statusFilter}
+              onChange={(vals) => {
+                setStatusFilter(vals);
+                setPage(1);
+              }}
+              testId="admin-orgs-status-filter"
+              className="min-w-[180px]"
+            />
+          </FilterBar>
+
+          {(() => {
+            const q = search.trim().toLowerCase();
+            const filtered = (orgsQuery.data ?? []).filter((org) => {
+              if (statusFilter.length > 0 && !statusFilter.includes(org.status)) return false;
+              if (!q) return true;
+              return (
+                org.name.toLowerCase().includes(q) ||
+                org.id.toLowerCase().includes(q) ||
+                org.org_type.toLowerCase().includes(q)
+              );
+            });
+            const sorted = [...filtered].sort((a, b) => {
+              const av = String(a[sortBy] ?? "").toLowerCase();
+              const bv = String(b[sortBy] ?? "").toLowerCase();
+              return sortOrder === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+            });
+            const totalItems = sorted.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+            const safePage = Math.min(page, totalPages);
+            const pagedRows = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+            return (
+              <>
+                <DataTable
+                  testId="admin-orgs-table"
+                  exportFilename="organizations"
+                  isLoading={orgsQuery.isLoading}
+                  rows={pagedRows}
+                  rowKey={(org) => org.id}
+                  rowTestId={(org) => `admin-org-row-${org.id}`}
+                  sortBy={sortBy}
+                  sortOrder={sortOrder}
+                  onSort={(col) => {
+                    const key = col as typeof sortBy;
+                    if (sortBy === key) {
+                      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+                    } else {
+                      setSortBy(key);
+                      setSortOrder("asc");
+                    }
+                  }}
+                  emptyTitle="No matching organizations"
+                  emptyDescription="Try clearing your search or status filters."
+                  columns={[
+                    {
+                      key: "name",
+                      header: "Organization",
+                      sortable: true,
+                      exportValue: (org) => `${org.name} (${org.id})`,
+                      render: (org) => (
+                        <div>
+                          <div className="font-bold">{org.name}</div>
+                          <div className="font-mono text-xs opacity-70">{org.id}</div>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: "org_type",
+                      header: "Type",
+                      sortable: true,
+                      exportValue: (org) => org.org_type,
+                      render: (org) => org.org_type,
+                    },
+                    {
+                      key: "status",
+                      header: "Status",
+                      sortable: true,
+                      exportValue: (org) => org.status,
+                      render: (org) => <StatusBadge status={org.status} />,
+                    },
+                    {
+                      key: "country",
+                      header: "Country",
+                      sortable: true,
+                      exportValue: (org) => org.country || "US",
+                      render: (org) => org.country || "US",
+                    },
+                    {
+                      key: "governance",
+                      header: "Governance",
+                      align: "right",
+                      exportValue: () => "",
+                      render: (org) => (
+                        <div className="space-x-2 text-right">
+                          <button
+                            type="button"
+                            data-testid={`inspect-audit-${org.id}`}
+                            onClick={() => setSelectedOrgId(org.id)}
+                            className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
+                          >
+                            Audit Logs
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`toggle-suspend-${org.id}`}
+                            onClick={() => void toggleOrgStatus(org)}
+                            className={`rounded-[6px] px-3 py-1 text-xs font-bold uppercase text-white ${
+                              org.status === "SUSPENDED"
+                                ? "bg-[#330033] hover:bg-[#721562]"
+                                : "bg-[#E32200] hover:bg-[#94122C]"
+                            }`}
+                          >
+                            {org.status === "SUSPENDED" ? "Reinstate" : "Suspend"}
+                          </button>
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
+                <Pagination
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={totalItems}
+                  totalPages={totalPages}
+                  hasNext={safePage < totalPages}
+                  hasPrevious={safePage > 1}
+                  onPageChange={setPage}
+                  onPageSizeChange={(next) => {
+                    setPageSize(next);
+                    setPage(1);
+                  }}
+                />
+              </>
+            );
+          })()}
         </div>
       </PulseCard>
 
@@ -167,7 +287,13 @@ export function AdminOrganizationsPanel(): React.ReactElement {
               Close
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages immutable audit trail controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes immutable audit trail governance and day-to-day workflow execution.",
+        }}
+      >
           <ul className="space-y-2 text-sm" data-testid="admin-audit-log-list">
             {(auditQuery.data ?? []).map((entry) => (
               <li

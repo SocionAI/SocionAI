@@ -132,6 +132,12 @@ export function SetupSettingsHubPanel({
         variant="hero"
         eyebrow="WORKSPACE SETUP & SERVICE CONNECTIONS"
         title="One-Stop Setup, Channel OAuth & Connector Readiness"
+      
+        hint={{
+          what: "Displays and manages one-stop setup, channel oauth & connector readiness controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes one-stop setup, channel oauth & connector readiness governance and day-to-day workflow execution.",
+        }}
       >
         <p className="mb-3 text-xs opacity-75">
           Connect social, advertising, analytics, WhatsApp, CRM, SEO, and AI services from one unified
@@ -185,7 +191,13 @@ export function SetupSettingsHubPanel({
         <PulseCard
           eyebrow="CRM & MESSAGING CONNECTORS"
           title="CRM Channel Readiness & Lead Capture Endpoint"
-        >
+        
+        hint={{
+          what: "Displays and manages crm channel readiness & lead capture endpoint controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes crm channel readiness & lead capture endpoint governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-2 text-xs">
             <p>
               <strong>OAuth Redirect Callback URI:</strong>{" "}
@@ -229,7 +241,14 @@ export function SetupSettingsHubPanel({
         <PulseCard
           eyebrow="BYOK & THIRD-PARTY API KEYS"
           title="Tenant X (Twitter) BYOK & SEO Backlink Connector"
-        >
+        
+        hint={{
+          what: "Displays and manages tenant x (twitter) byok & seo backlink connector controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes tenant x (twitter) byok & seo backlink connector governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="space-y-4 text-xs">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -74,6 +74,12 @@ export function HealthAndJobsPanel(): React.ReactElement {
             Refresh Probes
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages platform service readiness controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform service readiness governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB] p-4 dark:border-white/15 dark:bg-[#1E1812]">
@@ -123,6 +129,12 @@ export function HealthAndJobsPanel(): React.ReactElement {
         variant="cream"
         eyebrow="DISTRIBUTED WORKERS"
         title="Celery Async Worker Verification"
+      
+        hint={{
+          what: "Displays and manages celery async worker verification controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes celery async worker verification governance and day-to-day workflow execution.",
+        }}
       >
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-[260px] flex-1">

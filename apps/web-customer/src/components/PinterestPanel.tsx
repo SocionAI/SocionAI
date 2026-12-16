@@ -23,7 +23,7 @@ import type {
   PinterestSyncLog,
   ProviderCapability,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -637,6 +637,12 @@ export function PinterestPanel(): React.ReactElement {
       {/* 1. Command Center Header & Access Tier Governance */}
       <PulseCard
         title="Pinterest API v5 Studio"
+        icon={<ProviderBrandIcon providerKey="pinterest" size="md" />}
+        hint={{
+          what: "Pinterest boards, pin publishing, and API v5 analytics.",
+          when: "Polls every 600s when continuous refresh is enabled.",
+          why: "Drives visual discovery traffic and tracks pin saves/clicks.",
+        }}
         eyebrow={`Tier: ${statusData?.access_tier ?? "TRIAL"} • Polling Interval: 600s • Continuous Refresh: ${statusData?.continuous_refresh ? "ON" : "OFF"}`}
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
@@ -707,7 +713,13 @@ export function PinterestPanel(): React.ReactElement {
 
       {/* 2. Connected Accounts & Business Mapping */}
       <div className="grid gap-6 md:grid-cols-2">
-        <PulseCard title="Connected Pinterest Accounts" eyebrow="GET /v5/user_account">
+        <PulseCard title="Connected Pinterest Accounts" eyebrow="GET /v5/user_account"
+        hint={{
+          what: "Displays and manages connected pinterest accounts controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connected pinterest accounts governance and day-to-day workflow execution.",
+        }}
+      >
           {accounts.length === 0 ? (
             <p className="text-xs opacity-70" data-testid="pinterest-no-accounts-msg">
               No Pinterest accounts connected yet. Click &ldquo;Connect Pinterest&rdquo; above.
@@ -774,7 +786,13 @@ export function PinterestPanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard title="Account-to-Business Mapping" eyebrow="Tenant & Branch Assignment">
+        <PulseCard title="Account-to-Business Mapping" eyebrow="Tenant & Branch Assignment"
+        hint={{
+          what: "Displays and manages account-to-business mapping controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes account-to-business mapping governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <select
               aria-label="Pinterest Account to Map"
@@ -843,7 +861,13 @@ export function PinterestPanel(): React.ReactElement {
 
       {/* 3. Boards CRUD & Media Staging */}
       <div className="grid gap-6 md:grid-cols-2">
-        <PulseCard title="Boards Management" eyebrow="GET/POST/PATCH /v5/boards">
+        <PulseCard title="Boards Management" eyebrow="GET/POST/PATCH /v5/boards"
+        hint={{
+          what: "Displays and manages boards management controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes boards management governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <input
               type="text"
@@ -929,7 +953,13 @@ export function PinterestPanel(): React.ReactElement {
           </div>
         </PulseCard>
 
-        <PulseCard title="Media Staging & 3-Step /v5/media Upload" eyebrow="JPEG/PNG & MP4/MOV">
+        <PulseCard title="Media Staging & 3-Step /v5/media Upload" eyebrow="JPEG/PNG & MP4/MOV"
+        hint={{
+          what: "Displays and manages media staging & 3-step /v5/media upload controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes media staging & 3-step /v5/media upload governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <select
@@ -1007,6 +1037,12 @@ export function PinterestPanel(): React.ReactElement {
       <PulseCard
         title="Pin Composer & 8-State Publishing Lifecycle"
         eyebrow="image_url • image_base64 • multiple_image_urls (2-5) • video_id"
+      
+        hint={{
+          what: "Displays and manages pin composer & 8-state publishing lifecycle controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes pin composer & 8-state publishing lifecycle governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-3 md:grid-cols-3">
           <select
@@ -1234,7 +1270,14 @@ export function PinterestPanel(): React.ReactElement {
         <PulseCard
           title="Pinterest Business Analytics"
           eyebrow="Business Account Required • <= 90-Day Window • Derived Board Rollup"
-        >
+        
+        hint={{
+          what: "Displays and manages pinterest business analytics controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes pinterest business analytics governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -1295,35 +1338,56 @@ export function PinterestPanel(): React.ReactElement {
             )}
 
             {analyticsRecords.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#100D08]/15 opacity-75 dark:border-white/15">
-                      <th className="py-1.5 pr-2">Date</th>
-                      <th className="py-1.5 pr-2">Scope</th>
-                      <th className="py-1.5 pr-2">Impressions</th>
-                      <th className="py-1.5 pr-2">Clicks</th>
-                      <th className="py-1.5">Saves</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analyticsRecords.slice(0, 7).map((r) => (
-                      <tr key={r.id} className="border-b border-[#100D08]/5 dark:border-white/5">
-                        <td className="py-1 pr-2">{r.date_key}</td>
-                        <td className="py-1 pr-2">{r.report_scope}</td>
-                        <td className="py-1 pr-2">{r.impressions.toLocaleString()}</td>
-                        <td className="py-1 pr-2">{r.pin_clicks.toLocaleString()}</td>
-                        <td className="py-1">{r.saves.toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                testId="pinterest-analytics-table"
+                exportFilename="pinterest-analytics"
+                rows={analyticsRecords.slice(0, 7)}
+                rowKey={(r) => r.id}
+                columns={[
+                  {
+                    key: "date_key",
+                    header: "Date",
+                    exportValue: (r) => r.date_key,
+                    render: (r) => r.date_key,
+                  },
+                  {
+                    key: "report_scope",
+                    header: "Scope",
+                    exportValue: (r) => r.report_scope,
+                    render: (r) => r.report_scope,
+                  },
+                  {
+                    key: "impressions",
+                    header: "Impressions",
+                    exportValue: (r) => r.impressions,
+                    render: (r) => r.impressions.toLocaleString(),
+                  },
+                  {
+                    key: "pin_clicks",
+                    header: "Clicks",
+                    exportValue: (r) => r.pin_clicks,
+                    render: (r) => r.pin_clicks.toLocaleString(),
+                  },
+                  {
+                    key: "saves",
+                    header: "Saves",
+                    exportValue: (r) => r.saves,
+                    render: (r) => r.saves.toLocaleString(),
+                  },
+                ]}
+              />
             )}
           </div>
         </PulseCard>
 
-        <PulseCard title="Polling Sync Audit & Unsupported Capabilities" eyebrow="600s Cadence">
+        <PulseCard title="Polling Sync Audit & Unsupported Capabilities" eyebrow="600s Cadence"
+        hint={{
+          what: "Displays and manages polling sync audit & unsupported capabilities controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes polling sync audit & unsupported capabilities governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="space-y-3">
             <div className="space-y-1.5">
               {syncLogs.slice(0, 5).map((log) => (

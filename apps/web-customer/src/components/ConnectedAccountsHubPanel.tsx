@@ -8,6 +8,7 @@ import type {
 import {
   ApiClientError,
   ConfirmDialog,
+  ProviderBrandIcon,
   PulseCard,
   StatusBadge,
   apiRequest,
@@ -404,6 +405,13 @@ export function ConnectedAccountsHubPanel({
             </select>
           </div>
         }
+      
+        hint={{
+          what: "Displays and manages connected social accounts, advertising & analytics channels controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connected social accounts, advertising & analytics channels governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         {feedback && (
           <p role="status" className="mb-4 rounded bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333]">
@@ -504,12 +512,19 @@ export function ConnectedAccountsHubPanel({
               className="rounded-[8px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]"
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold">{provider.name}</h3>
-                  <p className="text-xs opacity-70">
-                    {provider.category} · {provider.api_version} ·{" "}
-                    {provider.webhook_mode}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <ProviderBrandIcon
+                    providerKey={provider.provider_key}
+                    size="md"
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-bold">{provider.name}</h3>
+                    <p className="text-xs opacity-70">
+                      {provider.category} · {provider.api_version} ·{" "}
+                      {provider.webhook_mode}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-1.5">
                   <button

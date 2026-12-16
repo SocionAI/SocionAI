@@ -16,7 +16,9 @@ import type {
 import {
   AnalyticsMetricCard,
   BreakdownBarChart,
+  DataTable,
   FormErrorBanner,
+  ProviderBrandIcon,
   PulseCard,
   ResponsiveTrendChart,
   StatusBadge,
@@ -537,6 +539,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             </button>
           </div>
         }
+      
+        hint={{
+          what: "Displays and manages consolidated analytics, bi & custom reporting controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes consolidated analytics, bi & custom reporting governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         {preset === "custom" && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[8px] border border-[#E5DDD2] bg-[#FAF8F5] p-3 text-xs dark:border-[#3A2E25] dark:bg-[#1E1813]">
@@ -714,7 +723,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                     </button>
                   </div>
                 }
-              >
+              
+        hint={{
+          what: "Displays and manages grounded ai performance insights controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes grounded ai performance insights governance and day-to-day workflow execution.",
+        }}
+      >
                 {(insightsQuery.data || []).length === 0 ? (
                   <p className="text-xs opacity-75">
                     No AI insights generated yet. Select Generate AI Insight to analyze verified
@@ -765,40 +780,64 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 )}
               </PulseCard>
 
-              <PulseCard eyebrow="TELEMETRY FRESHNESS" title="Provider Connectivity & Sync Health">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                        <th className="py-2 pr-3">Platform</th>
-                        <th className="py-2 pr-3">Availability Status</th>
-                        <th className="py-2 pr-3">Last Synced</th>
-                        <th className="py-2 pr-3">Notes / API Limits</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {unified.freshness.map((f) => (
-                        <tr
-                          key={f.provider_key}
-                          className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                        >
-                          <td className="py-2 pr-3 font-bold">{f.display_name}</td>
-                          <td className="py-2 pr-3">
-                            <StatusBadge status={f.availability_status} />
-                          </td>
-                          <td className="py-2 pr-3 opacity-80">
-                            {f.last_synced_at
-                              ? new Date(f.last_synced_at).toLocaleString()
-                              : "Never synced"}
-                          </td>
-                          <td className="py-2 pr-3 opacity-75">
-                            {f.last_error || f.unsupported_notes || "OK"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <PulseCard eyebrow="TELEMETRY FRESHNESS" title="Provider Connectivity & Sync Health"
+        hint={{
+          what: "Displays and manages provider connectivity & sync health controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes provider connectivity & sync health governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
+                <DataTable
+                  testId="analytics-provider-freshness-table"
+                  exportFilename="analytics-provider-freshness"
+                  rows={unified.freshness}
+                  rowKey={(f) => f.provider_key}
+                  columns={[
+                    {
+                      key: "display_name",
+                      header: "Platform",
+                      exportValue: (f) => f.display_name,
+                      render: (f) => (
+                        <div className="flex items-center gap-2 font-bold">
+                          <ProviderBrandIcon providerKey={f.provider_key} size="sm" />
+                          <span>{f.display_name}</span>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: "availability_status",
+                      header: "Availability Status",
+                      exportValue: (f) => f.availability_status,
+                      render: (f) => <StatusBadge status={f.availability_status} />,
+                    },
+                    {
+                      key: "last_synced_at",
+                      header: "Last Synced",
+                      exportValue: (f) =>
+                        f.last_synced_at
+                          ? new Date(f.last_synced_at).toLocaleString()
+                          : "Never synced",
+                      render: (f) => (
+                        <span className="opacity-80">
+                          {f.last_synced_at
+                            ? new Date(f.last_synced_at).toLocaleString()
+                            : "Never synced"}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: "notes",
+                      header: "Notes / API Limits",
+                      exportValue: (f) => f.last_error || f.unsupported_notes || "OK",
+                      render: (f) => (
+                        <span className="opacity-75">
+                          {f.last_error || f.unsupported_notes || "OK"}
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
               </PulseCard>
             </>
           ) : null}
@@ -833,7 +872,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 eyebrow="PLATFORM REPORT"
                 title={platformQuery.data.display_name}
                 actions={<StatusBadge status={platformQuery.data.availability_status} />}
-              >
+              
+        hint={{
+          what: "Displays and manages platform report controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform report governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
                 <p className="text-xs opacity-80">
                   {platformQuery.data.unsupported_notes || "Verified provider capability metrics."}
                 </p>
@@ -861,7 +907,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               {platformQuery.data.breakdown_rows.length > 0 && (() => {
                 const cols = Object.keys(platformQuery.data.breakdown_rows[0] ?? {});
                 return (
-                  <PulseCard eyebrow="BREAKDOWN" title="Granular Platform Dimensions">
+                  <PulseCard eyebrow="BREAKDOWN" title="Granular Platform Dimensions"
+        hint={{
+          what: "Displays and manages granular platform dimensions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes granular platform dimensions governance and day-to-day workflow execution.",
+        }}
+      >
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -898,7 +950,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               {platformQuery.data.top_items.length > 0 && (() => {
                 const cols = Object.keys(platformQuery.data.top_items[0] ?? {});
                 return (
-                  <PulseCard eyebrow="TOP ITEMS" title="Top Queries, Videos & Content Items">
+                  <PulseCard eyebrow="TOP ITEMS" title="Top Queries, Videos & Content Items"
+        hint={{
+          what: "Displays and manages top queries, videos & content items controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes top queries, videos & content items governance and day-to-day workflow execution.",
+        }}
+      >
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -950,7 +1008,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               <PulseCard
                 eyebrow="CAMPAIGN PERFORMANCE"
                 title="Budget vs Actual Spend, Leads & ROI (Read-Only)"
-              >
+              
+        hint={{
+          what: "Displays and manages budget vs actual spend, leads & roi (read-only) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes budget vs actual spend, leads & roi (read-only) governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
                 {campaignsQuery.data.items.length === 0 ? (
                   <p className="text-xs opacity-75">No campaigns matched this reporting period.</p>
                 ) : (
@@ -1058,7 +1123,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               <PulseCard
                 eyebrow="TOP CONTENT & REUSE"
                 title="Top Performing Content & Reuse Candidates (Manual Republish Only)"
-              >
+              
+        hint={{
+          what: "Displays and manages top performing content & reuse candidates (manual republish only) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes top performing content & reuse candidates (manual republish only) governance and day-to-day workflow execution.",
+        }}
+      >
                 {contentQuery.data.top_performing.length === 0 ? (
                   <p className="text-xs opacity-75">
                     No post-level metrics recorded yet in this window.
@@ -1126,7 +1197,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             <p className="text-sm opacity-75">Loading agency & multi-location rollups...</p>
           ) : agencyLocQuery.data ? (
             <>
-              <PulseCard eyebrow="CLIENT PORTFOLIO" title="Organization & Delegated Client Comparison">
+              <PulseCard eyebrow="CLIENT PORTFOLIO" title="Organization & Delegated Client Comparison"
+        hint={{
+          what: "Displays and manages organization & delegated client comparison controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes organization & delegated client comparison governance and day-to-day workflow execution.",
+        }}
+      >
                 {agencyLocQuery.data.clients.length === 0 ? (
                   <p className="text-xs opacity-75">No authorized businesses or client organizations found.</p>
                 ) : (
@@ -1166,7 +1243,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 )}
               </PulseCard>
 
-              <PulseCard eyebrow="MULTI-LOCATION" title="Branch & Storefront Comparisons">
+              <PulseCard eyebrow="MULTI-LOCATION" title="Branch & Storefront Comparisons"
+        hint={{
+          what: "Displays and manages branch & storefront comparisons controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes branch & storefront comparisons governance and day-to-day workflow execution.",
+        }}
+      >
                 {agencyLocQuery.data.locations.length === 0 ? (
                   <p className="text-xs opacity-75">No branch locations configured.</p>
                 ) : (
@@ -1213,7 +1296,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
 
       {subView === "reports" && (
         <div className="space-y-6">
-          <PulseCard eyebrow="CUSTOM REPORT BUILDER" title="Configure, Preview & Save BI Reports">
+          <PulseCard eyebrow="CUSTOM REPORT BUILDER" title="Configure, Preview & Save BI Reports"
+        hint={{
+          what: "Displays and manages configure, preview & save bi reports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes configure, preview & save bi reports governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <div className="grid gap-4 md:grid-cols-3">
               <div>
                 <label className="block text-xs font-bold uppercase opacity-75">Template</label>
@@ -1343,7 +1433,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             )}
           </PulseCard>
 
-          <PulseCard eyebrow="SAVED REPORTS & EXPORTS" title="Export (PDF, XLSX, CSV) & Download">
+          <PulseCard eyebrow="SAVED REPORTS & EXPORTS" title="Export (PDF, XLSX, CSV) & Download"
+        hint={{
+          what: "Displays and manages export (pdf, xlsx, csv) & download controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes export (pdf, xlsx, csv) & download governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             {(savedReportsQuery.data || []).length === 0 ? (
               <p className="text-xs opacity-75">No saved BI reports yet.</p>
             ) : (
@@ -1428,7 +1525,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             )}
           </PulseCard>
 
-          <PulseCard eyebrow="AUTOMATED DELIVERY" title="Scheduled Recurring BI Reports">
+          <PulseCard eyebrow="AUTOMATED DELIVERY" title="Scheduled Recurring BI Reports"
+        hint={{
+          what: "Displays and manages scheduled recurring bi reports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes scheduled recurring bi reports governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <div className="grid gap-3 md:grid-cols-5">
               <select
                 aria-label="Report for Schedule"

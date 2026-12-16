@@ -9,6 +9,7 @@ import type {
 import {
   ApiClientError,
   apiRequest,
+  DataTable,
   FormErrorBanner,
   FormSubmitButton,
   PulseCard,
@@ -459,7 +460,13 @@ export function CampaignDetailView({
 
       {subTab === "overview" && (
         <div className="grid gap-4 md:grid-cols-2">
-          <PulseCard variant="default" eyebrow="SPECIFICATION" title="Campaign Brief & Schedule">
+          <PulseCard variant="default" eyebrow="SPECIFICATION" title="Campaign Brief & Schedule"
+        hint={{
+          what: "Displays and manages campaign brief & schedule controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes campaign brief & schedule governance and day-to-day workflow execution.",
+        }}
+      >
             <p className="text-sm">{campaign.description || "No campaign description provided."}</p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div><dt className="font-bold opacity-70">Objective</dt><dd>{campaign.objective}</dd></div>
@@ -468,7 +475,13 @@ export function CampaignDetailView({
               <div><dt className="font-bold opacity-70">End</dt><dd>{campaign.end_at ? campaign.end_at.slice(0, 10) : "Ongoing"}</dd></div>
             </dl>
           </PulseCard>
-          <PulseCard variant="default" eyebrow="AUDIT TRAIL" title="Lifecycle Transitions">
+          <PulseCard variant="default" eyebrow="AUDIT TRAIL" title="Lifecycle Transitions"
+        hint={{
+          what: "Displays and manages lifecycle transitions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes lifecycle transitions governance and day-to-day workflow execution.",
+        }}
+      >
             <ul className="space-y-2 text-xs">
               {campaign.history.map((h) => (
                 <li key={h.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
@@ -483,7 +496,14 @@ export function CampaignDetailView({
 
       {subTab === "channels" && (
         <div className="grid gap-4 md:grid-cols-2">
-          <PulseCard variant="default" eyebrow="CONNECTED CHANNELS" title="Active Channel Bindings">
+          <PulseCard variant="default" eyebrow="CONNECTED CHANNELS" title="Active Channel Bindings"
+        hint={{
+          what: "Displays and manages active channel bindings controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes active channel bindings governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <div className="mb-3 flex gap-2">
               <select
                 value={newProvider}
@@ -516,7 +536,13 @@ export function CampaignDetailView({
             </ul>
           </PulseCard>
 
-          <PulseCard variant="default" eyebrow="CREATIVES & SCHEDULES" title="Linked Campaign Assets">
+          <PulseCard variant="default" eyebrow="CREATIVES & SCHEDULES" title="Linked Campaign Assets"
+        hint={{
+          what: "Displays and manages linked campaign assets controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes linked campaign assets governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="mb-3 flex gap-2">
               <select
                 value={assetKind}
@@ -554,7 +580,13 @@ export function CampaignDetailView({
 
       {subTab === "audience_utm" && (
         <div className="grid gap-4 md:grid-cols-2">
-          <PulseCard variant="default" eyebrow="CONSENT AUDIENCES" title="Targeted Segments">
+          <PulseCard variant="default" eyebrow="CONSENT AUDIENCES" title="Targeted Segments"
+        hint={{
+          what: "Displays and manages targeted segments controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes targeted segments governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="mb-3 flex gap-2">
               <select
                 value={selectedAudienceId}
@@ -587,7 +619,14 @@ export function CampaignDetailView({
             </ul>
           </PulseCard>
 
-          <PulseCard variant="default" eyebrow="ATTRIBUTION" title="UTM Tracking Builder">
+          <PulseCard variant="default" eyebrow="ATTRIBUTION" title="UTM Tracking Builder"
+        hint={{
+          what: "Displays and manages utm tracking builder controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes utm tracking builder governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <div className="mb-3 grid gap-2 sm:grid-cols-2">
               <input
                 value={utmLabel}
@@ -635,7 +674,14 @@ export function CampaignDetailView({
       )}
 
       {subTab === "budget" && (
-        <PulseCard variant="default" eyebrow="FINANCIAL GOVERNANCE" title="Planned vs Actual Budget Ledger">
+        <PulseCard variant="default" eyebrow="FINANCIAL GOVERNANCE" title="Planned vs Actual Budget Ledger"
+        hint={{
+          what: "Displays and manages planned vs actual budget ledger controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes planned vs actual budget ledger governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           <div className="mb-4">
             <div className="mb-1 flex justify-between text-xs font-bold">
               <span>Utilization: {utilization.toFixed(1)}%</span>
@@ -688,7 +734,14 @@ export function CampaignDetailView({
       )}
 
       {subTab === "analytics" && (
-        <PulseCard variant="default" eyebrow="CHANNEL ATTRIBUTION" title="Campaign Performance Snapshots">
+        <PulseCard variant="default" eyebrow="CHANNEL ATTRIBUTION" title="Campaign Performance Snapshots"
+        hint={{
+          what: "Displays and manages campaign performance snapshots controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes campaign performance snapshots governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="mb-3 flex justify-end">
             <FormSubmitButton
               type="button"
@@ -698,44 +751,70 @@ export function CampaignDetailView({
               onClick={() => void handleSyncMetrics()}
             />
           </div>
-          {campaign.metrics.length === 0 ? (
-            <p className="text-xs opacity-70">No metric snapshots recorded yet. Click Sync to collect latest channel & sandbox telemetry.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#100D08]/15 font-bold uppercase dark:border-white/15">
-                    <th className="py-2">Date</th>
-                    <th className="py-2">Channel</th>
-                    <th className="py-2">Impressions</th>
-                    <th className="py-2">Clicks</th>
-                    <th className="py-2">Leads</th>
-                    <th className="py-2">Conv.</th>
-                    <th className="py-2">Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {campaign.metrics.map((m) => (
-                    <tr key={m.id} className="border-b border-[#100D08]/10 dark:border-white/10">
-                      <td className="py-2">{m.metric_date}</td>
-                      <td className="py-2 font-bold">{m.provider_key}</td>
-                      <td className="py-2">{m.impressions}</td>
-                      <td className="py-2">{m.clicks}</td>
-                      <td className="py-2">{m.leads}</td>
-                      <td className="py-2">{m.conversions}</td>
-                      <td className="py-2">{m.source_type}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            testId="campaign-metrics-table"
+            exportFilename="campaign-metrics"
+            rows={campaign.metrics}
+            rowKey={(m) => m.id}
+            emptyTitle="No metric snapshots recorded yet"
+            emptyDescription="Click Sync to collect latest channel & sandbox telemetry."
+            columns={[
+              {
+                key: "metric_date",
+                header: "Date",
+                exportValue: (m) => m.metric_date,
+                render: (m) => m.metric_date,
+              },
+              {
+                key: "provider_key",
+                header: "Channel",
+                exportValue: (m) => m.provider_key,
+                render: (m) => <span className="font-bold">{m.provider_key}</span>,
+              },
+              {
+                key: "impressions",
+                header: "Impressions",
+                exportValue: (m) => m.impressions,
+                render: (m) => m.impressions,
+              },
+              {
+                key: "clicks",
+                header: "Clicks",
+                exportValue: (m) => m.clicks,
+                render: (m) => m.clicks,
+              },
+              {
+                key: "leads",
+                header: "Leads",
+                exportValue: (m) => m.leads,
+                render: (m) => m.leads,
+              },
+              {
+                key: "conversions",
+                header: "Conv.",
+                exportValue: (m) => m.conversions,
+                render: (m) => m.conversions,
+              },
+              {
+                key: "source_type",
+                header: "Source",
+                exportValue: (m) => m.source_type,
+                render: (m) => m.source_type,
+              },
+            ]}
+          />
         </PulseCard>
       )}
 
       {subTab === "collaboration" && (
         <div className="grid gap-4 md:grid-cols-2">
-          <PulseCard variant="default" eyebrow="EXECUTION CHECKLIST" title="Campaign Tasks">
+          <PulseCard variant="default" eyebrow="EXECUTION CHECKLIST" title="Campaign Tasks"
+        hint={{
+          what: "Displays and manages campaign tasks controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes campaign tasks governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="mb-3 flex gap-2">
               <input
                 value={taskTitle}
@@ -768,7 +847,13 @@ export function CampaignDetailView({
             </ul>
           </PulseCard>
 
-          <PulseCard variant="default" eyebrow="TEAM DISCUSSION" title="Internal Comments">
+          <PulseCard variant="default" eyebrow="TEAM DISCUSSION" title="Internal Comments"
+        hint={{
+          what: "Displays and manages internal comments controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes internal comments governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="mb-3 flex gap-2">
               <input
                 value={commentBody}

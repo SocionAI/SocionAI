@@ -162,6 +162,13 @@ export function AdminServiceSetupPanel({
             </button>
           ) : undefined
         }
+      
+        hint={{
+          what: "Displays and manages platform service connections (oauth apps, smtp, billing, calendar & webhooks) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform service connections (oauth apps, smtp, billing, calendar & webhooks) governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
       >
         <p className="mb-3 text-xs opacity-75">
           Configure platform-wide OAuth Client IDs/Secrets, SMTP gateway settings, Stripe/Razorpay keys,
@@ -203,7 +210,13 @@ export function AdminServiceSetupPanel({
         <PulseCard
           eyebrow="EDIT ENCRYPTED SERVICE CONFIG"
           title={`Configure: ${editingSpec.display_name}`}
-        >
+        
+        hint={{
+          what: "Displays and manages edit encrypted service config controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes edit encrypted service config governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleSave(e)} className="space-y-3 text-xs">
             <div className="grid gap-3 md:grid-cols-2">
               <label className="block">

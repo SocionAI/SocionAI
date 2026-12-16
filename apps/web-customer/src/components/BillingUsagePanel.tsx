@@ -178,7 +178,13 @@ export function BillingUsagePanel(): React.ReactElement {
               <StatusBadge status="PENDING" />
             )
           }
-        >
+        
+        hint={{
+          what: "Displays and manages active subscription controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes active subscription governance and day-to-day workflow execution.",
+        }}
+      >
           {subQuery.data ? (
             <div className="space-y-3 text-sm" data-testid="current-subscription-card">
               <div className="flex justify-between">
@@ -213,7 +219,14 @@ export function BillingUsagePanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard variant="cream" eyebrow="FINOPS USAGE LEDGER" title="Entitlement & Quota Summary">
+        <PulseCard variant="cream" eyebrow="FINOPS USAGE LEDGER" title="Entitlement & Quota Summary"
+        hint={{
+          what: "Displays and manages entitlement & quota summary controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes entitlement & quota summary governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           {usageQuery.data ? (
             <ul className="space-y-2 text-sm" data-testid="usage-summary-list">
               {usageQuery.data.items.map((item) => (
@@ -247,6 +260,12 @@ export function BillingUsagePanel(): React.ReactElement {
             className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25 dark:bg-[#100D08]"
           />
         }
+      
+        hint={{
+          what: "Displays and manages available commercial plans controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes available commercial plans governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-4 md:grid-cols-3" data-testid="available-plans-grid">
           {(plansQuery.data ?? []).map((plan) => (
@@ -284,7 +303,14 @@ export function BillingUsagePanel(): React.ReactElement {
       </PulseCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="TAX & ENTITY" title="Billing Profile">
+        <PulseCard eyebrow="TAX & ENTITY" title="Billing Profile"
+        hint={{
+          what: "Displays and manages billing profile controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes billing profile governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           <form onSubmit={handleUpdateBillingProfile} className="space-y-3">
             <input
               type="text"
@@ -312,7 +338,14 @@ export function BillingUsagePanel(): React.ReactElement {
           </form>
         </PulseCard>
 
-        <PulseCard eyebrow="LEDGER" title="Invoices">
+        <PulseCard eyebrow="LEDGER" title="Invoices"
+        hint={{
+          what: "Displays and manages invoices controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes invoices governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           <ul className="space-y-2 text-sm" data-testid="invoices-list">
             {(invoicesQuery.data ?? []).map((inv) => (
               <li

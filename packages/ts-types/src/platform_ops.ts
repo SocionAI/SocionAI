@@ -1,5 +1,20 @@
 // Prompt 31: Environment Management, Release Governance, Control Center & Dashboards DTOs
 
+export type TopBannerMode = "environment" | "notification" | "coupon";
+export type TopBannerTone = "brand" | "warning" | "info" | "dark";
+
+export interface TopBannerConfigDTO {
+  banner_enabled: boolean;
+  banner_mode: TopBannerMode;
+  banner_tone: TopBannerTone;
+  banner_badge?: string | null;
+  banner_message?: string | null;
+  banner_coupon_code?: string | null;
+  banner_cta_label?: string | null;
+  banner_cta_href?: string | null;
+  banner_animated: boolean;
+}
+
 export interface PublicEnvironmentBannerDTO {
   environment: string;
   environment_tier: string;
@@ -11,6 +26,7 @@ export interface PublicEnvironmentBannerDTO {
   sandbox_mode: boolean;
   debug_mode: boolean;
   feature_flags: Record<string, boolean>;
+  banner?: TopBannerConfigDTO | null;
 }
 
 export interface PlatformEnvironmentDTO {

@@ -11,7 +11,7 @@ import type {
   MetaSocialPost,
   MetaStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -396,6 +396,13 @@ export function MetaSocialPanel(): React.ReactElement {
       {/* 1. Connection & Overview */}
       <PulseCard
         title="Meta (Facebook Pages & Instagram Professional)"
+        icon={<ProviderBrandIcon providerKey="meta" size="md" />}
+        hint={{
+          what: "Facebook Pages & Instagram Professional publishing, container status polling, and insights.",
+          when: "Updates on OAuth sync, media container completion, and 24h rate-cap checks.",
+          why: "Enforces Meta 50 posts/24h quota and prevents failed IG container publishes.",
+          formula: "Remaining 24h Quota = 50 - Published_Posts_Last_24h",
+        }}
         actions={
           <StatusBadge status={statusQuery.data?.connected ? "CONNECTED" : "PENDING"} />
         }
@@ -455,7 +462,13 @@ export function MetaSocialPanel(): React.ReactElement {
       </PulseCard>
 
       {/* 2. Discovered Pages & IG Accounts + Business Mapping */}
-      <PulseCard title="Discovered Pages, Instagram Accounts & Business Mappings">
+      <PulseCard title="Discovered Pages, Instagram Accounts & Business Mappings"
+        hint={{
+          what: "Displays and manages discovered pages, instagram accounts & business mappings controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes discovered pages, instagram accounts & business mappings governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase">Facebook Page</label>
@@ -576,7 +589,13 @@ export function MetaSocialPanel(): React.ReactElement {
       </PulseCard>
 
       {/* 3. Social Publishing Composer */}
-      <PulseCard title="Meta Social Post Composer (Single & Cross-Platform)">
+      <PulseCard title="Meta Social Post Composer (Single & Cross-Platform)"
+        hint={{
+          what: "Displays and manages meta social post composer (single & cross-platform) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes meta social post composer (single & cross-platform) governance and day-to-day workflow execution.",
+        }}
+      >
         <form onSubmit={(e) => void handleCreatePost(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
@@ -729,7 +748,13 @@ export function MetaSocialPanel(): React.ReactElement {
               Sync Comments
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages comments moderation (manual only) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes comments moderation (manual only) governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             {(commentsQuery.data ?? []).map((cmt) => (
               <div
@@ -788,7 +813,13 @@ export function MetaSocialPanel(): React.ReactElement {
               Sync Insights
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages verified meta insights (views & engagement) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes verified meta insights (views & engagement) governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {(insightsQuery.data ?? []).map((snap) => (
               <div

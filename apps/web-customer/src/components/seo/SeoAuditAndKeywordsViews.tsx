@@ -203,7 +203,14 @@ export function SeoAuditAndKeywordsViews({
               </button>
             </div>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages website seo audits controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes website seo audits governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {audits.length === 0 ? (
             <EmptyState
               title="No website audits yet"
@@ -272,7 +279,13 @@ export function SeoAuditAndKeywordsViews({
           <PulseCard
             eyebrow="AUDIT DETAILS & ON-PAGE INSPECTOR"
             title={`Audit Score: ${detail.result?.overall_score ?? "N/A"}/100`}
-          >
+          
+        hint={{
+          what: "Displays and manages audit details & on-page inspector controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes audit details & on-page inspector governance and day-to-day workflow execution.",
+        }}
+      >
             <p className="mb-3 text-xs font-semibold opacity-75">
               {detail.result?.score_disclaimer ??
                 "DAMCO Heuristic Site Health Score — not an official Google ranking score."}
@@ -372,6 +385,12 @@ export function SeoAuditAndKeywordsViews({
             </button>
           </div>
         }
+      
+        hint={{
+          what: "Displays and manages keyword management controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes keyword management governance and day-to-day workflow execution.",
+        }}
       >
         <div className="mb-4 grid gap-3 md:grid-cols-3">
           <div className="flex gap-2">
@@ -538,6 +557,12 @@ export function SeoAuditAndKeywordsViews({
             <option value="searchAppearance">Search Appearance</option>
           </select>
         }
+      
+        hint={{
+          what: "Displays and manages search performance breakdown controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes search performance breakdown governance and day-to-day workflow execution.",
+        }}
       >
         {!gscQuery.data?.available ? (
           <p className="text-xs opacity-75">

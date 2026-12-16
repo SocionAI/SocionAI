@@ -123,10 +123,13 @@ for (const portal of ["admin", "customer"] as const) {
     );
     const storageKey = `damco_${portal}_session`;
     const observed = realApi;
-    const signedIn = page.getByTestId(`${portal}-user-email`);
+    const signedIn = page.getByTestId(`${portal}-user-menu-trigger`);
     const signIn = page.getByTestId(`${portal}-login-submit`);
     await page.goto(portalUrl.origin);
     await expect(signIn).toBeVisible();
+    await expect(
+      page.getByTestId("damco-brand-logo").locator("img").first(),
+    ).toHaveJSProperty("complete", true);
     await observed.idle();
     observed.assertHealthy();
     observed.setPhase("authenticated");
@@ -153,14 +156,11 @@ for (const portal of ["admin", "customer"] as const) {
       (await login)?.status(),
       "Seeded sign-in must reach the real API successfully",
     ).toBe(200);
-    await expect(signedIn).toHaveText(account.email);
+    await expect(signedIn).toBeVisible();
+    await expect(signedIn).toHaveAttribute("aria-label", `Account menu for ${account.email}`);
     if (portal === "admin")
       await expect(page.getByTestId("admin-kpi-orgs")).toBeVisible();
     else {
-      await expect(page.getByTestId("customer-org-switcher")).toBeVisible();
-      await expect(
-        page.getByTestId("customer-org-switcher").locator("option:checked"),
-      ).toContainText("OWNER");
       await expect(page.getByTestId("dash-kpi-connected")).toBeVisible();
     }
     await observed.idle();
@@ -202,8 +202,12 @@ for (const portal of ["admin", "customer"] as const) {
         }),
       );
     }, storageKey);
+    await expect(
+      page.getByTestId("damco-brand-logo").locator("img").first(),
+    ).toHaveJSProperty("complete", true);
     await page.reload();
-    await expect(signedIn).toHaveText(account.email);
+    await expect(signedIn).toBeVisible();
+    await expect(signedIn).toHaveAttribute("aria-label", `Account menu for ${account.email}`);
     await observed.idle();
     expect(await storageShape(page, storageKey)).toEqual({
       exists: true,
@@ -212,14 +216,15 @@ for (const portal of ["admin", "customer"] as const) {
       containsJwt: false,
     });
 
-    await page.getByLabel("Theme preference").first().selectOption("dark");
+    await signedIn.click();
+    await page.getByTestId("theme-toggle").first().click();
+    await page.keyboard.press("Escape");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.setViewportSize({ width: 390, height: 844 });
     await verifyMobileHeaderLayout(page);
-    const mobileLogout = page.getByTestId(`${portal}-logout-btn`);
-    await expect(mobileLogout).toBeVisible();
+    await expect(signedIn).toBeVisible();
     expect(
-      (await mobileLogout.boundingBox())?.height ?? 0,
+      (await signedIn.boundingBox())?.height ?? 0,
     ).toBeGreaterThanOrEqual(40);
     expect(
       await page.evaluate(
@@ -231,17 +236,28 @@ for (const portal of ["admin", "customer"] as const) {
       fullPage: true,
     });
 
+    await signedIn.click();
+    await expect(page.getByTestId(`${portal}-user-email`)).toHaveText(account.email);
+    const mobileLogout = page.getByTestId(`${portal}-logout-btn`);
+    await expect(mobileLogout).toBeVisible();
+    expect(
+      (await mobileLogout.boundingBox())?.height ?? 0,
+    ).toBeGreaterThanOrEqual(40);
+
     const logout = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === "/api/v1/auth/logout" &&
         response.request().method() === "POST",
       { timeout: 30_000 },
     );
-    await page.getByTestId(`${portal}-logout-btn`).click();
+    await mobileLogout.click();
     expect((await logout).status()).toBe(200);
     await expect(signIn).toBeVisible();
     observed.setPhase("anonymous");
     await observed.idle();
+    await expect(
+      page.getByTestId("damco-brand-logo").locator("img").first(),
+    ).toHaveJSProperty("complete", true);
     await page.reload();
     await expect(signIn).toBeVisible();
     await expect(signedIn).toHaveCount(0);

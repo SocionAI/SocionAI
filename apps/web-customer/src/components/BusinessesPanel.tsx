@@ -227,7 +227,13 @@ export function BusinessesPanel({
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="NEW BRAND ENTITY" title="Create Business Profile">
+        <PulseCard eyebrow="NEW BRAND ENTITY" title="Create Business Profile"
+        hint={{
+          what: "Displays and manages create business profile controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create business profile governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={handleCreateBusiness} className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-bold uppercase tracking-wider">
@@ -301,7 +307,13 @@ export function BusinessesPanel({
           </form>
         </PulseCard>
 
-        <PulseCard variant="cream" eyebrow="PORTFOLIO" title="Workspace Businesses">
+        <PulseCard variant="cream" eyebrow="PORTFOLIO" title="Workspace Businesses"
+        hint={{
+          what: "Displays and manages workspace businesses controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes workspace businesses governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3" data-testid="customer-businesses-list">
             {(businessesQuery.data ?? []).map((biz) => (
               <div
@@ -354,7 +366,13 @@ export function BusinessesPanel({
                 Submit Verification ({verificationHistoryQuery.data?.length ?? 0})
               </button>
             }
-          >
+          
+        hint={{
+          what: "Displays and manages locations & branches controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes locations & branches governance and day-to-day workflow execution.",
+        }}
+      >
             <form onSubmit={handleCreateBranch} className="mb-4 grid gap-2 sm:grid-cols-3">
               <input
                 type="text"
@@ -414,7 +432,13 @@ export function BusinessesPanel({
             </ul>
           </PulseCard>
 
-          <PulseCard variant="cream" eyebrow="CUSTOMER BRAND KIT" title="Brand Guidelines">
+          <PulseCard variant="cream" eyebrow="CUSTOMER BRAND KIT" title="Brand Guidelines"
+        hint={{
+          what: "Displays and manages brand guidelines controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes brand guidelines governance and day-to-day workflow execution.",
+        }}
+      >
             <form onSubmit={handleUpdateBrand} className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wider">

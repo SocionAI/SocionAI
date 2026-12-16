@@ -6,7 +6,7 @@ import type {
   OperationalLogQueryResultDTO,
   ServiceProbeDTO,
 } from "@damco/ts-types";
-import { EmptyState, PulseCard, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
+import { DataTable, EmptyState, PulseCard, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -130,7 +130,14 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               Run Fresh Probes
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages live repository service health controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes live repository service health governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {servicesQuery.data ? (
             <div className="space-y-3">
               <p className="text-xs opacity-75">
@@ -172,7 +179,14 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="INFRASTRUCTURE TELEMETRY"
           title="Resource & Capacity Visibility"
-        >
+        
+        hint={{
+          what: "Displays and manages resource & capacity visibility controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes resource & capacity visibility governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {infraQuery.data ? (
             <div className="grid gap-4 md:grid-cols-3 text-xs">
               <div className="rounded border p-4">
@@ -231,7 +245,13 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
       )}
 
       {subView === "apm" && (
-        <PulseCard eyebrow="APPLICATION PERFORMANCE" title="Latency, Throughput & Slow Endpoints">
+        <PulseCard eyebrow="APPLICATION PERFORMANCE" title="Latency, Throughput & Slow Endpoints"
+        hint={{
+          what: "Displays and manages latency, throughput & slow endpoints controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes latency, throughput & slow endpoints governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-4 flex flex-wrap gap-2 text-xs">
             <select
               aria-label="Filter APM environment"
@@ -294,41 +314,59 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
                   <p className="text-lg font-bold">{apmQuery.data.p95_latency_ms} ms</p>
                 </div>
               </div>
-              {apmQuery.data.slow_endpoints.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b opacity-70">
-                        <th className="py-2">Endpoint</th>
-                        <th className="py-2">Requests</th>
-                        <th className="py-2">Errors</th>
-                        <th className="py-2">Avg ms</th>
-                        <th className="py-2">Max ms</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {apmQuery.data.slow_endpoints.map((ep) => (
-                        <tr key={ep.endpoint} className="border-b">
-                          <td className="py-1.5 font-mono">{ep.endpoint}</td>
-                          <td className="py-1.5">{ep.requests}</td>
-                          <td className="py-1.5">{ep.errors}</td>
-                          <td className="py-1.5">{ep.avg_ms}</td>
-                          <td className="py-1.5">{ep.max_ms}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <EmptyState title="No APM samples in window" description="Traffic metrics populate automatically as requests arrive." />
-              )}
+              <DataTable
+                testId="admin-apm-slow-endpoints-table"
+                exportFilename="apm-slow-endpoints"
+                rows={apmQuery.data.slow_endpoints}
+                rowKey={(ep) => ep.endpoint}
+                emptyTitle="No APM samples in window"
+                emptyDescription="Traffic metrics populate automatically as requests arrive."
+                columns={[
+                  {
+                    key: "endpoint",
+                    header: "Endpoint",
+                    exportValue: (ep) => ep.endpoint,
+                    render: (ep) => <span className="font-mono text-xs">{ep.endpoint}</span>,
+                  },
+                  {
+                    key: "requests",
+                    header: "Requests",
+                    exportValue: (ep) => ep.requests,
+                    render: (ep) => ep.requests,
+                  },
+                  {
+                    key: "errors",
+                    header: "Errors",
+                    exportValue: (ep) => ep.errors,
+                    render: (ep) => ep.errors,
+                  },
+                  {
+                    key: "avg_ms",
+                    header: "Avg ms",
+                    exportValue: (ep) => ep.avg_ms,
+                    render: (ep) => ep.avg_ms,
+                  },
+                  {
+                    key: "max_ms",
+                    header: "Max ms",
+                    exportValue: (ep) => ep.max_ms,
+                    render: (ep) => ep.max_ms,
+                  },
+                ]}
+              />
             </div>
           )}
         </PulseCard>
       )}
 
       {subView === "logs" && (
-        <PulseCard eyebrow="CENTRALIZED LOGGING" title="Redacted Operational Log Stream">
+        <PulseCard eyebrow="CENTRALIZED LOGGING" title="Redacted Operational Log Stream"
+        hint={{
+          what: "Displays and manages redacted operational log stream controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes redacted operational log stream governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
             <div className="min-w-[220px] flex-1">
               <SearchInput

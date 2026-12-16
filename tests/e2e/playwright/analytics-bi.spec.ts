@@ -1,4 +1,4 @@
-import { expect, sensitivePortalOptions, test } from "./fixtures";
+import { clickPortalNav, expect, sensitivePortalOptions, test } from "./fixtures";
 import { captureEvidence, loginSeed } from "./automation-browser-helpers";
 
 test.use(sensitivePortalOptions);
@@ -11,7 +11,7 @@ test("Customer Analytics & BI unified dashboard, platform reports, and custom re
 }, testInfo) => {
   await loginSeed(page, realApi, "customer");
 
-  await page.getByTestId("customer-nav-analytics").click();
+  await clickPortalNav(page, "customer-nav", "analytics");
   await expect(page.getByTestId("analytics-bi-workspace")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("analytics-metric-card-impressions")).toBeVisible({
     timeout: 30_000,
@@ -69,7 +69,7 @@ test("Admin Platform BI & Reporting cross-tenant overview", async ({
 }, testInfo) => {
   await loginSeed(page, realApi, "admin");
 
-  await page.getByTestId("admin-nav-bi").click();
+  await clickPortalNav(page, "admin-nav", "bi");
   await expect(page.getByTestId("admin-bi-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("admin-bi-orgs")).toBeVisible({ timeout: 20_000 });
 

@@ -4,7 +4,7 @@ import type {
   AutomationRunDetailDTO,
   AutomationWorkflowDTO,
 } from "../../../packages/ts-types/src";
-import { expect, test, sensitivePortalOptions } from "./fixtures";
+import { clickPortalNav, expect, test, sensitivePortalOptions } from "./fixtures";
 import { localOrigin } from "./portal-runtime";
 import {
   authorWorkflow,
@@ -33,6 +33,30 @@ test.beforeEach(async ({}, testInfo) => {
       "Actual isolated DEV portals, public API, database and worker/beat. Public sandbox checkout and internal notifications only; no external provider or QA/PROD approval is established.",
   });
 });
+
+async function ensureTheme(page: import("@playwright/test").Page, target: "light" | "dark"): Promise<void> {
+  const inlineToggle = page.getByTestId("theme-toggle").first();
+  let openedMenu = false;
+  if (!(await inlineToggle.isVisible().catch(() => false))) {
+    const adminTrigger = page.getByTestId("admin-user-menu-trigger");
+    const customerTrigger = page.getByTestId("customer-user-menu-trigger");
+    if (await adminTrigger.isVisible().catch(() => false)) {
+      await adminTrigger.click();
+      openedMenu = true;
+    } else if (await customerTrigger.isVisible().catch(() => false)) {
+      await customerTrigger.click();
+      openedMenu = true;
+    }
+  }
+  const toggle = page.getByTestId("theme-toggle").first();
+  const isDark = (await toggle.getAttribute("aria-pressed")) === "true";
+  if ((target === "dark" && !isDark) || (target === "light" && isDark)) {
+    await toggle.click();
+  }
+  if (openedMenu) {
+    await page.keyboard.press("Escape");
+  }
+}
 
 test("Customer authors every automation step, validates revisions and manages lifecycle", async ({
   page,
@@ -73,7 +97,7 @@ test("Customer authors every automation step, validates revisions and manages li
   await realApi.idle();
   expect((await lifecycle(page, workflow.id, "pause")).status).toBe("PAUSED");
   await realApi.idle();
-  await page.getByLabel("Theme preference").first().selectOption("light");
+  await ensureTheme(page, "light");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await captureEvidence(
     page,
@@ -81,7 +105,7 @@ test("Customer authors every automation step, validates revisions and manages li
     testInfo,
     "automation-authoring-light-desktop",
   );
-  await page.getByLabel("Theme preference").first().selectOption("dark");
+  await ensureTheme(page, "dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
   for (const viewport of [
     { width: 390, height: 844, name: "mobile-portrait" },
@@ -159,7 +183,7 @@ test("Customer executes both branches, approves the real waiting task and retrie
     testInfo,
     "automation-waiting-for-human-approval",
   );
-  await page.getByTestId("customer-nav-approvals").click();
+  await clickPortalNav(page, "customer-nav", "approvals");
   await expect(page.getByTestId("approvals-panel")).toBeVisible();
   await realApi.idle();
   await page.getByTestId(`open-review-btn-${instanceId}`).click();
@@ -340,7 +364,7 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
       .getByTestId("automation-run-monitor")
       .getByRole("button", { name: /^(Pause|Resume|Cancel|Retry) run$/ }),
   ).toHaveCount(0);
-  await page.getByLabel("Theme preference").first().selectOption("dark");
+  await ensureTheme(page, "dark");
   await page.setViewportSize({ width: 390, height: 844 });
   await captureEvidence(
     page,
@@ -380,11 +404,11 @@ async function assertCounts(
     );
   else await expect(panel.getByText(/Partial platform totals/)).toHaveCount(0);
   await expect(panel.getByRole("table")).toHaveCount(0);
-  await expect(panel.getByRole("button")).toHaveCount(1);
+  await expect(panel.locator('button:not([data-testid="info-hint-trigger"])')).toHaveCount(1);
   await expect(
     panel.getByRole("button", { name: "Refresh totals", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("admin-logout-btn")).toBeVisible();
+  await expect(page.getByTestId("admin-user-menu-trigger")).toBeVisible();
 }
 
 test("Administrator sees and refreshes actual platform automation aggregates without tenant editing", async ({
@@ -405,7 +429,7 @@ test("Administrator sees and refreshes actual platform automation aggregates wit
     page,
     endpoint,
     "GET",
-    () => page.getByTestId("admin-nav-automations").click(),
+    () => clickPortalNav(page, "admin-nav", "automations"),
   );
   expect(Object.keys(totals).sort()).toEqual(
     [
@@ -439,7 +463,7 @@ test("Administrator sees and refreshes actual platform automation aggregates wit
     "automation-admin-actual-aggregate-totals",
     "admin",
   );
-  await page.getByLabel("Theme preference").first().selectOption("dark");
+  await ensureTheme(page, "dark");
   await page.setViewportSize({ width: 390, height: 844 });
   await captureEvidence(
     page,

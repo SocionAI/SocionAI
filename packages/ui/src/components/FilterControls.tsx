@@ -1,5 +1,5 @@
 import type { DateRangeFilterValue, SelectOption } from "@damco/ts-types";
-import React from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ActiveFilterEntry } from "../hooks/useFilters";
 
 export interface SearchInputProps {
@@ -243,6 +243,285 @@ export function FilterBar({
           onRemove={onRemoveFilter}
           onClearAll={onClearAll}
         />
+      ) : null}
+    </div>
+  );
+}
+
+export interface SearchableMultiSelectProps {
+  label: string;
+  options: SelectOption[];
+  selectedValues: string[];
+  onChange: (nextValues: string[]) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  testId?: string;
+  className?: string;
+}
+
+/**
+ * Accessible searchable multi-select dropdown with Select All, Clear, and Escape handling.
+ */
+export function SearchableMultiSelect({
+  label,
+  options,
+  selectedValues,
+  onChange,
+  placeholder = "All selected",
+  searchPlaceholder = "Search options...",
+  testId = "searchable-multi-select",
+  className = "",
+}: SearchableMultiSelectProps): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const listboxId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent): void => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.label.toLowerCase().includes(q));
+  }, [options, search]);
+
+  const toggle = (val: string): void => {
+    if (selectedValues.includes(val)) {
+      onChange(selectedValues.filter((v) => v !== val));
+    } else {
+      onChange([...selectedValues, val]);
+    }
+  };
+
+  const summary =
+    selectedValues.length === 0
+      ? placeholder
+      : selectedValues.length === 1
+        ? options.find((o) => o.value === selectedValues[0])?.label ?? selectedValues[0]
+        : `${selectedValues.length} selected`;
+
+  return (
+    <div ref={containerRef} className={`relative flex flex-col gap-1 ${className}`}>
+      <span className="text-xs font-bold uppercase tracking-wide text-[#100D08]/80 dark:text-white/80">
+        {label}
+      </span>
+      <button
+        type="button"
+        data-testid={testId}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-left text-sm text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#1C1813] dark:text-white"
+      >
+        <span className="truncate">{summary}</span>
+        <span aria-hidden="true" className="text-xs opacity-60">
+          {open ? "▲" : "▼"}
+        </span>
+      </button>
+
+      {open ? (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-multiselectable="true"
+          data-testid={`${testId}-popover`}
+          className="absolute left-0 top-full z-50 mt-1 w-[min(calc(100vw-2rem),18rem)] rounded-[8px] border border-[#100D08]/15 bg-white p-2 shadow-xl dark:border-white/15 dark:bg-[#181410]"
+        >
+          <input
+            type="search"
+            value={search}
+            data-testid={`${testId}-search`}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label={`Search ${label}`}
+            className="mb-2 min-h-9 w-full rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-2.5 text-xs text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+          />
+          <div className="mb-1.5 flex items-center justify-between px-1 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => onChange(options.filter((o) => !o.disabled).map((o) => o.value))}
+              className="text-[#E32200] hover:underline"
+            >
+              Select All
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              className="text-[#100D08]/70 hover:underline dark:text-white/70"
+            >
+              Clear
+            </button>
+          </div>
+          <div className="max-h-48 space-y-0.5 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <p className="px-2 py-2 text-xs opacity-65">No matching options.</p>
+            ) : (
+              filtered.map((opt) => {
+                const checked = selectedValues.includes(opt.value);
+                return (
+                  <label
+                    key={opt.value}
+                    role="option"
+                    aria-selected={checked}
+                    className="flex min-h-8 cursor-pointer items-center gap-2 rounded-[6px] px-2 text-xs hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={opt.disabled}
+                      onChange={() => toggle(opt.value)}
+                      className="h-3.5 w-3.5 accent-[#E32200]"
+                    />
+                    <span className="truncate">{opt.label}</span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export interface SearchableSelectProps {
+  label: string;
+  options: SelectOption[];
+  value: string;
+  onChange: (nextValue: string) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  testId?: string;
+  className?: string;
+}
+
+/**
+ * Accessible searchable single-select dropdown with Escape handling and viewport-safe popover.
+ */
+export function SearchableSelect({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder = "Select...",
+  searchPlaceholder = "Search...",
+  testId = "searchable-select",
+  className = "",
+}: SearchableSelectProps): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const listboxId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent): void => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) => o.label.toLowerCase().includes(q));
+  }, [options, search]);
+
+  const activeLabel = options.find((o) => o.value === value)?.label ?? placeholder;
+
+  return (
+    <div ref={containerRef} className={`relative flex flex-col gap-1 ${className}`}>
+      <span className="text-xs font-bold uppercase tracking-wide text-[#100D08]/80 dark:text-white/80">
+        {label}
+      </span>
+      <button
+        type="button"
+        data-testid={testId}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-left text-sm text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#1C1813] dark:text-white"
+      >
+        <span className="truncate">{activeLabel}</span>
+        <span aria-hidden="true" className="text-xs opacity-60">
+          {open ? "▲" : "▼"}
+        </span>
+      </button>
+      {open ? (
+        <div
+          id={listboxId}
+          role="listbox"
+          data-testid={`${testId}-popover`}
+          className="absolute left-0 top-full z-50 mt-1 w-[min(calc(100vw-2rem),18rem)] rounded-[8px] border border-[#100D08]/15 bg-white p-2 shadow-xl dark:border-white/15 dark:bg-[#181410]"
+        >
+          <input
+            type="search"
+            value={search}
+            data-testid={`${testId}-search`}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label={`Search ${label}`}
+            className="mb-2 min-h-9 w-full rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-2.5 text-xs text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+          />
+          <div className="max-h-48 space-y-0.5 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <p className="px-2 py-2 text-xs opacity-65">No matching options.</p>
+            ) : (
+              filtered.map((opt) => {
+                const selected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    disabled={opt.disabled}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`flex min-h-8 w-full items-center justify-between rounded-[6px] px-2 text-left text-xs ${
+                      selected
+                        ? "bg-[#E32200] font-bold text-white"
+                        : "hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {selected ? <span aria-hidden="true">✓</span> : null}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
       ) : null}
     </div>
   );

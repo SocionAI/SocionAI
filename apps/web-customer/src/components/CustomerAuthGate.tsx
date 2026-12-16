@@ -120,7 +120,13 @@ export function CustomerAuthGate(): React.ReactElement {
                 ? "Create Account & Organization"
                 : "Reset Account Password via Email OTP"
           }
-        >
+        
+        hint={{
+          what: "Displays and manages customer & agency command center controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes customer & agency command center governance and day-to-day workflow execution.",
+        }}
+      >
           <p className="mb-6 text-base text-[#100D08]/80 dark:text-white/80">
             Manage multi-tenant organizations, omnichannel campaigns, teams,
             business locations, brand identity, and subscription billing from a

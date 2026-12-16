@@ -8,7 +8,7 @@ import type {
   PlatformUserDirectoryDTO,
   SupportTicketDTO,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -183,7 +183,13 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
             variant="default"
             eyebrow="MONITORING & CELERY TELEMETRY"
             title="Live Service Latency, Queue Depth & Alert Stream"
-          >
+          
+        hint={{
+          what: "Displays and manages live service latency, queue depth & alert stream controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes live service latency, queue depth & alert stream governance and day-to-day workflow execution.",
+        }}
+      >
             {monitoringQuery.data && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -253,7 +259,13 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
             )}
           </PulseCard>
 
-          <PulseCard variant="cream" eyebrow="TEST GATES" title="Test Suite Catalog & Executions">
+          <PulseCard variant="cream" eyebrow="TEST GATES" title="Test Suite Catalog & Executions"
+        hint={{
+          what: "Displays and manages test suite catalog & executions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes test suite catalog & executions governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="grid gap-3 md:grid-cols-2">
               {(testsQuery.data?.catalog ?? []).map((s) => (
                 <div
@@ -274,40 +286,68 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
 
       {subView === "users_integrations" && (
         <>
-          <PulseCard variant="default" eyebrow="RBAC DIRECTORY" title="Platform Users & Admin Roles">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF8F5] dark:bg-[#1E1813]">
-                  <tr>
-                    <th className="px-3 py-2 font-bold">Email</th>
-                    <th className="px-3 py-2 font-bold">Name</th>
-                    <th className="px-3 py-2 font-bold">Platform Role</th>
-                    <th className="px-3 py-2 font-bold">Orgs</th>
-                    <th className="px-3 py-2 font-bold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {(usersQuery.data?.items ?? []).map((u) => (
-                    <tr key={u.id}>
-                      <td className="px-3 py-2 font-mono">{u.email}</td>
-                      <td className="px-3 py-2">{u.full_name}</td>
-                      <td className="px-3 py-2">{u.platform_role || "CUSTOMER"}</td>
-                      <td className="px-3 py-2">{u.organizations_count}</td>
-                      <td className="px-3 py-2">
-                        <StatusBadge status={u.is_active ? "ACTIVE" : "SUSPENDED"} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <PulseCard variant="default" eyebrow="RBAC DIRECTORY" title="Platform Users & Admin Roles"
+        hint={{
+          what: "Displays and manages platform users & admin roles controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform users & admin roles governance and day-to-day workflow execution.",
+        }}
+      >
+            <DataTable
+              testId="admin-ops-users-table"
+              exportFilename="platform-users-directory"
+              isLoading={usersQuery.isLoading}
+              rows={usersQuery.data?.items ?? []}
+              rowKey={(u) => u.id}
+              columns={[
+                {
+                  key: "email",
+                  header: "Email",
+                  exportValue: (u) => u.email,
+                  render: (u) => <span className="font-mono text-xs">{u.email}</span>,
+                },
+                {
+                  key: "full_name",
+                  header: "Name",
+                  exportValue: (u) => u.full_name,
+                  render: (u) => u.full_name,
+                },
+                {
+                  key: "platform_role",
+                  header: "Platform Role",
+                  exportValue: (u) => u.platform_role || "CUSTOMER",
+                  render: (u) => u.platform_role || "CUSTOMER",
+                },
+                {
+                  key: "organizations_count",
+                  header: "Orgs",
+                  exportValue: (u) => u.organizations_count,
+                  render: (u) => u.organizations_count,
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  exportValue: (u) => (u.is_active ? "ACTIVE" : "SUSPENDED"),
+                  render: (u) => (
+                    <StatusBadge status={u.is_active ? "ACTIVE" : "SUSPENDED"} />
+                  ),
+                },
+              ]}
+            />
           </PulseCard>
 
           <PulseCard
             variant="cream"
             eyebrow="FLEET INTEGRATIONS"
             title="Provider Connection Health Across Platform"
-          >
+          
+        hint={{
+          what: "Displays and manages provider connection health across platform controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes provider connection health across platform governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {(integrationsQuery.data?.providers ?? []).map((p) => (
                 <div
@@ -329,7 +369,13 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
 
       {subView === "support_flags" && (
         <>
-          <PulseCard variant="default" eyebrow="CONFIGURATION" title="Environment Feature Flags">
+          <PulseCard variant="default" eyebrow="CONFIGURATION" title="Environment Feature Flags"
+        hint={{
+          what: "Displays and manages environment feature flags controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes environment feature flags governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="space-y-2">
               {(flagsQuery.data ?? []).map((f) => (
                 <div
@@ -357,7 +403,13 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
             </div>
           </PulseCard>
 
-          <PulseCard variant="cream" eyebrow="SUPPORT DESK" title="Tenant Support & Diagnostic Cases">
+          <PulseCard variant="cream" eyebrow="SUPPORT DESK" title="Tenant Support & Diagnostic Cases"
+        hint={{
+          what: "Displays and manages tenant support & diagnostic cases controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes tenant support & diagnostic cases governance and day-to-day workflow execution.",
+        }}
+      >
             {(supportQuery.data ?? []).length === 0 ? (
               <p className="text-xs opacity-70">No open customer support tickets.</p>
             ) : (

@@ -68,6 +68,12 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
             Refresh totals
           </button>
         }
+      
+        hint={{
+          what: "Displays and manages automation oversight controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes automation oversight governance and day-to-day workflow execution.",
+        }}
       >
         <p className="mb-4 text-sm text-[var(--gbs-text-secondary)]">
           Aggregate execution health across the platform. Customer workflow

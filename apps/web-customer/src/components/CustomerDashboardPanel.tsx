@@ -4,6 +4,7 @@ import type { CustomerDashboardSummaryDTO } from "@damco/ts-types";
 import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
+import { AgentOrchestratorSection } from "@/components/AgentOrchestratorSection";
 import { useCustomerSessionStore } from "@/store/session";
 
 export interface CustomerDashboardPanelProps {
@@ -33,10 +34,17 @@ export function CustomerDashboardPanel({
 
   return (
     <div className="space-y-6" data-testid="customer-dashboard-panel">
+      <AgentOrchestratorSection onNavigate={onNavigate} />
       <PulseCard
         variant="hero"
         eyebrow="COMMAND CENTER OVERVIEW"
         title={data ? `${data.organization.name} — Growth Dashboard` : "Customer Growth Dashboard"}
+        hint={{
+          what: "Tenant-scoped summary of connected channels, scheduled posts, campaign performance, pending approvals, and AI quota usage.",
+          when: "Updates automatically after publishing, approvals, channel syncs, or AI generation runs.",
+          why: "Helps marketing teams prioritize daily content approvals, channel health, and monthly plan quota.",
+          formula: "Quota Utilization % = (Used Monthly Units / Plan Monthly Limit) * 100",
+        }}
         actions={
           <div className="flex flex-wrap gap-2">
             <button

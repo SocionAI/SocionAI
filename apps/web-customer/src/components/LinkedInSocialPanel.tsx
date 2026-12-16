@@ -11,7 +11,7 @@ import type {
   LinkedInPost,
   LinkedInStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -414,6 +414,12 @@ export function LinkedInSocialPanel(): React.ReactElement {
       {/* Header & Connection Status */}
       <PulseCard
         title="LinkedIn Professional & Organization Command Center"
+        icon={<ProviderBrandIcon providerKey="linkedin" size="md" />}
+        hint={{
+          what: "LinkedIn organization page publishing, member profile sync, and engagement analytics.",
+          when: "Refreshes on scheduled 900s sync intervals or manual publish.",
+          why: "Maintains B2B thought-leadership cadence and lead engagement.",
+        }}
         eyebrow={`API v${statusData?.api_version ?? "202611"} • Default sync ${statusData?.default_sync_interval_seconds ?? 900}s`}
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
@@ -484,7 +490,13 @@ export function LinkedInSocialPanel(): React.ReactElement {
 
       {/* Discovered Company Pages & Member Profiles */}
       <div className="grid gap-6 md:grid-cols-2">
-        <PulseCard title="Administered LinkedIn Company Pages" eyebrow="/rest/organizationAcls">
+        <PulseCard title="Administered LinkedIn Company Pages" eyebrow="/rest/organizationAcls"
+        hint={{
+          what: "Displays and manages administered linkedin company pages controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes administered linkedin company pages governance and day-to-day workflow execution.",
+        }}
+      >
           {orgs.length === 0 ? (
             <p className="text-xs opacity-70">No Company Pages discovered yet.</p>
           ) : (
@@ -515,7 +527,13 @@ export function LinkedInSocialPanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard title="Connected Member Profiles" eyebrow="OpenID Connect (/v2/userinfo)">
+        <PulseCard title="Connected Member Profiles" eyebrow="OpenID Connect (/v2/userinfo)"
+        hint={{
+          what: "Displays and manages connected member profiles controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connected member profiles governance and day-to-day workflow execution.",
+        }}
+      >
           {members.length === 0 ? (
             <p className="text-xs opacity-70">No Member identities discovered yet.</p>
           ) : (
@@ -546,7 +564,14 @@ export function LinkedInSocialPanel(): React.ReactElement {
       </div>
 
       {/* Business & Branch Mapping */}
-      <PulseCard title="Business & Branch Account Mapping" eyebrow="Bind LinkedIn entities to DAMCO hierarchy">
+      <PulseCard title="Business & Branch Account Mapping" eyebrow="Bind LinkedIn entities to DAMCO hierarchy"
+        hint={{
+          what: "Displays and manages business & branch account mapping controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes business & branch account mapping governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
         <form onSubmit={(e) => void handleCreateMapping(e)} className="grid gap-3 md:grid-cols-5">
           <select
             aria-label="Mapping Business"
@@ -635,6 +660,12 @@ export function LinkedInSocialPanel(): React.ReactElement {
       <PulseCard
         title="LinkedIn Post Composer & DAMCO Scheduler"
         eyebrow="Publishes via modern /rest/posts (text, article, single/multi-image, video, PDF/PPT document, poll)"
+      
+        hint={{
+          what: "Displays and manages linkedin post composer & damco scheduler controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes linkedin post composer & damco scheduler governance and day-to-day workflow execution.",
+        }}
       >
         <form onSubmit={(e) => void handleCreatePost(e)} className="space-y-4">
           <div className="grid gap-3 md:grid-cols-4">
@@ -820,7 +851,13 @@ export function LinkedInSocialPanel(): React.ReactElement {
         <PulseCard
           title="Comments & Manual Moderation"
           eyebrow="Operator-confirmed replies only (no automatic AI replies)"
-        >
+        
+        hint={{
+          what: "Displays and manages comments & manual moderation controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes comments & manual moderation governance and day-to-day workflow execution.",
+        }}
+      >
           {comments.length === 0 ? (
             <p className="text-xs opacity-70">No synced LinkedIn comments yet.</p>
           ) : (
@@ -874,7 +911,14 @@ export function LinkedInSocialPanel(): React.ReactElement {
         <PulseCard
           title="Organization Share, Follower & Page Analytics"
           eyebrow="Organic 12-month rolling window metrics"
-        >
+        
+        hint={{
+          what: "Displays and manages organization share, follower & page analytics controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes organization share, follower & page analytics governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           {snapshots.length === 0 ? (
             <p className="text-xs opacity-70">Run Sync All to load organization analytics snapshots.</p>
           ) : (

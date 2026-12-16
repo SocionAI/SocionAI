@@ -1,7 +1,16 @@
 "use client";
 
 import type { Coupon, FeatureCatalogueItem, SubscriptionPlan } from "@damco/ts-types";
-import { apiRequest, ApiClientError, PulseCard, StatusBadge } from "@damco/ui";
+import {
+  apiRequest,
+  ApiClientError,
+  DataTable,
+  FilterBar,
+  Pagination,
+  PulseCard,
+  SearchInput,
+  StatusBadge,
+} from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -11,6 +20,12 @@ export function AdminBillingPanel(): React.ReactElement {
   const user = useAdminSessionStore((s) => s.user);
   const activeOrgId = useAdminSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
+
+  const [planSearch, setPlanSearch] = useState("");
+  const [planSortBy, setPlanSortBy] = useState<"code" | "name" | "price">("code");
+  const [planSortOrder, setPlanSortOrder] = useState<"asc" | "desc">("asc");
+  const [planPage, setPlanPage] = useState(1);
+  const [planPageSize, setPlanPageSize] = useState(10);
 
   const [planCode, setPlanCode] = useState("PRO_GROWTH");
   const [planName, setPlanName] = useState("Pro Growth");
@@ -212,7 +227,13 @@ export function AdminBillingPanel(): React.ReactElement {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="MONETIZATION ENGINE" title="Create Subscription Plan">
+        <PulseCard eyebrow="MONETIZATION ENGINE" title="Create Subscription Plan"
+        hint={{
+          what: "Displays and manages create subscription plan controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create subscription plan governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={handleCreatePlan} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -326,7 +347,13 @@ export function AdminBillingPanel(): React.ReactElement {
           </form>
         </PulseCard>
 
-        <PulseCard variant="cream" eyebrow="PROMOTIONS" title="Create Promo Coupon">
+        <PulseCard variant="cream" eyebrow="PROMOTIONS" title="Create Promo Coupon"
+        hint={{
+          what: "Displays and manages create promo coupon controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes create promo coupon governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={handleCreateCoupon} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
@@ -397,46 +424,146 @@ export function AdminBillingPanel(): React.ReactElement {
         </PulseCard>
       </div>
 
-      <PulseCard eyebrow="CATALOGUE" title="Published Subscription Plans">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm" data-testid="admin-plans-table">
-            <thead>
-              <tr className="border-b-2 border-[#100D08] text-xs font-bold uppercase tracking-wider dark:border-white">
-                <th className="py-2 pr-4">Code</th>
-                <th className="py-2 pr-4">Name</th>
-                <th className="py-2 pr-4">Price</th>
-                <th className="py-2 pr-4">Status</th>
-                <th className="py-2 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#100D08]/10 dark:divide-white/10">
-              {(plansQuery.data ?? []).map((plan) => (
-                <tr key={plan.id}>
-                  <td className="py-2.5 pr-4 font-mono font-bold">{plan.code}</td>
-                  <td className="py-2.5 pr-4">{plan.name}</td>
-                  <td className="py-2.5 pr-4">
-                    {plan.currency} {plan.price} / {plan.billing_cycle}
-                  </td>
-                  <td className="py-2.5 pr-4">
-                    <StatusBadge status={plan.is_active ? "ACTIVE" : "ARCHIVED"} />
-                  </td>
-                  <td className="py-2.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => void handleTogglePlan(plan)}
-                      className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
-                    >
-                      {plan.is_active ? "Deactivate" : "Activate"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <PulseCard eyebrow="CATALOGUE" title="Published Subscription Plans"
+        hint={{
+          what: "Displays and manages published subscription plans controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes published subscription plans governance and day-to-day workflow execution.",
+        }}
+      >
+        <div className="space-y-4">
+          <FilterBar>
+            <SearchInput
+              value={planSearch}
+              onChange={(v) => {
+                setPlanSearch(v);
+                setPlanPage(1);
+              }}
+              placeholder="Search plans by code or name..."
+              testId="admin-plans-search"
+              className="min-w-[220px] flex-1"
+            />
+          </FilterBar>
+          {(() => {
+            const q = planSearch.trim().toLowerCase();
+            const filtered = (plansQuery.data ?? []).filter((plan) =>
+              !q
+                ? true
+                : plan.code.toLowerCase().includes(q) ||
+                  plan.name.toLowerCase().includes(q),
+            );
+            const sorted = [...filtered].sort((a, b) => {
+              if (planSortBy === "price") {
+                return planSortOrder === "asc"
+                  ? Number(a.price) - Number(b.price)
+                  : Number(b.price) - Number(a.price);
+              }
+              const av = String(a[planSortBy] ?? "").toLowerCase();
+              const bv = String(b[planSortBy] ?? "").toLowerCase();
+              return planSortOrder === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+            });
+            const totalItems = sorted.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / planPageSize));
+            const safePage = Math.min(planPage, totalPages);
+            const pagedRows = sorted.slice(
+              (safePage - 1) * planPageSize,
+              safePage * planPageSize,
+            );
+            return (
+              <>
+                <DataTable
+                  testId="admin-plans-table"
+                  exportFilename="subscription-plans"
+                  isLoading={plansQuery.isLoading}
+                  rows={pagedRows}
+                  rowKey={(plan) => plan.id}
+                  sortBy={planSortBy}
+                  sortOrder={planSortOrder}
+                  onSort={(col) => {
+                    const key = col as typeof planSortBy;
+                    if (planSortBy === key) {
+                      setPlanSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+                    } else {
+                      setPlanSortBy(key);
+                      setPlanSortOrder("asc");
+                    }
+                  }}
+                  emptyTitle="No subscription plans found"
+                  columns={[
+                    {
+                      key: "code",
+                      header: "Code",
+                      sortable: true,
+                      exportValue: (plan) => plan.code,
+                      render: (plan) => <span className="font-mono font-bold">{plan.code}</span>,
+                    },
+                    {
+                      key: "name",
+                      header: "Name",
+                      sortable: true,
+                      exportValue: (plan) => plan.name,
+                      render: (plan) => plan.name,
+                    },
+                    {
+                      key: "price",
+                      header: "Price",
+                      sortable: true,
+                      exportValue: (plan) => `${plan.currency} ${plan.price} / ${plan.billing_cycle}`,
+                      render: (plan) => `${plan.currency} ${plan.price} / ${plan.billing_cycle}`,
+                    },
+                    {
+                      key: "status",
+                      header: "Status",
+                      exportValue: (plan) => (plan.is_active ? "ACTIVE" : "ARCHIVED"),
+                      render: (plan) => (
+                        <StatusBadge status={plan.is_active ? "ACTIVE" : "ARCHIVED"} />
+                      ),
+                    },
+                    {
+                      key: "action",
+                      header: "Action",
+                      align: "right",
+                      exportValue: () => "",
+                      render: (plan) => (
+                        <div className="text-right">
+                          <button
+                            type="button"
+                            onClick={() => void handleTogglePlan(plan)}
+                            className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
+                          >
+                            {plan.is_active ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
+                <Pagination
+                  page={safePage}
+                  pageSize={planPageSize}
+                  totalItems={totalItems}
+                  totalPages={totalPages}
+                  hasNext={safePage < totalPages}
+                  hasPrevious={safePage > 1}
+                  onPageChange={setPlanPage}
+                  onPageSizeChange={(next) => {
+                    setPlanPageSize(next);
+                    setPlanPage(1);
+                  }}
+                />
+              </>
+            );
+          })()}
         </div>
       </PulseCard>
 
-      <PulseCard eyebrow="ENTITLEMENT DEFINITIONS" title="Feature Catalogue">
+      <PulseCard eyebrow="ENTITLEMENT DEFINITIONS" title="Feature Catalogue"
+        hint={{
+          what: "Displays and manages feature catalogue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes feature catalogue governance and day-to-day workflow execution.",
+        }}
+      >
         <form onSubmit={handleCreateFeature} className="mb-4 grid gap-3 sm:grid-cols-4">
           <input
             type="text"

@@ -147,7 +147,13 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
         <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
-      <PulseCard eyebrow="INCIDENT MANAGEMENT" title="Declare & Track Operational Incidents">
+      <PulseCard eyebrow="INCIDENT MANAGEMENT" title="Declare & Track Operational Incidents"
+        hint={{
+          what: "Displays and manages declare & track operational incidents controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes declare & track operational incidents governance and day-to-day workflow execution.",
+        }}
+      >
         <form onSubmit={(e) => void handleCreateIncident(e)} className="grid gap-3 md:grid-cols-3 text-xs">
           <input
             type="text"
@@ -281,7 +287,13 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
       </PulseCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard eyebrow="ALERT RULES" title="Threshold & Deduplication Policies">
+        <PulseCard eyebrow="ALERT RULES" title="Threshold & Deduplication Policies"
+        hint={{
+          what: "Displays and manages threshold & deduplication policies controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes threshold & deduplication policies governance and day-to-day workflow execution.",
+        }}
+      >
           {(alertRulesQuery.data ?? []).length === 0 ? (
             <EmptyState title="No custom alert rules" description="Configure rules via /api/v1/platform/monitoring/alert-rules." />
           ) : (
@@ -302,7 +314,13 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard eyebrow="STATUS PAGE & MAINTENANCE" title="Scheduled Maintenance Notices">
+        <PulseCard eyebrow="STATUS PAGE & MAINTENANCE" title="Scheduled Maintenance Notices"
+        hint={{
+          what: "Displays and manages scheduled maintenance notices controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes scheduled maintenance notices governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handlePublishMaintenance(e)} className="mb-4 space-y-2 text-xs">
             <input
               type="text"

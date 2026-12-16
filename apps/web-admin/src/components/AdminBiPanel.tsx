@@ -1,7 +1,7 @@
 "use client";
 
 import type { AdminPlatformBiResponse } from "@damco/ts-types";
-import { BreakdownBarChart, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { BreakdownBarChart, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -43,6 +43,13 @@ export function AdminBiPanel(): React.ReactElement {
             <option value="last_90d">Last 90 Days</option>
           </select>
         }
+      
+        hint={{
+          what: "Displays and manages cross-tenant operational health & telemetry controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes cross-tenant operational health & telemetry governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         {biQuery.isLoading ? (
           <p className="text-sm opacity-75">Loading platform BI metrics...</p>
@@ -92,7 +99,14 @@ export function AdminBiPanel(): React.ReactElement {
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
-            <PulseCard eyebrow="SYNC JOBS" title="Analytics Sync Activity">
+            <PulseCard eyebrow="SYNC JOBS" title="Analytics Sync Activity"
+        hint={{
+          what: "Displays and manages analytics sync activity controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes analytics sync activity governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
               <p className="text-xs">Total Runs: {data.analytics_sync_activity.total_runs}</p>
               <p className="text-xs">Succeeded: {data.analytics_sync_activity.succeeded}</p>
               <p className="text-xs">Failed: {data.analytics_sync_activity.failed}</p>
@@ -100,7 +114,14 @@ export function AdminBiPanel(): React.ReactElement {
                 Records Rolled Up: {data.analytics_sync_activity.records_processed}
               </p>
             </PulseCard>
-            <PulseCard eyebrow="REPORT EXPORTS" title="BI Report Generation">
+            <PulseCard eyebrow="REPORT EXPORTS" title="BI Report Generation"
+        hint={{
+          what: "Displays and manages bi report generation controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes bi report generation governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
               <p className="text-xs">
                 Total Exports: {data.report_generation_activity.total_exports}
               </p>
@@ -108,7 +129,14 @@ export function AdminBiPanel(): React.ReactElement {
                 Formats: {JSON.stringify(data.report_generation_activity.by_format)}
               </p>
             </PulseCard>
-            <PulseCard eyebrow="FINOPS" title="Platform AI Usage">
+            <PulseCard eyebrow="FINOPS" title="Platform AI Usage"
+        hint={{
+          what: "Displays and manages platform ai usage controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform ai usage governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
               <p className="text-xs">Requests: {data.ai_usage_summary.total_requests}</p>
               <p className="text-xs">Sandbox Calls: {data.ai_usage_summary.sandbox_requests}</p>
               <p className="text-xs font-bold">
@@ -118,34 +146,46 @@ export function AdminBiPanel(): React.ReactElement {
           </div>
 
           {data.recent_sync_runs.length > 0 && (
-            <PulseCard eyebrow="RECENT SYNC TELEMETRY" title="Sanitized Analytics Sync Log">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E5DDD2] dark:border-[#2E2720]">
-                      <th className="py-1.5 pr-3">Provider</th>
-                      <th className="py-1.5 pr-3">Status</th>
-                      <th className="py-1.5 pr-3">Records</th>
-                      <th className="py-1.5 pr-3">Started At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.recent_sync_runs.map((run) => (
-                      <tr
-                        key={String(run.id)}
-                        className="border-b border-[#E5DDD2]/50 dark:border-[#2E2720]/50"
-                      >
-                        <td className="py-1.5 pr-3 font-bold">{String(run.provider_key)}</td>
-                        <td className="py-1.5 pr-3">
-                          <StatusBadge status={String(run.status)} />
-                        </td>
-                        <td className="py-1.5 pr-3">{String(run.records_processed ?? 0)}</td>
-                        <td className="py-1.5 pr-3">{String(run.started_at ?? "-")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            <PulseCard eyebrow="RECENT SYNC TELEMETRY" title="Sanitized Analytics Sync Log"
+        hint={{
+          what: "Displays and manages sanitized analytics sync log controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes sanitized analytics sync log governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
+              <DataTable
+                testId="admin-bi-sync-table"
+                exportFilename="bi-analytics-sync-runs"
+                rows={data.recent_sync_runs}
+                rowKey={(run) => String(run.id)}
+                columns={[
+                  {
+                    key: "provider_key",
+                    header: "Provider",
+                    exportValue: (run) => String(run.provider_key),
+                    render: (run) => <span className="font-bold">{String(run.provider_key)}</span>,
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    exportValue: (run) => String(run.status),
+                    render: (run) => <StatusBadge status={String(run.status)} />,
+                  },
+                  {
+                    key: "records_processed",
+                    header: "Records",
+                    exportValue: (run) => Number(run.records_processed ?? 0),
+                    render: (run) => String(run.records_processed ?? 0),
+                  },
+                  {
+                    key: "started_at",
+                    header: "Started At",
+                    exportValue: (run) => String(run.started_at ?? "-"),
+                    render: (run) => String(run.started_at ?? "-"),
+                  },
+                ]}
+              />
             </PulseCard>
           )}
         </>

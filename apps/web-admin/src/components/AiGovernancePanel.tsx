@@ -1,7 +1,7 @@
 "use client";
 
 import type { AiAdminOverviewDTO } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -153,6 +153,12 @@ export function AiGovernancePanel(): React.ReactElement {
         variant="hero"
         data-testid="admin-ai-summary-card"
         actions={<StatusBadge status={data?.sandbox_mode ? "DRAFT" : "ACTIVE"} />}
+      
+        hint={{
+          what: "Displays and manages platform ai gateway, provider configuration & governance controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes platform ai gateway, provider configuration & governance governance and day-to-day workflow execution.",
+        }}
       >
         {feedback && (
           <p className="mb-4 rounded bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333]">
@@ -392,73 +398,91 @@ export function AiGovernancePanel(): React.ReactElement {
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#100D08] dark:text-white">
                 Model Capability & Pricing Verification Matrix
               </h3>
-              <div className="overflow-x-auto rounded-[6px] border border-[#E5DDD5] dark:border-[#3A322C]">
-                <table
-                  className="w-full text-left text-xs"
-                  data-testid="admin-ai-models-table"
-                >
-                  <thead className="bg-[#FAF8F5] text-[#4A433D] dark:bg-[#1A1510] dark:text-[#C8C0B8]">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">Provider / Model</th>
-                      <th className="px-3 py-2 font-bold">Modality</th>
-                      <th className="px-3 py-2 font-bold">Context Limit</th>
-                      <th className="px-3 py-2 font-bold">Pricing Status</th>
-                      <th className="px-3 py-2 font-bold">Verified Capabilities</th>
-                      <th className="px-3 py-2 font-bold">Admin Controls</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E5DDD5] dark:divide-[#3A322C]">
-                    {data.models.map((m) => (
-                      <tr key={`${m.provider_key}-${m.model_key}`}>
-                        <td className="px-3 py-2 font-semibold text-[#100D08] dark:text-white">
-                          <div>{m.display_name}</div>
-                          <div className="font-mono text-[11px] text-[#756D65]">
-                            {m.provider_key} / {m.model_key}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">{m.modality}</td>
-                        <td className="px-3 py-2">{m.max_context_tokens.toLocaleString()}</td>
-                        <td className="px-3 py-2">
-                          {m.pricing_verified ? (
-                            <span className="text-[#137333]">Verified Rate Table</span>
-                          ) : (
-                            <span className="text-[#756D65]">
-                              Unconfigured (Tokens metered accurately; USD omitted)
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">{m.capabilities.join(", ") || "—"}</td>
-                        <td className="px-3 py-2">
-                          {m.id && (
-                            <div className="flex flex-wrap gap-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleSetDefaultModel(m.id!, !(m.is_active ?? true), false)
-                                }
-                                className="rounded border px-2 py-0.5 text-[10px] font-bold"
-                              >
-                                {m.is_active === false ? "Enable" : "Disable"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleSetDefaultModel(m.id!, true, true)}
-                                className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                                  m.is_default_for_modality
-                                    ? "bg-[#E32200] text-white"
-                                    : "border"
-                                }`}
-                              >
-                                {m.is_default_for_modality ? "Default" : "Set Default"}
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                testId="admin-ai-models-table"
+                exportFilename="ai-models-matrix"
+                rows={data.models}
+                rowKey={(m) => `${m.provider_key}-${m.model_key}`}
+                columns={[
+                  {
+                    key: "model",
+                    header: "Provider / Model",
+                    exportValue: (m) => `${m.display_name} (${m.provider_key}/${m.model_key})`,
+                    render: (m) => (
+                      <div>
+                        <div className="font-semibold text-[#100D08] dark:text-white">
+                          {m.display_name}
+                        </div>
+                        <div className="font-mono text-[11px] text-[#756D65]">
+                          {m.provider_key} / {m.model_key}
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "modality",
+                    header: "Modality",
+                    exportValue: (m) => m.modality,
+                    render: (m) => m.modality,
+                  },
+                  {
+                    key: "max_context_tokens",
+                    header: "Context Limit",
+                    exportValue: (m) => m.max_context_tokens,
+                    render: (m) => m.max_context_tokens.toLocaleString(),
+                  },
+                  {
+                    key: "pricing_verified",
+                    header: "Pricing Status",
+                    exportValue: (m) =>
+                      m.pricing_verified ? "Verified Rate Table" : "Unconfigured",
+                    render: (m) =>
+                      m.pricing_verified ? (
+                        <span className="text-[#137333]">Verified Rate Table</span>
+                      ) : (
+                        <span className="text-[#756D65]">
+                          Unconfigured (Tokens metered accurately; USD omitted)
+                        </span>
+                      ),
+                  },
+                  {
+                    key: "capabilities",
+                    header: "Verified Capabilities",
+                    exportValue: (m) => m.capabilities.join(", ") || "—",
+                    render: (m) => m.capabilities.join(", ") || "—",
+                  },
+                  {
+                    key: "controls",
+                    header: "Admin Controls",
+                    exportValue: () => "",
+                    render: (m) =>
+                      m.id ? (
+                        <div className="flex flex-wrap gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleSetDefaultModel(m.id!, !(m.is_active ?? true), false)
+                            }
+                            className="rounded border px-2 py-0.5 text-[10px] font-bold"
+                          >
+                            {m.is_active === false ? "Enable" : "Disable"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleSetDefaultModel(m.id!, true, true)}
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                              m.is_default_for_modality
+                                ? "bg-[#E32200] text-white"
+                                : "border"
+                            }`}
+                          >
+                            {m.is_default_for_modality ? "Default" : "Set Default"}
+                          </button>
+                        </div>
+                      ) : null,
+                  },
+                ]}
+              />
             </div>
           </div>
         ) : null}

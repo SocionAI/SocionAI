@@ -634,7 +634,13 @@ export function CreativeVisualEditor({
 
   if (!doc) {
     return (
-      <PulseCard title="Visual Design Editor">
+      <PulseCard title="Visual Design Editor"
+        hint={{
+          what: "Displays and manages visual design editor controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes visual design editor governance and day-to-day workflow execution.",
+        }}
+      >
         <p className="text-sm text-[#4A433B] dark:text-neutral-300">
           Select an existing Creative Document, duplicate a Design Template, or run the AI Creative Wizard to open the interactive Visual Design Editor.
         </p>
@@ -730,7 +736,13 @@ export function CreativeVisualEditor({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Palette: Add Elements & Layers */}
         <div className="space-y-4 lg:col-span-3">
-          <PulseCard title="Add Elements">
+          <PulseCard title="Add Elements"
+        hint={{
+          what: "Displays and manages add elements controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes add elements governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -807,7 +819,13 @@ export function CreativeVisualEditor({
             </div>
           </PulseCard>
 
-          <PulseCard title="Layers">
+          <PulseCard title="Layers"
+        hint={{
+          what: "Displays and manages layers controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes layers governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="max-h-64 space-y-1.5 overflow-y-auto">
               {[...canvasData.elements]
                 .sort((a, b) => (b.z_index ?? 0) - (a.z_index ?? 0))
@@ -853,7 +871,13 @@ export function CreativeVisualEditor({
 
         {/* Right Inspector: Canvas & Selected Element Properties */}
         <div className="space-y-4 lg:col-span-3">
-          <PulseCard title="Canvas Settings">
+          <PulseCard title="Canvas Settings"
+        hint={{
+          what: "Displays and manages canvas settings controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes canvas settings governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <label className="font-bold">Background Color</label>
@@ -906,7 +930,13 @@ export function CreativeVisualEditor({
             </div>
           </PulseCard>
 
-          <PulseCard title="Element Inspector">
+          <PulseCard title="Element Inspector"
+        hint={{
+          what: "Displays and manages element inspector controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes element inspector governance and day-to-day workflow execution.",
+        }}
+      >
             {!selectedElement ? (
               <p className="text-xs text-[#4A433B] dark:text-neutral-400">
                 Select an element on the canvas or layer list.
@@ -1107,7 +1137,13 @@ export function CreativeVisualEditor({
 
       {/* Bottom Actions: Export, Multi-Platform Adaptation, Save as Template, Versions, Campaign */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <PulseCard title="Export & Publishing">
+        <PulseCard title="Export & Publishing"
+        hint={{
+          what: "Displays and manages export & publishing controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes export & publishing governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <select
               aria-label="Export format"
@@ -1160,7 +1196,13 @@ export function CreativeVisualEditor({
           )}
         </PulseCard>
 
-        <PulseCard title="Multi-Platform Adaptation & Campaign Link">
+        <PulseCard title="Multi-Platform Adaptation & Campaign Link"
+        hint={{
+          what: "Displays and manages multi-platform adaptation & campaign link controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes multi-platform adaptation & campaign link governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-2 text-xs">
             <div className="flex flex-wrap gap-2">
               <select

@@ -11,7 +11,7 @@ import type {
   XSearchMonitor,
   XStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -537,6 +537,12 @@ export function XSocialPanel(): React.ReactElement {
     <section className="space-y-6" data-testid="x-social-panel">
       <PulseCard
         title="X (Twitter) API v2 Command Center"
+        icon={<ProviderBrandIcon providerKey="x" size="md" />}
+        hint={{
+          what: "X API v2 publishing, thread scheduling, and BYOK credential management.",
+          when: "Updates on PKCE authorization, tweet publish, and rate-limit checks.",
+          why: "Supports real-time brand updates while isolating BYOK API quotas.",
+        }}
         eyebrow="OAuth 2.0 PKCE + BYOK"
         className="p-5"
       >
@@ -651,7 +657,13 @@ export function XSocialPanel(): React.ReactElement {
       </PulseCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard title="Connected X Accounts & Business Mapping" className="p-5">
+        <PulseCard title="Connected X Accounts & Business Mapping" className="p-5"
+        hint={{
+          what: "Displays and manages connected x accounts & business mapping controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connected x accounts & business mapping governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             {(accountsQuery.data ?? []).map((acct) => (
               <div
@@ -731,7 +743,13 @@ export function XSocialPanel(): React.ReactElement {
           </div>
         </PulseCard>
 
-        <PulseCard title="Compose X Post / Thread (Native v2 Media Upload)" className="p-5">
+        <PulseCard title="Compose X Post / Thread (Native v2 Media Upload)" className="p-5"
+        hint={{
+          what: "Displays and manages compose x post / thread (native v2 media upload) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes compose x post / thread (native v2 media upload) governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleCreatePost(e)} className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-3">
               <select
@@ -890,7 +908,13 @@ export function XSocialPanel(): React.ReactElement {
         </PulseCard>
       </div>
 
-      <PulseCard title="Published & Scheduled X Posts / Threads" className="p-5">
+      <PulseCard title="Published & Scheduled X Posts / Threads" className="p-5"
+        hint={{
+          what: "Displays and manages published & scheduled x posts / threads controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes published & scheduled x posts / threads governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="space-y-2">
           {(postsQuery.data ?? []).map((p) => (
             <div
@@ -943,7 +967,13 @@ export function XSocialPanel(): React.ReactElement {
       </PulseCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <PulseCard title="Mentions Inbox & Manual Engagement" className="p-5">
+        <PulseCard title="Mentions Inbox & Manual Engagement" className="p-5"
+        hint={{
+          what: "Displays and manages mentions inbox & manual engagement controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes mentions inbox & manual engagement governance and day-to-day workflow execution.",
+        }}
+      >
           <p className="mb-3 text-xs opacity-75">
             Operator-triggered replies, likes, and reposts only (zero automated engagement bots).
           </p>
@@ -1015,7 +1045,14 @@ export function XSocialPanel(): React.ReactElement {
         </PulseCard>
 
         <div className="space-y-6">
-          <PulseCard title="Scoped 7-Day Search & FinOps Monitors" className="p-5">
+          <PulseCard title="Scoped 7-Day Search & FinOps Monitors" className="p-5"
+        hint={{
+          what: "Displays and manages scoped 7-day search & finops monitors controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes scoped 7-day search & finops monitors governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
             <p className="mb-3 text-xs opacity-75">
               Strictly bounded to /2/tweets/search/recent (7 days max) with daily read caps.
             </p>
@@ -1076,7 +1113,14 @@ export function XSocialPanel(): React.ReactElement {
             </div>
           </PulseCard>
 
-          <PulseCard title="X Analytics & API Policy Notice" className="p-5">
+          <PulseCard title="X Analytics & API Policy Notice" className="p-5"
+        hint={{
+          what: "Displays and manages x analytics & api policy notice controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes x analytics & api policy notice governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <p className="mb-3 text-xs opacity-75">
               Author non_public_metrics (impressions, clicks) expire upstream after 30 days;
               snapshots preserve history.

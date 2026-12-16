@@ -7,7 +7,7 @@ import type {
   AutomationWorkflowDTO,
   UserMeData,
 } from "../../../packages/ts-types/src";
-import { expect, fillCredentialInput } from "./fixtures";
+import { clickPortalNav, expect, fillCredentialInput } from "./fixtures";
 import {
   localOrigin,
   seedAccount,
@@ -189,7 +189,7 @@ export async function loginSeed(
     (await login)?.status() ?? 0,
     "Seeded sign-in must reach the actual API",
   ).toBe(200);
-  await expect(page.getByTestId(`${portal}-logout-btn`)).toBeVisible({
+  await expect(page.getByTestId(`${portal}-user-menu-trigger`)).toBeVisible({
     timeout: 30000,
   });
   await runtime.idle();
@@ -298,7 +298,15 @@ export async function customerSetup(
 ): Promise<AutomationBrowserContext> {
   await loginSeed(page, runtime, "customer");
   const organizationId = requireIdentifier(
-    await page.getByTestId("customer-org-switcher").inputValue(),
+    await page.evaluate(() => {
+      const raw = window.localStorage.getItem("damco_customer_session");
+      if (!raw) return "";
+      try {
+        return String((JSON.parse(raw) as { activeOrgId?: string }).activeOrgId ?? "");
+      } catch {
+        return "";
+      }
+    }),
   );
   const profile = await publicApi<UserMeData>(
     page,
@@ -405,7 +413,7 @@ export async function authorWorkflow(
     throw new Error(
       "An actual approval workflow is required for this browser journey.",
     );
-  await page.getByTestId("customer-nav-automations").click();
+  await clickPortalNav(page, "customer-nav", "automations");
   await runtime.idle();
   await page.getByRole("button", { name: "New workflow", exact: true }).click();
   await runtime.idle();
@@ -655,7 +663,7 @@ export async function captureEvidence(
   name: string,
   portal: Portal = "customer",
 ): Promise<void> {
-  await expect(page.getByTestId(`${portal}-logout-btn`)).toBeVisible();
+  await expect(page.getByTestId(`${portal}-user-menu-trigger`)).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect(
     await page.evaluate(

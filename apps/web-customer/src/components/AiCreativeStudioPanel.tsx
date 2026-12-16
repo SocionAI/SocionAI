@@ -686,6 +686,12 @@ export function AiCreativeStudioPanel(): React.ReactElement {
         eyebrow="Brand-Governed Draft Creation · Human Review Required Before Publishing"
         variant="hero"
         data-testid="ai-studio-context-card"
+      
+        hint={{
+          what: "Displays and manages ai content generation & creative studio controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ai content generation & creative studio governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-3 md:grid-cols-4">
           <div>
@@ -839,7 +845,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Social Media & Omnichannel Copy Generator"
             eyebrow="Platform Character & Hashtag Guardrails Enforced"
             data-testid="ai-social-generator-card"
-          >
+          
+        hint={{
+          what: "Displays and manages social media & omnichannel copy generator controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes social media & omnichannel copy generator governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase">Topic or Campaign Brief</label>
@@ -984,7 +996,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Generated Draft Output & Quick Refinements"
             eyebrow="Saved Directly as Editable DRAFT · Claims Flagged Automatically"
             data-testid="ai-generated-output-card"
-          >
+          
+        hint={{
+          what: "Displays and manages generated draft output & quick refinements controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes generated draft output & quick refinements governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             {latestCopySummary && (
               <p className="mb-3 rounded bg-[#FBEEDB] px-3 py-2 text-xs font-medium text-[#100D08]">
                 {latestCopySummary}
@@ -1061,7 +1080,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
           title="Long-Form Blog & Article Studio"
           eyebrow="Structured H1/H2/H3 Markdown · Outline · Meta Tags · FAQs"
           data-testid="ai-blog-studio-card"
-        >
+        
+        hint={{
+          what: "Displays and manages long-form blog & article studio controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes long-form blog & article studio governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-bold uppercase">Article Topic</label>
@@ -1127,7 +1152,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
           title="SEO, Advertising & WhatsApp Template Suggestions"
           eyebrow="WhatsApp Outputs Are Editable Drafts Only — Require Meta Business Template Approval Before Broadcast"
           data-testid="ai-seo-studio-card"
-        >
+        
+        hint={{
+          what: "Displays and manages seo, advertising & whatsapp template suggestions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes seo, advertising & whatsapp template suggestions governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="grid gap-4 md:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-bold uppercase">Copy Format</label>
@@ -1189,7 +1221,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="AI Image Studio (Silo S3 + C2PA Provenance)"
             eyebrow="Aspect Ratio Presets · Customer Brand Palette Prompt Enhancer"
             data-testid="ai-image-studio-card"
-          >
+          
+        hint={{
+          what: "Displays and manages ai image studio (silo s3 + c2pa provenance) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ai image studio (silo s3 + c2pa provenance) governance and day-to-day workflow execution.",
+        }}
+      >
             <form onSubmit={(e) => void handleGenerateImages(e)} className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase">Brief Concept (For Enhancer)</label>
@@ -1283,7 +1321,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title={`Creative Visual Gallery (${mediaAssets.length})`}
             eyebrow="Presigned S3 URLs · AI Provenance Tagged"
             data-testid="ai-media-gallery-card"
-          >
+          
+        hint={{
+          what: "Displays and manages presigned s3 urls · ai provenance tagged controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes presigned s3 urls · ai provenance tagged governance and day-to-day workflow execution.",
+        }}
+      >
             {mediaAssets.length === 0 ? (
               <p className="text-sm text-[#756D65]">No creative images generated yet.</p>
             ) : (
@@ -1348,7 +1392,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Video Scripts, Hooks & Scene-by-Scene Storyboards"
             eyebrow="Reels, Shorts & YouTube Creative Planning"
             data-testid="ai-video-script-card"
-          >
+          
+        hint={{
+          what: "Displays and manages video scripts, hooks & scene-by-scene storyboards controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes video scripts, hooks & scene-by-scene storyboards governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase">Video Concept / Topic</label>
@@ -1392,7 +1442,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Direct AI Video Rendering Status"
             eyebrow="Honest Provider Capability Gate · Zero Video Quota Charged If Unavailable"
             data-testid="ai-video-capability-card"
-          >
+          
+        hint={{
+          what: "Displays and manages direct ai video rendering status controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes direct ai video rendering status governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             <form onSubmit={(e) => void handleRequestVideoRender(e)} className="space-y-4">
               <p className="text-xs text-[#4A433D] dark:text-[#C8C0B8]">
                 Direct video synthesis executes only when a verified video provider (e.g. licensed Replicate video token) is explicitly enabled. Otherwise the gateway truthfully reports unavailability and refunds any quota reservation.
@@ -1431,7 +1488,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Saved Draft Library & Folders"
             eyebrow="Filter, Favorite, Search & Duplicate"
             data-testid="ai-library-list-card"
-          >
+          
+        hint={{
+          what: "Displays and manages saved draft library & folders controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes saved draft library & folders governance and day-to-day workflow execution.",
+        }}
+      >
             <div className="space-y-3">
               <div className="flex gap-2">
                 <input
@@ -1551,7 +1614,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               title={activeDraft ? `Draft Workspace: ${activeDraft.title}` : "Select a Saved Draft"}
               eyebrow="Manual Edits · 14 One-Click AI Refinements · Immutable Version Rollback"
               data-testid="ai-draft-workspace-card"
-            >
+            
+        hint={{
+          what: "Displays and manages manual edits · 14 one-click ai refinements · immutable version rollback controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes manual edits · 14 one-click ai refinements · immutable version rollback governance and day-to-day workflow execution.",
+        }}
+      >
               {!activeDraft ? (
                 <p className="text-sm text-[#756D65]">
                   Select any draft from the Content Library list to edit, refine with AI, favorite, duplicate, or restore a prior version.
@@ -1742,7 +1811,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Prompt Template Library"
             eyebrow="Confidential Built-in System Instructions Hidden · Tenant Versioning & Rollback"
             data-testid="ai-prompts-card"
-          >
+          
+        hint={{
+          what: "Displays and manages prompt template library controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes prompt template library governance and day-to-day workflow execution.",
+        }}
+      >
             {canManagePrompts && (
               <div className="mb-4 space-y-2 rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
                 <input
@@ -1894,7 +1969,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
             title="Brand Voice & Terminology Guardrails"
             eyebrow="Restricted Forbidden Words · Approved Claims · Voice Presets"
             data-testid="ai-brand-voices-card"
-          >
+          
+        hint={{
+          what: "Displays and manages brand voice & terminology guardrails controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes brand voice & terminology guardrails governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
             {canManagePrompts && (
               <div className="mb-4 space-y-2 rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
                 <div className="grid grid-cols-2 gap-2">
@@ -1994,7 +2076,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
           title="AI Usage, Quotas & FinOps Telemetry"
           eyebrow="Two-Phase Reservation Ledger · Verified Costs Shown Only When Provider Rates Configured"
           data-testid="ai-usage-card"
-        >
+        
+        hint={{
+          what: "Displays and manages ai usage, quotas & finops telemetry controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ai usage, quotas & finops telemetry governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           {usage ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -2052,7 +2141,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
           title="Organization AI Provider Keys & Fallback Settings"
           eyebrow="AES-256-GCM Encrypted Secrets · Owner & Admin Access Only"
           data-testid="ai-settings-card"
-        >
+        
+        hint={{
+          what: "Displays and manages organization ai provider keys & fallback settings controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes organization ai provider keys & fallback settings governance and day-to-day workflow execution.",
+        }}
+      >
           {!canManageProviders ? (
             <p
               className="rounded bg-[#FFF4E5] px-4 py-3 text-sm font-medium text-[#B25E09]"

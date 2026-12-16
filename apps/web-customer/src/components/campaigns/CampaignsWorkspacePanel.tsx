@@ -306,23 +306,48 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
       {section === "overview" && (
         dashboard ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <PulseCard variant="default" eyebrow="TOTAL PORTFOLIO" title={String(dashboard.total_campaigns)}>
+            <PulseCard variant="default" eyebrow="TOTAL PORTFOLIO" title={String(dashboard.total_campaigns)}
+        hint={{
+          what: "Displays and manages total portfolio controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes total portfolio governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-xs opacity-75">Active: {dashboard.active_campaigns} · Scheduled: {dashboard.scheduled_campaigns}</p>
             </PulseCard>
-            <PulseCard variant="default" eyebrow="APPROVAL QUEUE" title={String(dashboard.pending_approval_campaigns)}>
+            <PulseCard variant="default" eyebrow="APPROVAL QUEUE" title={String(dashboard.pending_approval_campaigns)}
+        hint={{
+          what: "Displays and manages approval queue controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes approval queue governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-xs opacity-75">Completed: {dashboard.completed_campaigns}</p>
             </PulseCard>
             <PulseCard
               variant="default"
               eyebrow="BUDGET BURN"
               title={`${dashboard.budget_utilization_pct.toFixed(1)}%`}
-            >
+            
+        hint={{
+          what: "Displays and manages budget burn controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes budget burn governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
               <p className="text-xs opacity-75">
                 Actual: ${(dashboard.total_actual_spend_cents / 100).toFixed(2)} / $
                 {(dashboard.total_planned_budget_cents / 100).toFixed(2)}
               </p>
             </PulseCard>
-            <PulseCard variant="default" eyebrow="ATTRIBUTED LEADS" title={String(dashboard.total_leads)}>
+            <PulseCard variant="default" eyebrow="ATTRIBUTED LEADS" title={String(dashboard.total_leads)}
+        hint={{
+          what: "Displays and manages attributed leads controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes attributed leads governance and day-to-day workflow execution.",
+        }}
+      >
               <p className="text-xs opacity-75">Conversions: {dashboard.total_conversions} · ROAS: {dashboard.roas}x</p>
             </PulseCard>
           </div>
@@ -411,7 +436,13 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
       )}
 
       {section === "calendar" && (
-        <PulseCard variant="default" eyebrow="UNIFIED TIMELINE" title="Campaign Windows & Linked Scheduled Posts">
+        <PulseCard variant="default" eyebrow="UNIFIED TIMELINE" title="Campaign Windows & Linked Scheduled Posts"
+        hint={{
+          what: "Displays and manages campaign windows & linked scheduled posts controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes campaign windows & linked scheduled posts governance and day-to-day workflow execution.",
+        }}
+      >
           {calendarEvents.length === 0 ? (
             <p className="text-xs opacity-70">No scheduled campaigns or posts in the timeline yet.</p>
           ) : (
@@ -438,7 +469,13 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
       )}
 
       {section === "audiences" && (
-        <PulseCard variant="default" eyebrow="INBOX & CONSENT SEGMENTS" title="Reusable Target Audiences">
+        <PulseCard variant="default" eyebrow="INBOX & CONSENT SEGMENTS" title="Reusable Target Audiences"
+        hint={{
+          what: "Displays and manages reusable target audiences controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes reusable target audiences governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-4 flex gap-2">
             <input
               value={newSegName}
@@ -471,7 +508,14 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
       )}
 
       {section === "reports" && (
-        <PulseCard variant="default" eyebrow="ATTRIBUTION & EXPORT" title="Cross-Channel Campaign Reports">
+        <PulseCard variant="default" eyebrow="ATTRIBUTION & EXPORT" title="Cross-Channel Campaign Reports"
+        hint={{
+          what: "Displays and manages cross-channel campaign reports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes cross-channel campaign reports governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="mb-4 flex flex-wrap gap-2">
             <button
               type="button"

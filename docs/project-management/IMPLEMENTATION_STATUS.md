@@ -1036,3 +1036,40 @@ build validation. These focused checks precede the final combined checkpoint.
   - Built Platform Admin **Setup & Service Connections** tab ([`AdminServiceSetupPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-admin/src/components/AdminServiceSetupPanel.tsx)) supporting encrypted saves, secret clearing, connection readiness tests, and quick links to AI Provider Governance.
 - **Customer Portal Setup & Settings Hub (`GET /api/v1/integrations/setup-readiness`, [`SetupSettingsHubPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-customer/src/components/SetupSettingsHubPanel.tsx)):**
   - Added unified **Setup & Settings** workspace combining onboarding readiness steps, embedded 11-provider OAuth management (`ConnectedAccountsHubPanel`), CRM Channel & Calendar readiness + Settings link, X (Twitter) BYOK credentials, and SEO Backlink provider setup.
+
+---
+
+## 32. Reusable Fluent UI Shell, Agent Orchestrator & Full-Stack E2E Verification (2026-12-16)
+
+- **Reusable `@damco/ui` Shell & Controls (`packages/ui/src/components/`):**
+  - **Navigation (`AppShell.tsx`):** Grouped desktop sidebar with `lucide-react` icons across all 19 Admin and 26 Customer tabs, `Ctrl+K` keyboard-navigable command palette, sticky Fluent acrylic header, and mobile safe-area bottom rail (without redundant desktop collapse chrome).
+  - **Single Theme Switcher (`ThemeToggle.tsx`):** Replaced dual redundant toggle + select controls with a single accessible `Light Mode` / `Dark Mode` pill button synced via `localStorage` and cross-tab `gbs-ai-theme` cookie.
+  - **Account Menu (`UserMenu.tsx`):** Reusable dropdown menu consolidating user email, role/verification status badge, workspace quick links, and Sign Out (`admin-logout-btn` / `customer-logout-btn`) with Escape and outside-click dismissal.
+  - **Pagination & Loaders (`DataTable.tsx`, `LoadingStates.tsx`):** Enforced `40px` minimum touch-target heights and `#E32200` focus rings on `Pagination` and `PageSizeSelector`, alongside `PageLoader`, `TableSkeleton`, `SkeletonLoader`, and `LoadingSpinner`.
+- **Autonomous Agent Orchestrator (`apps/backend/app/modules/automation/agent_orchestrator.py`, `AgentOrchestratorSection.tsx`):**
+  - Added 9-stage autonomous marketing pipeline state, mode control (`off`/`assist`/`approval`/`auto`), and attention triage panel on the Customer Portal Dashboard with `min-w-0` responsive grid containment.
+- **Verified DEV / Isolated Test Execution (2026-12-16):**
+  - **Isolated Backend E2E (`.\enterprise.ps1 -Action e2e`, `NOSUPERUSER NOBYPASSRLS`):** `60 / 60` passed (`100%`).
+  - **Plan 1 Header & Dynamic Top Banner (2026-12-16):**
+    - Implemented Admin-configurable dynamic top banner (`PUT /api/v1/platform/banner` stored in `PlatformOperationalConfig`, consumed by `GET /api/v1/platform/environment` and `EnvironmentBanner.tsx`) supporting `environment`, `notification`, and `coupon` modes across `DEV`/`QA`/`PROD`/`SANDBOX`.
+    - Redesigned `AppShell` header with centered AWS-style `Ctrl+K` command search, conditional `customer-org-switcher` (`organizations.length > 1`), `UserMenu` (`"Hi, <FirstName>"` + embedded `ThemeToggle`), `PublicHeader` for `/status`, and `MobileHeaderRight` in `apps/mobile`.
+    - Locked specification in [UI_UX_CONTROLS_LOCK.md](file:///d:/scratch/Social_Media_Tool/docs/architecture/UI_UX_CONTROLS_LOCK.md).
+  - **Plan 2 Navigation, Group Icons, Mobile `More` & SPA Lazy Loading (2026-12-16):**
+    - Added `groupIcons` + expandable/collapsible submenus on desktop sidebar and 5-slot mobile bottom rail (`4` primary `[Icon]`+label tabs + `More` slide-up `All Workspaces` sheet) in `AppShell.tsx`, plus `icon` support on `UserMenuQuickLink`.
+    - Converted all 19 Admin and 26 Customer tab panels to `next/dynamic` lazy-loaded chunks and enabled `staleTime: 30_000` in `QueryProvider.tsx`; updated Mobile app (`apps/mobile`) to 5-tab bar + `more.tsx`.
+    - Locked specification in [UI_UX_CONTROLS_LOCK.md](file:///d:/scratch/Social_Media_Tool/docs/architecture/UI_UX_CONTROLS_LOCK.md).
+  - **Plan 3 Progressive Web App — PWA (2026-12-16):**
+    - Added `PwaRegistrar` in `@damco/ui` (mounted in `QueryProvider` for both portals), `/manifest.webmanifest` (`display: "standalone"`, `theme_color: "#E32200"`), and static-asset `public/sw.js` (bypassing `/api/` and `navigator.webdriver` contexts) across `web-admin` and `web-customer`, plus Expo Web PWA metadata in `apps/mobile/app.config.ts`.
+    - Locked specification in [UI_UX_CONTROLS_LOCK.md](file:///d:/scratch/Social_Media_Tool/docs/architecture/UI_UX_CONTROLS_LOCK.md).
+  - **Plan 4 Default-Collapsed Navigation Groups (2026-12-16):**
+    - Updated `AppShell.tsx` (`groupOverrides` state) so only the active landing group (`Overview` / Dashboard) is expanded by default and all other groups start collapsed (`aria-expanded="false"`) until clicked.
+    - Updated [UI_UX_CONTROLS_LOCK.md](file:///d:/scratch/Social_Media_Tool/docs/architecture/UI_UX_CONTROLS_LOCK.md) and verified with `clickPortalNav` across all Playwright portal workflows.
+  - **Plan 5 & Plan 6 + Shared Enhancements (2026-12-16):**
+    - **Plan 5 (`UserMenu` & `ThemeToggle`):** Added `variant="switch"` to `ThemeToggle.tsx`, formatted role/permission pills (`Super Admin`, `Owner`), responsive `max-w-80` dropdown width, circular avatar, and `Setup & Settings`-matched `Appearance` row.
+    - **Plan 6 (`InfoHint`, `PulseCard` `hint`, `MobileInfoHint`):** Added accessible `?` popover/modal (`What`, `When`, `Why`, `Calculation / Formula`) on hover/click with `Escape` handling across `@damco/ui`, `AdminOverviewPanel`, `CustomerDashboardPanel`, and `apps/mobile`.
+    - **Brand Icons, Searchable Multi-Select, CSV Export & URL Sync:** Added `ProviderBrandIcon` (`ConnectedAccountsHubPanel` `?tab=integrations` + all 9 Channel workspaces), `KpiStatCard` + `PulseCard.icon` + `InfoHint` across `AdminOverviewPanel` and `229` `PulseCard`s in `55` files, `SearchableMultiSelect` + `SearchableSelect` (`FilterControls.tsx`), `DataTable` (`exportRowsToCsv` + `rowTestId`) in `AdminOrganizationsPanel` & `AdminBillingPanel`, `"Configure Top Banner"` shortcut on Admin Overview, and `pushState` `?tab=` history sync.
+    - Verified via `@damco/ui` (`49 / 49` + `tsc --noEmit`), `run_platform_checks.py --suite build` (`spell` + `build`), `.\enterprise.ps1 -Action e2e` (`60 / 60` Backend + `42 / 42` Playwright), and `theme-persistence` + `ui-controls-and-agent` (`17 / 17`).
+  - **Isolated Playwright Portal E2E (`.\enterprise.ps1 -Action e2e`):** `42 / 42` passed (`0` failed, `0` skipped, `0` flaky), including `24 / 24` Portrait & Landscape responsive checks (`375x812`, `390x844`, `812x375`, `844x390`, `768x1024`, `1024x768`, `1280x720`, `1440x900`), [admin-complete-modules.spec.ts](file:///d:/scratch/Social_Media_Tool/tests/e2e/playwright/admin-complete-modules.spec.ts), [customer-workspaces-and-channels.spec.ts](file:///d:/scratch/Social_Media_Tool/tests/e2e/playwright/customer-workspaces-and-channels.spec.ts), and [ui-controls-and-agent.spec.ts](file:///d:/scratch/Social_Media_Tool/tests/e2e/playwright/ui-controls-and-agent.spec.ts).
+  - **Documentation & Manual Step Report:** Added [SERVICE_AND_MODULE_FUNCTIONAL_GUIDE.md](file:///d:/scratch/Social_Media_Tool/docs/product/SERVICE_AND_MODULE_FUNCTIONAL_GUIDE.md) (services, ports, seeded DEV logins/roles, all pages/modules) and [E2E_MANUAL_TEST_CASES_AND_REPORT.md](file:///d:/scratch/Social_Media_Tool/docs/testing/E2E_MANUAL_TEST_CASES_AND_REPORT.md) (auto-generated via `scripts/testing/export_manual_test_report.py`).
+  - **Mobile App E2E (`apps/mobile`):** [mobile-app.spec.ts](file:///d:/scratch/Social_Media_Tool/tests/e2e/playwright/mobile-app.spec.ts) added for Expo Web (`MOBILE_URL` opt-in; unit tests pass via Vitest).
+  - **Frontend Unit Suites & Type-Checks:** `@damco/ui` (`46 / 46`), `web-admin` (`35 / 35`), `web-customer` (`123 / 123`), `tsc --noEmit` (`@damco/ui`, `web-admin`, `web-customer`), `ruff check`, and `cspell` all passed (`DEV` / isolated loopback scope; `QA`/`PROD` remain gated).

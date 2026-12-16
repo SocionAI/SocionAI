@@ -24,7 +24,7 @@ export function PageSizeSelector({
         data-testid={testId}
         value={pageSize}
         onChange={(e) => onPageSizeChange(Number.parseInt(e.target.value, 10))}
-        className="min-h-[36px] rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-xs font-bold text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#1C1813] dark:text-white"
+        className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-xs font-bold text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#1C1813] dark:text-white"
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>
@@ -94,7 +94,7 @@ export function Pagination({
           disabled={!hasPrevious}
           onClick={() => onPageChange(1)}
           aria-label="First page"
-          className="min-h-[36px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           First
         </button>
@@ -103,7 +103,7 @@ export function Pagination({
           disabled={!hasPrevious}
           onClick={() => onPageChange(page - 1)}
           aria-label="Previous page"
-          className="min-h-[36px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Prev
         </button>
@@ -113,7 +113,7 @@ export function Pagination({
             type="button"
             onClick={() => onPageChange(p)}
             aria-current={p === page ? "page" : undefined}
-            className={`min-h-[36px] min-w-[36px] rounded-[6px] px-2.5 py-1 font-bold transition ${
+            className={`min-h-[40px] min-w-[40px] rounded-[6px] px-2.5 py-1 font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${
               p === page
                 ? "bg-[#E32200] text-white"
                 : "border border-[#100D08]/20 text-[#100D08] hover:border-[#E32200] dark:border-white/20 dark:text-white"
@@ -127,7 +127,7 @@ export function Pagination({
           disabled={!hasNext}
           onClick={() => onPageChange(page + 1)}
           aria-label="Next page"
-          className="min-h-[36px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Next
         </button>
@@ -136,7 +136,7 @@ export function Pagination({
           disabled={!hasNext}
           onClick={() => onPageChange(totalPages)}
           aria-label="Last page"
-          className="min-h-[36px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Last
         </button>
@@ -180,6 +180,40 @@ export interface DataTableColumn<T> {
   sortable?: boolean;
   align?: "left" | "right" | "center";
   render: (row: T) => React.ReactNode;
+  exportValue?: (row: T) => string | number | boolean | null | undefined;
+}
+
+function escapeCsvCell(value: unknown): string {
+  const raw = value == null ? "" : String(value);
+  return `"${raw.replace(/"/g, '""')}"`;
+}
+
+export function exportRowsToCsv<T>(
+  filename: string,
+  columns: DataTableColumn<T>[],
+  rows: T[],
+): void {
+  const header = columns.map((c) => escapeCsvCell(c.header)).join(",");
+  const body = rows.map((row) =>
+    columns
+      .map((col) => {
+        if (col.exportValue) return escapeCsvCell(col.exportValue(row));
+        const rendered = col.render(row);
+        return escapeCsvCell(
+          typeof rendered === "string" || typeof rendered === "number" ? rendered : "",
+        );
+      })
+      .join(","),
+  );
+  const blob = new Blob([[header, ...body].join("\n")], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export interface DataTableProps<T> {
@@ -200,6 +234,8 @@ export interface DataTableProps<T> {
   onToggleRowSelection?: (key: string) => void;
   onToggleSelectAll?: (allSelected: boolean) => void;
   onRowClick?: (row: T) => void;
+  rowTestId?: (row: T) => string;
+  exportFilename?: string;
   testId?: string;
 }
 
@@ -221,6 +257,8 @@ export function DataTable<T>({
   onToggleRowSelection,
   onToggleSelectAll,
   onRowClick,
+  rowTestId,
+  exportFilename,
   testId = "data-table",
 }: DataTableProps<T>): React.ReactElement {
   if (isLoading) {
@@ -250,6 +288,18 @@ export function DataTable<T>({
       data-testid={testId}
       className="w-full overflow-x-auto rounded-[10px] border border-[#100D08]/10 bg-white dark:border-white/10 dark:bg-[#100D08]"
     >
+      {exportFilename ? (
+        <div className="flex items-center justify-end border-b border-[#100D08]/10 px-3 py-2 dark:border-white/10">
+          <button
+            type="button"
+            data-testid={`${testId}-export-csv`}
+            onClick={() => exportRowsToCsv(exportFilename, columns, rows)}
+            className="inline-flex min-h-8 items-center rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-2.5 text-xs font-bold text-[#100D08] hover:border-[#E32200] hover:bg-[#FBEEDB] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+          >
+            Export CSV
+          </button>
+        </div>
+      ) : null}
       <table className="min-w-full border-collapse text-left text-sm">
         <thead>
           <tr className="bg-[#FBEEDB] text-xs font-bold uppercase tracking-wider text-[#100D08] dark:bg-[#1C1813] dark:text-white">
@@ -300,6 +350,7 @@ export function DataTable<T>({
             return (
               <tr
                 key={key}
+                data-testid={rowTestId ? rowTestId(row) : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={`transition hover:bg-[#FBEEDB]/35 dark:hover:bg-[#1C1813] ${
                   onRowClick ? "cursor-pointer" : ""

@@ -239,25 +239,49 @@ export function CreativeStudioWorkspace({
       {tab === "dashboard" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <PulseCard title="Creatives">
+            <PulseCard title="Creatives"
+        hint={{
+          what: "Displays and manages creatives controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes creatives governance and day-to-day workflow execution.",
+        }}
+      >
               <div className="text-2xl font-bold">{documents.length}</div>
               <p className="text-xs text-[#4A433B] dark:text-neutral-400">
                 Approved: {documents.filter((d) => d.approval_status === "APPROVED").length}
               </p>
             </PulseCard>
-            <PulseCard title="Brand Assets">
+            <PulseCard title="Brand Assets"
+        hint={{
+          what: "Displays and manages brand assets controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes brand assets governance and day-to-day workflow execution.",
+        }}
+      >
               <div className="text-2xl font-bold">{brandAssets.length}</div>
               <p className="text-xs text-[#4A433B] dark:text-neutral-400">
                 Unused: {unusedAssets.length}
               </p>
             </PulseCard>
-            <PulseCard title="Templates">
+            <PulseCard title="Templates"
+        hint={{
+          what: "Displays and manages templates controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes templates governance and day-to-day workflow execution.",
+        }}
+      >
               <div className="text-2xl font-bold">{templates.length}</div>
               <p className="text-xs text-[#4A433B] dark:text-neutral-400">
                 System & Tenant
               </p>
             </PulseCard>
-            <PulseCard title="Exports">
+            <PulseCard title="Exports"
+        hint={{
+          what: "Displays and manages exports controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes exports governance and day-to-day workflow execution.",
+        }}
+      >
               <div className="text-2xl font-bold">{exportsList.length}</div>
               <p className="text-xs text-[#4A433B] dark:text-neutral-400">
                 Storage: {usageDashboard?.storage_used_mb ?? 0} MB
@@ -265,7 +289,13 @@ export function CreativeStudioWorkspace({
             </PulseCard>
           </div>
 
-          <PulseCard title="Recent Creative Documents">
+          <PulseCard title="Recent Creative Documents"
+        hint={{
+          what: "Displays and manages recent creative documents controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes recent creative documents governance and day-to-day workflow execution.",
+        }}
+      >
             {documents.length === 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                 <span>

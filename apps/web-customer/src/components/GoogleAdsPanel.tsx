@@ -12,7 +12,7 @@ import type {
   GoogleAdsReportSummary,
   GoogleAdsStatusSummary,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -482,6 +482,13 @@ export function GoogleAdsPanel(): React.ReactElement {
 
       {/* Command Center Overview */}
       <PulseCard
+        icon={<ProviderBrandIcon providerKey="google_ads" size="md" />}
+        hint={{
+          what: "Google Ads MCC hierarchy, spend-safe campaign builder, and GAQL conversion metrics.",
+          when: "Syncs on OAuth connection, campaign approval, or GAQL report refresh.",
+          why: "Protects ad spend with approval gates and tracks ROAS/CPA.",
+          formula: "ROAS = Conversion Value / Ad Spend",
+        }}
         eyebrow={`Google Ads API ${statusQuery.data?.api_version ?? "v26"}`}
         title="Google Ads Command Center & Spend Safety Console"
         actions={
@@ -538,7 +545,13 @@ export function GoogleAdsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="OAuth 2.0 PKCE + MCC Hierarchy"
           title="Connect Google Ads & Map Business"
-        >
+        
+        hint={{
+          what: "Displays and manages connect google ads & map business controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connect google ads & map business governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs font-bold">
@@ -643,7 +656,14 @@ export function GoogleAdsPanel(): React.ReactElement {
               </button>
             </div>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages performance analytics & conversion actions controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes performance analytics & conversion actions governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="grid grid-cols-3 gap-2 text-xs">
             <select
               value={reportLevel}
@@ -713,6 +733,13 @@ export function GoogleAdsPanel(): React.ReactElement {
       <PulseCard
         eyebrow="Spend-Safe Campaign Builder"
         title="Campaigns, Budgets, Bidding & Approval Workflow"
+      
+        hint={{
+          what: "Displays and manages campaigns, budgets, bidding & approval workflow controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes campaigns, budgets, bidding & approval workflow governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
       >
         <form onSubmit={(e) => void handleCreateCampaign(e)} className="grid grid-cols-1 gap-3 md:grid-cols-6">
           <input
@@ -912,7 +939,13 @@ export function GoogleAdsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="Ad Groups & RSA Policy Honesty"
           title="Ad Groups & Responsive Search Ads"
-        >
+        
+        hint={{
+          what: "Displays and manages ad groups & responsive search ads controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes ad groups & responsive search ads governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-2 text-xs">
             <input
               type="text"
@@ -991,7 +1024,13 @@ export function GoogleAdsPanel(): React.ReactElement {
         <PulseCard
           eyebrow="Search Keywords & Match Types"
           title="Keywords & Targeting Controls"
-        >
+        
+        hint={{
+          what: "Displays and manages keywords & targeting controls controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes keywords & targeting controls governance and day-to-day workflow execution.",
+        }}
+      >
           {activeCampaign?.advertising_channel_type === "PERFORMANCE_MAX" ? (
             <p className="rounded bg-amber-100 p-3 text-xs font-semibold text-amber-950 dark:bg-amber-950/50 dark:text-amber-200">
               Performance Max uses automated inventory signals and AssetGroups; positive Search

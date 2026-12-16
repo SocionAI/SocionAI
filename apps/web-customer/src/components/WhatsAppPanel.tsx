@@ -16,7 +16,7 @@ import type {
   WhatsAppWalletAccount,
   WhatsAppWalletTransaction,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -450,6 +450,12 @@ export function WhatsAppPanel(): React.ReactElement {
       {/* Command Center Overview */}
       <PulseCard
         eyebrow="Cloud API v25.0"
+        icon={<ProviderBrandIcon providerKey="whatsapp" size="md" />}
+        hint={{
+          what: "WhatsApp Business Cloud API pre-approved template messaging and wallet balance.",
+          when: "Updates on template approval sync and prepaid message settlement.",
+          why: "Ensures compliant template delivery and prevents balance-blocked sends.",
+        }}
         title="WhatsApp Business Platform Command Center"
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -502,7 +508,13 @@ export function WhatsAppPanel(): React.ReactElement {
         <PulseCard
           eyebrow="Embedded Signup & Asset Discovery"
           title="Connect WABA & Register Business Numbers"
-        >
+        
+        hint={{
+          what: "Displays and manages connect waba & register business numbers controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes connect waba & register business numbers governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs font-bold">
@@ -593,7 +605,13 @@ export function WhatsAppPanel(): React.ReactElement {
         </PulseCard>
 
         {/* Contacts & Opt-In Registry */}
-        <PulseCard eyebrow="Consent & 131049 Hygiene" title="Contacts & Opt-In Registry">
+        <PulseCard eyebrow="Consent & 131049 Hygiene" title="Contacts & Opt-In Registry"
+        hint={{
+          what: "Displays and manages contacts & opt-in registry controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes contacts & opt-in registry governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleUpsertContact(e)} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs font-bold">
@@ -656,6 +674,12 @@ export function WhatsAppPanel(): React.ReactElement {
       <PulseCard
         eyebrow="Team Inbox & 24h Window Engine"
         title="Conversations, Template Dispatch & Service Replies"
+      
+        hint={{
+          what: "Displays and manages conversations, template dispatch & service replies controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes conversations, template dispatch & service replies governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-2">
@@ -811,7 +835,13 @@ export function WhatsAppPanel(): React.ReactElement {
               Sync Templates
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages message templates (marketing, utility & authentication) controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes message templates (marketing, utility & authentication) governance and day-to-day workflow execution.",
+        }}
+      >
           <form onSubmit={(e) => void handleCreateTemplate(e)} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -888,7 +918,14 @@ export function WhatsAppPanel(): React.ReactElement {
               Query pricing_analytics
             </button>
           }
-        >
+        
+        hint={{
+          what: "Displays and manages template campaigns & per-message pricing analytics controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes template campaigns & per-message pricing analytics governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <form onSubmit={(e) => void handleLaunchCampaign(e)} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input

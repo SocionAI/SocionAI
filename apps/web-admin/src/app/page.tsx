@@ -6,33 +6,116 @@ import {
   EnvironmentBanner,
   FormErrorBanner,
   PageLoader,
-  StatusBadge,
-  ThemeToggle,
+  UserMenu,
   logoutCookieSession,
 } from "@damco/ui";
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Bot,
+  Briefcase,
+  Building2,
+  Cpu,
+  CreditCard,
+  FolderTree,
+  Gauge,
+  Globe,
+  HeartPulse,
+  LayoutDashboard,
+  LifeBuoy,
+  Palette,
+  Plug,
+  Rocket,
+  ServerCog,
+  ShieldCheck,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
 import { AdminAuthGate } from "@/components/AdminAuthGate";
-import { AdminAutomationMonitorPanel } from "@/components/AdminAutomationMonitorPanel";
-import { AdminBillingPanel } from "@/components/AdminBillingPanel";
-import { AdminBiPanel } from "@/components/AdminBiPanel";
-import { AdminCrmPanel } from "@/components/AdminCrmPanel";
-import { AdminIncidentsAlertsPanel } from "@/components/AdminIncidentsAlertsPanel";
-import { AdminJobsIntegrationsPanel } from "@/components/AdminJobsIntegrationsPanel";
-import { AdminMonitoringLogsPanel } from "@/components/AdminMonitoringLogsPanel";
-import { AdminOpsTelemetryPanel } from "@/components/AdminOpsTelemetryPanel";
-import { AdminOrganizationsPanel } from "@/components/AdminOrganizationsPanel";
-import { AdminOverviewPanel } from "@/components/AdminOverviewPanel";
-import { AdminReleaseGovernancePanel } from "@/components/AdminReleaseGovernancePanel";
-import { AdminSecurityAuditPanel } from "@/components/AdminSecurityAuditPanel";
-import { AdminServiceSetupPanel } from "@/components/AdminServiceSetupPanel";
-import { AdminSeoSettingsPanel } from "@/components/AdminSeoSettingsPanel";
-import { AdminSupportDrConfigPanel } from "@/components/AdminSupportDrConfigPanel";
-import { AdminTaxonomyBusinessPanel } from "@/components/AdminTaxonomyBusinessPanel";
-import { AdminCreativeStudioPanel } from "@/components/AdminCreativeStudioPanel";
-import { AiGovernancePanel } from "@/components/AiGovernancePanel";
-import { HealthAndJobsPanel } from "@/components/HealthAndJobsPanel";
 import { useAdminSessionStore } from "@/store/session";
+
+const TabLoader = (): React.ReactElement => (
+  <PageLoader title="Loading module..." subtitle="Preparing governance workspace" />
+);
+
+const AdminAutomationMonitorPanel = dynamic(
+  () => import("@/components/AdminAutomationMonitorPanel").then((m) => m.AdminAutomationMonitorPanel),
+  { loading: TabLoader },
+);
+const AdminBillingPanel = dynamic(
+  () => import("@/components/AdminBillingPanel").then((m) => m.AdminBillingPanel),
+  { loading: TabLoader },
+);
+const AdminBiPanel = dynamic(
+  () => import("@/components/AdminBiPanel").then((m) => m.AdminBiPanel),
+  { loading: TabLoader },
+);
+const AdminCrmPanel = dynamic(
+  () => import("@/components/AdminCrmPanel").then((m) => m.AdminCrmPanel),
+  { loading: TabLoader },
+);
+const AdminIncidentsAlertsPanel = dynamic(
+  () => import("@/components/AdminIncidentsAlertsPanel").then((m) => m.AdminIncidentsAlertsPanel),
+  { loading: TabLoader },
+);
+const AdminJobsIntegrationsPanel = dynamic(
+  () => import("@/components/AdminJobsIntegrationsPanel").then((m) => m.AdminJobsIntegrationsPanel),
+  { loading: TabLoader },
+);
+const AdminMonitoringLogsPanel = dynamic(
+  () => import("@/components/AdminMonitoringLogsPanel").then((m) => m.AdminMonitoringLogsPanel),
+  { loading: TabLoader },
+);
+const AdminOpsTelemetryPanel = dynamic(
+  () => import("@/components/AdminOpsTelemetryPanel").then((m) => m.AdminOpsTelemetryPanel),
+  { loading: TabLoader },
+);
+const AdminOrganizationsPanel = dynamic(
+  () => import("@/components/AdminOrganizationsPanel").then((m) => m.AdminOrganizationsPanel),
+  { loading: TabLoader },
+);
+const AdminOverviewPanel = dynamic(
+  () => import("@/components/AdminOverviewPanel").then((m) => m.AdminOverviewPanel),
+  { loading: TabLoader },
+);
+const AdminReleaseGovernancePanel = dynamic(
+  () => import("@/components/AdminReleaseGovernancePanel").then((m) => m.AdminReleaseGovernancePanel),
+  { loading: TabLoader },
+);
+const AdminSecurityAuditPanel = dynamic(
+  () => import("@/components/AdminSecurityAuditPanel").then((m) => m.AdminSecurityAuditPanel),
+  { loading: TabLoader },
+);
+const AdminServiceSetupPanel = dynamic(
+  () => import("@/components/AdminServiceSetupPanel").then((m) => m.AdminServiceSetupPanel),
+  { loading: TabLoader },
+);
+const AdminSeoSettingsPanel = dynamic(
+  () => import("@/components/AdminSeoSettingsPanel").then((m) => m.AdminSeoSettingsPanel),
+  { loading: TabLoader },
+);
+const AdminSupportDrConfigPanel = dynamic(
+  () => import("@/components/AdminSupportDrConfigPanel").then((m) => m.AdminSupportDrConfigPanel),
+  { loading: TabLoader },
+);
+const AdminTaxonomyBusinessPanel = dynamic(
+  () => import("@/components/AdminTaxonomyBusinessPanel").then((m) => m.AdminTaxonomyBusinessPanel),
+  { loading: TabLoader },
+);
+const AdminCreativeStudioPanel = dynamic(
+  () => import("@/components/AdminCreativeStudioPanel").then((m) => m.AdminCreativeStudioPanel),
+  { loading: TabLoader },
+);
+const AiGovernancePanel = dynamic(
+  () => import("@/components/AiGovernancePanel").then((m) => m.AiGovernancePanel),
+  { loading: TabLoader },
+);
+const HealthAndJobsPanel = dynamic(
+  () => import("@/components/HealthAndJobsPanel").then((m) => m.HealthAndJobsPanel),
+  { loading: TabLoader },
+);
 
 type AdminTab =
   | "overview"
@@ -66,6 +149,18 @@ export default function AdminDashboardPage(): React.ReactElement {
   useEffect(() => {
     hydrateFromStorage();
   }, [hydrateFromStorage]);
+
+  useEffect(() => {
+    const syncFromUrl = (): void => {
+      const tabParam = new URL(window.location.href).searchParams.get("tab");
+      if (tabParam) {
+        setActiveTab(tabParam as AdminTab);
+      }
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const handleLogout = async (): Promise<void> => {
     if (loggingOut) return;
@@ -101,29 +196,43 @@ export default function AdminDashboardPage(): React.ReactElement {
     );
   }
 
-  const tabs: Array<{ id: AdminTab; label: string }> = [
-    { id: "overview", label: "Platform Overview" },
-    { id: "health", label: "Health & Celery Jobs" },
-    { id: "monitoring_logs", label: "Services, APM & Logs" },
-    { id: "incidents_alerts", label: "Incidents & Status" },
-    { id: "jobs_integrations", label: "Jobs, Integrations & Usage" },
-    { id: "security_audit", label: "Security & Audit" },
-    { id: "support_dr", label: "Support, SLA, DR & Config" },
-    { id: "releases", label: "Releases, Approvals & Deploy" },
-    { id: "ops", label: "Monitoring, Tests & Users" },
-    { id: "automations", label: "Automation Monitoring" },
-    { id: "crm_governance", label: "CRM Governance" },
-    { id: "bi", label: "Platform BI & Reporting" },
-    { id: "seo_settings", label: "SEO & Crawler Governance" },
-    { id: "ai_governance", label: "AI Providers & Models" },
-    { id: "service_setup", label: "Setup & Service Connections" },
-    { id: "creative_governance", label: "Creative Studio & Templates" },
-    { id: "organizations", label: "Organizations" },
-    { id: "billing", label: "Plans & Coupons" },
-    { id: "taxonomy", label: "Taxonomy & Businesses" },
+  const groupIcons: Record<string, React.ReactNode> = {
+    Overview: <LayoutDashboard className="h-3.5 w-3.5" />,
+    Operations: <Activity className="h-3.5 w-3.5" />,
+    Governance: <ShieldCheck className="h-3.5 w-3.5" />,
+    "AI & Creative": <Cpu className="h-3.5 w-3.5" />,
+    "Tenants & Billing": <Building2 className="h-3.5 w-3.5" />,
+  };
+
+  const tabs: Array<{ id: AdminTab; label: string; shortLabel?: string; group: string; icon: React.ReactNode }> = [
+    { id: "overview", label: "Platform Overview", shortLabel: "Overview", group: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "bi", label: "Platform BI & Reporting", shortLabel: "BI", group: "Overview", icon: <BarChart3 className="h-4 w-4" /> },
+    { id: "health", label: "Health & Celery Jobs", shortLabel: "Health", group: "Operations", icon: <HeartPulse className="h-4 w-4" /> },
+    { id: "monitoring_logs", label: "Services, APM & Logs", shortLabel: "APM", group: "Operations", icon: <Activity className="h-4 w-4" /> },
+    { id: "incidents_alerts", label: "Incidents & Status", group: "Operations", icon: <AlertTriangle className="h-4 w-4" /> },
+    { id: "jobs_integrations", label: "Jobs, Integrations & Usage", group: "Operations", icon: <ServerCog className="h-4 w-4" /> },
+    { id: "automations", label: "Automation Monitoring", group: "Operations", icon: <Bot className="h-4 w-4" /> },
+    { id: "ops", label: "Monitoring, Tests & Users", group: "Operations", icon: <Gauge className="h-4 w-4" /> },
+    { id: "security_audit", label: "Security & Audit", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: "releases", label: "Releases, Approvals & Deploy", group: "Governance", icon: <Rocket className="h-4 w-4" /> },
+    { id: "support_dr", label: "Support, SLA, DR & Config", group: "Governance", icon: <LifeBuoy className="h-4 w-4" /> },
+    { id: "crm_governance", label: "CRM Governance", group: "Governance", icon: <Briefcase className="h-4 w-4" /> },
+    { id: "seo_settings", label: "SEO & Crawler Governance", group: "Governance", icon: <Globe className="h-4 w-4" /> },
+    { id: "ai_governance", label: "AI Providers & Models", group: "AI & Creative", icon: <Cpu className="h-4 w-4" /> },
+    { id: "creative_governance", label: "Creative Studio & Templates", group: "AI & Creative", icon: <Palette className="h-4 w-4" /> },
+    { id: "service_setup", label: "Setup & Service Connections", group: "AI & Creative", icon: <Plug className="h-4 w-4" /> },
+    { id: "organizations", label: "Organizations", group: "Tenants & Billing", icon: <Building2 className="h-4 w-4" /> },
+    { id: "billing", label: "Plans & Coupons", group: "Tenants & Billing", icon: <CreditCard className="h-4 w-4" /> },
+    { id: "taxonomy", label: "Taxonomy & Businesses", group: "Tenants & Billing", icon: <FolderTree className="h-4 w-4" /> },
   ];
 
   const navigateTab = (id: string): void => {
+    const url = new URL(window.location.href);
+    if (id === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", id);
+    if (url.toString() !== window.location.href) {
+      window.history.pushState(null, "", url);
+    }
     setActiveTab(id as AdminTab);
   };
 
@@ -134,30 +243,45 @@ export default function AdminDashboardPage(): React.ReactElement {
       navAriaLabel="Admin Console Navigation"
       navTestIdPrefix="admin-nav"
       items={tabs}
+      groupIcons={groupIcons}
       activeId={activeTab}
       onNavigate={navigateTab}
       banner={<EnvironmentBanner />}
       leading={<BrandLogo size="standard" />}
       trailing={
-        <>
-          <div className="flex min-h-10 items-center gap-2 rounded-[6px] bg-[#FBEEDB] px-3 text-xs font-bold text-[#100D08] dark:bg-[#26201A] dark:text-white">
-            <span data-testid="admin-user-email" className="hidden sm:inline">
-              {user.email}
-            </span>
-            <StatusBadge status="ACTIVE" />
-          </div>
-          <ThemeToggle />
-          <button
-            type="button"
-            data-testid="admin-logout-btn"
-            disabled={loggingOut}
-            aria-busy={loggingOut}
-            onClick={() => void handleLogout()}
-            className="min-h-10 rounded-[6px] bg-[#100D08] px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
-          >
-            {loggingOut ? "Signing out..." : "Sign Out"}
-          </button>
-        </>
+        <UserMenu
+          email={user.email}
+          displayName={user.full_name}
+          organizationLabel="Platform Control Center"
+          roleLabel={user.platform_role || "SUPER_ADMIN"}
+          statusLabel="ACTIVE"
+          statusTone="brand"
+          triggerTestId="admin-user-menu-trigger"
+          emailTestId="admin-user-email"
+          logoutTestId="admin-logout-btn"
+          signingOut={loggingOut}
+          onSignOut={() => void handleLogout()}
+          quickLinks={[
+            {
+              id: "setup",
+              label: "Setup & Service Connections",
+              icon: <Plug className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("service_setup"),
+            },
+            {
+              id: "security",
+              label: "Security & Audit",
+              icon: <ShieldCheck className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("security_audit"),
+            },
+            {
+              id: "support",
+              label: "Support, SLA, DR & Config",
+              icon: <LifeBuoy className="h-3.5 w-3.5" />,
+              onSelect: () => navigateTab("support_dr"),
+            },
+          ]}
+        />
       }
     >
         <FormErrorBanner message={logoutError} />

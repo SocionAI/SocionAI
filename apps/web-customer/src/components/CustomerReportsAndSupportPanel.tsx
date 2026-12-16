@@ -155,6 +155,12 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
             System Status Page
           </Link>
         }
+      
+        hint={{
+          what: "Displays and manages open platform support tickets controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes open platform support tickets governance and day-to-day workflow execution.",
+        }}
       >
         {feedback && (
           <p className="mb-3 rounded bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333]">

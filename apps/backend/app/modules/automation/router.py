@@ -10,7 +10,8 @@ from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
 from app.core.tenancy import TenantContext, require_permission, require_platform_permission
-from app.modules.automation import service
+from app.modules.automation import agent_orchestrator, service
+from app.modules.automation.agent_orchestrator import AgentControlDTO, AgentModeUpdateDTO
 from app.modules.automation.models import AutomationRun, AutomationWorkflow
 from app.modules.automation.schemas import (
     Graph,
@@ -47,6 +48,29 @@ async def admin_overview(
 @router.get("/dashboard")
 async def dashboard(db: Session, ctx: Viewer) -> StandardResponseEnvelope[dict]:
     return StandardResponseEnvelope(data=await service.dashboard(db, ctx))
+
+
+@router.get("/agent/state")
+async def get_agent_state(db: Session, ctx: Viewer) -> StandardResponseEnvelope[dict]:
+    return StandardResponseEnvelope(data=await agent_orchestrator.build_agent_state(db, ctx))
+
+
+@router.post("/agent/mode")
+async def update_agent_mode(
+    dto: AgentModeUpdateDTO, db: Session, ctx: Manager
+) -> StandardResponseEnvelope[dict]:
+    return StandardResponseEnvelope(
+        data=await agent_orchestrator.set_agent_mode(db, ctx, dto.mode)
+    )
+
+
+@router.post("/agent/control")
+async def control_agent_run(
+    dto: AgentControlDTO, db: Session, ctx: Executor
+) -> StandardResponseEnvelope[dict]:
+    return StandardResponseEnvelope(
+        data=await agent_orchestrator.control_agent(db, ctx, dto.action)
+    )
 
 
 @router.post("/validate")

@@ -14,7 +14,7 @@ import type {
   YouTubeUploadSession,
   YouTubeVideo,
 } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -628,6 +628,13 @@ export function YouTubePanel(): React.ReactElement {
       {/* 1. Command Center Status & Quota Overview */}
       <PulseCard
         title="YouTube Data API v3 & Analytics Studio"
+        icon={<ProviderBrandIcon providerKey="youtube" size="md" />}
+        hint={{
+          what: "YouTube channel uploads, metadata management, and Data API v3 quota tracking.",
+          when: "Recalculated after every video upload or channel analytics sync.",
+          why: "Prevents exceeding the daily 10,000-unit YouTube Data API quota.",
+          formula: "Quota Used % = (Quota Units Used Today / Daily Quota Limit) * 100",
+        }}
         eyebrow={`Daily Quota ${statusData?.quota_units_used_today ?? 0}/${statusData?.quota_daily_limit ?? 10000} units • Uploads ${statusData?.upload_calls_used_today ?? 0}/${statusData?.upload_daily_limit ?? 100}`}
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
@@ -704,7 +711,13 @@ export function YouTubePanel(): React.ReactElement {
         <PulseCard
           title="YouTube Channels & Google OIDC Identity"
           eyebrow="Channels discovered via channels.list(mine=true)"
-        >
+        
+        hint={{
+          what: "Displays and manages youtube channels & google oidc identity controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes youtube channels & google oidc identity governance and day-to-day workflow execution.",
+        }}
+      >
           {channels.length === 0 ? (
             <p className="text-xs opacity-70" data-testid="youtube-no-channels-msg">
               No YouTube channels discovered yet. Connect a Google account that owns or manages a
@@ -778,7 +791,13 @@ export function YouTubePanel(): React.ReactElement {
           )}
         </PulseCard>
 
-        <PulseCard title="Channel-to-Business Mapping" eyebrow="Tenant & Branch Assignment">
+        <PulseCard title="Channel-to-Business Mapping" eyebrow="Tenant & Branch Assignment"
+        hint={{
+          what: "Displays and manages channel-to-business mapping controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes channel-to-business mapping governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="space-y-3">
             <select
               aria-label="YouTube Channel to Map"
@@ -858,6 +877,12 @@ export function YouTubePanel(): React.ReactElement {
       <PulseCard
         title="Video Upload, Resumable Sessions & Scheduling Workbench"
         eyebrow="Direct-to-S3 Pre-sign • 256 KB Chunk Alignment • Shorts Auto-Classification"
+      
+        hint={{
+          what: "Displays and manages video upload, resumable sessions & scheduling workbench controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes video upload, resumable sessions & scheduling workbench governance and day-to-day workflow execution.",
+        }}
       >
         <div className="grid gap-6 md:grid-cols-2">
           {/* Media Pre-sign */}
@@ -1187,7 +1212,13 @@ export function YouTubePanel(): React.ReactElement {
         <PulseCard
           title="YouTube Comments & Manual Moderation"
           eyebrow="Zero AI Auto-Publishing • Explicit Operator Approval"
-        >
+        
+        hint={{
+          what: "Displays and manages youtube comments & manual moderation controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes youtube comments & manual moderation governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-3 flex justify-end">
             <button
               type="button"
@@ -1297,7 +1328,13 @@ export function YouTubePanel(): React.ReactElement {
           </div>
         </PulseCard>
 
-        <PulseCard title="YouTube Playlist Management" eyebrow="playlists & playlistItems">
+        <PulseCard title="YouTube Playlist Management" eyebrow="playlists & playlistItems"
+        hint={{
+          what: "Displays and manages youtube playlist management controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes youtube playlist management governance and day-to-day workflow execution.",
+        }}
+      >
           <div className="mb-3 flex flex-wrap gap-2">
             <input
               type="text"
@@ -1397,6 +1434,13 @@ export function YouTubePanel(): React.ReactElement {
       <PulseCard
         title="YouTube Analytics API v2 & Multi-Video Comparison"
         eyebrow="Time-Series Watch Time, Retention, Subscribers & Engagement (48–72h Latency)"
+      
+        hint={{
+          what: "Displays and manages youtube analytics api v2 & multi-video comparison controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes youtube analytics api v2 & multi-video comparison governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <input
@@ -1477,37 +1521,60 @@ export function YouTubePanel(): React.ReactElement {
         )}
 
         {comparisonResults.length > 0 && (
-          <div className="mt-4 overflow-x-auto rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15">
-            <h4 className="mb-2 font-bold uppercase tracking-wider">Video Comparison Matrix</h4>
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-[#100D08]/10 dark:border-white/10">
-                  <th className="py-1">Video Title</th>
-                  <th className="py-1">Views</th>
-                  <th className="py-1">Watch Min</th>
-                  <th className="py-1">Likes</th>
-                  <th className="py-1">Comments</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparisonResults.map((c) => (
-                  <tr key={c.video_db_id}>
-                    <td className="py-1 font-semibold">{c.title}</td>
-                    <td className="py-1">{c.total_views}</td>
-                    <td className="py-1">{c.total_minutes_watched.toFixed(1)}</td>
-                    <td className="py-1">{c.total_likes}</td>
-                    <td className="py-1">{c.total_comments}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-4 space-y-2 rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15">
+            <h4 className="font-bold uppercase tracking-wider">Video Comparison Matrix</h4>
+            <DataTable
+              testId="youtube-comparison-table"
+              exportFilename="youtube-video-comparison"
+              rows={comparisonResults}
+              rowKey={(c) => c.video_db_id}
+              columns={[
+                {
+                  key: "title",
+                  header: "Video Title",
+                  exportValue: (c) => c.title,
+                  render: (c) => <span className="font-semibold">{c.title}</span>,
+                },
+                {
+                  key: "total_views",
+                  header: "Views",
+                  exportValue: (c) => c.total_views,
+                  render: (c) => c.total_views,
+                },
+                {
+                  key: "total_minutes_watched",
+                  header: "Watch Min",
+                  exportValue: (c) => c.total_minutes_watched.toFixed(1),
+                  render: (c) => c.total_minutes_watched.toFixed(1),
+                },
+                {
+                  key: "total_likes",
+                  header: "Likes",
+                  exportValue: (c) => c.total_likes,
+                  render: (c) => c.total_likes,
+                },
+                {
+                  key: "total_comments",
+                  header: "Comments",
+                  exportValue: (c) => c.total_comments,
+                  render: (c) => c.total_comments,
+                },
+              ]}
+            />
           </div>
         )}
       </PulseCard>
 
       {/* 6. Capability Matrix & Quota Telemetry Footer */}
       <div className="grid gap-6 md:grid-cols-2">
-        <PulseCard title="Verified Provider Capabilities" eyebrow="youtube & youtube_analytics">
+        <PulseCard title="Verified Provider Capabilities" eyebrow="youtube & youtube_analytics"
+        hint={{
+          what: "Displays and manages verified provider capabilities controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes verified provider capabilities governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="flex flex-wrap gap-2 text-[11px]">
             {capabilities.map((cap) => (
               <span
@@ -1524,7 +1591,14 @@ export function YouTubePanel(): React.ReactElement {
           </div>
         </PulseCard>
 
-        <PulseCard title="Quota & Sync Telemetry" eyebrow="Latest API Units & Uploads">
+        <PulseCard title="Quota & Sync Telemetry" eyebrow="Latest API Units & Uploads"
+        hint={{
+          what: "Displays and manages quota & sync telemetry controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes quota & sync telemetry governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
           <div className="space-y-1.5 text-xs">
             {syncLogs.slice(0, 6).map((log) => (
               <div key={log.id} className="flex items-center justify-between">

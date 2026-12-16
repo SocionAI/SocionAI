@@ -1,7 +1,7 @@
 "use client";
 
 import type { PublicStatusPageDTO } from "@damco/ts-types";
-import { BrandLogo, PulseCard, StatusBadge, ThemeToggle, apiRequest } from "@damco/ui";
+import { EnvironmentBanner, PublicHeader, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import React from "react";
@@ -17,28 +17,19 @@ export default function PublicSystemStatusPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#100D08] dark:bg-[#100D08] dark:text-white">
-      <header className="border-b border-[#E5DDD5] bg-white px-4 py-4 sm:px-6 dark:border-[#3A322C] dark:bg-[#181410]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <BrandLogo size="standard" />
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
-                System Status & Maintenance
-              </p>
-              <h1 className="text-lg font-bold">GBS AI Platform Status</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <Link
-              href="/"
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
-            >
-              Back to Portal
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader
+        eyebrow="System Status & Maintenance"
+        title="GBS AI Platform Status"
+        banner={<EnvironmentBanner />}
+        trailing={
+          <Link
+            href="/"
+            className="inline-flex min-h-10 items-center rounded-[6px] bg-[#100D08] px-3 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+          >
+            Back to Portal
+          </Link>
+        }
+      />
 
       <main className="mx-auto max-w-5xl space-y-6 p-6">
         <PulseCard

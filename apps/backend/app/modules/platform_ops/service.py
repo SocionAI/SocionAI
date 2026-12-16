@@ -58,6 +58,7 @@ from app.modules.platform_ops.models import (
     SupportTicketStatus,
     TestRunStatus,
 )
+from app.modules.platform_ops.ops_models import PlatformOperationalConfig
 from app.modules.platform_ops.schemas import (
     BackupCreateDTO,
     DeploymentTriggerDTO,
@@ -71,6 +72,7 @@ from app.modules.platform_ops.schemas import (
     SupportTicketAdminUpdateDTO,
     SupportTicketCreateDTO,
     TestRunCreateDTO,
+    TopBannerConfigDTO,
 )
 from app.modules.publishing import service as publishing_service
 from app.modules.tenancy import services as tenancy_service
@@ -343,6 +345,33 @@ async def get_public_environment_banner(db: AsyncSession) -> dict[str, Any]:
         .scalars()
         .all()
     )
+    banner_rows = list(
+        (
+            await db.execute(
+                select(PlatformOperationalConfig).where(
+                    PlatformOperationalConfig.config_key == "top_banner_config",
+                    PlatformOperationalConfig.environment_key.in_([env_key_lookup, "ALL"]),
+                    PlatformOperationalConfig.is_runtime_safe.is_(True),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    chosen_banner = next(
+        (r for r in banner_rows if r.environment_key == env_key_lookup),
+        banner_rows[0] if banner_rows else None,
+    )
+    banner_payload = (
+        TopBannerConfigDTO(**chosen_banner.value_json).model_dump()
+        if chosen_banner and isinstance(chosen_banner.value_json, dict)
+        else TopBannerConfigDTO(
+            banner_enabled=True,
+            banner_mode="environment",
+            banner_tone="brand",
+            banner_animated=True,
+        ).model_dump()
+    )
     return {
         "environment": settings.ENVIRONMENT,
         "environment_tier": tier,
@@ -354,7 +383,56 @@ async def get_public_environment_banner(db: AsyncSession) -> dict[str, Any]:
         "sandbox_mode": bool(settings.ENABLE_SANDBOX_MODE),
         "debug_mode": bool(settings.DEBUG),
         "feature_flags": {f.flag_key: f.is_enabled for f in flags},
+        "banner": banner_payload,
     }
+
+
+async def upsert_top_banner_config(
+    db: AsyncSession,
+    *,
+    dto: TopBannerConfigDTO,
+    environment_key: str,
+    actor: User,
+) -> dict[str, Any]:
+    """Persist Admin-configured top banner (Environment / Notification / Coupon) for a tier."""
+    env_key = environment_key.strip().upper()
+    if env_key not in ("DEV", "QA", "PROD", "SANDBOX", "ALL"):
+        raise ValidationException("environment_key must be DEV, QA, PROD, SANDBOX, or ALL.")
+    existing = (
+        await db.execute(
+            select(PlatformOperationalConfig).where(
+                PlatformOperationalConfig.config_key == "top_banner_config",
+                PlatformOperationalConfig.environment_key == env_key,
+            )
+        )
+    ).scalar_one_or_none()
+    payload = dto.model_dump()
+    if existing is None:
+        existing = PlatformOperationalConfig(
+            config_key="top_banner_config",
+            environment_key=env_key,
+            category="UI_BANNER",
+            value_json=payload,
+            description="Dynamic top banner configuration (environment, notification, or coupon).",
+            is_runtime_safe=True,
+            updated_by_user_id=actor.id,
+        )
+        db.add(existing)
+    else:
+        existing.value_json = payload
+        existing.updated_by_user_id = actor.id
+    db.add(
+        PlatformOpsAuditLog(
+            actor_user_id=actor.id,
+            actor_email=actor.email,
+            action="platform.banner.updated",
+            resource_type="platform_operational_config",
+            resource_id=f"top_banner_config:{env_key}",
+            details_json=payload,
+        )
+    )
+    await db.flush()
+    return payload
 
 
 async def list_environments(db: AsyncSession) -> list[PlatformEnvironment]:

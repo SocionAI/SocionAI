@@ -105,7 +105,13 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
         <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
-      <PulseCard eyebrow="BACKGROUND JOB OPERATIONS" title="Celery Queue Executions & Beat Schedules">
+      <PulseCard eyebrow="BACKGROUND JOB OPERATIONS" title="Celery Queue Executions & Beat Schedules"
+        hint={{
+          what: "Displays and manages celery queue executions & beat schedules controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes celery queue executions & beat schedules governance and day-to-day workflow execution.",
+        }}
+      >
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           <select
             aria-label="Filter job queue"
@@ -197,7 +203,14 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
         )}
       </PulseCard>
 
-      <PulseCard eyebrow="INTEGRATION HEALTH" title="Social, Ads, Analytics, AI & Email Providers">
+      <PulseCard eyebrow="INTEGRATION HEALTH" title="Social, Ads, Analytics, AI & Email Providers"
+        hint={{
+          what: "Displays and manages social, ads, analytics, ai & email providers controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes social, ads, analytics, ai & email providers governance and day-to-day workflow execution.",
+          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+        }}
+      >
         {integrationsQuery.data && (
           <div className="space-y-4 text-xs">
             <p className="opacity-75">{integrationsQuery.data.quota_disclaimer}</p>
@@ -232,7 +245,14 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
       </PulseCard>
 
       {usageQuery.data && (
-        <PulseCard eyebrow="USAGE & RESOURCE GOVERNANCE" title="Subscription, AI & Storage Consumption">
+        <PulseCard eyebrow="USAGE & RESOURCE GOVERNANCE" title="Subscription, AI & Storage Consumption"
+        hint={{
+          what: "Displays and manages subscription, ai & storage consumption controls, records, and operational status.",
+          when: "Updates automatically on load and after mutations or background syncs.",
+          why: "Centralizes subscription, ai & storage consumption governance and day-to-day workflow execution.",
+          formula: "Net Total = SUM(Settled Line Items) - SUM(Applied Credits / Discounts)",
+        }}
+      >
           <div className="grid gap-3 sm:grid-cols-3 text-xs">
             <div className="rounded border p-3">
               <p className="font-bold uppercase">AI Consumption</p>

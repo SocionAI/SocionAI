@@ -53,6 +53,7 @@ from app.modules.platform_ops.schemas import (
     SupportTicketCreateDTO,
     SupportTicketDTO,
     TestRunCreateDTO,
+    TopBannerConfigDTO,
 )
 
 router = APIRouter(prefix="/platform", tags=["Platform Control Center & Release Governance"])
@@ -72,6 +73,26 @@ async def get_public_environment_endpoint(
 ) -> StandardResponseEnvelope[PublicEnvironmentBannerDTO]:
     data = await service.get_public_environment_banner(db)
     return StandardResponseEnvelope(data=PublicEnvironmentBannerDTO(**data))
+
+
+@router.put(
+    "/banner",
+    response_model=StandardResponseEnvelope[TopBannerConfigDTO],
+    summary="Configure Dynamic Top Banner (Environment / Notification / Coupon)",
+)
+async def upsert_top_banner_endpoint(
+    dto: TopBannerConfigDTO,
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.CONFIG_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    environment_key: str = Query(default="ALL"),
+) -> StandardResponseEnvelope[TopBannerConfigDTO]:
+    payload = await service.upsert_top_banner_config(
+        db, dto=dto, environment_key=environment_key, actor=actor
+    )
+    await db.commit()
+    return StandardResponseEnvelope(data=TopBannerConfigDTO(**payload))
 
 
 @router.get(
