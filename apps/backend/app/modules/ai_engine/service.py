@@ -3711,3 +3711,122 @@ async def get_media_asset_for_publishing(
     if row is None:
         raise ResourceNotFoundException("AiGeneratedMediaAsset", str(media_asset_id))
     return await _serialize_media_asset(row)
+
+
+async def research_linkedin_topic(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+    business_id: uuid.UUID,
+    industry: str | None = None,
+    audience: str | None = None,
+    tone: str | None = None,
+    writing_style: str | None = None,
+    provider_key: str | None = None,
+    model_key: str | None = None,
+) -> dict[str, Any]:
+    """Generate a fresh trending LinkedIn topic, hook/angle, and visual image prompt."""
+    if not tenant_context.has_permission(Permission.AI_GENERATE_COPY.value):
+        raise PermissionDeniedException(Permission.AI_GENERATE_COPY.value)
+    await seed_ai_catalog(db)
+    org_id = tenant_context.organization.id
+    await _enforce_tenant_rpm_limit(db, organization_id=org_id, provider_key=provider_key)
+    brand_ctx = await assemble_brand_context(
+        db, tenant_context=tenant_context, business_id=business_id
+    )
+
+    recent_titles = list(
+        (
+            await db.execute(
+                select(AiGeneratedContent.title)
+                .where(
+                    AiGeneratedContent.organization_id == org_id,
+                    AiGeneratedContent.business_id == business_id,
+                    AiGeneratedContent.platform == "linkedin",
+                    AiGeneratedContent.is_deleted.is_(False),
+                )
+                .order_by(desc(AiGeneratedContent.created_at))
+                .limit(10)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    ind = (industry or brand_ctx.category_or_type or "B2B Technology").strip()
+    aud = (
+        audience or brand_ctx.target_audience or "Founders, executives, and growth leaders"
+    ).strip()
+    voice = (
+        tone or writing_style or brand_ctx.voice_tone or "authoritative, practical, authentic"
+    ).strip()
+    avoid_block = (
+        f"Avoid repeating these recent topics: {', '.join(t for t in recent_titles if t)}."
+        if recent_titles
+        else ""
+    )
+
+    system_prompt = (
+        f"You are an expert LinkedIn B2B content strategist for {brand_ctx.business_name} ({ind}). "
+        f"Audience: {aud}. Brand voice: {voice}. "
+        "Return strict JSON with keys: topic (concise 8-14 word trending LinkedIn topic), "
+        "hook (scroll-stopping opening 1-2 sentence hook under 200 chars), "
+        "angle (strategic industry angle and 3 key talking points), "
+        "image_prompt (clean editorial/corporate visual prompt for DALL-E / GPT Image with no text overlay), "
+        "hashtags (array of 3-5 relevant LinkedIn hashtags without #)."
+    )
+    user_prompt = (
+        f"Identify one high-engagement, timely LinkedIn thought-leadership topic in {ind} "
+        f"that converts followers into clients for {brand_ctx.business_name}. {avoid_block}"
+    ).strip()
+
+    res, _trail = await execute_text_with_failover(
+        db,
+        organization_id=org_id,
+        request=AiGenerationRequest(
+            model_key=model_key or "",
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=0.75,
+            max_tokens=700,
+            response_mime_type="application/json",
+            metadata={
+                "business_name": brand_ctx.business_name,
+                "platform": "linkedin",
+                "topic": f"Trending {ind} LinkedIn Insights",
+            },
+        ),
+        preferred_provider_key=provider_key or "openai",
+    )
+    struct = res.structured_json if isinstance(res.structured_json, dict) else {}
+    topic = str(
+        struct.get("topic")
+        or struct.get("headline")
+        or f"Practical {ind} Playbook for {brand_ctx.business_name} Leaders"
+    ).strip()[:240]
+    hook = str(
+        struct.get("hook")
+        or f"Most teams in {ind} overlook this lever—here is what actually drives results."
+    ).strip()[:400]
+    angle = str(
+        struct.get("angle")
+        or f"Hook: {hook}\nFocus on measurable outcomes, authentic lessons, and a clear client CTA."
+    ).strip()[:1200]
+    image_prompt = str(
+        struct.get("image_prompt")
+        or f"Modern editorial photograph representing {topic} for {ind} professionals, natural studio lighting, clean composition, no text"
+    ).strip()[:1000]
+    raw_tags = struct.get("hashtags")
+    hashtags = (
+        [str(t).lstrip("#").strip() for t in raw_tags if str(t).strip()][:5]
+        if isinstance(raw_tags, list) and raw_tags
+        else ["LinkedIn", ind.replace(" ", "")[:24], "Leadership"]
+    )
+    return {
+        "topic": topic,
+        "hook": hook,
+        "angle": angle,
+        "image_prompt": image_prompt,
+        "hashtags": hashtags,
+        "provider_key": res.provider_key,
+        "model_key": res.model_key,
+    }

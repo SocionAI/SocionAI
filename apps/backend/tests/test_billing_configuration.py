@@ -13,6 +13,8 @@ from app.core.config import Settings
 from app.core.exceptions import BasePlatformException
 from app.modules.billing.gateways import factory
 from app.modules.billing.gateways.mock import SandboxMockPaymentGatewayAdapter
+from app.modules.billing.gateways.razorpay import RazorpayPaymentGatewayAdapter
+from app.modules.billing.gateways.stripe import StripePaymentGatewayAdapter
 
 ROOT = Path(__file__).resolve().parents[3]
 PRIVATE_FIELDS = (
@@ -171,6 +173,10 @@ def test_configuration_does_not_activate_unimplemented_providers(
     monkeypatch.setattr(factory, "settings", settings)
     if environment in {"development", "testing", "sandbox"}:
         assert isinstance(factory.get_payment_gateway(), SandboxMockPaymentGatewayAdapter)
+    elif provider == "stripe":
+        assert isinstance(factory.get_payment_gateway(), StripePaymentGatewayAdapter)
+    elif provider == "razorpay":
+        assert isinstance(factory.get_payment_gateway(), RazorpayPaymentGatewayAdapter)
     else:
         with pytest.raises(BasePlatformException) as error:
             factory.get_payment_gateway()

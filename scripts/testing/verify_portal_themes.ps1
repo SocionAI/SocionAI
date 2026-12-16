@@ -83,7 +83,7 @@ $portalRecords=@()
 $taskModule=if ($Mode -eq 'workflows') { 'cookie-authentication' } else { 'theme-and-runtime-banner' }
 $taskCategory=if ($Mode -eq 'workflows') { 'end-to-end' } else { 'responsive-ui' }
 $taskSuite=if ($Mode -eq 'workflows') { 'playwright-real-cookie-workflows' } else { 'playwright-ui-fixtures' }
-$environmentKeys=@('ADMIN_URL','CUSTOMER_URL','API_URL','MAILPIT_URL','E2E_MAILPIT_URL','E2E_STORAGE_URL','E2E_STORAGE_BUCKET','E2E_ISOLATED_PORTAL_WORKFLOWS','E2E_REPORT_DIR','CI','NODE_ENV','NEXT_TELEMETRY_DISABLED','NO_COLOR','FORCE_COLOR')
+$environmentKeys=@('ADMIN_URL','CUSTOMER_URL','MOBILE_URL','API_URL','MAILPIT_URL','E2E_MAILPIT_URL','E2E_STORAGE_URL','E2E_STORAGE_BUCKET','E2E_ISOLATED_PORTAL_WORKFLOWS','E2E_REPORT_DIR','CI','NODE_ENV','NEXT_TELEMETRY_DISABLED','NO_COLOR','FORCE_COLOR')
 $savedEnvironment=@{}
 foreach ($key in $environmentKeys) { $savedEnvironment[$key]=[Environment]::GetEnvironmentVariable($key,'Process') }
 Push-Location $Root
@@ -121,6 +121,7 @@ try {
     $portalHost=if ($Mode -eq 'workflows') { 'localhost' } else { '127.0.0.1' }
     $env:ADMIN_URL="http://$($portalHost):$AdminPort"
     $env:CUSTOMER_URL="http://$($portalHost):$CustomerPort"
+    [Environment]::SetEnvironmentVariable('MOBILE_URL',$null,'Process')
     $env:API_URL=$ApiUrl
     $env:MAILPIT_URL=$MailpitUrl
     $env:E2E_MAILPIT_URL=$MailpitUrl
@@ -143,10 +144,26 @@ try {
         if (-not (Wait-HttpHealthy -Url "http://127.0.0.1:$port" -TimeoutSeconds 30)) { throw 'A temporary portal failed readiness; existing services were preserved.' }
         Assert-OwnedPortalAlive -PidPath $pidPath -ExpectedProcessId $launched.Id
     }
+    if ($Mode -eq 'workflows') {
+        $mobileDistDir = Join-Path $Root 'apps\mobile\dist-web'
+        if (-not (Test-Path -LiteralPath (Join-Path $mobileDistDir 'index.html'))) {
+            throw 'Mobile web export (apps/mobile/dist-web) is missing. Run pnpm --filter mobile exec expo export -p web --output-dir dist-web first.'
+        }
+        $MobilePort = Get-FreeTestPort
+        while ($MobilePort -eq $AdminPort -or $MobilePort -eq $CustomerPort) { $MobilePort = Get-FreeTestPort }
+        Assert-PortalPortUnused -Port $MobilePort
+        $env:MOBILE_URL = "http://$($portalHost):$MobilePort"
+        $mobilePidPath = Join-Path $RunDir 'mobile-web.pid'
+        if (Test-Path -LiteralPath $mobilePidPath) { throw 'An unexpected mobile portal process record already exists for this new invocation.' }
+        $mobileLaunched = Start-TrackedBackgroundProcess -Name 'mobile-web' -FilePath $PythonExecutable -ArgumentList @('-m','http.server',$MobilePort.ToString(),'--bind','127.0.0.1','--directory',$mobileDistDir) -WorkingDirectory $mobileDistDir -LogFileName 'mobile-web.log' -PidFileName 'mobile-web.pid'
+        $portalRecords += @{PidPath=$mobilePidPath;ProcessId=$mobileLaunched.Id}
+        if (-not (Wait-HttpHealthy -Url "http://127.0.0.1:$MobilePort" -TimeoutSeconds 15)) { throw 'The temporary mobile web server failed readiness; existing services were preserved.' }
+        Assert-OwnedPortalAlive -PidPath $mobilePidPath -ExpectedProcessId $mobileLaunched.Id
+    }
     $status='FAILED'
     $browserCommandStarted=$true
     $cli=Join-Path $Root 'node_modules\@playwright\test\cli.js'
-    $specs=if ($Mode -eq 'workflows') { @('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts') } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
+    $specs=if ($Mode -eq 'workflows') { @('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts','tests/e2e/playwright/mobile-app.spec.ts') } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
     $browserArguments=@(('"'+$cli+'"'),'test')+@($specs)+@('--project=chromium','--retries=0','--workers=1')
     $browser=Start-TrackedBackgroundProcess -Name 'portal-browser' -FilePath $node -ArgumentList $browserArguments -WorkingDirectory $Root -LogFileName 'browser.log' -PidFileName 'portal-browser.pid'
     $browser.WaitForExit()
@@ -154,7 +171,7 @@ try {
     $status=if ($exitCode -eq 0) { 'PASSED' } else { 'FAILED' }
     if ($exitCode -eq 0) {
         $browserEvidence=Get-Content -LiteralPath (Join-Path $reportDirectory 'playwright-results.json') -Raw | ConvertFrom-Json
-        $requiredCases=if ($Mode -eq 'workflows') { 42 } else { 16 }
+        $requiredCases=if ($Mode -eq 'workflows') { 43 } else { 16 }
         if ($browserEvidence.stats.expected -ne $requiredCases -or
             $browserEvidence.stats.unexpected -ne 0 -or $browserEvidence.stats.skipped -ne 0 -or $browserEvidence.stats.flaky -ne 0) {
             throw 'Browser results did not execute the complete required scope without skipped tests.'

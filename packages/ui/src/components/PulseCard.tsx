@@ -31,8 +31,7 @@ export function PulseCard({
   actions,
   "data-testid": testId,
 }: PulseCardProps) {
-  const isHero = variant === "hero";
-  const radiusClass = isHero ? "rounded-[30px]" : "rounded-[10px]";
+  const radiusClass = "rounded-[10px]";
   const surfaceClass =
     variant === "cream"
       ? "bg-[#FBEEDB] text-[#100D08] dark:bg-[#1E1813] dark:text-[#FFFFFF] border-[#E8D5B9] dark:border-[#3A2E25]"

@@ -36,9 +36,7 @@ async def _get_or_create_settings(
     db: AsyncSession, organization_id: uuid.UUID
 ) -> OrganizationSettings:
     result = await db.execute(
-        select(OrganizationSettings).where(
-            OrganizationSettings.organization_id == organization_id
-        )
+        select(OrganizationSettings).where(OrganizationSettings.organization_id == organization_id)
     )
     row = result.scalar_one_or_none()
     if row is None:
@@ -58,9 +56,7 @@ def _fmt_time(iso_ts: str | None) -> str | None:
         return None
 
 
-async def build_agent_state(
-    db: AsyncSession, ctx: TenantContext
-) -> dict[str, Any]:
+async def build_agent_state(db: AsyncSession, ctx: TenantContext) -> dict[str, Any]:
     org_id = ctx.organization.id
     settings_row = await _get_or_create_settings(db, org_id)
     stored = dict((settings_row.settings_data or {}).get("marketing_agent") or {})
@@ -82,15 +78,11 @@ async def build_agent_state(
     appr_metrics = await approvals_service.get_org_approvals_dashboard_metrics(
         db, organization_id=org_id, user_id=ctx.user.id
     )
-    inbox_metrics = await inbox_service.get_org_inbox_dashboard_metrics(
-        db, organization_id=org_id
-    )
+    inbox_metrics = await inbox_service.get_org_inbox_dashboard_metrics(db, organization_id=org_id)
     conn_overview = await integrations_service.get_connections_overview(
         db, tenant_context=ctx, business_id=None
     )
-    ai_usage = await ai_service.get_usage_summary(
-        db, tenant_context=ctx, business_id=None, days=30
-    )
+    ai_usage = await ai_service.get_usage_summary(db, tenant_context=ctx, business_id=None, days=30)
 
     wf_count = (
         await db.execute(
@@ -101,9 +93,7 @@ async def build_agent_state(
     ).scalar_one() or 0
     run_count = (
         await db.execute(
-            select(func.count(AutomationRun.id)).where(
-                AutomationRun.organization_id == org_id
-            )
+            select(func.count(AutomationRun.id)).where(AutomationRun.organization_id == org_id)
         )
     ).scalar_one() or 0
 
@@ -225,15 +215,15 @@ async def build_agent_state(
             "label": "Validate",
             "status": "failed" if failed_posts > 0 else ("completed" if has_run else "upcoming"),
             "timestamp": ts_label if (has_run or failed_posts > 0) else None,
-            "detail": "Policy & brand guardrails checked." if failed_posts == 0 else f"{failed_posts} post(s) failed validation/publish.",
+            "detail": "Policy & brand guardrails checked."
+            if failed_posts == 0
+            else f"{failed_posts} post(s) failed validation/publish.",
         },
         {
             "id": "approve",
             "label": "Approve",
             "status": (
-                "in_progress"
-                if pending_approvals > 0
-                else ("completed" if has_run else "upcoming")
+                "in_progress" if pending_approvals > 0 else ("completed" if has_run else "upcoming")
             ),
             "timestamp": ts_label if has_run and pending_approvals == 0 else None,
             "detail": (
@@ -248,7 +238,9 @@ async def build_agent_state(
             "status": (
                 "completed"
                 if scheduled > 0
-                else ("not_run" if (status_val == "paused" or pending_approvals > 0) else "upcoming")
+                else (
+                    "not_run" if (status_val == "paused" or pending_approvals > 0) else "upcoming"
+                )
             ),
             "timestamp": ts_label if scheduled > 0 else None,
             "detail": f"{scheduled} post(s) queued in Content Calendar.",
@@ -257,9 +249,7 @@ async def build_agent_state(
             "id": "monitor",
             "label": "Monitor",
             "status": (
-                "completed"
-                if (published > 0 or unread_inbox > 0 or has_run)
-                else "upcoming"
+                "completed" if (published > 0 or unread_inbox > 0 or has_run) else "upcoming"
             ),
             "timestamp": ts_label if (published > 0 or has_run) else None,
             "detail": f"{published} published · {unread_inbox} unread inbox item(s).",
@@ -292,9 +282,7 @@ async def build_agent_state(
     }
 
 
-async def set_agent_mode(
-    db: AsyncSession, ctx: TenantContext, mode: AgentMode
-) -> dict[str, Any]:
+async def set_agent_mode(db: AsyncSession, ctx: TenantContext, mode: AgentMode) -> dict[str, Any]:
     settings_row = await _get_or_create_settings(db, ctx.organization.id)
     data = dict(settings_row.settings_data or {})
     agent = dict(data.get("marketing_agent") or {})
@@ -324,6 +312,35 @@ async def control_agent(
         agent["status"] = "idle"
         agent["last_run_at"] = datetime.now(timezone.utc).isoformat()
         agent["last_run_id"] = str(uuid.uuid4())
+        # Trigger active automation workflows (e.g. LinkedIn AI Autopilot) when permitted
+        if ctx.has_permission("automation:execute"):
+            from app.modules.automation import service as automation_service
+
+            active_wfs = list(
+                (
+                    await db.execute(
+                        select(AutomationWorkflow)
+                        .where(
+                            AutomationWorkflow.organization_id == ctx.organization.id,
+                            AutomationWorkflow.status == "ACTIVE",
+                        )
+                        .order_by(AutomationWorkflow.updated_at.desc())
+                        .limit(3)
+                    )
+                ).scalars()
+            )
+            for wf in active_wfs:
+                try:
+                    await automation_service.create_run(
+                        db,
+                        ctx,
+                        wf.id,
+                        {"source": "agent_orchestrator", "triggered_at": agent["last_run_at"]},
+                        uuid.uuid4(),
+                    )
+                except Exception:
+                    # Non-fatal if a workflow is already at quota or lacks business scope
+                    pass
 
     data["marketing_agent"] = agent
     settings_row.settings_data = data

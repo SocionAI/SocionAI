@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,8 +32,11 @@ from app.modules.automation.models import (
 )
 from app.modules.automation.schemas import (
     ACTION_PERMISSIONS,
+    AsmrYouTubeShortsPresetRequest,
     Graph,
+    LandingPageCroPresetRequest,
     Lifecycle,
+    LinkedInAutopilotPresetRequest,
     RunControl,
     WorkflowCreate,
     WorkflowUpdate,
@@ -778,3 +782,403 @@ async def admin_overview(db: AsyncSession) -> dict:
         "organizations_scanned": min(len(organizations), 500),
         "partial": len(organizations) > 500,
     }
+
+
+def build_landing_page_cro_graph(dto: LandingPageCroPresetRequest) -> Graph:
+    """Build a 4-node n8n-3100-compatible Landing Page CRO Audit workflow graph."""
+    trigger_config: dict = {}
+    if dto.cadence in ("daily", "weekly"):
+        try:
+            tz = ZoneInfo(dto.timezone)
+        except Exception:
+            tz = timezone.utc
+        now_local = datetime.now(tz)
+        candidate = now_local.replace(hour=dto.hour, minute=dto.minute, second=0, microsecond=0)
+        if candidate <= now_local:
+            candidate += timedelta(days=1)
+        trigger_config["scheduled_at"] = candidate.isoformat()
+
+    nodes: list[dict] = [
+        {
+            "id": "trigger",
+            "type": "TRIGGER",
+            "label": "Landing Page URL Trigger",
+            "config": trigger_config,
+            "next": "fetch",
+        },
+        {
+            "id": "fetch",
+            "type": "ACTION",
+            "label": "Fetch & Extract Landing Page HTML",
+            "config": {
+                "action": "fetch_landing_page",
+                "payload": {"url": dto.url},
+            },
+            "next": "analyze",
+        },
+        {
+            "id": "analyze",
+            "type": "ACTION",
+            "label": "Analyze Landing Page with OpenAI (CRO)",
+            "config": {
+                "action": "analyze_landing_page_cro",
+                "payload": {
+                    "business_id": str(dto.business_id),
+                    "url": dto.url,
+                    "fetched_page": {
+                        "url": dto.url,
+                        "final_url": "$steps.fetch.final_url",
+                        "signals": "$steps.fetch.signals",
+                    },
+                    **({"website_id": str(dto.website_id)} if dto.website_id else {}),
+                    **({"target_audience": dto.target_audience} if dto.target_audience else {}),
+                    **({"conversion_goal": dto.conversion_goal} if dto.conversion_goal else {}),
+                    "provider_key": dto.provider_key,
+                    "model_key": dto.model_key,
+                    "save_recommendations": dto.save_recommendations,
+                },
+            },
+            "next": "notify",
+        },
+        {
+            "id": "notify",
+            "type": "ACTION",
+            "label": "Send CRO Audit Notification",
+            "config": {
+                "action": "notification",
+                "payload": {
+                    "title": f"Landing Page CRO Audit Ready ({dto.url[:80]})",
+                    "message": "$steps.analyze.roast_summary",
+                },
+            },
+            "next": "done",
+        },
+        {
+            "id": "done",
+            "type": "COMPLETE",
+            "label": "CRO Audit Complete",
+            "config": {},
+        },
+    ]
+    trigger_type = "schedule" if dto.cadence in ("daily", "weekly") else "manual"
+    return Graph.model_validate({"trigger": trigger_type, "nodes": nodes})
+
+
+async def create_landing_page_cro_preset(
+    db: AsyncSession,
+    ctx: TenantContext,
+    dto: LandingPageCroPresetRequest,
+    key: uuid.UUID,
+) -> dict:
+    """Create (and optionally activate) a turnkey Landing Page CRO Analyzer workflow."""
+    graph = build_landing_page_cro_graph(dto)
+    created = await create_workflow(
+        db,
+        ctx,
+        WorkflowCreate(
+            business_id=dto.business_id,
+            name=dto.name,
+            description=(
+                "Fetches landing page HTML safely, runs an OpenAI CRO roast & 10-point "
+                "optimization audit, and delivers actionable recommendations."
+            ),
+            graph=graph,
+        ),
+        key,
+    )
+    if dto.activate_immediately and created.get("status") != "ACTIVE":
+        wf_id = uuid.UUID(str(created["id"]))
+        return await lifecycle(
+            db,
+            ctx,
+            wf_id,
+            Lifecycle(action="activate", expected_revision=int(created["revision"])),
+            uuid.uuid5(key, "activate"),
+        )
+    return created
+
+
+def build_linkedin_autopilot_graph(dto: LinkedInAutopilotPresetRequest) -> Graph:
+    """Build a scheduled or manual LinkedIn AI Autopilot workflow graph."""
+    trigger_type = "schedule" if dto.cadence in ("daily", "weekly") else "manual"
+    trigger_config: dict = {}
+    if dto.cadence in ("daily", "weekly"):
+        trigger_config = {
+            "cadence": dto.cadence,
+            "recurrence": {
+                "cadence": dto.cadence,
+                "timezone": dto.timezone,
+                "hour": dto.hour,
+                "minute": dto.minute,
+                "days_of_week": sorted(set(dto.days_of_week)) if dto.cadence == "weekly" else [],
+            },
+        }
+    nodes: list[dict] = [
+        {
+            "id": "trigger",
+            "type": "TRIGGER",
+            "label": "LinkedIn Autopilot Schedule",
+            "config": trigger_config,
+            "next": "research",
+        },
+        {
+            "id": "research",
+            "type": "ACTION",
+            "label": "Research LinkedIn Topic & Hook",
+            "config": {
+                "action": "research_linkedin_topic",
+                "payload": {
+                    "business_id": str(dto.business_id),
+                    **({"industry": dto.industry} if dto.industry else {}),
+                    **({"audience": dto.audience} if dto.audience else {}),
+                    **({"tone": dto.tone} if dto.tone else {}),
+                    **({"writing_style": dto.writing_style} if dto.writing_style else {}),
+                    "provider_key": dto.provider_key,
+                    **({"model_key": dto.model_key} if dto.model_key else {}),
+                },
+            },
+            "next": "copy",
+        },
+        {
+            "id": "copy",
+            "type": "ACTION",
+            "label": "Write LinkedIn Post Copy",
+            "config": {
+                "action": "generate_copy",
+                "payload": {
+                    "business_id": str(dto.business_id),
+                    "platform": "linkedin",
+                    "target_platforms": ["linkedin"],
+                    "topic": "$steps.research.topic",
+                    **({"tone_override": dto.tone} if dto.tone else {}),
+                    **({"target_audience_override": dto.audience} if dto.audience else {}),
+                    **({"additional_instructions": dto.writing_style} if dto.writing_style else {}),
+                    **({"provider_key": dto.provider_key} if dto.provider_key else {}),
+                    **({"model_key": dto.model_key} if dto.model_key else {}),
+                },
+            },
+            "next": "image",
+        },
+        {
+            "id": "image",
+            "type": "ACTION",
+            "label": "Generate LinkedIn Visual",
+            "config": {
+                "action": "generate_image",
+                "payload": {
+                    "business_id": str(dto.business_id),
+                    "prompt": "$steps.research.image_prompt",
+                    "style_preset": dto.image_style,
+                    "format_preset": "SQUARE_SOCIAL",
+                },
+            },
+            "next": "approval" if dto.require_approval else "schedule",
+        },
+    ]
+    if dto.require_approval:
+        nodes.append(
+            {
+                "id": "approval",
+                "type": "APPROVAL",
+                "label": "Review LinkedIn Post",
+                "config": {},
+                "next": "schedule",
+            }
+        )
+    nodes.extend(
+        [
+            {
+                "id": "schedule",
+                "type": "ACTION",
+                "label": "Schedule LinkedIn Post",
+                "config": {
+                    "action": "schedule_content",
+                    "payload": {
+                        "business_id": str(dto.business_id),
+                        "ai_content_id": "$steps.copy.ai_content_id",
+                        "title": "$steps.copy.title",
+                        "base_body": "$steps.copy.body",
+                        "hashtags": "$steps.research.hashtags",
+                        "media_asset_ids": ["$steps.image.publishing_media_asset_id"],
+                        "scheduled_at": "$run.next_publish_at",
+                        "targets": [
+                            {
+                                "provider_key": "linkedin",
+                                "external_account_ref_id": str(dto.destination_ref_id),
+                                "destination_label": dto.destination_label,
+                                "target_type": dto.target_type,
+                            }
+                        ],
+                    },
+                },
+                "next": "complete",
+            },
+            {
+                "id": "complete",
+                "type": "COMPLETE",
+                "label": "LinkedIn Autopilot Complete",
+                "config": {},
+            },
+        ]
+    )
+    return Graph.model_validate({"trigger": trigger_type, "nodes": nodes})
+
+
+async def create_linkedin_autopilot_preset(
+    db: AsyncSession,
+    ctx: TenantContext,
+    dto: LinkedInAutopilotPresetRequest,
+    key: uuid.UUID,
+) -> dict:
+    """Create (and optionally activate) a turnkey LinkedIn AI Autopilot workflow."""
+    graph = build_linkedin_autopilot_graph(dto)
+    created = await create_workflow(
+        db,
+        ctx,
+        WorkflowCreate(
+            business_id=dto.business_id,
+            name=dto.name,
+            description=(
+                f"Automated LinkedIn AI Autopilot targeting {dto.destination_label}: "
+                "researches trending topics, writes branded copy, generates visuals, and schedules posts."
+            ),
+            graph=graph,
+        ),
+        key,
+    )
+    if dto.activate_immediately and created.get("status") != "ACTIVE":
+        wf_id = uuid.UUID(str(created["id"]))
+        return await lifecycle(
+            db,
+            ctx,
+            wf_id,
+            Lifecycle(action="activate", expected_revision=int(created["revision"])),
+            uuid.uuid5(key, "activate"),
+        )
+    return created
+
+
+def build_asmr_youtube_shorts_graph(dto: AsmrYouTubeShortsPresetRequest) -> Graph:
+    """Build a scheduled ASMR YouTube Shorts workflow graph mirroring n8n #5110."""
+    trigger_type = "schedule" if dto.cadence in ("daily", "weekly") else "manual"
+    trigger_config: dict = {}
+    if dto.cadence in ("daily", "weekly"):
+        trigger_config = {
+            "cadence": dto.cadence,
+            "recurrence": {
+                "cadence": dto.cadence,
+                "timezone": dto.timezone,
+                "hour": dto.hour,
+                "minute": dto.minute,
+                "days_of_week": sorted(set(dto.days_of_week)) if dto.cadence == "weekly" else [],
+            },
+        }
+    nodes = [
+        {
+            "id": "trigger_asmr",
+            "type": "TRIGGER",
+            "label": "ASMR Shorts Schedule",
+            "config": trigger_config,
+            "next": "generate_asmr_short",
+        },
+        {
+            "id": "generate_asmr_short",
+            "type": "ACTION",
+            "label": "Generate & Upload ASMR Short (GPT-4 + Seedance + Fal AI)",
+            "config": {
+                "action": "generate_viral_video",
+                "payload": {
+                    "business_id": str(dto.business_id),
+                    "topic": dto.topic,
+                    "niche": dto.niche,
+                    "preset_mode": "asmr_youtube_shorts",
+                    "aspect_ratio": "9:16",
+                    "scene_count": dto.scene_count,
+                    "target_platforms": list(dto.target_platforms),
+                    "auto_publish": True,
+                    "privacy_status": dto.privacy_status,
+                    "use_llm_planner": True,
+                    "audio_model": dto.audio_model,
+                },
+            },
+            "next": "done",
+        },
+        {
+            "id": "done",
+            "type": "COMPLETE",
+            "label": "ASMR Short Complete",
+            "config": {},
+        },
+    ]
+    return Graph.model_validate({"trigger": trigger_type, "nodes": nodes})
+
+
+async def create_asmr_youtube_shorts_preset(
+    db: AsyncSession,
+    ctx: TenantContext,
+    dto: AsmrYouTubeShortsPresetRequest,
+    key: uuid.UUID,
+) -> dict:
+    """Create (and optionally activate) an autonomous ASMR YouTube Shorts workflow (n8n #5110)."""
+    graph = build_asmr_youtube_shorts_graph(dto)
+    created = await create_workflow(
+        db,
+        ctx,
+        WorkflowCreate(
+            business_id=dto.business_id,
+            name=dto.name,
+            description=(
+                "Autonomous ASMR YouTube Shorts pipeline: GPT-4 two-stage ideation & planning, "
+                "Seedance 9:16 clips, Fal AI ASMR audio + FFmpeg stitch, S3 staging, and YouTube Shorts upload."
+            ),
+            graph=graph,
+        ),
+        key,
+    )
+    if dto.activate_immediately and created.get("status") != "ACTIVE":
+        wf_id = uuid.UUID(str(created["id"]))
+        return await lifecycle(
+            db,
+            ctx,
+            wf_id,
+            Lifecycle(action="activate", expected_revision=int(created["revision"])),
+            uuid.uuid5(key, "activate"),
+        )
+    return created
+
+
+async def create_lead_generation_agent_preset(
+    db: AsyncSession,
+    ctx: TenantContext,
+    dto,
+    key: uuid.UUID,
+) -> dict:
+    """Create (and optionally activate) a turnkey Lead Generation Agent workflow."""
+    from app.modules.automation.lead_gen_agent import build_lead_generation_agent_graph
+
+    graph = build_lead_generation_agent_graph(dto)
+    created = await create_workflow(
+        db,
+        ctx,
+        WorkflowCreate(
+            business_id=dto.business_id,
+            name=dto.name,
+            description=(
+                f"Automated Lead Generation Agent for {dto.industry} in {dto.location}: "
+                "discovers businesses, extracts contact emails via Gemini, upserts CRM leads, "
+                "and drafts personalized cold outreach emails."
+            ),
+            graph=graph,
+        ),
+        key,
+    )
+    if dto.activate_immediately and created.get("status") != "ACTIVE":
+        wf_id = uuid.UUID(str(created["id"]))
+        return await lifecycle(
+            db,
+            ctx,
+            wf_id,
+            Lifecycle(action="activate", expected_revision=int(created["revision"])),
+            uuid.uuid5(key, "activate"),
+        )
+    return created

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -18,6 +19,9 @@ ACTION_PERMISSIONS = {
     "create_task": "campaigns:manage",
     "update_contact": "inbox:contacts_manage",
     "generate_copy": "ai:generate_copy",
+    "research_linkedin_topic": "ai:generate_copy",
+    "generate_viral_video": "automation:execute",
+    "generate_image": "ai:generate_image",
     "schedule_content": "posts:schedule",
     "crm_assign_lead": "crm:leads_manage",
     "crm_update_lead_status": "crm:leads_manage",
@@ -30,6 +34,9 @@ ACTION_PERMISSIONS = {
     "crm_update_lifecycle_stage": "crm:contacts_manage",
     "seo_assign_recommendation": "seo:recommendations_manage",
     "seo_trigger_audit": "seo:audits_run",
+    "fetch_landing_page": "seo:ai_optimize",
+    "analyze_landing_page_cro": "seo:ai_optimize",
+    "lead_gen_run": "automation:execute",
 }
 
 
@@ -112,12 +119,20 @@ class Graph(Contract):
                 ):
                     raise ValueError("Delay must be between one second and thirty days.")
             if node.type == "TRIGGER":
-                if set(node.config) - {"scheduled_at"}:
+                allowed_keys = (
+                    {"scheduled_at", "recurrence", "cadence"}
+                    if self.trigger == "schedule"
+                    else {"scheduled_at"}
+                )
+                if set(node.config) - allowed_keys:
                     raise ValueError("Unsupported trigger configuration.")
                 if self.trigger == "schedule":
-                    due = datetime.fromisoformat(str(node.config.get("scheduled_at", "")))
-                    if due.tzinfo is None:
-                        raise ValueError("Schedules require an explicit time zone.")
+                    if node.config.get("recurrence"):
+                        ScheduleRecurrence.model_validate(node.config["recurrence"])
+                    else:
+                        due = datetime.fromisoformat(str(node.config.get("scheduled_at", "")))
+                        if due.tzinfo is None:
+                            raise ValueError("Schedules require an explicit time zone.")
                 elif node.config:
                     raise ValueError("Only schedule triggers accept a scheduled time.")
             if node.type == "APPROVAL":
@@ -244,3 +259,158 @@ def evaluate_condition(config: dict, facts: dict) -> bool:
             result = False
         results.append(result)
     return all(results) if condition.mode == "all" else any(results)
+
+
+class ScheduleRecurrence(Contract):
+    cadence: Literal["daily", "weekly"] = "daily"
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    days_of_week: list[int] = Field(default_factory=list, max_length=7)
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> ScheduleRecurrence:
+        try:
+            ZoneInfo(self.timezone)
+        except ZoneInfoNotFoundError as exc:
+            if self.timezone.upper() != "UTC":
+                raise ValueError("Invalid recurrence time zone.") from exc
+        if self.cadence == "weekly" and not self.days_of_week:
+            raise ValueError("Weekly recurrence requires at least one day of week.")
+        if any(d < 0 or d > 6 for d in self.days_of_week):
+            raise ValueError("Days of week must be between 0 (Monday) and 6 (Sunday).")
+        return self
+
+
+class LandingPageCroPresetRequest(Contract):
+    business_id: uuid.UUID
+    url: str = Field(min_length=8, max_length=1000)
+    website_id: uuid.UUID | None = None
+    name: str = Field(default="Landing Page CRO Analyzer (OpenAI)", min_length=2, max_length=160)
+    target_audience: str | None = Field(default=None, max_length=500)
+    conversion_goal: str | None = Field(default=None, max_length=300)
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str = Field(default="gpt-4o", max_length=64)
+    save_recommendations: bool = True
+    cadence: Literal["once", "daily", "weekly"] = "once"
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    days_of_week: list[int] = Field(default_factory=lambda: [0], max_length=7)
+    activate_immediately: bool = True
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> LandingPageCroPresetRequest:
+        if self.cadence in ("daily", "weekly"):
+            ScheduleRecurrence(
+                cadence=self.cadence,
+                timezone=self.timezone,
+                hour=self.hour,
+                minute=self.minute,
+                days_of_week=self.days_of_week,
+            )
+        return self
+
+
+def compute_next_scheduled_at(config: dict, *, after: datetime | None = None) -> datetime | None:
+    """Compute the next UTC run timestamp from a TRIGGER node config."""
+    ref = after or datetime.now(timezone.utc)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    if "scheduled_at" in config and config["scheduled_at"]:
+        due = datetime.fromisoformat(str(config["scheduled_at"]))
+        if due.tzinfo is None:
+            due = due.replace(tzinfo=timezone.utc)
+        due_utc = due.astimezone(timezone.utc)
+        return due_utc if due_utc > ref else None
+    rec = config.get("recurrence")
+    if isinstance(rec, dict):
+        parsed = ScheduleRecurrence.model_validate(rec)
+        try:
+            tz = ZoneInfo(parsed.timezone)
+        except ZoneInfoNotFoundError:
+            tz = timezone.utc
+        local_ref = ref.astimezone(tz)
+        allowed_days = set(parsed.days_of_week) if parsed.cadence == "weekly" else None
+        for day_offset in range(0, 8):
+            target_date = local_ref.date() + timedelta(days=day_offset)
+            if allowed_days is not None and target_date.weekday() not in allowed_days:
+                continue
+            candidate = datetime(
+                target_date.year,
+                target_date.month,
+                target_date.day,
+                parsed.hour,
+                parsed.minute,
+                0,
+                0,
+                tzinfo=tz,
+            )
+            if candidate > local_ref:
+                return candidate.astimezone(timezone.utc)
+    return None
+
+
+class LinkedInAutopilotPresetRequest(Contract):
+    business_id: uuid.UUID
+    destination_ref_id: uuid.UUID
+    destination_label: str = Field(min_length=1, max_length=200)
+    target_type: Literal["ORGANIZATION", "MEMBER"] = "ORGANIZATION"
+    name: str = Field(default="LinkedIn AI Autopilot", min_length=2, max_length=160)
+    industry: str | None = Field(default=None, max_length=160)
+    audience: str | None = Field(default=None, max_length=255)
+    tone: str | None = Field(default=None, max_length=64)
+    writing_style: str | None = Field(default=None, max_length=400)
+    image_style: str = Field(default="photorealistic", max_length=64)
+    require_approval: bool = True
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str | None = Field(default=None, max_length=120)
+    cadence: Literal["once", "daily", "weekly"] = "daily"
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    days_of_week: list[int] = Field(default_factory=lambda: [0], max_length=7)
+    activate_immediately: bool = True
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> LinkedInAutopilotPresetRequest:
+        if self.cadence in ("daily", "weekly"):
+            ScheduleRecurrence(
+                cadence=self.cadence,
+                timezone=self.timezone,
+                hour=self.hour,
+                minute=self.minute,
+                days_of_week=self.days_of_week,
+            )
+        return self
+
+
+class AsmrYouTubeShortsPresetRequest(Contract):
+    business_id: uuid.UUID
+    name: str = Field(default="ASMR YouTube Shorts Factory", min_length=2, max_length=160)
+    topic: str = Field(default="auto", min_length=1, max_length=300)
+    niche: str = Field(default="asmr", max_length=120)
+    scene_count: int = Field(default=3, ge=1, le=6)
+    target_platforms: list[Literal["tiktok", "youtube", "instagram"]] = Field(
+        default_factory=lambda: ["youtube"], min_length=1, max_length=3
+    )
+    privacy_status: Literal["public", "unlisted", "private"] = "public"
+    audio_model: str = Field(default="fal-ai/stable-audio", max_length=120)
+    cadence: Literal["once", "daily", "weekly"] = "daily"
+    timezone: str = Field(default="UTC", min_length=1, max_length=64)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    days_of_week: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6], max_length=7)
+    activate_immediately: bool = True
+
+    @model_validator(mode="after")
+    def validate_schedule(self) -> AsmrYouTubeShortsPresetRequest:
+        if self.cadence in ("daily", "weekly"):
+            ScheduleRecurrence(
+                cadence=self.cadence,
+                timezone=self.timezone,
+                hour=self.hour,
+                minute=self.minute,
+                days_of_week=self.days_of_week,
+            )
+        return self

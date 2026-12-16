@@ -1803,6 +1803,55 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
             ),
         ],
     ),
+    # 12. TikTok
+    ProviderSeedSpec(
+        provider_key=ProviderKey.TIKTOK.value,
+        name="TikTok",
+        category=ProviderCategory.VIDEO_AND_SOCIAL.value,
+        logo_icon_ref="tiktok",
+        description=(
+            "Connect TikTok Creator or Business accounts via TikTok Open API v2: "
+            "profile discovery, short-form video upload & publishing via Content Posting API."
+        ),
+        auth_mechanism=AuthMechanism.OAUTH2_PKCE.value,
+        oauth_version="OAuth 2.0",
+        required_scopes=["user.info.basic", "video.publish", "video.upload"],
+        optional_scopes=["user.info.profile", "user.info.stats", "video.list"],
+        api_version="v2",
+        rate_limit_config={"org_read_rpm": 600, "org_write_rpm": 60},
+        webhook_supported=True,
+        webhook_mode=WebhookDeliveryMode.HTTP_HMAC.value,
+        supports_pkce=True,
+        supports_refresh_token=True,
+        uses_nonce=False,
+        default_sync_interval_seconds=600,
+        sync_policy_notes="Supports TikTok Content Posting API v2 webhooks and status polling.",
+        documentation_ref="docs/integrations/tiktok/README.md",
+        authorize_url="https://www.tiktok.com/v2/auth/authorize/",
+        token_url="https://open.tiktokapis.com/v2/oauth/token/",
+        revoke_url="https://open.tiktokapis.com/v2/oauth/revoke/",
+        discovery_endpoint="https://open.tiktokapis.com/v2/user/info/",
+        client_id_env_var="TIKTOK_CLIENT_KEY",
+        client_secret_env_var="TIKTOK_CLIENT_SECRET",
+        capabilities=[
+            _cap(
+                "account.read",
+                "Read Authenticated TikTok Creator Profile",
+                CapabilityAccessType.READ,
+                ["user.info.basic", "user.info.profile"],
+                account_types=["TIKTOK_CREATOR", "TIKTOK_BUSINESS"],
+                impl_status=CapabilityImplementationStatus.MOCK_SUPPORTED,
+            ),
+            _cap(
+                "video.publish",
+                "Publish Short-Form Video via Content Posting API v2",
+                CapabilityAccessType.WRITE,
+                ["video.publish", "video.upload"],
+                account_types=["TIKTOK_CREATOR", "TIKTOK_BUSINESS"],
+                impl_status=CapabilityImplementationStatus.MOCK_SUPPORTED,
+            ),
+        ],
+    ),
 ]
 
 PROVIDER_KEY_ALIASES: dict[str, str] = {

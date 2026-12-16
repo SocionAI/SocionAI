@@ -31,6 +31,8 @@ from app.modules.seo.models import SeoAuditSchedule, SeoBacklinkProviderConfig, 
 from app.modules.seo.schemas import (
     DomainVerificationChallengeRequestDTO,
     DomainVerificationVerifyRequestDTO,
+    LandingPageCroAnalyzeRequestDTO,
+    LandingPageCroAnalyzeResponseDTO,
     SeoAiOptimizeRequestDTO,
     SeoAuditExecutionLogDTO,
     SeoAuditJobDTO,
@@ -675,6 +677,20 @@ async def ai_optimize_endpoint(
     data = await service_growth.generate_seo_ai_optimization(db, ctx=ctx, payload=payload)
     await db.commit()
     return StandardResponseEnvelope(data=data)
+
+
+@seo_router.post(
+    "/landing-page/analyze",
+    response_model=StandardResponseEnvelope[LandingPageCroAnalyzeResponseDTO],
+)
+async def analyze_landing_page_endpoint(
+    payload: LandingPageCroAnalyzeRequestDTO,
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.SEO_AI_OPTIMIZE.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[LandingPageCroAnalyzeResponseDTO]:
+    data = await service_growth.analyze_landing_page_cro(db, ctx=ctx, payload=payload)
+    await db.commit()
+    return StandardResponseEnvelope(data=LandingPageCroAnalyzeResponseDTO.model_validate(data))
 
 
 @seo_router.get(

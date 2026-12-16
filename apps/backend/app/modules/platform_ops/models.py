@@ -497,4 +497,5 @@ from app.modules.platform_ops.ops_models import (  # noqa: E402, F401
     PlatformSupportComment,
     RestoreStatus,
     ServiceHealthStatus,
+    UrlThreatAnalysis,
 )

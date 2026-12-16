@@ -256,6 +256,25 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
         ],
     },
     {
+        "service_key": "tiktok_oauth",
+        "display_name": "TikTok Open API v2 App",
+        "category": "OAUTH_APP",
+        "description": "TikTok Login Kit & Content Posting API v2 OAuth 2.0 app for short-form video publishing.",
+        "env_id_key": "TIKTOK_CLIENT_KEY",
+        "env_secret_key": "TIKTOK_CLIENT_SECRET",
+        "primary_secret_label": "TikTok Client Secret",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/tiktok",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "TikTok Client Key",
+                "placeholder": "TikTok Client Key",
+                "kind": "text",
+            },
+        ],
+    },
+    {
         "service_key": "smtp_email",
         "display_name": "Email & SMTP Delivery Gateway",
         "category": "EMAIL",
@@ -441,6 +460,7 @@ ENV_TO_SERVICE_KEY = {
     "X_CLIENT_ID": "x_oauth",
     "YOUTUBE_CLIENT_ID": "youtube_oauth",
     "PINTEREST_APP_ID": "pinterest_oauth",
+    "TIKTOK_CLIENT_KEY": "tiktok_oauth",
     "WHATSAPP_APP_ID": "whatsapp_oauth",
 }
 

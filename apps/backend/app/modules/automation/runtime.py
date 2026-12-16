@@ -19,7 +19,7 @@ from app.modules.automation.models import (
     AutomationVersion,
     AutomationWorkflow,
 )
-from app.modules.automation.schemas import Graph, evaluate_condition
+from app.modules.automation.schemas import Graph, compute_next_scheduled_at, evaluate_condition
 from app.modules.automation.service import (
     LIMITS,
     TERMINAL,
@@ -65,15 +65,16 @@ async def dispatch_events(
         ).scalar_one()
         versions[workflow.id] = version
         if workflow.next_scheduled_at and workflow.next_scheduled_at <= now:
+            scheduled_ts = workflow.next_scheduled_at
             event_id = await publish_business_event(
                 db,
                 organization_id=organization_id,
                 business_id=workflow.business_id,
                 event_type="schedule",
-                event_key=f"schedule:{workflow.id}:{workflow.active_revision}",
+                event_key=f"schedule:{workflow.id}:{workflow.active_revision}:{scheduled_ts.isoformat()}",
                 facts={
                     "business_id": str(workflow.business_id),
-                    "occurred_at": workflow.next_scheduled_at.isoformat(),
+                    "occurred_at": scheduled_ts.isoformat(),
                 },
             )
             event = await db.get(DomainEvent, event_id)
@@ -85,7 +86,13 @@ async def dispatch_events(
                 await db.flush()
                 return dispatched
             event.dispatched_at = now
-            workflow.next_scheduled_at = None
+            trigger_node = next(
+                (n for n in version.graph.get("nodes", []) if n.get("type") == "TRIGGER"),
+                {},
+            )
+            workflow.next_scheduled_at = compute_next_scheduled_at(
+                trigger_node.get("config") or {}, after=now
+            )
             dispatched += 1
     await db.flush()
     events = list(
@@ -210,6 +217,7 @@ async def _domain_step(
     organization_id: uuid.UUID,
     actor_user_id: uuid.UUID,
     business_id: uuid.UUID,
+    run_id: uuid.UUID | None = None,
     operation_id: uuid.UUID,
     node: object,
     event: DomainEvent,
@@ -226,12 +234,28 @@ async def _domain_step(
         token = event_lineage.set((event.root_event_id, event.depth))
         try:
             if node.type == "ACTION":
+                step_outputs: dict[str, dict] = {}
+                if run_id is not None:
+                    prior_steps = (
+                        await db.execute(
+                            select(AutomationStep).where(
+                                AutomationStep.organization_id == organization_id,
+                                AutomationStep.run_id == run_id,
+                                AutomationStep.status == "COMPLETED",
+                            )
+                        )
+                    ).scalars()
+                    step_outputs = {
+                        s.node_id: dict(s.output) for s in prior_steps if isinstance(s.output, dict)
+                    }
                 result = await execute_action(
                     db,
                     tenant_context=ctx,
                     business_id=business_id,
                     action=node.config["action"],
-                    payload=resolve_action_payload(node.config["payload"], event.payload),
+                    payload=resolve_action_payload(
+                        node.config["payload"], event.payload, step_outputs=step_outputs
+                    ),
                     operation_id=operation_id,
                 )
             else:
@@ -372,6 +396,7 @@ async def advance_claim(
                         organization_id=organization_id,
                         actor_user_id=run.actor_user_id,
                         business_id=workflow.business_id,
+                        run_id=run.id,
                         operation_id=step.id,
                         node=node,
                         event=event,

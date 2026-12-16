@@ -678,3 +678,89 @@ def analyze_readability(text: str) -> dict[str, Any]:
         "avg_words_per_sentence": avg_sentence_len,
         "assessment": grade,
     }
+
+
+class _CroElementParser(HTMLParser):
+    """Lightweight HTML parser extracting CRO-specific elements (CTAs, buttons, forms)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.cta_texts: list[str] = []
+        self.form_count: int = 0
+        self.form_field_count: int = 0
+        self._in_button = False
+        self._button_buf: list[str] = []
+        self._in_cta_link = False
+        self._cta_link_buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if t == "form":
+            self.form_count += 1
+        elif t in ("input", "select", "textarea"):
+            itype = attr_map.get("type", "text").strip().lower()
+            if itype in ("submit", "button"):
+                val = attr_map.get("value", "").strip()
+                if val:
+                    self.cta_texts.append(val)
+            elif itype != "hidden":
+                self.form_field_count += 1
+        elif t == "button":
+            self._in_button = True
+            self._button_buf = []
+        elif t == "a":
+            cls = attr_map.get("class", "").lower()
+            role = attr_map.get("role", "").lower()
+            if "btn" in cls or "button" in cls or "cta" in cls or role == "button":
+                self._in_cta_link = True
+                self._cta_link_buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t == "button" and self._in_button:
+            self._in_button = False
+            txt = " ".join("".join(self._button_buf).split())
+            if txt:
+                self.cta_texts.append(txt)
+        elif t == "a" and self._in_cta_link:
+            self._in_cta_link = False
+            txt = " ".join("".join(self._cta_link_buf).split())
+            if txt:
+                self.cta_texts.append(txt)
+
+    def handle_data(self, data: str) -> None:
+        if self._in_button:
+            self._button_buf.append(data)
+        elif self._in_cta_link:
+            self._cta_link_buf.append(data)
+
+
+def extract_landing_page_cro_signals(html: str, url: str) -> dict[str, Any]:
+    """Extracts structured CRO & on-page conversion signals from a landing page's HTML."""
+    signals = parse_html_signals(html)
+    cro_parser = _CroElementParser()
+    cro_parser.feed(html or "")
+    cro_parser.close()
+
+    deduped_ctas = list(dict.fromkeys(c[:80] for c in cro_parser.cta_texts if c.strip()))[:15]
+    readability = analyze_readability(signals.body_text)
+    return {
+        "url": url,
+        "title": signals.title,
+        "meta_description": signals.meta_description,
+        "has_viewport_meta": signals.has_viewport_meta,
+        "h1": signals.headings.get("h1", [])[:5],
+        "h2": signals.headings.get("h2", [])[:12],
+        "h3": signals.headings.get("h3", [])[:12],
+        "cta_texts": deduped_ctas,
+        "form_count": cro_parser.form_count,
+        "form_field_count": cro_parser.form_field_count,
+        "images_total": signals.images_total,
+        "images_missing_alt": signals.images_missing_alt,
+        "links_count": len(signals.links),
+        "schema_types": _extract_schema_types(signals.json_ld_blocks),
+        "word_count": signals.word_count,
+        "readability": readability,
+        "body_text_excerpt": signals.body_text[:6000],
+    }

@@ -375,3 +375,69 @@ async def crawl_website(
         pages_skipped=pages_skipped,
         https_enforced=https_enforced,
     )
+
+
+async def fetch_single_landing_page(
+    url: str,
+    *,
+    config: CrawlConfig | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> CrawledPage:
+    """
+    SSRF-hardened single-page HTML fetcher for Landing Page CRO analysis.
+    Validates seed URL and every redirect hop, enforces size/content-type/auth-wall checks.
+    """
+    cfg = config or CrawlConfig(max_pages=1, max_depth=0)
+    normalized = canonicalize_url(url)
+    await validate_external_url(normalized, require_https=False, resolve_dns=True)
+
+    logs: list[CrawlLogEntry] = []
+    client_kwargs: dict[str, Any] = {"timeout": cfg.timeout_seconds}
+    if transport is not None:
+        client_kwargs["transport"] = transport
+
+    started = time.perf_counter()
+    async with httpx.AsyncClient(**client_kwargs) as client:
+        resp, final_url, chain = await _safe_fetch_with_redirects(client, normalized, cfg, logs)
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+
+    if resp is None:
+        ssrf_log = next((entry for entry in logs if entry.event_code == "SSRF_BLOCKED"), None)
+        if ssrf_log is not None:
+            raise SSRFBlockedException(ssrf_log.target_url or normalized, ssrf_log.message)
+        reason = logs[-1].message if logs else "Unable to fetch target landing page."
+        raise ValueError(reason)
+
+    if resp.status_code >= 400:
+        if _is_login_or_auth_wall(final_url, resp.status_code, resp.text):
+            raise ValueError(
+                "Target landing page is behind an authentication wall and cannot be audited."
+            )
+        raise ValueError(f"Target landing page returned HTTP {resp.status_code}.")
+
+    if len(resp.content) > cfg.max_response_bytes:
+        raise ValueError(
+            f"Target landing page exceeds maximum response size ({cfg.max_response_bytes} bytes)."
+        )
+
+    ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if ctype and ctype not in ("text/html", "application/xhtml+xml"):
+        raise ValueError(f"Target URL returned non-HTML content type '{ctype}'.")
+
+    html_text = resp.text
+    if _is_login_or_auth_wall(final_url, resp.status_code, html_text):
+        raise ValueError(
+            "Target landing page appears to require login and cannot be audited publicly."
+        )
+
+    return CrawledPage(
+        url=normalized,
+        final_url=canonicalize_url(final_url),
+        status_code=resp.status_code,
+        depth=0,
+        response_time_ms=elapsed_ms,
+        content_type=ctype or "text/html",
+        html=html_text,
+        redirect_chain=chain,
+        headers={k.lower(): v for k, v in resp.headers.items()},
+    )

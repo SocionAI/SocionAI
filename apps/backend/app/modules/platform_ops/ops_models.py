@@ -527,3 +527,48 @@ class PlatformMaintenanceAnnouncement(Base, UUIDPrimaryKeyMixin, TimestampMixin)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+
+
+class UrlThreatAnalysis(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Automated URL phishing & threat analysis records with IOCs and SOAR routing."""
+
+    __tablename__ = "url_threat_analyses"
+    __table_args__ = (
+        Index("ix_url_threat_org_created", "organization_id", desc("created_at")),
+        Index("ix_url_threat_env_sev", "environment_key", "severity", desc("created_at")),
+    )
+
+    environment_key: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    submitted_url: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_url: Mapped[str] = mapped_column(Text, nullable=False)
+    final_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_channel: Mapped[str] = mapped_column(
+        String(32), default="manual", nullable=False, index=True
+    )
+    engine_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
+    engine_used: Mapped[str] = mapped_column(String(32), default="gbs_ai_native", nullable=False)
+    verdict: Mapped[str] = mapped_column(String(24), default="SAFE", nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(24), default="LOW", nullable=False, index=True)
+    risk_score: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ai_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    redirect_chain_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    iocs_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    notified_channels_json: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="COMPLETED", nullable=False, index=True)
+    security_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("platform_security_events.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    related_incident_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("platform_incidents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )

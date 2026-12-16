@@ -111,3 +111,53 @@ def run_automation_sweep_task() -> dict:
 @celery_app.task(name="app.modules.automation.tasks.dispatch_organization_task")
 def dispatch_organization_task(organization_id: str) -> dict:
     return asyncio.run(run_organization(uuid.UUID(organization_id)))
+
+
+async def _execute_queued_viral_video(
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    run_id: uuid.UUID,
+    payload: dict,
+) -> dict:
+    from app.core.tenancy import build_system_tenant_context
+    from app.modules.automation.viral_video_pipeline import (
+        ViralVideoRunRequestDTO,
+        execute_queued_viral_video_run,
+    )
+
+    engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    sessions = async_sessionmaker(
+        engine, class_=OrganizationAsyncSession, expire_on_commit=False, autoflush=False
+    )
+    try:
+        async with sessions() as db:
+            ctx = await build_system_tenant_context(
+                db, organization_id=organization_id, user_id=user_id
+            )
+            run = await execute_queued_viral_video_run(
+                db,
+                tenant_context=ctx,
+                run_id=run_id,
+                dto=ViralVideoRunRequestDTO.model_validate(payload),
+            )
+            await db.commit()
+            return {"run_id": str(run.id), "status": run.status}
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app.modules.automation.tasks.run_viral_video_pipeline_task")
+def run_viral_video_pipeline_task(
+    organization_id: str,
+    user_id: str,
+    run_id: str,
+    payload: dict,
+) -> dict:
+    return asyncio.run(
+        _execute_queued_viral_video(
+            uuid.UUID(organization_id),
+            uuid.UUID(user_id),
+            uuid.UUID(run_id),
+            payload,
+        )
+    )

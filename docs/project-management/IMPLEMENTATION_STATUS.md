@@ -1047,7 +1047,11 @@ build validation. These focused checks precede the final combined checkpoint.
   - **Account Menu (`UserMenu.tsx`):** Reusable dropdown menu consolidating user email, role/verification status badge, workspace quick links, and Sign Out (`admin-logout-btn` / `customer-logout-btn`) with Escape and outside-click dismissal.
   - **Pagination & Loaders (`DataTable.tsx`, `LoadingStates.tsx`):** Enforced `40px` minimum touch-target heights and `#E32200` focus rings on `Pagination` and `PageSizeSelector`, alongside `PageLoader`, `TableSkeleton`, `SkeletonLoader`, and `LoadingSpinner`.
 - **Autonomous Agent Orchestrator (`apps/backend/app/modules/automation/agent_orchestrator.py`, `AgentOrchestratorSection.tsx`):**
-  - Added 9-stage autonomous marketing pipeline state, mode control (`off`/`assist`/`approval`/`auto`), and attention triage panel on the Customer Portal Dashboard with `min-w-0` responsive grid containment.
+  - Added 9-stage autonomous marketing pipeline state, mode control (`off`/`assist`/`approval`/`auto`), and attention triage panel on the Customer Portal Dashboard with `min-w-0` responsive grid containment; wired `control_agent("run")` to trigger active automation workflows.
+- **LinkedIn AI Autopilot Preset & Recurring Automation (`apps/backend/app/modules/automation/`, `ai_engine/service.py`, `LinkedInAutopilotPresetModal.tsx`):**
+  - Added recurring `daily` / `weekly` schedule triggers (`ScheduleRecurrence`, `compute_next_scheduled_at`) and typed `$steps.<node_id>.<field>` / `$run.next_publish_at` step-output chaining in `automation/runtime.py` & `actions.py`.
+  - Added `research_linkedin_topic` (`ai_engine/service.py`), `generate_image` automation action (`generate_images` + `import_ai_media_asset`), and `POST /api/v1/automations/presets/linkedin-autopilot` building a 5/6-node pipeline (Schedule -> Topic/Hook Research -> GPT-4o Post -> GPT Image / DALL-E Visual -> Optional Approval -> LinkedIn Schedule).
+  - Added `LinkedInAutopilotPresetModal` in `AutomationWorkspacePanel.tsx` (`apps/web-customer`) and verified via `test_linkedin_autopilot_workflow.py`, `test_automation_contracts.py`, `test_automation_action_permissions.py`, `linkedin_autopilot_modal.test.tsx`, `ruff check`, `tsc --noEmit`, `eslint`, and `cspell`.
 - **Verified DEV / Isolated Test Execution (2026-12-16):**
   - **Isolated Backend E2E (`.\enterprise.ps1 -Action e2e`, `NOSUPERUSER NOBYPASSRLS`):** `60 / 60` passed (`100%`).
   - **Plan 1 Header & Dynamic Top Banner (2026-12-16):**

@@ -563,3 +563,45 @@ class SeoAiOptimizeRequestDTO(_StrictDTO):
     ] = "SEO_BRIEF"
     source_url: str | None = Field(default=None, max_length=500)
     source_text: str | None = Field(default=None, max_length=6000)
+
+
+class LandingPageCroAnalyzeRequestDTO(_StrictDTO):
+    url: str = Field(min_length=8, max_length=1000)
+    business_id: uuid.UUID
+    website_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
+    target_audience: str | None = Field(default=None, max_length=500)
+    conversion_goal: str | None = Field(default=None, max_length=300)
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str = Field(default="gpt-4o", max_length=64)
+    save_recommendations: bool = False
+
+
+class LandingPageCroTipDTO(BaseModel):
+    rank: int
+    category: str
+    impact: Literal["HIGH", "MEDIUM", "LOW"] | str
+    title: str
+    current_issue: str
+    recommended_fix: str
+    copy_rewrite: str | None = None
+
+
+class LandingPageCroAnalyzeResponseDTO(BaseModel):
+    url: str
+    final_url: str
+    status_code: int
+    response_time_ms: int
+    provider_key: str
+    model_key: str
+    is_sandbox: bool
+    tokens_used: int
+    failover_trail: list[dict[str, Any]] = Field(default_factory=list)
+    overall_score: int
+    dimension_scores: dict[str, int] = Field(default_factory=dict)
+    roast_summary: str
+    strengths: list[str] = Field(default_factory=list)
+    critical_blockers: list[str] = Field(default_factory=list)
+    optimization_tips: list[LandingPageCroTipDTO] = Field(default_factory=list)
+    page_signals: dict[str, Any] = Field(default_factory=dict)
+    saved_recommendation_ids: list[uuid.UUID] = Field(default_factory=list)

@@ -171,9 +171,9 @@ describe("Administrator automation aggregates", () => {
     expect(container.textContent).not.toContain("private-run");
     expect(container.querySelector("table")).toBeNull();
     expect(
-      Array.from(container.querySelectorAll("button")).map((button) =>
-        button.textContent?.trim(),
-      ),
+      Array.from(
+        container.querySelectorAll('button:not([aria-label^="About "])'),
+      ).map((button) => button.textContent?.trim()),
     ).toEqual(["Refresh totals"]);
     expect(
       mockApiRequest.mock.calls.every(

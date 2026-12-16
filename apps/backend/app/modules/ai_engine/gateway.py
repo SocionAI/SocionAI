@@ -22,6 +22,7 @@ from app.core.redis import get_redis_client
 from app.core.security import decrypt_aes_256_gcm, derive_aes_256_key
 from app.modules.ai_engine.adapters import (
     AnthropicAiAdapter,
+    FalAiAdapter,
     GeminiAiAdapter,
     OpenAiAdapter,
     ReplicateAiAdapter,
@@ -59,6 +60,7 @@ _ADAPTERS: dict[str, AiProviderAdapterPort] = {
     "anthropic": AnthropicAiAdapter(),
     "stability": StabilityAiAdapter(),
     "replicate": ReplicateAiAdapter(),
+    "fal_ai": FalAiAdapter(),
     "sandbox_deterministic": SandboxDeterministicAiAdapter(),
 }
 
@@ -279,6 +281,35 @@ DEFAULT_PROVIDERS_SPEC: tuple[dict[str, Any], ...] = (
             },
         ],
     },
+    {
+        "provider_key": "fal_ai",
+        "display_name": "Fal AI (Seedance + Audio + FFmpeg)",
+        "vendor_name": "Fal AI / ByteDance Seedance",
+        "adapter_class": "FalAiAdapter",
+        "description": "ByteDance Seedance video generation, Fal AI audio/SFX synthesis, and FFmpeg video+audio stitching.",
+        "api_base_url": "https://fal.run",
+        "auth_header_name": "Authorization",
+        "requires_api_key": True,
+        "supports_text": False,
+        "supports_structured_json": False,
+        "supports_image": False,
+        "supports_video": True,
+        "default_priority": 45,
+        "models": [
+            {
+                "model_key": "fal-ai/bytedance/seedance/v1/lite/text-to-video",
+                "display_name": "Seedance 1.0 Lite (Text-to-Video)",
+                "modality": AiModality.VIDEO.value,
+                "max_context_tokens": 4096,
+                "max_output_tokens": 0,
+                "supported_aspect_ratios": ["9:16", "16:9", "1:1"],
+                "supported_resolutions": ["720x1280", "1280x720"],
+                "is_default_for_modality": True,
+                "is_active": True,
+                "caps": ["video_text_to_video", "video_image_to_video"],
+            },
+        ],
+    },
 )
 
 
@@ -417,6 +448,7 @@ def resolve_env_api_key(provider_key: str) -> str | None:
         "anthropic": settings.ANTHROPIC_API_KEY,
         "stability": settings.STABILITY_API_KEY,
         "replicate": settings.REPLICATE_API_TOKEN,
+        "fal_ai": settings.FAL_API_KEY,
     }
     raw = (mapping.get(provider_key) or "").strip()
     if not raw or raw.startswith("your_") or raw.startswith("mock_"):

@@ -89,7 +89,7 @@ MOBILE (< md):
 
 | Control / Capability | Service Scope | Locked Properties & Behavior |
 | :--- | :--- | :--- |
-| **`InfoHint` & `PulseCard` `hint`/`icon`** | `@damco/ui`, `web-admin`, `web-customer` | `CardHintSpec` (`what`, `when`, `why`, optional `formula` in monospace block); opens on hover/click, closes on `Escape` or outside click; `aria-expanded`, `role="dialog"`, viewport-clamped `w-[min(calc(100vw-2rem),22rem)]`. `PulseCard` accepts `icon` (default geometric grid SVG when `title` is present). |
+| **`InfoHint` & `PulseCard` `hint`/`icon`** | `@damco/ui`, `web-admin`, `web-customer` | `CardHintSpec` (`what`, `when`, `why`, optional `formula` in monospace block); opens on hover/click, closes on `Escape` or outside click; `aria-expanded`, `role="dialog"`, viewport-clamped `w-[min(calc(100vw-2rem),22rem)]`. `PulseCard` uses uniform `rounded-[10px]` radius across all variants (`default`, `cream`, `hero`) and accepts `icon` (default geometric grid SVG when `title` is present). |
 | **`KpiStatCard`** | `@damco/ui`, `AdminOverviewPanel` | Reusable KPI / System Health Probe / Operational Activity card with `icon`, `badge`, `value`, `subtitle`, and `InfoHint`. |
 | **`MobileInfoHint`** | `apps/mobile` (`MobileInfoHint.tsx`) | Accessible `?` `Pressable` opening a native `Modal` with `What`, `When`, `Why`, and `Calculation / Formula`. |
 | **`ProviderBrandIcon`** | `@damco/ui`, `web-customer` (`?tab=integrations` & all 9 channel panels) | Branded SVG icon badges (`google_business`, `meta`, `linkedin`, `x`, `youtube`, `pinterest`, `whatsapp`, `google_ads`, `google_analytics`) rendered on Integration cards and all 9 Channel workspaces. |

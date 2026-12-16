@@ -16,6 +16,7 @@ from app.modules.integrations.meta.adapter import MetaChannelAdapter
 from app.modules.integrations.models import ProviderKey
 from app.modules.integrations.pinterest.adapter import PinterestAdapter
 from app.modules.integrations.ports.base import IntegrationProviderAdapterPort
+from app.modules.integrations.tiktok.adapter import TikTokAdapter
 from app.modules.integrations.whatsapp.adapter import WhatsAppBusinessAdapter
 from app.modules.integrations.x.adapter import XAdapter
 from app.modules.integrations.youtube.adapter import YouTubeAdapter
@@ -62,6 +63,8 @@ def get_integration_adapter(
         return YouTubeAdapter(sandbox_mode=is_sandbox)
     if provider_key == ProviderKey.PINTEREST.value:
         return PinterestAdapter(sandbox_mode=is_sandbox)
+    if provider_key == ProviderKey.TIKTOK.value:
+        return TikTokAdapter(sandbox_mode=is_sandbox)
     if provider_key == ProviderKey.WHATSAPP_BUSINESS.value:
         return WhatsAppBusinessAdapter(sandbox_mode=is_sandbox)
     if provider_key == ProviderKey.GOOGLE_ADS.value:

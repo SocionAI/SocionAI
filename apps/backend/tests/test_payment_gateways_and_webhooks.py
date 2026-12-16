@@ -136,7 +136,9 @@ async def test_live_stripe_and_razorpay_adapters_use_real_http_contracts(
                 },
             )
         if request.url.path == "/v1/refunds":
-            return httpx.Response(200, json={"id": "re_real_123", "currency": "usd", "status": "succeeded"})
+            return httpx.Response(
+                200, json={"id": "re_real_123", "currency": "usd", "status": "succeeded"}
+            )
         return httpx.Response(404, json={"error": "not_found"})
 
     stripe_live = StripePaymentGatewayAdapter(
@@ -327,7 +329,9 @@ async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() ->
                 },
             )
         if request.url.path == "/v1/refunds":
-            return httpx.Response(200, json={"id": "re_test_1", "currency": "usd", "status": "succeeded"})
+            return httpx.Response(
+                200, json={"id": "re_test_1", "currency": "usd", "status": "succeeded"}
+            )
         return httpx.Response(404)
 
     def mock_razorpay(request: httpx.Request) -> httpx.Response:
@@ -336,7 +340,9 @@ async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() ->
         if request.url.path == "/v1/orders":
             return httpx.Response(200, json={"id": "order_test_1"})
         if request.url.path.endswith("/refund"):
-            return httpx.Response(200, json={"id": "rfnd_test_1", "currency": "INR", "status": "processed"})
+            return httpx.Response(
+                200, json={"id": "rfnd_test_1", "currency": "INR", "status": "processed"}
+            )
         return httpx.Response(404)
 
     stripe_gw = StripePaymentGatewayAdapter(

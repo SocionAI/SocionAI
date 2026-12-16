@@ -24,8 +24,8 @@ from app.core.entitlements import (
     release_reservation,
     reserve_quota,
 )
-from app.core.exceptions import ConflictException, ResourceNotFoundException
-from app.core.ssrf import validate_external_url
+from app.core.exceptions import ConflictException, ResourceNotFoundException, ValidationException
+from app.core.ssrf import SSRFBlockedException, validate_external_url
 from app.core.tenancy import TenantContext
 from app.modules.ai_engine.brand_context import assemble_brand_context
 from app.modules.ai_engine.gateway import execute_text_with_failover, seed_ai_catalog
@@ -54,8 +54,13 @@ from app.modules.integrations.pinterest.models import PinterestAccount, Pinteres
 from app.modules.integrations.x.models import XAccount, XBusinessMapping
 from app.modules.integrations.youtube.models import YouTubeBusinessMapping, YouTubeChannel
 from app.modules.publishing.models import ContentSchedule
-from app.modules.seo.analyzers import analyze_readability, parse_html_signals
+from app.modules.seo.analyzers import (
+    analyze_readability,
+    extract_landing_page_cro_signals,
+    parse_html_signals,
+)
 from app.modules.seo.backlinks import decrypt_provider_secret, resolve_backlink_provider
+from app.modules.seo.crawler import fetch_single_landing_page
 from app.modules.seo.models import (
     SeoAuditJob,
     SeoBacklinkObservation,
@@ -69,6 +74,7 @@ from app.modules.seo.models import (
     SeoWebsite,
 )
 from app.modules.seo.schemas import (
+    LandingPageCroAnalyzeRequestDTO,
     SeoAiOptimizeRequestDTO,
     SeoCompetitorCreateDTO,
     SeoSocialOptimizationAnalyzeDTO,
@@ -1133,6 +1139,263 @@ async def generate_seo_ai_optimization(
                 db, reservation_id=reservation.id, organization_id=ctx.organization.id
             )
         raise
+
+
+async def fetch_landing_page_signals_for_cro(
+    url: str,
+    *,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> dict[str, Any]:
+    """Fetches a public landing page safely (SSRF-hardened) and extracts CRO signals."""
+    try:
+        page = await fetch_single_landing_page(url, transport=transport)
+    except SSRFBlockedException as exc:
+        raise ValidationException(
+            message=exc.message,
+            code="SSRF_BLOCKED",
+            details={"url": url},
+        ) from exc
+    except ValueError as exc:
+        raise ValidationException(
+            message=str(exc),
+            code="LANDING_PAGE_FETCH_FAILED",
+            details={"url": url},
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise ValidationException(
+            message=f"Failed to fetch landing page: {exc}",
+            code="LANDING_PAGE_FETCH_FAILED",
+            details={"url": url},
+        ) from exc
+
+    signals = extract_landing_page_cro_signals(page.html, page.final_url)
+    return {
+        "url": page.url,
+        "final_url": page.final_url,
+        "status_code": page.status_code,
+        "response_time_ms": page.response_time_ms,
+        "signals": signals,
+    }
+
+
+async def run_landing_page_cro_audit(
+    db: AsyncSession,
+    *,
+    ctx: TenantContext,
+    business_id: uuid.UUID,
+    fetched_page: dict[str, Any],
+    website_id: uuid.UUID | None = None,
+    location_id: uuid.UUID | None = None,
+    target_audience: str | None = None,
+    conversion_goal: str | None = None,
+    provider_key: str = "openai",
+    model_key: str = "gpt-4o",
+    save_recommendations: bool = False,
+) -> dict[str, Any]:
+    """Runs OpenAI-first CRO audit + 10 optimization tips on fetched landing page signals."""
+    await get_business(db, business_id, organization_id=ctx.organization.id)
+    await authorize_business_access(db, ctx, business_id, Permission.SEO_AI_OPTIMIZE.value)
+
+    if website_id is not None:
+        await get_seo_website(db, website_id, organization_id=ctx.organization.id)
+
+    settings_row = await get_or_create_seo_settings(db, organization_id=ctx.organization.id)
+    if not settings_row.ai_optimization_enabled:
+        raise EntitlementDeniedException(
+            code="FEATURE_DISABLED",
+            message="AI SEO optimization is disabled in SEO Settings for this organization.",
+            feature_key="seo.ai_optimizations.monthly",
+        )
+
+    await seed_ai_catalog(db)
+    reservation = await reserve_quota(
+        db,
+        organization_id=ctx.organization.id,
+        feature_key="seo.ai_optimizations.monthly",
+        units=1,
+    )
+
+    signals: dict[str, Any] = dict(fetched_page.get("signals") or {})
+    final_url = str(fetched_page.get("final_url") or fetched_page.get("url") or "")
+    try:
+        brand_ctx = await assemble_brand_context(
+            db,
+            tenant_context=ctx,
+            business_id=business_id,
+            location_id=location_id,
+        )
+        prompt = (
+            f"Audit this landing page for Conversion Rate Optimization (CRO) and return JSON.\n"
+            f"URL: {final_url}\n"
+            f"Business: {brand_ctx.business_name}\n"
+            f"Target Audience: {target_audience or brand_ctx.target_audience or 'Prospective customers'}\n"
+            f"Conversion Goal: {conversion_goal or 'Maximize qualified signups / demo requests / leads'}\n"
+            f"Page Title: {signals.get('title') or 'Missing'}\n"
+            f"Meta Description: {signals.get('meta_description') or 'Missing'}\n"
+            f"H1 Headings: {signals.get('h1') or []}\n"
+            f"H2 Headings: {signals.get('h2') or []}\n"
+            f"Detected CTAs/Buttons: {signals.get('cta_texts') or []}\n"
+            f"Forms: {signals.get('form_count', 0)} (inputs: {signals.get('form_field_count', 0)})\n"
+            f"Word Count: {signals.get('word_count', 0)} | Images missing alt: {signals.get('images_missing_alt', 0)}\n"
+            f"Page Copy Excerpt:\n{str(signals.get('body_text_excerpt') or '')[:4500]}\n\n"
+            "Return valid JSON with exact keys:\n"
+            "- overall_score (integer 0-100)\n"
+            "- dimension_scores (object with integer 0-100 keys: value_proposition, messaging_clarity, "
+            "cta_effectiveness, trust_and_social_proof, friction_and_ux)\n"
+            "- roast_summary (string: candid, specific critique of what hurts conversions right now)\n"
+            "- strengths (array of 3-4 concise strings)\n"
+            "- critical_blockers (array of 3-4 concise strings)\n"
+            "- optimization_tips (array of exactly 10 objects, each with: rank (1..10), category, "
+            "impact ('HIGH'|'MEDIUM'|'LOW'), title, current_issue, recommended_fix, copy_rewrite)"
+        )
+        ai_res, trail = await execute_text_with_failover(
+            db,
+            organization_id=ctx.organization.id,
+            preferred_provider_key=provider_key or "openai",
+            request=AiGenerationRequest(
+                model_key=model_key or "gpt-4o",
+                system_instructions=(
+                    "You are an elite Conversion Rate Optimization (CRO) & landing page strategist. "
+                    "Be candid, specific to the actual page copy/CTAs provided, and return strictly valid JSON."
+                ),
+                user_prompt=prompt,
+                temperature=0.4,
+                max_output_tokens=2200,
+                response_format="JSON",
+                metadata={
+                    "module": "seo",
+                    "operation_type": "LANDING_PAGE_CRO_AUDIT",
+                    "business_name": brand_ctx.business_name,
+                    "url": final_url,
+                },
+            ),
+        )
+        if reservation:
+            await confirm_usage(
+                db,
+                reservation_id=reservation.id,
+                actual_units=1,
+                organization_id=ctx.organization.id,
+            )
+
+        db.add(
+            AiUsageRecord(
+                organization_id=ctx.organization.id,
+                business_id=business_id,
+                actor_user_id=ctx.user.id if ctx.user else None,
+                reservation_id=reservation.id if reservation else None,
+                provider_key=ai_res.provider_key,
+                model_key=ai_res.model_key,
+                modality="TEXT",
+                operation_type="LANDING_PAGE_CRO_AUDIT",
+                prompt_tokens=ai_res.prompt_tokens,
+                completion_tokens=ai_res.completion_tokens,
+                total_tokens=ai_res.total_tokens,
+                estimated_cost_usd=None,
+                cost_configured=False,
+                status="SETTLED",
+                is_sandbox=ai_res.is_sandbox,
+                metadata_json={"module": "seo", "url": final_url},
+            )
+        )
+
+        struct = dict(ai_res.structured_json or {})
+        raw_tips = list(struct.get("optimization_tips") or [])
+        normalized_tips: list[dict[str, Any]] = []
+        for idx, tip in enumerate(raw_tips[:10], start=1):
+            if not isinstance(tip, dict):
+                continue
+            impact = str(tip.get("impact") or "MEDIUM").upper()
+            if impact not in ("HIGH", "MEDIUM", "LOW"):
+                impact = "MEDIUM"
+            normalized_tips.append(
+                {
+                    "rank": int(tip.get("rank") or idx),
+                    "category": str(tip.get("category") or "CRO"),
+                    "impact": impact,
+                    "title": str(tip.get("title") or f"Optimization Tip {idx}"),
+                    "current_issue": str(tip.get("current_issue") or ""),
+                    "recommended_fix": str(tip.get("recommended_fix") or ""),
+                    "copy_rewrite": str(tip.get("copy_rewrite"))
+                    if tip.get("copy_rewrite")
+                    else None,
+                }
+            )
+
+        saved_ids: list[uuid.UUID] = []
+        if save_recommendations:
+            for tip in normalized_tips:
+                fp = hashlib.sha256(
+                    f"{ctx.organization.id}:{final_url}:{tip['rank']}:{tip['title']}".encode()
+                ).hexdigest()[:40]
+                rec = await _upsert_recommendation(
+                    db,
+                    organization_id=ctx.organization.id,
+                    website_id=website_id,
+                    business_id=business_id,
+                    source="LANDING_PAGE_CRO",
+                    affected_resource=final_url[:500],
+                    title=tip["title"][:240],
+                    description=f"[{tip['category']}] {tip['current_issue']}".strip()[:2000],
+                    priority=tip["impact"],
+                    evidence={"copy_rewrite": tip["copy_rewrite"], "rank": tip["rank"]},
+                    suggested_action=tip["recommended_fix"][:2000],
+                    dedup_fingerprint=fp,
+                )
+                saved_ids.append(rec.id)
+
+        await db.flush()
+        return {
+            "url": str(fetched_page.get("url") or final_url),
+            "final_url": final_url,
+            "status_code": int(fetched_page.get("status_code") or 200),
+            "response_time_ms": int(fetched_page.get("response_time_ms") or 0),
+            "provider_key": ai_res.provider_key,
+            "model_key": ai_res.model_key,
+            "is_sandbox": ai_res.is_sandbox,
+            "tokens_used": ai_res.total_tokens,
+            "failover_trail": trail,
+            "overall_score": int(struct.get("overall_score") or 0),
+            "dimension_scores": {
+                str(k): int(v) for k, v in dict(struct.get("dimension_scores") or {}).items()
+            },
+            "roast_summary": str(struct.get("roast_summary") or ai_res.text[:1000]),
+            "strengths": [str(s) for s in list(struct.get("strengths") or [])],
+            "critical_blockers": [str(b) for b in list(struct.get("critical_blockers") or [])],
+            "optimization_tips": normalized_tips,
+            "page_signals": signals,
+            "saved_recommendation_ids": saved_ids,
+        }
+    except Exception:
+        if reservation:
+            await release_reservation(
+                db, reservation_id=reservation.id, organization_id=ctx.organization.id
+            )
+        raise
+
+
+async def analyze_landing_page_cro(
+    db: AsyncSession,
+    *,
+    ctx: TenantContext,
+    payload: LandingPageCroAnalyzeRequestDTO,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> dict[str, Any]:
+    """End-to-end SSRF-safe landing page fetch + OpenAI CRO audit."""
+    fetched = await fetch_landing_page_signals_for_cro(payload.url, transport=transport)
+    return await run_landing_page_cro_audit(
+        db,
+        ctx=ctx,
+        business_id=payload.business_id,
+        fetched_page=fetched,
+        website_id=payload.website_id,
+        location_id=payload.location_id,
+        target_audience=payload.target_audience,
+        conversion_goal=payload.conversion_goal,
+        provider_key=payload.provider_key,
+        model_key=payload.model_key,
+        save_recommendations=payload.save_recommendations,
+    )
 
 
 # ── Centralized SEO & SMO Dashboard ───────────────────────────────────────────

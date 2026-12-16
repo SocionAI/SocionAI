@@ -34,6 +34,8 @@ from app.modules.integrations.pinterest import service as pinterest_service
 from app.modules.integrations.pinterest.client import PinterestApiError
 from app.modules.integrations.pinterest.schemas import PinterestPinCreateRequestDTO
 from app.modules.integrations.resilience import ProviderErrorCategory, classify_provider_error
+from app.modules.integrations.tiktok import service as tiktok_service
+from app.modules.integrations.tiktok.schemas import TikTokVideoCreateRequestDTO
 from app.modules.integrations.whatsapp import service as whatsapp_service
 from app.modules.integrations.whatsapp.schemas import WhatsAppSendMessageRequestDTO
 from app.modules.integrations.x import service as x_service
@@ -1778,6 +1780,175 @@ class WhatsAppBusinessPublishingAdapter(PublishingChannelAdapterPort):
         return True
 
 
+class TikTokPublishingAdapter(PublishingChannelAdapterPort):
+    provider_key = "tiktok"
+
+    async def list_publishable_destinations(
+        self,
+        db: AsyncSession,
+        *,
+        tenant_context: TenantContext,
+        business_id: uuid.UUID | None = None,
+    ) -> list[ConnectedDestinationAccount]:
+        accounts = await tiktok_service.list_tiktok_accounts(db, tenant_context)
+        mappings = await tiktok_service.list_tiktok_mappings(
+            db, tenant_context, business_id=business_id
+        )
+        conn_map = await _load_connection_status_map(db, tenant_context, provider_key="tiktok")
+        map_by_acct = {m.tiktok_account_db_id: m for m in mappings}
+
+        results: list[ConnectedDestinationAccount] = []
+        for acct in accounts:
+            mapping = map_by_acct.get(acct.id)
+            if business_id is not None and mapping is None:
+                continue
+            conn_status = conn_map.get(acct.connection_id, "ACTIVE")
+            eligible = _is_connection_active(conn_status)
+            results.append(
+                ConnectedDestinationAccount(
+                    provider_key=self.provider_key,
+                    external_account_ref_id=str(acct.id),
+                    integration_connection_id=acct.connection_id,
+                    destination_label=acct.display_name or acct.username or acct.open_id,
+                    account_type="TIKTOK_CREATOR",
+                    connection_status=conn_status,
+                    business_id=mapping.business_id if mapping else None,
+                    location_id=mapping.location_id if mapping else None,
+                    is_eligible_to_publish=eligible,
+                    ineligible_reason=None if eligible else f"TikTok connection is {conn_status}.",
+                    granted_scopes=list(acct.granted_scopes_json or []),
+                    metadata={"open_id": acct.open_id, "username": acct.username},
+                )
+            )
+        return results
+
+    async def validate_destination_eligibility(
+        self,
+        db: AsyncSession,
+        *,
+        tenant_context: TenantContext,
+        external_account_ref_id: str,
+    ) -> ConnectedDestinationAccount:
+        for d in await self.list_publishable_destinations(db, tenant_context=tenant_context):
+            if d.external_account_ref_id == str(external_account_ref_id):
+                return d
+        raise ResourceNotFoundException("TikTokAccount", str(external_account_ref_id))
+
+    async def publish(
+        self,
+        db: AsyncSession,
+        *,
+        tenant_context: TenantContext,
+        req: PublishingDispatchRequest,
+    ) -> PublishingDispatchResult:
+        video_asset = next(
+            (a for a in req.media_assets if str(a.get("media_kind") or "").upper() == "VIDEO"),
+            None,
+        )
+        if video_asset is None:
+            return PublishingDispatchResult(
+                status="FAILED",
+                error_code="TIKTOK_VIDEO_REQUIRED",
+                error_message="TikTok publishing requires a staged VIDEO asset.",
+                error_category=ProviderErrorCategory.PERMANENT_BAD_REQUEST.value,
+                is_retryable=False,
+            )
+
+        acct_uuid = uuid.UUID(req.external_account_ref_id)
+        variant = req.variant_payload or {}
+        try:
+            video = await tiktok_service.create_tiktok_video(
+                db,
+                dto=TikTokVideoCreateRequestDTO(
+                    tiktok_account_db_id=acct_uuid,
+                    business_id=req.business_id,
+                    location_id=req.location_id,
+                    title=str(variant.get("title") or req.title or "Viral AI Video")[:2200],
+                    caption=_combine_post_copy(req)[:2200],
+                    privacy_level=variant.get("privacy_level") or "PUBLIC_TO_EVERYONE",
+                    disable_duet=bool(variant.get("disable_duet", False)),
+                    disable_comment=bool(variant.get("disable_comment", False)),
+                    disable_stitch=bool(variant.get("disable_stitch", False)),
+                    source_s3_key=video_asset.get("s3_key"),
+                    source_video_url=video_asset.get("url") or video_asset.get("public_url"),
+                    duration_seconds=int(video_asset["duration_seconds"])
+                    if video_asset.get("duration_seconds")
+                    else None,
+                ),
+                tenant_context=tenant_context,
+                idempotency_key=req.idempotency_key,
+            )
+        except Exception as exc:
+            return _normalize_exception(exc, self.provider_key)
+
+        if video.lifecycle_status == "PUBLISHED":
+            return PublishingDispatchResult(
+                status="PUBLISHED",
+                external_post_id=video.tiktok_video_id or video.publish_id,
+                external_post_url=video.share_url,
+                downstream_entity_type="TikTokVideo",
+                downstream_entity_id=str(video.id),
+            )
+        if video.lifecycle_status in {"UPLOADING", "PROCESSING"}:
+            return PublishingDispatchResult(
+                status="UPLOADING",
+                external_post_id=video.publish_id,
+                external_post_url=video.share_url,
+                downstream_entity_type="TikTokVideo",
+                downstream_entity_id=str(video.id),
+            )
+        return PublishingDispatchResult(
+            status="FAILED",
+            error_code="TIKTOK_PUBLISH_FAILED",
+            error_message=video.last_error or "TikTok publish failed.",
+            error_category=ProviderErrorCategory.TRANSIENT_UPSTREAM.value,
+            is_retryable=True,
+        )
+
+    async def reconcile(
+        self,
+        db: AsyncSession,
+        *,
+        tenant_context: TenantContext,
+        req: PublishingDispatchRequest,
+        downstream_entity_id: str | None,
+        external_post_id: str | None,
+    ) -> PublishingDispatchResult | None:
+        if not downstream_entity_id:
+            return None
+        try:
+            video = await tiktok_service.get_tiktok_video(
+                db, tenant_context, video_id=uuid.UUID(downstream_entity_id)
+            )
+        except ResourceNotFoundException:
+            return None
+        if video.lifecycle_status == "PUBLISHED":
+            return PublishingDispatchResult(
+                status="PUBLISHED",
+                external_post_id=video.tiktok_video_id or video.publish_id,
+                external_post_url=video.share_url,
+                downstream_entity_type="TikTokVideo",
+                downstream_entity_id=str(video.id),
+            )
+        return None
+
+    async def cancel_remote_if_supported(
+        self,
+        db: AsyncSession,
+        *,
+        tenant_context: TenantContext,
+        downstream_entity_id: str | None,
+    ) -> bool:
+        if downstream_entity_id:
+            try:
+                await tiktok_service.cancel_tiktok_video(
+                    db, tenant_context, video_id=uuid.UUID(downstream_entity_id)
+                )
+            except Exception:
+                return False
+        return True
+
+
 class PublishingAdapterRegistry:
     """Lookup registry routing standardized publishable targets to verified channel adapters."""
 
@@ -1789,6 +1960,7 @@ class PublishingAdapterRegistry:
         "x": XPublishingAdapter(),
         "youtube": YouTubePublishingAdapter(),
         "pinterest": PinterestPublishingAdapter(),
+        "tiktok": TikTokPublishingAdapter(),
         "whatsapp_business": WhatsAppBusinessPublishingAdapter(),
     }
 

@@ -142,7 +142,7 @@ def test_publishing_validators_and_channel_adapter_helpers() -> None:
         )
 
     unsupported = validate_target_content_and_media(
-        provider_key="tiktok",
+        provider_key="snapchat",
         base_title="Title",
         base_body="Body",
         link_url=None,

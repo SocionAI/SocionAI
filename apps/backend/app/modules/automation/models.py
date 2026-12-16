@@ -57,6 +57,15 @@ class AutomationWorkflow(Base, UUIDPrimaryKeyMixin, TimestampMixin, AutomationTe
     idempotency_key: Mapped[str] = mapped_column(String(128))
 
 
+from app.modules.automation.sop_models import (  # noqa: E402, F401
+    SopBaserowConnection,
+    SopImprovementSuggestion,
+    SopProcedure,
+    SopProcedureStep,
+    SopTaskFeedback,
+)
+
+
 class AutomationVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin, AutomationTenantMixin):
     __tablename__ = "automation_versions"
     __table_args__ = (

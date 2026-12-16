@@ -260,3 +260,33 @@ export interface SeoDashboardDTO {
   };
   score_disclaimer: string;
 }
+
+export interface LandingPageCroTipDTO {
+  rank: number;
+  category: string;
+  impact: "HIGH" | "MEDIUM" | "LOW" | string;
+  title: string;
+  current_issue: string;
+  recommended_fix: string;
+  copy_rewrite?: string | null;
+}
+
+export interface LandingPageCroAnalyzeResponseDTO {
+  url: string;
+  final_url: string;
+  status_code: number;
+  response_time_ms: number;
+  provider_key: string;
+  model_key: string;
+  is_sandbox: boolean;
+  tokens_used: number;
+  failover_trail: Array<Record<string, unknown>>;
+  overall_score: number;
+  dimension_scores: Record<string, number>;
+  roast_summary: string;
+  strengths: string[];
+  critical_blockers: string[];
+  optimization_tips: LandingPageCroTipDTO[];
+  page_signals: Record<string, unknown>;
+  saved_recommendation_ids: string[];
+}

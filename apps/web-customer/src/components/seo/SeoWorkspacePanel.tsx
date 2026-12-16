@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { SeoAuditAndKeywordsViews } from "@/components/seo/SeoAuditAndKeywordsViews";
 import { SeoGrowthAndReportsViews } from "@/components/seo/SeoGrowthAndReportsViews";
+import { LandingPageCroView } from "@/components/seo/LandingPageCroView";
 import { useCustomerSessionStore } from "@/store/session";
 
 type SeoSubTab =
@@ -26,6 +27,7 @@ type SeoSubTab =
   | "backlinks"
   | "smo"
   | "content_ai"
+  | "landing_page_cro"
   | "recommendations"
   | "reports_settings";
 
@@ -165,6 +167,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
     { id: "backlinks", label: "Backlinks" },
     { id: "smo", label: "Social (SMO)" },
     { id: "content_ai", label: "AI Content SEO" },
+    { id: "landing_page_cro", label: "Landing Page CRO" },
     { id: "recommendations", label: "Recommendations" },
     { id: "reports_settings", label: "Reports & Settings" },
   ];
@@ -430,6 +433,16 @@ export function SeoWorkspacePanel(): React.ReactElement {
           selectedWebsiteId={selectedWebsiteId}
           onSelectWebsite={setSelectedWebsiteId}
           subView={subTab}
+        />
+      )}
+
+      {subTab === "landing_page_cro" && (
+        <LandingPageCroView
+          accessToken={accessToken}
+          businesses={businesses.map((b) => ({ id: b.id, name: b.name }))}
+          selectedBusinessId={selectedBusinessId}
+          selectedWebsiteId={selectedWebsiteId}
+          websites={websites}
         />
       )}
 

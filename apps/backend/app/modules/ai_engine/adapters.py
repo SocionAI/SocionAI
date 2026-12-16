@@ -1000,6 +1000,217 @@ class ReplicateAiAdapter(AiProviderAdapterPort):
         )
 
 
+class FalAiAdapter(AiProviderAdapterPort):
+    """Fal AI Adapter supporting ByteDance Seedance video, Audio SFX, and FFmpeg stitching."""
+
+    provider_key = "fal_ai"
+
+    async def generate_text(
+        self,
+        req: AiGenerationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiGenerationResponse:
+        raise AiProviderError(
+            "Fal AI does not provide text generation; use Gemini/OpenAI/Anthropic.",
+            code="AI_CAPABILITY_UNSUPPORTED",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            provider_key=self.provider_key,
+        )
+
+    async def generate_image(
+        self,
+        req: AiImageGenerationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiImageGenerationResponse:
+        raise AiProviderError(
+            "Fal AI image generation is not enabled on this adapter.",
+            code="AI_CAPABILITY_UNSUPPORTED",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            provider_key=self.provider_key,
+        )
+
+    async def _run_fal_endpoint(
+        self,
+        endpoint: str,
+        payload: dict[str, Any],
+        *,
+        api_key: str,
+        base_url: str | None = None,
+        timeout_seconds: float = 60.0,
+    ) -> dict[str, Any]:
+        root = (base_url or "https://fal.run").rstrip("/")
+        try:
+            async with self._client(timeout_seconds) as client:
+                resp = await client.post(
+                    f"{root}/{endpoint.lstrip('/')}",
+                    headers={
+                        "Authorization": f"Key {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+        except httpx.TimeoutException as exc:
+            raise AiProviderError(
+                f"Fal AI request timed out for {endpoint}.",
+                code="AI_TIMEOUT",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                provider_key=self.provider_key,
+                retryable=True,
+            ) from exc
+        if resp.status_code >= 400:
+            raise _translate_http_error(self.provider_key, resp)
+        return resp.json()
+
+    async def generate_video(
+        self,
+        req: AiVideoGenerationRequest,
+        *,
+        api_key: str | None,
+        base_url: str | None = None,
+    ) -> AiVideoGenerationResponse:
+        if not api_key or api_key.startswith("your_"):
+            raise AiProviderError(
+                "Fal AI API key not configured for Seedance video generation.",
+                code="AI_VIDEO_CAPABILITY_UNAVAILABLE",
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                provider_key=self.provider_key,
+            )
+        model = req.model_key or "fal-ai/bytedance/seedance/v1/lite/text-to-video"
+        data = await self._run_fal_endpoint(
+            model,
+            {
+                "prompt": req.prompt,
+                "aspect_ratio": req.aspect_ratio or "9:16",
+                "duration": str(req.duration_seconds or 5),
+            },
+            api_key=api_key,
+            base_url=base_url,
+            timeout_seconds=req.timeout_seconds,
+        )
+        video_obj = data.get("video") or {}
+        video_url = video_obj.get("url") if isinstance(video_obj, dict) else None
+        return AiVideoGenerationResponse(
+            external_job_id=str(data.get("request_id") or data.get("seed") or "completed"),
+            status="COMPLETED" if video_url else "QUEUED",
+            video_url=video_url,
+            provider_key=self.provider_key,
+            model_key=model,
+            duration_seconds=req.duration_seconds,
+            is_sandbox=False,
+        )
+
+    async def generate_audio_sfx(
+        self,
+        *,
+        prompt: str,
+        duration_seconds: int = 10,
+        model_key: str = "fal-ai/stable-audio",
+        video_url: str | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        sandbox_mode: bool = False,
+    ) -> dict[str, Any]:
+        resolved_model = model_key or "fal-ai/stable-audio"
+        if sandbox_mode or not api_key:
+            digest = hashlib.sha256(
+                f"sfx:{resolved_model}:{prompt}:{duration_seconds}".encode()
+            ).hexdigest()[:12]
+            return {
+                "audio_url": f"https://sandbox.gbs.local/media/fal-sfx-{digest}.mp3",
+                "model_key": resolved_model,
+                "duration_seconds": duration_seconds,
+                "is_sandbox": True,
+            }
+        payload: dict[str, Any] = {"prompt": prompt}
+        if "mmaudio" in resolved_model and video_url:
+            payload["video_url"] = video_url
+            payload["duration"] = duration_seconds
+        else:
+            payload["seconds_total"] = duration_seconds
+        data = await self._run_fal_endpoint(
+            resolved_model,
+            payload,
+            api_key=api_key,
+            base_url=base_url,
+        )
+        audio_file = data.get("audio_file") or data.get("audio") or data.get("video") or {}
+        return {
+            "audio_url": audio_file.get("url") if isinstance(audio_file, dict) else None,
+            "model_key": resolved_model,
+            "duration_seconds": duration_seconds,
+            "is_sandbox": False,
+        }
+
+    async def stitch_video_audio(
+        self,
+        *,
+        video_urls: list[str],
+        audio_url: str | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        sandbox_mode: bool = False,
+    ) -> dict[str, Any]:
+        if sandbox_mode or not api_key:
+            digest = hashlib.sha256(
+                f"stitch:{'|'.join(video_urls)}:{audio_url or ''}".encode()
+            ).hexdigest()[:12]
+            return {
+                "video_url": f"https://sandbox.gbs.local/media/seedance-final-{digest}.mp4",
+                "model_key": "fal-ai/ffmpeg-api/compose",
+                "is_sandbox": True,
+            }
+        tracks: list[dict[str, Any]] = [
+            {
+                "id": "video_track",
+                "type": "video",
+                "keyframes": [
+                    {"url": u, "timestamp": i * 5, "duration": 5} for i, u in enumerate(video_urls)
+                ],
+            }
+        ]
+        if audio_url:
+            tracks.append(
+                {
+                    "id": "audio_track",
+                    "type": "audio",
+                    "keyframes": [
+                        {"url": audio_url, "timestamp": 0, "duration": len(video_urls) * 5}
+                    ],
+                }
+            )
+        data = await self._run_fal_endpoint(
+            "fal-ai/ffmpeg-api/compose",
+            {"tracks": tracks},
+            api_key=api_key,
+            base_url=base_url,
+            timeout_seconds=120.0,
+        )
+        return {
+            "video_url": data.get("video_url") or (data.get("video") or {}).get("url"),
+            "model_key": "fal-ai/ffmpeg-api/compose",
+            "is_sandbox": False,
+        }
+
+    async def check_health(
+        self, *, api_key: str | None, base_url: str | None = None
+    ) -> AiHealthCheckResult:
+        if not api_key or api_key.startswith("your_"):
+            return AiHealthCheckResult(
+                healthy=False,
+                status="UNCONFIGURED",
+                sanitized_message="FAL_API_KEY not configured.",
+            )
+        return AiHealthCheckResult(
+            healthy=True,
+            status="CONFIGURED",
+            sanitized_message="Fal AI key verified in configuration.",
+        )
+
+
 class SandboxDeterministicAiAdapter(AiProviderAdapterPort):
     """
     Deterministic Sandbox / Test Adapter enabled ONLY in development/testing/sandbox mode.
@@ -1093,6 +1304,126 @@ class SandboxDeterministicAiAdapter(AiProviderAdapterPort):
                     "Confirm promotional claims match verified catalogue pricing.",
                 ],
                 "explanation": f"Recommendations grounded in {business_name}'s brand profile, restrictions, and {platform} layout constraints.",
+            }
+            text = json.dumps(payload)
+        elif mode == "LANDING_PAGE_CRO_AUDIT":
+            target_url = str(req.metadata.get("url") or "https://example.com")
+            payload = {
+                "overall_score": 68,
+                "dimension_scores": {
+                    "value_proposition": 72,
+                    "messaging_clarity": 66,
+                    "cta_effectiveness": 61,
+                    "trust_and_social_proof": 64,
+                    "friction_and_ux": 75,
+                },
+                "roast_summary": (
+                    f"The landing page ({target_url}) for {business_name} communicates a broad promise "
+                    "above the fold, but buries the concrete outcome and relies on generic CTA wording. "
+                    "Visitors have to scroll before seeing proof of results or why they should act now."
+                ),
+                "strengths": [
+                    "Clean page structure with identifiable primary heading hierarchy.",
+                    "Readable copy length without overwhelming walls of text.",
+                    "Mobile viewport configuration is present.",
+                ],
+                "critical_blockers": [
+                    "Hero headline focuses on features rather than a specific customer outcome.",
+                    "Primary CTA lacks urgency and value-driven framing.",
+                    "Social proof (logos, metrics, or testimonials) is missing near the primary conversion point.",
+                ],
+                "optimization_tips": [
+                    {
+                        "rank": 1,
+                        "category": "Hero & Value Proposition",
+                        "impact": "HIGH",
+                        "title": "Lead with a measurable customer outcome in the H1",
+                        "current_issue": "Current headline is generic and does not quantify who it is for or the core benefit.",
+                        "recommended_fix": "Rewrite the H1 to state the target audience, core outcome, and time-to-value in under 12 words.",
+                        "copy_rewrite": f"Grow Qualified Pipeline 2x Faster with {business_name}",
+                    },
+                    {
+                        "rank": 2,
+                        "category": "Call-to-Action",
+                        "impact": "HIGH",
+                        "title": "Replace generic button copy with value-oriented CTA",
+                        "current_issue": "Generic CTAs like 'Submit' or 'Learn More' create uncertainty about what happens next.",
+                        "recommended_fix": "Use specific, low-friction action text paired with a micro-reassurance line.",
+                        "copy_rewrite": "Get My Free Audit — Takes 30 Seconds",
+                    },
+                    {
+                        "rank": 3,
+                        "category": "Social Proof",
+                        "impact": "HIGH",
+                        "title": "Place customer logos and 1 quantified testimonial above the fold",
+                        "current_issue": "Visitors must scroll too far before seeing third-party validation.",
+                        "recommended_fix": "Add a compact logo strip + 1 outcome metric directly beneath the hero CTA.",
+                        "copy_rewrite": "Trusted by 400+ marketing teams · Avg. +34% conversion lift in 60 days",
+                    },
+                    {
+                        "rank": 4,
+                        "category": "Subheadline Clarity",
+                        "impact": "MEDIUM",
+                        "title": "Clarify how the product works in one scannable sentence",
+                        "current_issue": "Subheadline uses abstract buzzwords instead of concrete mechanics.",
+                        "recommended_fix": "Explain the mechanism and remove jargon.",
+                        "copy_rewrite": "Connect your channels in 5 minutes and automate daily conversion insights.",
+                    },
+                    {
+                        "rank": 5,
+                        "category": "Form Friction",
+                        "impact": "MEDIUM",
+                        "title": "Reduce initial form fields to email + name only",
+                        "current_issue": "Asking for phone/company size upfront increases abandonment.",
+                        "recommended_fix": "Use progressive profiling after initial signup.",
+                        "copy_rewrite": "Work Email * → Continue",
+                    },
+                    {
+                        "rank": 6,
+                        "category": "Visual Hierarchy",
+                        "impact": "MEDIUM",
+                        "title": "Consolidate competing hero links into one primary CTA",
+                        "current_issue": "Multiple equal-weight links dilute click-through focus.",
+                        "recommended_fix": "Make one high-contrast primary button and demote secondary actions to text links.",
+                        "copy_rewrite": "Primary: Start Free Trial | Secondary text link: Watch 2-min demo",
+                    },
+                    {
+                        "rank": 7,
+                        "category": "Objection Handling",
+                        "impact": "MEDIUM",
+                        "title": "Add risk-reversal microcopy under the CTA",
+                        "current_issue": "No mention of pricing transparency, cancellation, or setup effort.",
+                        "recommended_fix": "Add a short reassurance line below the main button.",
+                        "copy_rewrite": "No credit card required · Cancel anytime",
+                    },
+                    {
+                        "rank": 8,
+                        "category": "Scannability",
+                        "impact": "LOW",
+                        "title": "Convert dense benefit paragraphs into 3-bullet benefit cards",
+                        "current_issue": "Mid-page copy blocks exceed 3 lines, reducing mobile scannability.",
+                        "recommended_fix": "Break each benefit into a bold 4-word title + 1-line proof.",
+                        "copy_rewrite": "Instant Audits: Spot conversion leaks in seconds.",
+                    },
+                    {
+                        "rank": 9,
+                        "category": "Accessibility & SEO",
+                        "impact": "LOW",
+                        "title": "Add descriptive alt text to all hero and feature images",
+                        "current_issue": "Missing alt attributes hurt accessibility and image search indexing.",
+                        "recommended_fix": "Describe the UI outcome shown in each screenshot.",
+                        "copy_rewrite": "alt='Dashboard showing 34% landing page conversion lift'",
+                    },
+                    {
+                        "rank": 10,
+                        "category": "Closing Conversion",
+                        "impact": "MEDIUM",
+                        "title": "Repeat the primary CTA in a dedicated footer conversion band",
+                        "current_issue": "Users who scroll to the bottom have to scroll back up to convert.",
+                        "recommended_fix": "Add a closing CTA banner summarizing the core offer.",
+                        "copy_rewrite": "Ready to lift conversions? Start your free audit today.",
+                    },
+                ],
             }
             text = json.dumps(payload)
         elif mode == "VIDEO_SCRIPT":

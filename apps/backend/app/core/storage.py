@@ -93,6 +93,24 @@ async def ensure_bucket_exists(bucket: str | None = None) -> bool:
         return put_resp.status_code in (200, 201, 409)
 
 
+async def put_object(
+    key: str,
+    content: bytes,
+    *,
+    bucket: str | None = None,
+    content_type: str = "application/octet-stream",
+) -> int:
+    """Uploads bytes to S3/MinIO and returns the HTTP status code."""
+    target_bucket = bucket or settings.S3_BUCKET_NAME
+    await ensure_bucket_exists(target_bucket)
+    base = settings.S3_ENDPOINT_URL.rstrip("/")
+    path = f"/{target_bucket}/{key.lstrip('/')}"
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        put_headers = build_s3_headers("PUT", path, payload=content, content_type=content_type)
+        put_resp = await client.put(f"{base}{path}", content=content, headers=put_headers)
+        return put_resp.status_code
+
+
 async def put_and_get_object(
     key: str,
     content: bytes,

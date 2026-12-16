@@ -42,6 +42,7 @@ from app.modules.integrations.linkedin.router import router as linkedin_router
 from app.modules.integrations.meta.router import router as meta_router
 from app.modules.integrations.pinterest.router import router as pinterest_router
 from app.modules.integrations.router import router as integrations_router
+from app.modules.integrations.tiktok.router import router as tiktok_router
 from app.modules.integrations.whatsapp.router import router as whatsapp_router
 from app.modules.integrations.x.router import router as x_router
 from app.modules.integrations.youtube.router import router as youtube_router
@@ -133,6 +134,7 @@ def create_application() -> FastAPI:
     app.include_router(x_router, prefix=settings.API_V1_PREFIX)
     app.include_router(youtube_router, prefix=settings.API_V1_PREFIX)
     app.include_router(pinterest_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(tiktok_router, prefix=settings.API_V1_PREFIX)
     app.include_router(whatsapp_router, prefix=settings.API_V1_PREFIX)
     app.include_router(google_ads_router, prefix=settings.API_V1_PREFIX)
     app.include_router(google_analytics_router, prefix=settings.API_V1_PREFIX)

@@ -42,6 +42,7 @@ class ProviderKey(str, enum.Enum):
     YOUTUBE = "youtube"
     YOUTUBE_ANALYTICS = "youtube_analytics"
     PINTEREST = "pinterest"
+    TIKTOK = "tiktok"
     WHATSAPP_BUSINESS = "whatsapp_business"
     GOOGLE_ADS = "google_ads"
     GOOGLE_ANALYTICS = "google_analytics"

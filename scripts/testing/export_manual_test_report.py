@@ -15,7 +15,9 @@ DEFAULT_OUTPUT = ROOT / "docs" / "testing" / "E2E_MANUAL_TEST_CASES_AND_REPORT.m
 
 def _find_latest_playwright_json() -> Path | None:
     candidates = sorted(
-        (ROOT / "reports" / "test-reports").glob("backend-services-*/portal-workflows/playwright-results.json"),
+        (ROOT / "reports" / "test-reports").glob(
+            "backend-services-*/portal-workflows/playwright-results.json"
+        ),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
@@ -37,7 +39,9 @@ def _collect_steps_from_json(result: dict[str, Any]) -> list[str]:
 
 def _parse_static_steps(spec_path: Path) -> list[str]:
     text = spec_path.read_text(encoding="utf-8", errors="replace")
-    return [m.group(1) for m in re.finditer(r'test\.step\(\s*["\']([^"\']+)["\']', text)]
+    return [
+        m.group(1) for m in re.finditer(r'test\.step\(\s*["\']([^"\']+)["\']', text)
+    ]
 
 
 def _walk_suites(suite: dict[str, Any], prefix: str = "") -> list[dict[str, Any]]:
@@ -118,11 +122,15 @@ def generate_report(json_path: Path | None, output_path: Path) -> None:
                 for s_idx, step_text in enumerate(steps, start=1):
                     lines.append(f"  {s_idx}. {step_text}")
             else:
-                lines.append("- **Manual / Automated Test Steps:** Execute spec assertions in Playwright runner.")
+                lines.append(
+                    "- **Manual / Automated Test Steps:** Execute spec assertions in Playwright runner."
+                )
             lines.append("")
     else:
         lines.append("> [!WARNING]")
-        lines.append("> No `playwright-results.json` found. Run `.\\enterprise.ps1 -Action e2e` first.")
+        lines.append(
+            "> No `playwright-results.json` found. Run `.\\enterprise.ps1 -Action e2e` first."
+        )
         lines.append("")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -130,9 +138,15 @@ def generate_report(json_path: Path | None, output_path: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export Playwright E2E report with manual test steps.")
-    parser.add_argument("--json", type=Path, default=None, help="Path to playwright-results.json")
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output Markdown path")
+    parser = argparse.ArgumentParser(
+        description="Export Playwright E2E report with manual test steps."
+    )
+    parser.add_argument(
+        "--json", type=Path, default=None, help="Path to playwright-results.json"
+    )
+    parser.add_argument(
+        "--output", type=Path, default=DEFAULT_OUTPUT, help="Output Markdown path"
+    )
     args = parser.parse_args()
     json_path = args.json or _find_latest_playwright_json()
     generate_report(json_path, args.output)

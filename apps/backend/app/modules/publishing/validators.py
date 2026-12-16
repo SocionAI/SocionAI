@@ -20,6 +20,7 @@ SUPPORTED_PUBLISHING_PROVIDERS: frozenset[str] = frozenset(
         "x",
         "youtube",
         "pinterest",
+        "tiktok",
         "whatsapp_business",
     }
 )

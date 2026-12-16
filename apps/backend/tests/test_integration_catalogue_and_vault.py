@@ -59,6 +59,7 @@ def test_provider_catalogue_covers_all_10_platforms_and_accurate_capabilities(
         ProviderKey.GOOGLE_ADS.value,
         ProviderKey.GOOGLE_ANALYTICS.value,
         ProviderKey.GOOGLE_SEARCH_CONSOLE.value,
+        ProviderKey.TIKTOK.value,
     }
     assert {p.provider_key for p in INITIAL_PROVIDER_CATALOGUE} == expected_keys
 
@@ -94,7 +95,7 @@ def test_provider_catalogue_covers_all_10_platforms_and_accurate_capabilities(
     ):
         resp_list = client.get("/api/v1/integrations/providers")
         assert resp_list.status_code == 200
-        assert resp_list.json()["meta"]["total"] == 11
+        assert resp_list.json()["meta"]["total"] == 12
 
         resp_detail = client.get("/api/v1/integrations/providers/google_business_profile")
         assert resp_detail.status_code == 200

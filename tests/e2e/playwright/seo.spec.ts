@@ -26,6 +26,7 @@ test("Customer Enterprise SEO & SMO workspace sub-views, availability honesty & 
     "backlinks",
     "smo",
     "content_ai",
+    "landing_page_cro",
     "recommendations",
     "reports_settings",
   ]) {

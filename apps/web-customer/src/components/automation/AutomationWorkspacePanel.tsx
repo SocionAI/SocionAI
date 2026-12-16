@@ -30,6 +30,10 @@ import {
   formatAutomationTime,
 } from "./AutomationRunMonitor";
 import { AutomationWorkflowEditor } from "./AutomationWorkflowEditor";
+import { LandingPageCroPresetModal } from "./LandingPageCroPresetModal";
+import { LeadGenerationAgentModal } from "./LeadGenerationAgentModal";
+import { LinkedInAutopilotPresetModal } from "./LinkedInAutopilotPresetModal";
+import { ViralVideoPipelineModal } from "./ViralVideoPipelineModal";
 import { automationStyles as styles } from "./automationStyles";
 import { automationErrorMessage } from "./automationGraph";
 
@@ -80,6 +84,10 @@ function AutomationWorkspaceContent({
     null,
   );
   const [dirty, setDirty] = useState(false);
+  const [autopilotOpen, setAutopilotOpen] = useState(false);
+  const [croPresetOpen, setCroPresetOpen] = useState(false);
+  const [viralVideoOpen, setViralVideoOpen] = useState(false);
+  const [leadGenOpen, setLeadGenOpen] = useState(false);
   const [section, setSection] = useState<"workflows" | "runs">(() =>
     readSelection().run ? "runs" : "workflows",
   );
@@ -339,13 +347,47 @@ function AutomationWorkspaceContent({
           </p>
         </div>
         {caps.permissions.manage && (
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => select({ workflow: "new", run: null })}
-          >
-            New workflow
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={styles.button}
+              data-testid="open-lead-gen-agent-btn"
+              onClick={() => setLeadGenOpen(true)}
+            >
+              Lead Generation Agent
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              data-testid="open-viral-video-btn"
+              onClick={() => setViralVideoOpen(true)}
+            >
+              AI Viral Video (Seedance)
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              data-testid="open-linkedin-autopilot-btn"
+              onClick={() => setAutopilotOpen(true)}
+            >
+              LinkedIn AI Autopilot
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              data-testid="open-landing-page-cro-preset-btn"
+              onClick={() => setCroPresetOpen(true)}
+            >
+              Landing Page CRO
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => select({ workflow: "new", run: null })}
+            >
+              New workflow
+            </button>
+          </div>
         )}
       </header>
       {dashboard.data && (
@@ -577,6 +619,31 @@ function AutomationWorkspaceContent({
         onConfirm={() => {
           if (pendingSelection) applySelection(pendingSelection);
           setPendingSelection(null);
+        }}
+      />
+      <LinkedInAutopilotPresetModal
+        open={autopilotOpen}
+        onClose={() => setAutopilotOpen(false)}
+        onCreated={(workflow) => {
+          saved(workflow);
+        }}
+      />
+      <LandingPageCroPresetModal
+        open={croPresetOpen}
+        onClose={() => setCroPresetOpen(false)}
+        onCreated={(workflow) => {
+          saved(workflow);
+        }}
+      />
+      <ViralVideoPipelineModal
+        open={viralVideoOpen}
+        onClose={() => setViralVideoOpen(false)}
+      />
+      <LeadGenerationAgentModal
+        open={leadGenOpen}
+        onClose={() => setLeadGenOpen(false)}
+        onWorkflowCreated={(workflow) => {
+          saved(workflow);
         }}
       />
     </div>

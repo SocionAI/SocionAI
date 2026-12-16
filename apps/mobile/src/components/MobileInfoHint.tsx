@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 export interface MobileCardHintSpec {
   what: string;
@@ -28,9 +28,9 @@ export function MobileInfoHint({
         accessibilityRole="button"
         accessibilityLabel={`About ${title}`}
         onPress={() => setOpen(true)}
-        className="h-7 w-7 items-center justify-center rounded-full border border-[#100D08]/20 bg-[#FAF8F5]"
+        style={styles.trigger}
       >
-        <Text className="text-xs font-extrabold text-[#100D08]">?</Text>
+        <Text style={styles.triggerText}>?</Text>
       </Pressable>
 
       <Modal
@@ -39,44 +39,40 @@ export function MobileInfoHint({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <View className="flex-1 items-center justify-center bg-black/50 px-5">
-          <View className="w-full max-w-md rounded-2xl border border-[#E5DDD2] bg-white p-5">
-            <View className="flex-row items-center justify-between border-b border-[#E5DDD2] pb-3">
-              <Text className="text-sm font-extrabold uppercase tracking-wide text-[#100D08]">
-                {title}
-              </Text>
+        <View style={styles.backdrop}>
+          <View style={styles.dialog}>
+            <View style={styles.header}>
+              <Text style={styles.title}>{title}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Close ${title} details`}
                 onPress={() => setOpen(false)}
-                className="rounded-md px-2 py-1"
+                style={styles.closeBtn}
               >
-                <Text className="text-base font-bold text-[#94122C]">×</Text>
+                <Text style={styles.closeText}>×</Text>
               </Pressable>
             </View>
 
-            <View className="mt-3 gap-3">
+            <View style={styles.body}>
               <View>
-                <Text className="text-xs font-bold text-[#94122C]">What</Text>
-                <Text className="text-xs text-[#100D08]/85">{hint.what}</Text>
+                <Text style={styles.sectionLabel}>What</Text>
+                <Text style={styles.sectionText}>{hint.what}</Text>
               </View>
               <View>
-                <Text className="text-xs font-bold text-[#94122C]">When</Text>
-                <Text className="text-xs text-[#100D08]/85">{hint.when}</Text>
+                <Text style={styles.sectionLabel}>When</Text>
+                <Text style={styles.sectionText}>{hint.when}</Text>
               </View>
               <View>
-                <Text className="text-xs font-bold text-[#94122C]">Why</Text>
-                <Text className="text-xs text-[#100D08]/85">{hint.why}</Text>
+                <Text style={styles.sectionLabel}>Why</Text>
+                <Text style={styles.sectionText}>{hint.why}</Text>
               </View>
               {hint.formula ? (
                 <View>
-                  <Text className="text-xs font-bold text-[#94122C]">
+                  <Text style={styles.sectionLabel}>
                     Calculation / Formula
                   </Text>
-                  <View className="mt-1 rounded-md border border-[#E5DDD2] bg-[#FAF8F5] px-2.5 py-2">
-                    <Text className="font-mono text-[11px] text-[#100D08]">
-                      {hint.formula}
-                    </Text>
+                  <View style={styles.formulaBox}>
+                    <Text style={styles.formulaText}>{hint.formula}</Text>
                   </View>
                 </View>
               ) : null}
@@ -87,3 +83,87 @@ export function MobileInfoHint({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  trigger: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(16, 13, 8, 0.2)",
+    backgroundColor: "#FAF8F5",
+  },
+  triggerText: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#100D08",
+  },
+  backdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    paddingHorizontal: 20,
+  },
+  dialog: {
+    width: "100%",
+    maxWidth: 448,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E5DDD2",
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5DDD2",
+    paddingBottom: 12,
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    color: "#100D08",
+  },
+  closeBtn: {
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  closeText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#94122C",
+  },
+  body: {
+    marginTop: 12,
+    gap: 12,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#94122C",
+  },
+  sectionText: {
+    fontSize: 12,
+    color: "rgba(16, 13, 8, 0.85)",
+  },
+  formulaBox: {
+    marginTop: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#E5DDD2",
+    backgroundColor: "#FAF8F5",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  formulaText: {
+    fontSize: 11,
+    color: "#100D08",
+  },
+});

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -91,9 +94,106 @@ class SeoTriggerAuditPayload(BaseModel):
     website_id: uuid.UUID
 
 
+class FetchLandingPagePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=8, max_length=1000)
+
+
+class AnalyzeLandingPageCroPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID
+    url: str = Field(min_length=8, max_length=1000)
+    fetched_page: dict | str | None = None
+    website_id: uuid.UUID | None = None
+    target_audience: str | None = Field(default=None, max_length=500)
+    conversion_goal: str | None = Field(default=None, max_length=300)
+    provider_key: str = Field(default="openai", max_length=64)
+    model_key: str = Field(default="gpt-4o", max_length=64)
+    save_recommendations: bool = False
+
+
+class ResearchLinkedInTopicPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID
+    industry: str | None = Field(default=None, max_length=160)
+    audience: str | None = Field(default=None, max_length=255)
+    tone: str | None = Field(default=None, max_length=64)
+    writing_style: str | None = Field(default=None, max_length=400)
+    provider_key: str | None = Field(default="openai", max_length=64)
+    model_key: str | None = Field(default=None, max_length=120)
+
+
+class GenerateViralVideoPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    business_id: uuid.UUID | None = None
+    topic: str = Field(default="auto", min_length=1, max_length=300)
+    niche: str = Field(default="asmr", max_length=120)
+    preset_mode: Literal["general", "asmr_youtube_shorts"] = "asmr_youtube_shorts"
+    aspect_ratio: Literal["9:16", "16:9", "1:1"] = "9:16"
+    scene_count: int = Field(default=3, ge=1, le=6)
+    target_platforms: list[Literal["tiktok", "youtube", "instagram"]] = Field(
+        default_factory=lambda: ["youtube"]
+    )
+    auto_publish: bool = True
+    privacy_status: Literal["public", "unlisted", "private"] = "public"
+    use_llm_planner: bool = True
+    audio_model: str = Field(default="fal-ai/stable-audio", max_length=120)
+
+
+_STEP_REF_RE = re.compile(r"^\$steps\.([A-Za-z][A-Za-z0-9_-]{0,47})\.([a-z][a-z0-9_]{0,40})$")
+_ALLOWED_STEP_FIELDS = {
+    "topic",
+    "hook",
+    "angle",
+    "image_prompt",
+    "hashtags",
+    "job_id",
+    "ai_content_id",
+    "title",
+    "body",
+    "ai_media_asset_id",
+    "publishing_media_asset_id",
+    "signals",
+    "final_url",
+    "roast_summary",
+    "overall_score",
+}
+
+
+def _dummy_for_step_ref(field: str) -> object:
+    if field in {"job_id", "ai_content_id", "ai_media_asset_id", "publishing_media_asset_id"}:
+        return str(uuid.UUID(int=2))
+    if field == "hashtags":
+        return ["LinkedIn"]
+    if field == "signals":
+        return {"title": "Placeholder"}
+    if field == "overall_score":
+        return 75
+    return "Placeholder step output value"
+
+
+def _substitute_validation_refs(value: object) -> object:
+    if isinstance(value, str):
+        if value == "$run.next_publish_at":
+            return (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+        match = _STEP_REF_RE.match(value)
+        if match:
+            field = match.group(2)
+            if field not in _ALLOWED_STEP_FIELDS:
+                raise ValueError(f"Unsupported step output field '{field}'.")
+            return _dummy_for_step_ref(field)
+        return value
+    if isinstance(value, list):
+        return [_substitute_validation_refs(item) for item in value]
+    if isinstance(value, dict):
+        return {k: _substitute_validation_refs(v) for k, v in value.items()}
+    return value
+
+
 def validate_action(action: str, payload: dict) -> BaseModel:
     """Validate the exact service DTO, rejecting unknown or unsafe options."""
-    from app.modules.ai_engine.schemas import AiGenerateCopyRequestDTO
+    from app.modules.ai_engine.schemas import AiGenerateCopyRequestDTO, AiImageGenerateRequestDTO
+    from app.modules.automation.lead_gen_agent import LeadGenRunRequestDTO
     from app.modules.campaigns.schemas import CampaignCreateDTO
     from app.modules.publishing.schemas import ScheduleCreateRequestDTO
 
@@ -103,6 +203,9 @@ def validate_action(action: str, payload: dict) -> BaseModel:
         "update_contact": ContactPayload,
         "create_campaign": CampaignCreateDTO,
         "generate_copy": AiGenerateCopyRequestDTO,
+        "research_linkedin_topic": ResearchLinkedInTopicPayload,
+        "generate_viral_video": GenerateViralVideoPayload,
+        "generate_image": AiImageGenerateRequestDTO,
         "schedule_content": ScheduleCreateRequestDTO,
         "crm_assign_lead": CrmAssignLeadPayload,
         "crm_update_lead_status": CrmUpdateLeadStatusPayload,
@@ -115,11 +218,14 @@ def validate_action(action: str, payload: dict) -> BaseModel:
         "crm_update_lifecycle_stage": CrmUpdateLifecyclePayload,
         "seo_assign_recommendation": SeoAssignRecommendationPayload,
         "seo_trigger_audit": SeoTriggerAuditPayload,
+        "fetch_landing_page": FetchLandingPagePayload,
+        "analyze_landing_page_cro": AnalyzeLandingPageCroPayload,
+        "lead_gen_run": LeadGenRunRequestDTO,
     }
     contract = contracts.get(action)
     if contract is None or set(payload) - contract.model_fields.keys():
         raise ValueError("Unsupported action configuration.")
-    compiled = dict(payload)
+    compiled = _substitute_validation_refs(dict(payload))
     for field in ("contact_id", "campaign_id", "lead_id"):
         if compiled.get(field) == f"$event.{field}":
             compiled[field] = str(uuid.UUID(int=1))
@@ -133,9 +239,33 @@ def validate_action(action: str, payload: dict) -> BaseModel:
     return dto
 
 
-def resolve_action_payload(payload: dict, facts: dict) -> dict:
-    """Only typed contact/campaign/lead identity bindings; no scripts or expressions."""
-    resolved = dict(payload)
+def _resolve_value(value: object, facts: dict, step_outputs: dict[str, dict]) -> object:
+    if isinstance(value, str):
+        if value == "$run.next_publish_at":
+            return (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat()
+        match = _STEP_REF_RE.match(value)
+        if match:
+            node_id, field = match.group(1), match.group(2)
+            node_out = step_outputs.get(node_id)
+            if not isinstance(node_out, dict) or field not in node_out or node_out[field] is None:
+                raise ValidationException(
+                    f"Required prior step output '{node_id}.{field}' is unavailable."
+                )
+            return node_out[field]
+        return value
+    if isinstance(value, list):
+        return [_resolve_value(item, facts, step_outputs) for item in value]
+    if isinstance(value, dict):
+        return {k: _resolve_value(v, facts, step_outputs) for k, v in value.items()}
+    return value
+
+
+def resolve_action_payload(
+    payload: dict, facts: dict, *, step_outputs: dict[str, dict] | None = None
+) -> dict:
+    """Only typed event/step identity & content bindings; no scripts or expressions."""
+    resolved = _resolve_value(dict(payload), facts, step_outputs or {})
+    assert isinstance(resolved, dict)
     for field in ("contact_id", "campaign_id", "lead_id"):
         if resolved.get(field) == f"$event.{field}":
             if not facts.get(field):
@@ -214,6 +344,70 @@ async def execute_action(
             operation_id=operation_id,
         )
         return {"contact_id": str(row.id), "lead_status": row.lead_status}
+    if action == "research_linkedin_topic":
+        from app.modules.ai_engine.service import research_linkedin_topic
+
+        return await research_linkedin_topic(
+            db,
+            tenant_context=tenant_context,
+            business_id=dto.business_id,
+            industry=dto.industry,
+            audience=dto.audience,
+            tone=dto.tone,
+            writing_style=dto.writing_style,
+            provider_key=dto.provider_key,
+            model_key=dto.model_key,
+        )
+    if action == "generate_viral_video":
+        from app.modules.automation.viral_video_pipeline import (
+            ViralVideoRunRequestDTO,
+            ViralVideoRunResponseDTO,
+            run_viral_video_pipeline,
+        )
+
+        run = await run_viral_video_pipeline(
+            db,
+            tenant_context=tenant_context,
+            dto=ViralVideoRunRequestDTO(
+                business_id=dto.business_id or business_id,
+                topic=dto.topic,
+                niche=dto.niche,
+                preset_mode=dto.preset_mode,
+                aspect_ratio=dto.aspect_ratio,
+                scene_count=dto.scene_count,
+                target_platforms=dto.target_platforms,
+                auto_publish=dto.auto_publish,
+                privacy_status=dto.privacy_status,
+                use_llm_planner=dto.use_llm_planner,
+                audio_model=dto.audio_model,
+            ),
+            idempotency_key=key,
+        )
+        return ViralVideoRunResponseDTO.model_validate(run).model_dump(mode="json")
+    if action == "generate_image":
+        from app.modules.ai_engine.service import generate_images
+        from app.modules.publishing.schemas import ImportAiMediaRequestDTO
+        from app.modules.publishing.service import import_ai_media_asset
+
+        assets = await generate_images(
+            db, tenant_context=tenant_context, dto=dto, idempotency_key=key
+        )
+        if not assets:
+            raise ValidationException("No image asset was produced by the AI provider.")
+        ai_media_id = uuid.UUID(str(assets[0]["id"]))
+        pub_media = await import_ai_media_asset(
+            db,
+            tenant_context=tenant_context,
+            dto=ImportAiMediaRequestDTO(
+                business_id=dto.business_id,
+                location_id=dto.location_id,
+                ai_media_asset_id=ai_media_id,
+            ),
+        )
+        return {
+            "ai_media_asset_id": str(ai_media_id),
+            "publishing_media_asset_id": str(pub_media.id),
+        }
     if action == "generate_copy":
         from app.modules.ai_engine.service import generate_copy
 
@@ -224,7 +418,15 @@ async def execute_action(
             raise ValidationException(
                 "The AI job did not complete successfully; review its status."
             )
-        return {"job_id": str(result["job"].id)}
+        items = result.get("items") or []
+        first = items[0] if items else None
+        out: dict[str, object] = {"job_id": str(result["job"].id)}
+        if first is not None:
+            out["ai_content_id"] = str(first.id)
+            out["title"] = first.title
+            out["body"] = first.body_text
+            out["hashtags"] = list(first.hashtags_json or [])
+        return out
     if action == "schedule_content":
         from app.modules.publishing.service import create_schedule
 
@@ -333,5 +535,40 @@ async def execute_action(
             business_id=business_id,
             website_id=dto.website_id,
             operation_id=operation_id,
+        )
+    if action == "fetch_landing_page":
+        from app.modules.seo.service_growth import fetch_landing_page_signals_for_cro
+
+        return await fetch_landing_page_signals_for_cro(dto.url)
+    if action == "analyze_landing_page_cro":
+        from app.modules.seo.service_growth import (
+            fetch_landing_page_signals_for_cro,
+            run_landing_page_cro_audit,
+        )
+
+        fetched = (
+            dto.fetched_page
+            if isinstance(dto.fetched_page, dict) and dto.fetched_page.get("signals")
+            else await fetch_landing_page_signals_for_cro(dto.url)
+        )
+        return await run_landing_page_cro_audit(
+            db,
+            ctx=tenant_context,
+            business_id=dto.business_id,
+            fetched_page=fetched,
+            website_id=dto.website_id,
+            target_audience=dto.target_audience,
+            conversion_goal=dto.conversion_goal,
+            provider_key=dto.provider_key,
+            model_key=dto.model_key,
+            save_recommendations=dto.save_recommendations,
+        )
+    if action == "lead_gen_run":
+        from app.modules.automation.lead_gen_agent import run_lead_generation_pipeline
+
+        return await run_lead_generation_pipeline(
+            db,
+            tenant_context=tenant_context,
+            dto=dto,
         )
     raise ValidationException("Action is unavailable.")

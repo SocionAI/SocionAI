@@ -261,6 +261,9 @@ export async function observeRealApi(
 ): Promise<PortalRuntime> {
   const target = localOrigin("API_URL");
   const frontOrigins = [localOrigin("ADMIN_URL"), localOrigin("CUSTOMER_URL")];
+  if (process.env.MOBILE_URL?.trim()) {
+    frontOrigins.push(localOrigin("MOBILE_URL"));
+  }
   if (frontOrigins.some((origin) => origin.hostname !== compiledApi.hostname)) {
     throw new Error(
       "Portal URLs must use localhost so Strict cookies remain same-site with the compiled API origin.",

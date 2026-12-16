@@ -110,6 +110,15 @@ class Settings(BaseSettings):
     # ── Integration & OAuth Security Settings ─────────────────────────────────
     OAUTH_STATE_TTL_SECONDS: int = 600
     WEBHOOK_REPLAY_WINDOW_SECONDS: int = 300
+
+    # ── SOC URL Phishing & Threat Analysis (NixGuard AI / Hybrid SOAR) ────────
+    NIXGUARD_API_URL: str = ""
+    NIXGUARD_API_KEY: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    URL_THREAT_WEBHOOK_SECRET: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    SOC_SLACK_WEBHOOK_URL: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    SOC_ALERT_EMAILS: str = ""
+    URL_THREAT_AUTO_ESCALATE_MIN_SCORE: int = 75
+    URL_THREAT_MAX_REDIRECT_HOPS: int = 8
     DEFAULT_INTEGRATION_SYNC_INTERVAL_SECONDS: int = 300
     OAUTH_ALLOWED_REDIRECT_URIS: list[str] = Field(
         default=[
@@ -129,6 +138,7 @@ class Settings(BaseSettings):
     X_CLIENT_ID: str = ""
     YOUTUBE_CLIENT_ID: str = ""
     PINTEREST_APP_ID: str = ""
+    TIKTOK_CLIENT_KEY: str = ""
     WHATSAPP_APP_ID: str = ""
 
     # Google Business Profile (GBP) Integration Settings
@@ -215,6 +225,9 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     STABILITY_API_KEY: str = ""
     REPLICATE_API_TOKEN: str = ""
+    FAL_API_KEY: str = ""
+    FAL_API_BASE_URL: str = "https://queue.fal.run"
+    TIKTOK_SANDBOX_SCENARIO: str = "healthy"
     AI_PRIMARY_TEXT_PROVIDER: str = "gemini"
     AI_FALLBACK_TEXT_PROVIDERS: list[str] = Field(default=["openai", "anthropic"])
     AI_PRIMARY_IMAGE_PROVIDER: str = "stability"

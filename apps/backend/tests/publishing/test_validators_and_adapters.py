@@ -179,6 +179,7 @@ def test_adapter_registry_and_error_classification() -> None:
         "x",
         "youtube",
         "pinterest",
+        "tiktok",
         "whatsapp_business",
     }
     auth_err = _normalize_exception(
