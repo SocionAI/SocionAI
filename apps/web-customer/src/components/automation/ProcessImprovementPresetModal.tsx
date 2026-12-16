@@ -158,7 +158,7 @@ export function ProcessImprovementPresetModal({
       onCreated(res.data);
       onClose();
     } catch (err) {
-      setErrorMsg(automationErrorMessage(err));
+      setErrorMsg(automationErrorMessage(err, "Unable to create Process Improvement workflow."));
     } finally {
       setSubmitting(false);
     }
@@ -189,7 +189,7 @@ export function ProcessImprovementPresetModal({
       setStatusMsg("SOP procedure created.");
       await queryClient.invalidateQueries({ queryKey: ["sop-procedures", activeOrgId, businessId] });
     } catch (err) {
-      setErrorMsg(automationErrorMessage(err));
+      setErrorMsg(automationErrorMessage(err, "Unable to create SOP procedure."));
     } finally {
       setSubmitting(false);
     }
@@ -215,7 +215,7 @@ export function ProcessImprovementPresetModal({
       setStatusMsg("Employee feedback logged for AI review.");
       await queryClient.invalidateQueries({ queryKey: ["sop-feedback", activeOrgId, businessId] });
     } catch (err) {
-      setErrorMsg(automationErrorMessage(err));
+      setErrorMsg(automationErrorMessage(err, "Unable to submit employee feedback."));
     } finally {
       setSubmitting(false);
     }
@@ -246,7 +246,7 @@ export function ProcessImprovementPresetModal({
       await queryClient.invalidateQueries({ queryKey: ["sop-procedures", activeOrgId, businessId] });
       await queryClient.invalidateQueries({ queryKey: ["sop-feedback", activeOrgId, businessId] });
     } catch (err) {
-      setErrorMsg(automationErrorMessage(err));
+      setErrorMsg(automationErrorMessage(err, "Unable to review SOP suggestion."));
     } finally {
       setSubmitting(false);
     }
@@ -275,7 +275,7 @@ export function ProcessImprovementPresetModal({
       setStatusMsg("Baserow connection encrypted and saved.");
       await queryClient.invalidateQueries({ queryKey: ["sop-baserow", activeOrgId, businessId] });
     } catch (err) {
-      setErrorMsg(automationErrorMessage(err));
+      setErrorMsg(automationErrorMessage(err, "Unable to save Baserow connection."));
     } finally {
       setSubmitting(false);
     }
