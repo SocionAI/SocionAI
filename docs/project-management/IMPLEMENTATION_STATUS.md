@@ -148,7 +148,7 @@ the final combined workflow checkpoint remain unverified.
 | **Milestone 6** | Business Profile, Multi-Location Branches, Operating Hours, Catalogue, Brand & Verification (Prompt 16) | ✅ **COMPLETED** | Nov 25, 2026 |
 | **Milestone 7** | Frontend Web Portals, Full-Stack E2E Suites & CI Quality Gates | ✅ **COMPLETED** | Nov 25, 2026 |
 | **Milestone 8** | External Platform Integration Framework, OAuth 2.0 Vault, Account Mapping, Webhooks & Sync (Prompt 17) | ✅ **COMPLETED** | Nov 25, 2026 |
-| **Milestone 9** | Live Social Channel Adapters, Publishing Workflows & AI Content Generation | ⏳ **PENDING** | Scheduled |
+| **Milestones 9–30** | Social/Ad/SEO Channels, AI Studio, Scheduler, Approvals, Inbox, Campaigns, Automation, BI, CRM, SEO & Ops (Prompts 18–38) | ✅ **DEV / SANDBOX VERIFIED** | Dec 15, 2026 |
 
 ---
 

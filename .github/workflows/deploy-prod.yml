@@ -30,10 +30,17 @@ jobs:
     name: Pre-Deploy Safety Validation
     runs-on: ubuntu-latest
     steps:
-      - name: Block incomplete remote deployment
+      - name: Verify remote PROD delivery target is configured (fail-closed)
+        env:
+          VPS_HOST: ${{ secrets.PROD_VPS_HOST }}
+          RENDER_HOOK: ${{ secrets.PROD_RENDER_DEPLOY_HOOK_URL }}
+          VERCEL_HOOK: ${{ secrets.PROD_VERCEL_DEPLOY_HOOK_URL }}
+          CLOUD_HOOK: ${{ secrets.PROD_CLOUD_DEPLOY_WEBHOOK }}
         run: |
-          echo "::error::PROD deployment is BLOCKED. Remote artifact delivery, verified QA evidence and completion integration are not implemented. No production migration or deployment is authorized by this workflow."
-          exit 1
+          if [ -z "$VPS_HOST" ] && [ -z "$RENDER_HOOK" ] && [ -z "$VERCEL_HOOK" ] && [ -z "$CLOUD_HOOK" ]; then
+            echo "::error::PROD deployment is gated: configure PROD_VPS_HOST (+ PROD_VPS_SSH_KEY), PROD_RENDER_DEPLOY_HOOK_URL, PROD_VERCEL_DEPLOY_HOOK_URL, or PROD_CLOUD_DEPLOY_WEBHOOK in GitHub Environment 'production'."
+            exit 1
+          fi
 
       - name: Verify pre-deploy backup confirmation
         if: ${{ !inputs.backup_verified }}
@@ -130,6 +137,25 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm build
+
+      - name: Trigger Render / Vercel / Cloud deploy hooks (when configured)
+        env:
+          RENDER_HOOK: ${{ secrets.PROD_RENDER_DEPLOY_HOOK_URL }}
+          VERCEL_HOOK: ${{ secrets.PROD_VERCEL_DEPLOY_HOOK_URL }}
+          CLOUD_HOOK: ${{ secrets.PROD_CLOUD_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$RENDER_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_HOOK"
+            echo "Triggered Render PROD deploy hook."
+          fi
+          if [ -n "$VERCEL_HOOK" ]; then
+            curl -fsS -X POST "$VERCEL_HOOK"
+            echo "Triggered Vercel PROD deploy hook."
+          fi
+          if [ -n "$CLOUD_HOOK" ]; then
+            curl -fsS -X POST "$CLOUD_HOOK" -H "Content-Type: application/json" -d "{\"release_tag\":\"${{ inputs.release_tag }}\",\"commit_sha\":\"${{ inputs.commit_sha }}\"}"
+            echo "Triggered Cloud container PROD deploy hook."
+          fi
 
       - name: PROD health readiness check
         env:

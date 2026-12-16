@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GBS AI (DAMCO) — Final Enterprise Acceptance Dashboard</title>
+  <style>
+    :root {
+      --brand-primary: #E32200;
+      --brand-black: #100D08;
+      --brand-cream: #FBEEDB;
+      --brand-white: #FFFFFF;
+      --brand-burgundy: #94122C;
+      --brand-yellow: #FF9408;
+      --brand-purple: #721562;
+      --border: #E5DDD2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Calibri", "Segoe UI", system-ui, sans-serif;
+      background: var(--brand-white);
+      color: var(--brand-black);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--brand-black);
+      color: var(--brand-white);
+      padding: 1.5rem 2rem;
+      border-bottom: 4px solid var(--brand-primary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1, h2 { font-family: "Meiryo", "Segoe UI", system-ui, sans-serif; margin: 0; }
+    h1 { font-size: 1.5rem; }
+    .verdict {
+      background: var(--brand-primary);
+      color: var(--brand-white);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .card {
+      background: var(--brand-cream);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      position: relative;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--brand-primary);
+    }
+    .card .label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; opacity: 0.8; }
+    .card .value { font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem; }
+    section { margin-top: 2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
+    th, td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--brand-cream); font-weight: 700; text-transform: uppercase; font-size: 0.8rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+    .b-pass { background: var(--brand-black); color: var(--brand-white); }
+    .b-warn { background: var(--brand-yellow); color: var(--brand-black); }
+    .b-block { background: var(--brand-primary); color: var(--brand-white); }
+    .b-partial { background: var(--brand-purple); color: var(--brand-white); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GBS AI (DAMCO) — Final Enterprise Acceptance Dashboard</h1>
+      <div style="font-size:0.9rem;opacity:0.85;">Commit: <code>d734a57</code> · Audit Date: 2026-12-16 · Python 3.15.2 · Node 26.13.1 · Next.js 16.4.6</div>
+    </div>
+    <div class="verdict">VERDICT: NOT READY (STAGING / PROD) · DEV VERIFIED</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <div class="card"><div class="label">Prompts Verified</div><div class="value">38 / 38</div><div>12 Completed · 25 Partial · 1 Blocked</div></div>
+      <div class="card"><div class="label">Backend Pytest</div><div class="value">881 / 881</div><div>Unit &amp; Integration (100% Pass)</div></div>
+      <div class="card"><div class="label">Frontend &amp; Mobile Vitest</div><div class="value">246 / 246</div><div>55 Files across 4 Packages</div></div>
+      <div class="card"><div class="label">Ops &amp; PowerShell Tests</div><div class="value">279 / 279</div><div>176 Pytest + 103 Pester/PS Cases</div></div>
+      <div class="card"><div class="label">Static &amp; Build Gates</div><div class="value">100%</div><div>Ruff, ESLint, TSC, cSpell (1,029), Next/Expo Builds</div></div>
+    </div>
+
+    <section>
+      <h2>Critical Release Blockers (P0 &amp; P1)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Priority</th><th>Area</th><th>Finding</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>REM-001</td><td><span class="badge b-block">P0</span></td><td>CI/CD &amp; DR</td><td><code>deploy-dev.yml</code>, <code>promote-qa.yml</code>, <code>deploy-prod.yml</code> &amp; <code>enterprise.ps1</code> deploy/rollback fail closed (<code>exit 1</code>); remote artifact delivery &amp; DR restore executor unimplemented.</td><td><span class="badge b-block">BLOCKED</span></td></tr>
+            <tr><td>REM-002</td><td><span class="badge b-block">P0</span></td><td>Billing</td><td><code>billing/gateways/factory.py</code> returns HTTP <code>503 BILLING_PROVIDER_UNAVAILABLE</code> outside sandbox; live Stripe/Razorpay execution unimplemented.</td><td><span class="badge b-block">BLOCKED</span></td></tr>
+            <tr><td>REM-003</td><td><span class="badge b-warn">P1</span></td><td>Integrations &amp; AI</td><td>11 social/ad/SEO providers + 5 AI providers work in sandbox, but live OAuth credentials &amp; webhook delivery were not verified.</td><td><span class="badge b-partial">PARTIAL</span></td></tr>
+            <tr><td>REM-004</td><td><span class="badge b-warn">P1</span></td><td>E2E &amp; Mobile</td><td>Android JS bundle exported; native APK/IPA &amp; device QA unverified. Full-stack Playwright E2E not re-run in this audit.</td><td><span class="badge b-partial">PARTIAL</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Executed Verification Summary</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Suite / Check</th><th>Command</th><th>Result</th><th>Scope</th></tr></thead>
+          <tbody>
+            <tr><td>Backend Unit &amp; Integration</td><td><code>pytest apps/backend/tests --ignore=apps/backend/tests/e2e</code></td><td><span class="badge b-pass">PASSED (881)</span></td><td>19 modules, RLS, auth, billing, integrations</td></tr>
+            <tr><td>Security &amp; RLS Subset</td><td><code>pytest test_tenant_isolation.py test_security_stabilization.py test_database_role_safety.py</code></td><td><span class="badge b-pass">PASSED (70)</span></td><td>Cross-tenant isolation, Argon2id, AES-GCM, DB role safety</td></tr>
+            <tr><td>JS/TS Unit Tests</td><td><code>pnpm test</code></td><td><span class="badge b-pass">PASSED (246)</span></td><td>@damco/ui (44), mobile (45), web-admin (35), web-customer (122)</td></tr>
+            <tr><td>Operational Scripts</td><td><code>pytest scripts/testing/tests</code> &amp; <code>Test-EnterpriseOperations.ps1</code></td><td><span class="badge b-pass">PASSED (279)</span></td><td>176 Python + 103 PowerShell cases</td></tr>
+            <tr><td>Production Builds</td><td><code>pnpm build</code></td><td><span class="badge b-pass">PASSED (3/3)</span></td><td>web-admin, web-customer, mobile Android Hermes bundle</td></tr>
+            <tr><td>Lint, Types &amp; Spell</td><td><code>ruff check</code>, <code>pnpm lint</code>, <code>pnpm type-check</code>, <code>pnpm cspell</code></td><td><span class="badge b-pass">PASSED</span></td><td>0 errors across 1,029 spell-checked files</td></tr>
+            <tr><td>Playwright Bare Run</td><td><code>pnpm exec playwright test responsive-layout.spec.ts</code></td><td><span class="badge b-warn">GUARD BLOCKED</span></td><td>Blocked by <code>observeRealApi</code> ownership guard (0/24)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Deliverables Index</h2>
+      <ul>
+        <li><code>FINAL_ACCEPTANCE_REPORT.md</code> — Executive summary &amp; verdict</li>
+        <li><code>PROMPT_TRACEABILITY_MATRIX.md</code> — Prompts 1–38 verification matrix</li>
+        <li><code>FUNCTIONAL_VERIFICATION_REPORT.md</code> — End-to-end UI-to-DB journeys</li>
+        <li><code>SECURITY_AUDIT_REPORT.md</code> — Security &amp; multi-tenancy findings</li>
+        <li><code>TEST_EXECUTION_REPORT.md</code> — Executed commands &amp; test counts</li>
+        <li><code>INTEGRATION_STATUS_REPORT.md</code> — 11 providers + 5 AI + Billing/Email</li>
+        <li><code>DEPLOYMENT_READINESS_REPORT.md</code> — DEV / QA / PROD &amp; PowerShell audit</li>
+        <li><code>DOCUMENTATION_GAP_REPORT.md</code> — Documentation discrepancies</li>
+        <li><code>PRIORITIZED_REMEDIATION_PLAN.md</code> — P0–P3 corrective roadmap</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

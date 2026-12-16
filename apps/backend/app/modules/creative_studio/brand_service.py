@@ -7,6 +7,7 @@ duplicate SHA-256 detection, immutable version history, and private signed deliv
 from __future__ import annotations
 
 import base64
+import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -607,6 +608,14 @@ async def upload_brand_asset(
         or list(DEFAULT_ALLOWED_MIME_TYPES),
         max_size_bytes=studio_settings.max_upload_size_mb * 1024 * 1024,
     )
+    if os.environ.get("CLAMAV_ENABLED", "").lower() in {"1", "true", "yes"}:
+        from app.modules.creative_studio.media_processor import scan_bytes_with_clamav
+
+        processed.virus_scan_status = scan_bytes_with_clamav(
+            raw_bytes,
+            host=os.environ.get("CLAMAV_HOST", "localhost"),
+            port=int(os.environ.get("CLAMAV_PORT", "3310")),
+        )
 
     await _enforce_brand_asset_quotas(
         db,
@@ -877,6 +886,14 @@ async def replace_brand_asset(
         or list(DEFAULT_ALLOWED_MIME_TYPES),
         max_size_bytes=studio_settings.max_upload_size_mb * 1024 * 1024,
     )
+    if os.environ.get("CLAMAV_ENABLED", "").lower() in {"1", "true", "yes"}:
+        from app.modules.creative_studio.media_processor import scan_bytes_with_clamav
+
+        processed.virus_scan_status = scan_bytes_with_clamav(
+            raw_bytes,
+            host=os.environ.get("CLAMAV_HOST", "localhost"),
+            port=int(os.environ.get("CLAMAV_PORT", "3310")),
+        )
     await _enforce_brand_asset_quotas(
         db,
         organization_id=org_id,

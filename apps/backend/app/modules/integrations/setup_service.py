@@ -356,6 +356,81 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
             },
         ],
     },
+    {
+        "service_key": "clamav_scanner",
+        "display_name": "ClamAV Malware & Upload Scanner",
+        "category": "SECURITY",
+        "description": "TCP clamd daemon integration for scanning uploaded brand assets and media binaries.",
+        "env_id_key": "CLAMAV_HOST",
+        "env_secret_key": None,
+        "primary_secret_label": None,
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "clamav_host",
+                "label": "ClamAV Host",
+                "placeholder": "localhost",
+                "kind": "text",
+            },
+            {
+                "key": "clamav_port",
+                "label": "ClamAV Port",
+                "placeholder": "3310",
+                "kind": "number",
+            },
+        ],
+    },
+    {
+        "service_key": "cicd_remote_deploy",
+        "display_name": "Remote CI/CD & DR Executor Target",
+        "category": "INFRASTRUCTURE",
+        "description": "Remote deployment & DR restore target configuration (GHCR + VPS SSH, Render/Vercel hooks, or Cloud container).",
+        "env_id_key": "REMOTE_DEPLOY_TARGET",
+        "env_secret_key": "REMOTE_DEPLOY_TOKEN",
+        "primary_secret_label": "Deploy Webhook / SSH Token",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "deploy_target_type",
+                "label": "Target Architecture (ghcr_vps / render_vercel / cloud_container)",
+                "placeholder": "ghcr_vps",
+                "kind": "text",
+            },
+            {
+                "key": "deploy_endpoint",
+                "label": "Deploy Host or Hook URL",
+                "placeholder": "https://api.render.com/deploy/...",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "eas_mobile_build",
+        "display_name": "Expo EAS Mobile Build & Submit",
+        "category": "MOBILE",
+        "description": "Expo Application Services (EAS) credentials for native Android APK/AAB and iOS IPA builds.",
+        "env_id_key": "EXPO_PROJECT_ID",
+        "env_secret_key": "EXPO_TOKEN",
+        "primary_secret_label": "Expo Access Token (EXPO_TOKEN)",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "expo_project_id",
+                "label": "Expo Project ID",
+                "placeholder": "00000000-0000-0000-0000-000000000000",
+                "kind": "text",
+            },
+            {
+                "key": "default_profile",
+                "label": "Default EAS Profile (development / qa / production)",
+                "placeholder": "qa",
+                "kind": "text",
+            },
+        ],
+    },
 ]
 
 CATALOGUE_BY_KEY = {item["service_key"]: item for item in PLATFORM_SERVICE_CATALOGUE}
@@ -460,6 +535,21 @@ def _default_config_for_spec(spec: dict[str, Any]) -> dict[str, Any]:
         return {"key_id": _read_env_or_setting("RAZORPAY_KEY_ID")}
     if service_key == "webhook_security":
         return {"replay_window_seconds": settings.WEBHOOK_REPLAY_WINDOW_SECONDS}
+    if service_key == "clamav_scanner":
+        return {
+            "clamav_host": _read_env_or_setting("CLAMAV_HOST") or "localhost",
+            "clamav_port": int(_read_env_or_setting("CLAMAV_PORT") or 3310),
+        }
+    if service_key == "cicd_remote_deploy":
+        return {
+            "deploy_target_type": _read_env_or_setting("REMOTE_DEPLOY_TARGET") or "ghcr_vps",
+            "deploy_endpoint": _read_env_or_setting("REMOTE_DEPLOY_ENDPOINT") or "",
+        }
+    if service_key == "eas_mobile_build":
+        return {
+            "expo_project_id": _read_env_or_setting("EXPO_PROJECT_ID") or "",
+            "default_profile": "qa",
+        }
     return {}
 
 
@@ -701,6 +791,52 @@ async def test_platform_service_connection(
                     if settings.ENABLE_SANDBOX_MODE
                     else f"SMTP socket unreachable on {host}:{port} ({type(exc).__name__})."
                 )
+    elif service_key == "clamav_scanner":
+        import socket
+
+        host = str(serialized["config_json"].get("clamav_host") or "localhost").strip()
+        port = int(serialized["config_json"].get("clamav_port") or 3310)
+        try:
+            with socket.create_connection((host, port), timeout=3) as sock:
+                sock.sendall(b"zPING\x00")
+                reply = sock.recv(64)
+            if b"PONG" in reply:
+                test_status = "PASSED"
+                message = f"ClamAV daemon responded PONG on {host}:{port}."
+            else:
+                test_status = "FAILED"
+                message = f"Unexpected ClamAV response on {host}:{port}."
+        except Exception as exc:
+            test_status = "SANDBOX_READY" if settings.ENABLE_SANDBOX_MODE else "FAILED"
+            message = (
+                f"ClamAV daemon not reachable on {host}:{port} ({type(exc).__name__}); built-in EICAR/extension checks remain active."
+                if settings.ENABLE_SANDBOX_MODE
+                else f"ClamAV daemon unreachable on {host}:{port} ({type(exc).__name__})."
+            )
+    elif service_key == "cicd_remote_deploy":
+        endpoint = str(serialized["config_json"].get("deploy_endpoint") or "").strip()
+        has_sec = bool(serialized["has_primary_secret"])
+        if endpoint and has_sec:
+            test_status = "PASSED"
+            message = f"Remote CI/CD target '{serialized['config_json'].get('deploy_target_type', 'ghcr_vps')}' configured."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Local DEV orchestrator active; configure remote endpoint & GitHub Secrets for QA/PROD."
+        else:
+            test_status = "FAILED"
+            message = "Remote deploy endpoint or token is missing."
+    elif service_key == "eas_mobile_build":
+        proj_id = str(serialized["config_json"].get("expo_project_id") or "").strip()
+        has_sec = bool(serialized["has_primary_secret"])
+        if proj_id and has_sec:
+            test_status = "PASSED"
+            message = "Expo EAS project ID and EXPO_TOKEN verified in store."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Local Android JS bundle export active; configure EXPO_TOKEN for cloud EAS APK/IPA builds."
+        else:
+            test_status = "FAILED"
+            message = "Expo Project ID or EXPO_TOKEN is missing."
     elif service_key in {"stripe_billing", "razorpay_billing"}:
         if serialized["env_configured"] or serialized["vault_configured"]:
             test_status = "PASSED"

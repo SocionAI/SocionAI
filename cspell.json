@@ -650,6 +650,12 @@
     "unrequested",
     "unrun",
     "toggleable",
-    "isready"
+    "isready",
+    "clamav",
+    "clamd",
+    "INSTREAM",
+    "zINSTREAM",
+    "zPING",
+    "vercel"
   ]
 }

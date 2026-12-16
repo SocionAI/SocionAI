@@ -25,6 +25,6 @@
 1. **Windows Paging File Memory Pressure (`ISSUE-004`):**
    - *Impact:* Spawning multiple heavy PowerShell terminal processes concurrently on Windows triggers memory paging exceptions.
    - *Mitigation:* Development commands and agent workflows must prioritize lightweight, non-blocking single-process execution and direct file operations.
-2. **Python 3.14 Bleeding-Edge Wheel Availability (`ISSUE-005`):**
-   - *Impact:* Host default Python is 3.14.7; certain compiled C-extensions for async database drivers or Celery worker dependencies may lack pre-built Windows wheels.
-   - *Mitigation:* Use `uv` to pin and manage an isolated `Python 3.12` virtual environment locally.
+2. **Python Runtime & Wheel Compatibility (`ISSUE-005`):**
+   - *Impact:* Some compiled C-extensions for async database drivers or Celery worker dependencies require matching Windows wheels for newer Python releases.
+   - *Mitigation:* Use `uv` and `.local/venv-latest` pinned to the project `.python-version` (`Python 3.15.2`) so all contributors and CI runners share the verified runtime.

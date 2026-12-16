@@ -214,7 +214,25 @@ async def _enforce_tenant_rpm_limit(
     except BasePlatformException:
         raise
     except Exception:
-        logger.debug("Redis unavailable for AI RPM limiter; skipping Redis throttle check.")
+        # In-process fallback limiter when Redis is unavailable so RPM caps still hold per worker.
+        logger.warning("Redis unavailable for AI RPM limiter; using in-process fallback bucket.")
+        minute_bucket = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+        fallback_key = (str(organization_id), minute_bucket)
+        local_buckets: dict[tuple[str, str], int] = getattr(
+            _enforce_tenant_rpm_limit, "_local_buckets", {}
+        )
+        # Keep fallback map bounded to the current minute bucket.
+        if len(local_buckets) > 1000:
+            local_buckets = {k: v for k, v in local_buckets.items() if k[1] == minute_bucket}
+        local_count = local_buckets.get(fallback_key, 0) + 1
+        local_buckets[fallback_key] = local_count
+        _enforce_tenant_rpm_limit._local_buckets = local_buckets
+        if local_count > rpm_limit:
+            raise BasePlatformException(
+                message=f"AI generation rate limit exceeded ({rpm_limit} requests/minute). Please retry shortly.",
+                code="AI_RATE_LIMIT_EXCEEDED",
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            ) from None
 
 
 async def _reserve_ai_units(

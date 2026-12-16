@@ -97,6 +97,80 @@ def test_explicit_sandbox_mode_remains_isolated(monkeypatch: pytest.MonkeyPatch)
     assert isinstance(get_payment_gateway("stripe"), SandboxMockPaymentGatewayAdapter)
 
 
+@pytest.mark.asyncio
+async def test_live_stripe_and_razorpay_adapters_use_real_http_contracts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(
+        factory,
+        "settings",
+        SimpleNamespace(
+            ENVIRONMENT="production",
+            ENABLE_SANDBOX_MODE=False,
+            STRIPE_SECRET_KEY=SecretStr("sk_live_test_123456"),
+            STRIPE_WEBHOOK_SECRET=SecretStr("whsec_test_123456"),
+            RAZORPAY_KEY_ID="rzp_live_123456",
+            RAZORPAY_KEY_SECRET=SecretStr("rzp_secret_123456"),
+            RAZORPAY_WEBHOOK_SECRET=SecretStr("rzp_whsec_123456"),
+        ),
+    )
+    stripe_adapter = get_payment_gateway("stripe")
+    razorpay_adapter = get_payment_gateway("razorpay")
+    assert isinstance(stripe_adapter, StripePaymentGatewayAdapter)
+    assert isinstance(razorpay_adapter, RazorpayPaymentGatewayAdapter)
+
+    def stripe_handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer sk_live_test_123456"
+        if request.url.path == "/v1/customers":
+            return httpx.Response(200, json={"id": "cus_real_123"})
+        if request.url.path == "/v1/checkout/sessions":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "cs_real_123",
+                    "url": "https://checkout.stripe.com/pay/cs_real_123",
+                    "payment_intent": "pi_real_123",
+                },
+            )
+        if request.url.path == "/v1/refunds":
+            return httpx.Response(200, json={"id": "re_real_123", "currency": "usd", "status": "succeeded"})
+        return httpx.Response(404, json={"error": "not_found"})
+
+    stripe_live = StripePaymentGatewayAdapter(
+        "sk_live_test_123456",
+        "whsec_test_123456",
+        transport=httpx.MockTransport(stripe_handler),
+    )
+    cus = await stripe_live.create_customer("org-1", "Acme", "billing@acme.test")
+    assert cus.gateway_customer_id == "cus_real_123"
+    cs = await stripe_live.create_checkout_session(
+        cus.gateway_customer_id, "PRO", Decimal("49.00"), "USD", "https://ok", "https://cancel"
+    )
+    assert cs.session_id == "cs_real_123"
+    ref = await stripe_live.initiate_refund("pi_real_123", Decimal("10.00"))
+    assert ref.refund_id == "re_real_123"
+
+    def razorpay_handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"].startswith("Basic ")
+        if request.url.path == "/v1/orders":
+            return httpx.Response(200, json={"id": "order_real_123"})
+        return httpx.Response(404, json={"error": "not_found"})
+
+    rzp_live = RazorpayPaymentGatewayAdapter(
+        "rzp_live_123456",
+        "rzp_secret_123456",
+        "rzp_whsec_123456",
+        transport=httpx.MockTransport(razorpay_handler),
+    )
+    order = await rzp_live.create_checkout_session(
+        "cust_1", "PRO", Decimal("999.00"), "INR", "https://ok", "https://cancel"
+    )
+    assert order.session_id == "order_real_123"
+
+
 def test_webhook_invalid_signature_rejected(client: TestClient) -> None:
     """Webhook with invalid signature is rejected with HTTP 400 Bad Request."""
     mock_db = create_mock_db_session()
@@ -238,7 +312,38 @@ def test_duplicate_webhook_processed_idempotently(client: TestClient) -> None:
 
 @pytest.mark.asyncio
 async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() -> None:
-    stripe_gw = StripePaymentGatewayAdapter(secret_key="sk_test_123", webhook_secret="whsec_stripe")
+    import httpx
+
+    def mock_stripe(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/customers":
+            return httpx.Response(200, json={"id": "cus_test_1"})
+        if request.url.path == "/v1/checkout/sessions":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "cs_test_1",
+                    "url": "https://checkout.stripe.com/c/pay/cs_test_1",
+                    "payment_intent": "pi_test_1",
+                },
+            )
+        if request.url.path == "/v1/refunds":
+            return httpx.Response(200, json={"id": "re_test_1", "currency": "usd", "status": "succeeded"})
+        return httpx.Response(404)
+
+    def mock_razorpay(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/customers":
+            return httpx.Response(200, json={"id": "cust_test_1"})
+        if request.url.path == "/v1/orders":
+            return httpx.Response(200, json={"id": "order_test_1"})
+        if request.url.path.endswith("/refund"):
+            return httpx.Response(200, json={"id": "rfnd_test_1", "currency": "INR", "status": "processed"})
+        return httpx.Response(404)
+
+    stripe_gw = StripePaymentGatewayAdapter(
+        secret_key="sk_test_123",
+        webhook_secret="whsec_stripe",
+        transport=httpx.MockTransport(mock_stripe),
+    )
     cust_s = await stripe_gw.create_customer("org-12345678", "Acme", "billing@acme.com")
     assert cust_s.gateway_customer_id.startswith("cus_")
 
@@ -285,7 +390,10 @@ async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() ->
     assert refund_s.status == "SUCCESS"
 
     rzp = RazorpayPaymentGatewayAdapter(
-        key_id="rzp_test", key_secret="sec", webhook_secret="rzp_wh"
+        key_id="rzp_test",
+        key_secret="sec",
+        webhook_secret="rzp_wh",
+        transport=httpx.MockTransport(mock_razorpay),
     )
     cust_r = await rzp.create_customer("org-87654321", "Bistro", "bistro@example.in")
     assert cust_r.gateway_customer_id.startswith("cust_")

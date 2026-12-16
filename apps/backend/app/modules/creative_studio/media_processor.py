@@ -70,6 +70,33 @@ class ProcessedUploadResult:
     warnings: list[str]
 
 
+def scan_bytes_with_clamav(raw_bytes: bytes, *, host: str = "localhost", port: int = 3310) -> str:
+    """
+    Streams raw_bytes to a ClamAV clamd daemon using the zINSTREAM protocol.
+    Raises ValidationException if malware is detected, or returns 'CLEAN' / 'SCAN_ERROR'.
+    """
+    import socket
+    import struct
+
+    try:
+        with socket.create_connection((host, port), timeout=5) as sock:
+            sock.sendall(b"zINSTREAM\x00")
+            chunk_size = 65536
+            for offset in range(0, len(raw_bytes), chunk_size):
+                chunk = raw_bytes[offset : offset + chunk_size]
+                sock.sendall(struct.pack("!I", len(chunk)) + chunk)
+            sock.sendall(struct.pack("!I", 0))
+            response = sock.recv(1024).decode("utf-8", errors="replace").strip("\x00\r\n ")
+    except OSError:
+        return "SCAN_ERROR"
+
+    if response.endswith("FOUND"):
+        raise ValidationException("Upload rejected: malware detected by ClamAV scanner.")
+    if response.endswith("OK"):
+        return "CLEAN"
+    return "SCAN_ERROR"
+
+
 def scan_upload_security(raw_bytes: bytes, *, filename: str) -> str:
     """
     Lightweight built-in security screening (EICAR + script injection checks).

@@ -9,6 +9,10 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
+import httpx
+from fastapi import status
+
+from app.core.exceptions import BasePlatformException
 from app.modules.billing.gateways.base import (
     CheckoutSessionResult,
     CustomerCreationResult,
@@ -17,13 +21,56 @@ from app.modules.billing.gateways.base import (
     WebhookProcessingResult,
 )
 
+STRIPE_API_BASE = "https://api.stripe.com/v1"
+
 
 class StripePaymentGatewayAdapter(PaymentGatewayPort):
     """Production Stripe Checkout, Subscriptions & Invoicing integration."""
 
-    def __init__(self, secret_key: str, webhook_secret: str):
+    def __init__(
+        self,
+        secret_key: str,
+        webhook_secret: str,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+        timeout_seconds: float = 15.0,
+    ):
         self.secret_key = secret_key
         self.webhook_secret = webhook_secret
+        self._transport = transport
+        self._timeout = timeout_seconds
+
+    async def _post_form(
+        self,
+        path: str,
+        data: dict[str, str],
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        headers = {"Authorization": f"Bearer {self.secret_key}"}
+        if idempotency_key:
+            headers["Idempotency-Key"] = idempotency_key
+        try:
+            async with httpx.AsyncClient(
+                base_url=STRIPE_API_BASE,
+                timeout=self._timeout,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(path, data=data, headers=headers)
+        except httpx.HTTPError as exc:
+            raise BasePlatformException(
+                message="Stripe payment gateway request failed.",
+                code="PAYMENT_GATEWAY_ERROR",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from exc
+
+        if response.status_code >= 400:
+            raise BasePlatformException(
+                message=f"Stripe payment gateway rejected request (HTTP {response.status_code}).",
+                code="PAYMENT_GATEWAY_ERROR",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        return dict(response.json())
 
     async def create_customer(
         self,
@@ -32,11 +79,21 @@ class StripePaymentGatewayAdapter(PaymentGatewayPort):
         email: str,
         metadata: dict[str, Any] | None = None,
     ) -> CustomerCreationResult:
-        # In live mode with real API credentials, calls stripe.Customer.create
-        # Returns structured DTO
-        customer_id = f"cus_{organization_id[:8]}_{uuid.uuid4().hex[:8]}"
+        form_data: dict[str, str] = {
+            "name": name,
+            "email": email,
+            "metadata[organization_id]": organization_id,
+        }
+        for key, value in (metadata or {}).items():
+            form_data[f"metadata[{key}]"] = str(value)
+
+        payload = await self._post_form(
+            "/customers",
+            form_data,
+            idempotency_key=f"cus-{organization_id}",
+        )
         return CustomerCreationResult(
-            gateway_customer_id=customer_id,
+            gateway_customer_id=str(payload["id"]),
             metadata={"provider": "stripe", "org_id": organization_id, **(metadata or {})},
         )
 
@@ -50,11 +107,26 @@ class StripePaymentGatewayAdapter(PaymentGatewayPort):
         cancel_url: str,
         metadata: dict[str, Any] | None = None,
     ) -> CheckoutSessionResult:
-        session_id = f"cs_live_{uuid.uuid4().hex}"
+        unit_amount = int((amount * Decimal("100")).quantize(Decimal("1")))
+        form_data: dict[str, str] = {
+            "mode": "payment",
+            "customer": customer_id,
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+            "line_items[0][price_data][currency]": currency.lower(),
+            "line_items[0][price_data][unit_amount]": str(unit_amount),
+            "line_items[0][price_data][product_data][name]": plan_code,
+            "line_items[0][quantity]": "1",
+            "metadata[plan_code]": plan_code,
+        }
+        for key, value in (metadata or {}).items():
+            form_data[f"metadata[{key}]"] = str(value)
+
+        payload = await self._post_form("/checkout/sessions", form_data)
         return CheckoutSessionResult(
-            session_id=session_id,
-            checkout_url=f"https://checkout.stripe.com/c/pay/{session_id}",
-            payment_intent_id=f"pi_{uuid.uuid4().hex}",
+            session_id=str(payload["id"]),
+            checkout_url=str(payload["url"]),
+            payment_intent_id=payload.get("payment_intent"),
             metadata={"plan_code": plan_code, "amount": str(amount), "currency": currency},
         )
 
@@ -145,11 +217,22 @@ class StripePaymentGatewayAdapter(PaymentGatewayPort):
         amount: Decimal,
         reason: str | None = None,
     ) -> RefundResult:
-        refund_id = f"re_{uuid.uuid4().hex}"
+        amount_cents = int((amount * Decimal("100")).quantize(Decimal("1")))
+        form_data = {
+            "payment_intent": transaction_id,
+            "amount": str(amount_cents),
+            "reason": reason or "requested_by_customer",
+        }
+        payload = await self._post_form(
+            "/refunds",
+            form_data,
+            idempotency_key=f"refund-{transaction_id}-{amount_cents}",
+        )
+        raw_status = str(payload.get("status") or "succeeded").lower()
         return RefundResult(
-            refund_id=refund_id,
+            refund_id=str(payload["id"]),
             amount_refunded=amount,
-            currency="USD",
-            status="SUCCESS",
+            currency=str(payload.get("currency") or "USD").upper(),
+            status="SUCCESS" if raw_status == "succeeded" else raw_status.upper(),
             metadata={"tx_id": transaction_id, "reason": reason or "requested_by_customer"},
         )

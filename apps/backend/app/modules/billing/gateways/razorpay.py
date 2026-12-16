@@ -9,6 +9,10 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
+import httpx
+from fastapi import status
+
+from app.core.exceptions import BasePlatformException
 from app.modules.billing.gateways.base import (
     CheckoutSessionResult,
     CustomerCreationResult,
@@ -17,14 +21,50 @@ from app.modules.billing.gateways.base import (
     WebhookProcessingResult,
 )
 
+RAZORPAY_API_BASE = "https://api.razorpay.com/v1"
+
 
 class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
     """Razorpay Subscriptions, Orders, and Multi-Currency Billing Adapter."""
 
-    def __init__(self, key_id: str, key_secret: str, webhook_secret: str):
+    def __init__(
+        self,
+        key_id: str,
+        key_secret: str,
+        webhook_secret: str,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+        timeout_seconds: float = 15.0,
+    ):
         self.key_id = key_id
         self.key_secret = key_secret
         self.webhook_secret = webhook_secret
+        self._transport = transport
+        self._timeout = timeout_seconds
+
+    async def _post_json(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            async with httpx.AsyncClient(
+                base_url=RAZORPAY_API_BASE,
+                auth=(self.key_id, self.key_secret),
+                timeout=self._timeout,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(path, json=body)
+        except httpx.HTTPError as exc:
+            raise BasePlatformException(
+                message="Razorpay payment gateway request failed.",
+                code="PAYMENT_GATEWAY_ERROR",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from exc
+
+        if response.status_code >= 400:
+            raise BasePlatformException(
+                message=f"Razorpay payment gateway rejected request (HTTP {response.status_code}).",
+                code="PAYMENT_GATEWAY_ERROR",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        return dict(response.json())
 
     async def create_customer(
         self,
@@ -33,9 +73,17 @@ class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
         email: str,
         metadata: dict[str, Any] | None = None,
     ) -> CustomerCreationResult:
-        customer_id = f"cust_{organization_id[:8]}_{uuid.uuid4().hex[:8]}"
+        payload = await self._post_json(
+            "/customers",
+            {
+                "name": name,
+                "email": email,
+                "fail_existing": 0,
+                "notes": {"organization_id": organization_id, **(metadata or {})},
+            },
+        )
         return CustomerCreationResult(
-            gateway_customer_id=customer_id,
+            gateway_customer_id=str(payload["id"]),
             metadata={"provider": "razorpay", "org_id": organization_id, **(metadata or {})},
         )
 
@@ -49,7 +97,23 @@ class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
         cancel_url: str,
         metadata: dict[str, Any] | None = None,
     ) -> CheckoutSessionResult:
-        order_id = f"order_{uuid.uuid4().hex}"
+        amount_subunits = int((amount * Decimal("100")).quantize(Decimal("1")))
+        payload = await self._post_json(
+            "/orders",
+            {
+                "amount": amount_subunits,
+                "currency": currency.upper(),
+                "receipt": f"rcpt_{plan_code[:24]}",
+                "notes": {
+                    "customer_id": customer_id,
+                    "plan_code": plan_code,
+                    "success_url": success_url,
+                    "cancel_url": cancel_url,
+                    **(metadata or {}),
+                },
+            },
+        )
+        order_id = str(payload["id"])
         return CheckoutSessionResult(
             session_id=order_id,
             checkout_url=f"https://api.razorpay.com/v1/checkout/hosted?order_id={order_id}",
@@ -126,11 +190,18 @@ class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
         amount: Decimal,
         reason: str | None = None,
     ) -> RefundResult:
-        refund_id = f"rfnd_{uuid.uuid4().hex}"
+        amount_subunits = int((amount * Decimal("100")).quantize(Decimal("1")))
+        payload = await self._post_json(
+            f"/payments/{transaction_id}/refund",
+            {
+                "amount": amount_subunits,
+                "notes": {"reason": reason or "requested_by_customer"},
+            },
+        )
         return RefundResult(
-            refund_id=refund_id,
+            refund_id=str(payload["id"]),
             amount_refunded=amount,
-            currency="INR",
-            status="SUCCESS",
+            currency=str(payload.get("currency") or "INR").upper(),
+            status=str(payload.get("status") or "processed").upper(),
             metadata={"tx_id": transaction_id, "reason": reason or "requested_by_customer"},
         )
