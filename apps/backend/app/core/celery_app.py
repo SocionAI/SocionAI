@@ -219,6 +219,7 @@ celery_app.conf.update(
         "app.modules.analytics.tasks.*": {"queue": "sync"},
         "app.modules.crm.tasks.*": {"queue": "default"},
         "app.modules.seo.tasks.*": {"queue": "sync"},
+        "app.modules.platform_ops.tasks.*": {"queue": "webhooks"},
         "publishing.*": {"queue": "publishing"},
         "ai_gen.*": {"queue": "ai_gen"},
         "sync.*": {"queue": "sync"},

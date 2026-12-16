@@ -25,7 +25,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.email import EmailSendRequest, send_email
+from app.common.email import EmailSendRequest, EmailService
 from app.common.pagination import ListQueryParams, PaginationMeta, paginate_select
 from app.core.config import get_settings
 from app.core.exceptions import ResourceNotFoundException, ValidationException
@@ -135,7 +135,7 @@ def verify_url_threat_webhook_signature(
     settings = get_settings()
     secret = _secret_str(getattr(settings, "URL_THREAT_WEBHOOK_SECRET", ""))
     if not secret:
-        if settings.APP_ENV in {"dev", "test"}:
+        if settings.ENVIRONMENT in {"development", "testing", "sandbox"}:
             return
         raise ValidationException("URL_THREAT_WEBHOOK_SECRET is not configured.")
 
@@ -251,7 +251,7 @@ async def _trace_url_and_extract_iocs(
         except OSError:
             pass
 
-    if not probe_live or settings.APP_ENV == "test":
+    if not probe_live or settings.ENVIRONMENT == "testing":
         return current_url, redirect_chain, {"domains": domains, "resolved_ips": resolved_ips}
 
     max_hops = max(1, int(getattr(settings, "URL_THREAT_MAX_REDIRECT_HOPS", 8)))
@@ -308,7 +308,7 @@ async def _query_nixguard_ai(
     settings = get_settings()
     api_url = str(getattr(settings, "NIXGUARD_API_URL", "") or "").strip()
     api_key = _secret_str(getattr(settings, "NIXGUARD_API_KEY", ""))
-    if not api_url or not api_key or settings.APP_ENV == "test":
+    if not api_url or not api_key or settings.ENVIRONMENT == "testing":
         return None
 
     try:
@@ -453,7 +453,7 @@ async def _dispatch_soar_notifications(
         notified.append("platform_incident")
 
     slack_url = _secret_str(getattr(settings, "SOC_SLACK_WEBHOOK_URL", ""))
-    if slack_url and settings.APP_ENV != "test":
+    if slack_url and settings.ENVIRONMENT != "testing":
         try:
             await validate_external_url(slack_url, require_https=True)
             async with httpx.AsyncClient(timeout=5.0) as client:
@@ -478,10 +478,10 @@ async def _dispatch_soar_notifications(
         if e.strip()
     ]
     if alert_emails:
+        email_service = EmailService()
         for recipient in alert_emails[:5]:
             try:
-                await send_email(
-                    db,
+                await email_service.send_email(
                     EmailSendRequest(
                         to_email=recipient,
                         subject=f"[{analysis.severity}] URL Threat Alert: {analysis.verdict}",
@@ -493,6 +493,7 @@ async def _dispatch_soar_notifications(
                         ),
                         html_body=f"<p><strong>{analysis.verdict}</strong> ({analysis.risk_score}/100)</p><p>{analysis.ai_summary}</p>",
                     ),
+                    db=db,
                 )
                 if "email" not in notified:
                     notified.append("email")
@@ -516,7 +517,7 @@ async def analyze_url_threat(
 ) -> UrlThreatAnalysis:
     """Executes SSRF-safe URL phishing/threat analysis, IOC extraction, and SOAR routing."""
     settings = get_settings()
-    env_key = (environment_key or settings.APP_ENV or "dev").lower()
+    env_key = (environment_key or settings.ENVIRONMENT or "DEV").upper()[:16]
     raw_url = url.strip()
     if not raw_url:
         raise ValidationException("URL is required for threat analysis.")

@@ -194,6 +194,32 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
           },
         };
       }
+      if (url.includes("/security/url-threats")) {
+        return {
+          success: true,
+          data: [
+            {
+              id: "scan-1",
+              environment_key: "DEV",
+              submitted_url: "https://evil-login.tk/verify",
+              normalized_url: "https://evil-login.tk/verify",
+              final_url: "https://evil-login.tk/verify",
+              source_channel: "manual",
+              engine_mode: "hybrid",
+              engine_used: "gbs_ai_native",
+              verdict: "PHISHING",
+              severity: "HIGH",
+              risk_score: 85,
+              ai_summary: "Detected phishing path keywords and high-abuse TLD.",
+              redirect_chain_json: [],
+              iocs_json: { domains: ["evil-login.tk"], resolved_ips: [] },
+              notified_channels_json: ["soc_security_event"],
+              status: "COMPLETED",
+              created_at: "2026-12-17T00:00:00Z",
+            },
+          ],
+        };
+      }
       if (url.includes("/configs")) return { success: true, data: [] };
       return { success: true, data: [] };
     });
@@ -217,6 +243,8 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
     const secEl = mount(<AdminSecurityAuditPanel />);
     await flush();
     expect(secEl.textContent).toContain("SECURITY OPERATIONS CENTER");
+    expect(secEl.textContent).toContain("Automated URL Threat & NixGuard AI Analysis");
+    expect(secEl.textContent).toContain("https://evil-login.tk/verify");
     act(() => {
       root?.unmount();
     });

@@ -3,6 +3,7 @@
 import type {
   ConsolidatedAuditRecordDTO,
   PlatformSecurityEventDTO,
+  UrlThreatAnalysisDTO,
 } from "@damco/ts-types";
 import {
   ApiClientError,
@@ -32,6 +33,11 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
 
   const [auditSearch, setAuditSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
+  const [threatUrl, setThreatUrl] = useState("");
+  const [threatEngine, setThreatEngine] = useState<"hybrid" | "nixguard_ai" | "gbs_ai_native">(
+    "hybrid",
+  );
+  const [threatScanning, setThreatScanning] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -65,6 +71,72 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
       ).data;
     },
   });
+
+  const urlThreatsQuery = useQuery({
+    queryKey: ["admin-url-threats", user?.id],
+    enabled: Boolean(user?.is_platform_admin),
+    queryFn: async () => {
+      return (
+        await apiRequest<UrlThreatAnalysisDTO[]>(
+          "/api/v1/platform/security/url-threats?page_size=20",
+          { accessToken },
+        )
+      ).data;
+    },
+  });
+
+  const handleAnalyzeUrl = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!threatUrl.trim()) return;
+    setFeedback(null);
+    setErrorMsg(null);
+    setThreatScanning(true);
+    try {
+      const res = await apiRequest<UrlThreatAnalysisDTO>(
+        "/api/v1/platform/security/url-threats/analyze",
+        {
+          method: "POST",
+          accessToken,
+          includeIdempotencyKey: true,
+          body: {
+            url: threatUrl.trim(),
+            engine_mode: threatEngine,
+            source_channel: "manual",
+            auto_escalate: true,
+          },
+        },
+      );
+      setFeedback(
+        `URL analyzed (${res.data.verdict}, score ${res.data.risk_score}/100, engine ${res.data.engine_used}).`,
+      );
+      setThreatUrl("");
+      await queryClient.invalidateQueries({ queryKey: ["admin-url-threats"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-security-events"] });
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "URL threat scan failed.");
+    } finally {
+      setThreatScanning(false);
+    }
+  };
+
+  const handleEscalateThreat = async (scanId: string): Promise<void> => {
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      const res = await apiRequest<{ incident_number?: string; already_escalated?: boolean }>(
+        `/api/v1/platform/security/url-threats/${scanId}/escalate`,
+        { method: "POST", accessToken, includeIdempotencyKey: true },
+      );
+      setFeedback(
+        res.data.already_escalated
+          ? "Threat is already linked to a SOC incident."
+          : `URL threat escalated to incident ${res.data.incident_number ?? "created"}.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admin-url-threats"] });
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Threat escalation failed.");
+    }
+  };
 
   const runSecurityAction = async (): Promise<void> => {
     if (!pendingAction || !targetUserId.trim()) return;
@@ -249,6 +321,88 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
                   Resource: {row.resource_type} {row.resource_id ? `(${row.resource_id})` : ""} ·
                   Actor: {row.actor_user_id || "system"}
                 </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </PulseCard>
+
+      <PulseCard
+        eyebrow="PHISHING & THREAT SOAR"
+        title="Automated URL Threat & NixGuard AI Analysis"
+        hint={{
+          what: "Scans suspicious URLs for phishing, malicious redirects, and IOCs using NixGuard AI / Native GBS AI.",
+          when: "Runs on demand or via signed SOAR webhooks and auto-escalates HIGH/CRITICAL threats.",
+          why: "Eliminates manual link triage and routes verified IOCs to SOC incidents, Slack, and email.",
+        }}
+      >
+        <form onSubmit={(e) => void handleAnalyzeUrl(e)} className="mb-4 grid gap-2 text-xs md:grid-cols-4">
+          <input
+            type="text"
+            value={threatUrl}
+            onChange={(e) => setThreatUrl(e.target.value)}
+            placeholder="https://suspicious-link.example/login"
+            className="rounded border px-2.5 py-1.5 font-mono md:col-span-2 dark:bg-[#100D08]"
+          />
+          <select
+            value={threatEngine}
+            onChange={(e) =>
+              setThreatEngine(e.target.value as "hybrid" | "nixguard_ai" | "gbs_ai_native")
+            }
+            aria-label="Threat analysis engine"
+            className="rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+          >
+            <option value="hybrid">Hybrid (NixGuard + GBS AI)</option>
+            <option value="nixguard_ai">NixGuard AI Only</option>
+            <option value="gbs_ai_native">GBS AI Native</option>
+          </select>
+          <button
+            type="submit"
+            disabled={threatScanning || !threatUrl.trim()}
+            className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white disabled:opacity-50"
+          >
+            {threatScanning ? "Scanning..." : "Analyze URL"}
+          </button>
+        </form>
+
+        {(urlThreatsQuery.data ?? []).length === 0 ? (
+          <EmptyState
+            title="No URL threat scans yet"
+            description="Submit a suspicious URL above or ingest links via the SOAR webhook."
+          />
+        ) : (
+          <div className="space-y-2 text-xs">
+            {(urlThreatsQuery.data ?? []).map((scan) => (
+              <div key={scan.id} className="rounded border p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-mono font-bold">{scan.submitted_url}</p>
+                    <p className="opacity-75">
+                      Verdict: <strong>{scan.verdict}</strong> · Score: {scan.risk_score}/100 ·
+                      Severity: {scan.severity} · Engine: {scan.engine_used}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {scan.related_incident_id ? (
+                      <StatusBadge status="ACTIVE" />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleEscalateThreat(scan.id)}
+                        className="rounded border px-2 py-1 font-bold"
+                      >
+                        Escalate Threat
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-1 opacity-85">{scan.ai_summary}</p>
+                {(scan.iocs_json?.domains?.length || scan.notified_channels_json.length > 0) && (
+                  <p className="mt-1 font-mono text-[11px] opacity-70">
+                    IOCs: {(scan.iocs_json?.domains ?? []).join(", ") || "none"} · Routed:{" "}
+                    {scan.notified_channels_json.join(", ") || "log-only"}
+                  </p>
+                )}
               </div>
             ))}
           </div>

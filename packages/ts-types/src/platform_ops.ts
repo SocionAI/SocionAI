@@ -710,6 +710,45 @@ export interface PlatformSecurityEventDTO {
   recorded_at: string;
 }
 
+export interface UrlThreatRedirectHopDTO {
+  hop: number;
+  url: string;
+  status_code?: number | null;
+  ssrf_blocked?: boolean;
+  location?: string | null;
+  reason?: string | null;
+}
+
+export interface UrlThreatAnalysisDTO {
+  id: string;
+  environment_key: string;
+  organization_id?: string | null;
+  submitted_url: string;
+  normalized_url: string;
+  final_url?: string | null;
+  source_channel: string;
+  engine_mode: string;
+  engine_used: string;
+  verdict: "SAFE" | "SUSPICIOUS" | "PHISHING" | "MALWARE" | string;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | string;
+  risk_score: number;
+  ai_summary: string;
+  redirect_chain_json: UrlThreatRedirectHopDTO[];
+  iocs_json: {
+    domains?: string[];
+    resolved_ips?: string[];
+    host?: string;
+    root_domain?: string;
+    indicators?: string[];
+  };
+  notified_channels_json: string[];
+  status: string;
+  security_event_id?: string | null;
+  related_incident_id?: string | null;
+  created_by_user_id?: string | null;
+  created_at: string;
+}
+
 export interface ConsolidatedAuditRecordDTO {
   id: string;
   source: string;

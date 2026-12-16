@@ -435,3 +435,53 @@ class PlatformMaintenanceAnnouncementDTO(BaseModel):
     scheduled_end_at: datetime
     is_public: bool
     created_at: datetime
+
+
+class UrlThreatAnalyzeRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=4, max_length=2048)
+    environment_key: str | None = Field(default=None, pattern="^(DEV|QA|PROD|dev|qa|prod)$")
+    organization_id: uuid.UUID | None = None
+    engine_mode: str = Field(default="hybrid", pattern="^(hybrid|nixguard_ai|gbs_ai_native)$")
+    source_channel: str = Field(default="manual", min_length=2, max_length=32)
+    auto_escalate: bool = True
+    probe_live: bool = True
+
+
+class UrlThreatWebhookPayloadDTO(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    url: str = Field(min_length=4, max_length=2048)
+    source_channel: str = Field(default="webhook", min_length=2, max_length=32)
+    environment_key: str | None = Field(default=None, pattern="^(DEV|QA|PROD|dev|qa|prod)$")
+    organization_id: uuid.UUID | None = None
+    engine_mode: str = Field(default="hybrid", pattern="^(hybrid|nixguard_ai|gbs_ai_native)$")
+    auto_escalate: bool = True
+    async_mode: bool = False
+
+
+class UrlThreatAnalysisDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    environment_key: str
+    organization_id: uuid.UUID | None = None
+    submitted_url: str
+    normalized_url: str
+    final_url: str | None = None
+    source_channel: str
+    engine_mode: str
+    engine_used: str
+    verdict: str
+    severity: str
+    risk_score: int
+    ai_summary: str
+    redirect_chain_json: list[dict[str, Any]] = Field(default_factory=list)
+    iocs_json: dict[str, Any] = Field(default_factory=dict)
+    notified_channels_json: list[str] = Field(default_factory=list)
+    status: str
+    security_event_id: uuid.UUID | None = None
+    related_incident_id: uuid.UUID | None = None
+    created_by_user_id: uuid.UUID | None = None
+    created_at: datetime

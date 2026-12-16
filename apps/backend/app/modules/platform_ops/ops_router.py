@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import ListQueryParams, get_list_query_params
@@ -29,6 +29,7 @@ from app.modules.platform_ops import (
     ops_config_service,
     security_audit_service,
     support_service,
+    url_threat_service,
 )
 from app.modules.platform_ops.schemas import (
     AlertRuleUpsertDTO,
@@ -58,6 +59,9 @@ from app.modules.platform_ops.schemas import (
     SupportCommentCreateDTO,
     SupportCommentDTO,
     SupportTicketDTO,
+    UrlThreatAnalysisDTO,
+    UrlThreatAnalyzeRequestDTO,
+    UrlThreatWebhookPayloadDTO,
 )
 
 ops_platform_router = APIRouter()
@@ -686,6 +690,148 @@ async def get_audit_center_endpoint(
         organization_id=organization_id,
         search=search,
         limit=limit,
+    )
+    return StandardResponseEnvelope(data=data)
+
+
+# ── Automated URL Phishing & Threat Analysis SOAR (NixGuard AI / Hybrid) ──────
+
+
+@ops_platform_router.post(
+    "/security/url-threats/analyze",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StandardResponseEnvelope[UrlThreatAnalysisDTO],
+    summary="Analyze URL for Phishing, Malicious Redirects & Threat IOCs",
+)
+async def analyze_url_threat_endpoint(
+    dto: UrlThreatAnalyzeRequestDTO,
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.SECURITY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[UrlThreatAnalysisDTO]:
+    row = await url_threat_service.analyze_url_threat(
+        db,
+        url=dto.url,
+        environment_key=dto.environment_key,
+        organization_id=dto.organization_id,
+        source_channel=dto.source_channel,
+        engine_mode=dto.engine_mode,
+        auto_escalate=dto.auto_escalate,
+        probe_live=dto.probe_live,
+        actor=actor,
+    )
+    return StandardResponseEnvelope(data=UrlThreatAnalysisDTO.model_validate(row))
+
+
+@ops_platform_router.post(
+    "/security/url-threats/webhook",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Inbound SOAR Webhook for Automated URL Phishing & Threat Triage",
+)
+async def url_threat_webhook_endpoint(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    x_threat_signature: str | None = Header(default=None, alias="X-Threat-Signature"),
+    x_threat_timestamp: str | None = Header(default=None, alias="X-Threat-Timestamp"),
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    raw_body = await request.body()
+    url_threat_service.verify_url_threat_webhook_signature(
+        raw_body=raw_body,
+        signature_header=x_threat_signature,
+        timestamp_header=x_threat_timestamp,
+    )
+    payload = UrlThreatWebhookPayloadDTO.model_validate_json(raw_body)
+    if payload.async_mode:
+        from app.modules.platform_ops.tasks import run_url_threat_analysis_task
+
+        task = run_url_threat_analysis_task.delay(
+            url=payload.url,
+            environment_key=payload.environment_key,
+            organization_id=str(payload.organization_id) if payload.organization_id else None,
+            source_channel=payload.source_channel,
+            engine_mode=payload.engine_mode,
+            auto_escalate=payload.auto_escalate,
+        )
+        return StandardResponseEnvelope(data={"queued": True, "task_id": str(task.id)})
+
+    row = await url_threat_service.analyze_url_threat(
+        db,
+        url=payload.url,
+        environment_key=payload.environment_key,
+        organization_id=payload.organization_id,
+        source_channel=payload.source_channel,
+        engine_mode=payload.engine_mode,
+        auto_escalate=payload.auto_escalate,
+    )
+    return StandardResponseEnvelope(
+        data={
+            "queued": False,
+            "analysis": UrlThreatAnalysisDTO.model_validate(row).model_dump(mode="json"),
+        }
+    )
+
+
+@ops_platform_router.get(
+    "/security/url-threats",
+    response_model=StandardResponseEnvelope[list[UrlThreatAnalysisDTO]],
+    summary="List URL Phishing & Threat Analysis Scans",
+)
+async def list_url_threats_endpoint(
+    _: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.SECURITY_READ.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    params: Annotated[ListQueryParams, Depends(get_list_query_params)],
+    organization_id: uuid.UUID | None = Query(default=None),
+    severity: str | None = Query(default=None),
+    verdict: str | None = Query(default=None),
+) -> StandardResponseEnvelope[list[UrlThreatAnalysisDTO]]:
+    rows, meta = await url_threat_service.list_url_threat_analyses(
+        db,
+        params=params,
+        organization_id=organization_id,
+        severity=severity,
+        verdict=verdict,
+    )
+    return StandardResponseEnvelope(
+        data=[UrlThreatAnalysisDTO.model_validate(r) for r in rows],
+        meta=meta.model_dump(mode="json"),
+    )
+
+
+@ops_platform_router.get(
+    "/security/url-threats/{scan_id}",
+    response_model=StandardResponseEnvelope[UrlThreatAnalysisDTO],
+    summary="Get URL Threat Analysis Detail & IOCs",
+)
+async def get_url_threat_detail_endpoint(
+    scan_id: uuid.UUID,
+    _: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.SECURITY_READ.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[UrlThreatAnalysisDTO]:
+    row = await url_threat_service.get_url_threat_analysis(db, scan_id=scan_id)
+    return StandardResponseEnvelope(data=UrlThreatAnalysisDTO.model_validate(row))
+
+
+@ops_platform_router.post(
+    "/security/url-threats/{scan_id}/escalate",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Escalate URL Threat Scan to SOC Incident",
+)
+async def escalate_url_threat_endpoint(
+    scan_id: uuid.UUID,
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.SECURITY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    data = await url_threat_service.escalate_url_threat_to_incident(
+        db, scan_id=scan_id, actor=actor
     )
     return StandardResponseEnvelope(data=data)
 
