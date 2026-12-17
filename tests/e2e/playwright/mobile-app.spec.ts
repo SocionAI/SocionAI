@@ -34,7 +34,7 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
     await test.step("2. Sign in with seeded OWNER credentials (owner@damco.example.com)", async () => {
       await page.getByLabel("Email").fill("owner@damco.example.com");
       await page.getByLabel("Password").fill("OwnerPass123!");
-      await page.getByRole("button", { name: /sign in/i }).first().click();
+      await page.getByTestId("login-button").click();
       await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible({
         timeout: 20_000,
       });

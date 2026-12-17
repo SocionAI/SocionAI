@@ -255,6 +255,9 @@ for (const portal of ["admin", "customer"] as const) {
     );
     await mobileLogout.click();
     expect((await logout).status()).toBe(200);
+    if (portal === "customer") {
+      await openCustomerAuthGate(page);
+    }
     await expect(signIn).toBeVisible();
     observed.setPhase("anonymous");
     await observed.idle();
@@ -262,6 +265,9 @@ for (const portal of ["admin", "customer"] as const) {
       page.getByTestId("damco-brand-logo").locator("img").first(),
     ).toHaveJSProperty("complete", true);
     await page.reload();
+    if (portal === "customer") {
+      await openCustomerAuthGate(page);
+    }
     await expect(signIn).toBeVisible();
     await expect(signedIn).toHaveCount(0);
     await observed.idle();
