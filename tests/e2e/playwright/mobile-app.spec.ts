@@ -1,4 +1,5 @@
-import { attachRuntimeErrorGuard, expect, test } from "./fixtures";
+import { API_URL, attachRuntimeErrorGuard, expect, test } from "./fixtures";
+import { seedAccount } from "./portal-runtime";
 
 const MOBILE_URL = process.env.MOBILE_URL?.trim();
 
@@ -20,6 +21,16 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
     );
 
     const errors = attachRuntimeErrorGuard(page);
+    const account = seedAccount("customer");
+
+    if (API_URL !== "http://localhost:8000") {
+      await page.route("http://localhost:8000/**", async (route) => {
+        const req = route.request();
+        const targetUrl = req.url().replace("http://localhost:8000", API_URL);
+        const response = await route.fetch({ url: targetUrl });
+        await route.fulfill({ response });
+      });
+    }
 
     await test.step("1. Open Mobile App in Portrait (390x844) and verify Login screen renders cleanly", async () => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -31,9 +42,9 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
       expect(noOverflow).toBe(true);
     });
 
-    await test.step("2. Sign in with seeded OWNER credentials (owner@damco.example.com)", async () => {
-      await page.getByLabel("Email").fill("owner@damco.example.com");
-      await page.getByLabel("Password").fill("OwnerPass123!");
+    await test.step("2. Sign in with seeded customer credentials", async () => {
+      await page.getByLabel("Email").fill(account.email);
+      await page.getByLabel("Password").fill(account.password);
       await page.getByTestId("login-button").click();
       await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible({
         timeout: 20_000,
