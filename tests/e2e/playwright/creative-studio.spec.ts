@@ -8,6 +8,7 @@ import {
   adminLogin,
   attachRuntimeErrorGuard,
   ensurePublicPlanAndCoupon,
+  openCustomerAuthGate,
   registerCustomerPortalAccount,
   sensitivePortalOptions,
   clickPortalNav,
@@ -90,6 +91,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     // 6. Verify Tenant B isolation: register Tenant B and ensure Tenant A Brand Kit is invisible
     await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
+    await openCustomerAuthGate(page);
     await expect(page.getByTestId("customer-login-submit")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("damco-brand-logo").locator("img").first()).toHaveJSProperty("complete", true);
     await registerCustomerPortalAccount(page, {

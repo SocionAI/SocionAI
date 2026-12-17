@@ -1,5 +1,5 @@
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
-import { expect, test, sensitivePortalOptions } from "./fixtures";
+import { expect, openCustomerAuthGate, test, sensitivePortalOptions } from "./fixtures";
 import {
   localOrigin,
   seedAccount,
@@ -126,6 +126,9 @@ for (const portal of ["admin", "customer"] as const) {
     const signedIn = page.getByTestId(`${portal}-user-menu-trigger`);
     const signIn = page.getByTestId(`${portal}-login-submit`);
     await page.goto(portalUrl.origin);
+    if (portal === "customer") {
+      await openCustomerAuthGate(page);
+    }
     await expect(signIn).toBeVisible();
     await expect(
       page.getByTestId("damco-brand-logo").locator("img").first(),

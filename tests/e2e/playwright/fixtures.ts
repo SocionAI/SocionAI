@@ -89,6 +89,18 @@ export async function signOutPortal(page: Page, portal: "admin" | "customer"): P
 }
 
 /** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */
+export async function openCustomerAuthGate(page: Page): Promise<void> {
+  const signInBtn = page.getByRole("button", { name: "Sign In to Workspace" });
+  const authTab = page.getByTestId("customer-tab-register");
+  await Promise.race([
+    authTab.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+    signInBtn.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+  ]);
+  if (await signInBtn.isVisible().catch(() => false)) {
+    await signInBtn.click();
+  }
+}
+
 export async function registerCustomerPortalAccount(
   page: Page,
   opts: {
@@ -105,6 +117,7 @@ export async function registerCustomerPortalAccount(
 
   await settlePortalPage(page);
   await page.goto(CUSTOMER_URL);
+  await openCustomerAuthGate(page);
   await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
   await page.click('[data-testid="customer-tab-register"]');
   await page.fill('[data-testid="customer-register-fullname"]', fullName);

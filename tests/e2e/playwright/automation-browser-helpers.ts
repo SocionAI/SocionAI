@@ -7,7 +7,7 @@ import type {
   AutomationWorkflowDTO,
   UserMeData,
 } from "../../../packages/ts-types/src";
-import { clickPortalNav, expect, fillCredentialInput } from "./fixtures";
+import { clickPortalNav, expect, fillCredentialInput, openCustomerAuthGate } from "./fixtures";
 import {
   localOrigin,
   seedAccount,
@@ -150,6 +150,9 @@ export async function loginSeed(
   await page.goto(
     localOrigin(portal === "customer" ? "CUSTOMER_URL" : "ADMIN_URL").origin,
   );
+  if (portal === "customer") {
+    await openCustomerAuthGate(page);
+  }
   await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible();
   await runtime.idle();
   runtime.assertHealthy();

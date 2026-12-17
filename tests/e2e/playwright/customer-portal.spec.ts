@@ -17,6 +17,7 @@ import {
   attachRuntimeErrorGuard,
   CUSTOMER_URL,
   ensurePublicPlanAndCoupon,
+  openCustomerAuthGate,
   registerCustomerPortalAccount,
   saveEvidenceScreenshot,
   sensitivePortalOptions,
@@ -31,6 +32,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const errors = attachRuntimeErrorGuard(page);
 
     await page.goto(CUSTOMER_URL);
+    await openCustomerAuthGate(page);
     await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
@@ -610,6 +612,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     // ── Step 6: Sign Out & Cross-Tenant Browser Isolation Check (Tenant B) ───
     await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
+    await openCustomerAuthGate(page);
     await expect(page.getByTestId("customer-tab-register")).toBeVisible({ timeout: 10_000 });
 
     await registerCustomerPortalAccount(page, {
@@ -635,6 +638,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
 
     await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
+    await openCustomerAuthGate(page);
     await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
 
     // ── Step 7: Forgot Password OTP Reset End-to-End via Live Mail Inbox ───
@@ -691,6 +695,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await saveEvidenceScreenshot(page, "12-customer-password-reset-login.png");
     await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
+    await openCustomerAuthGate(page);
     await expect(page.getByTestId("customer-tab-login")).toBeVisible({ timeout: 10_000 });
 
     expect(errors).toEqual([]);
