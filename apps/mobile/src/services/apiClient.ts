@@ -6,7 +6,31 @@
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import type { PaginatedResponse, PaginationMeta } from "@damco/ts-types";
+
+const webMemoryStore = new Map<string, string>();
+
+async function readCredential(key: string): Promise<string | null> {
+  if (Platform.OS === "web") return webMemoryStore.get(key) ?? null;
+  return SecureStore.getItemAsync(key);
+}
+
+async function writeCredential(key: string, value: string): Promise<void> {
+  if (Platform.OS === "web") {
+    webMemoryStore.set(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
+
+async function deleteCredential(key: string): Promise<void> {
+  if (Platform.OS === "web") {
+    webMemoryStore.delete(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
 
 const ACCESS_TOKEN_KEY = "damco_access_token";
 const REFRESH_TOKEN_KEY = "damco_refresh_token";
@@ -34,15 +58,15 @@ export async function setMobileOrganizationId(
   selectedOrganization = organizationId;
   await queueCredentialOperation(async () => {
     if (organizationId)
-      await SecureStore.setItemAsync(ORGANIZATION_KEY, organizationId);
-    else await SecureStore.deleteItemAsync(ORGANIZATION_KEY);
+      await writeCredential(ORGANIZATION_KEY, organizationId);
+    else await deleteCredential(ORGANIZATION_KEY);
   });
 }
 
 export async function getMobileOrganizationId(): Promise<string | null> {
   const revision = organizationRevision;
   await credentialOperation.catch(() => undefined);
-  const stored = await SecureStore.getItemAsync(ORGANIZATION_KEY);
+  const stored = await readCredential(ORGANIZATION_KEY);
   if (revision === organizationRevision) selectedOrganization = stored;
   return selectedOrganization ?? null;
 }
@@ -66,7 +90,7 @@ function getBaseUrl(): string {
 
 async function getAuthHeader(): Promise<Record<string, string>> {
   await credentialOperation.catch(() => undefined);
-  const token = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+  const token = await readCredential(ACCESS_TOKEN_KEY);
   if (token) {
     return { Authorization: `Bearer ${token}` };
   }
@@ -192,8 +216,8 @@ export interface MobileSession {
 
 export async function getMobileSession(): Promise<MobileSession | null> {
   await credentialOperation.catch(() => undefined);
-  const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+  const accessToken = await readCredential(ACCESS_TOKEN_KEY);
+  const refreshToken = await readCredential(REFRESH_TOKEN_KEY);
   if (accessToken && refreshToken) {
     return { accessToken, refreshToken };
   }
@@ -202,8 +226,8 @@ export async function getMobileSession(): Promise<MobileSession | null> {
 
 export async function setMobileSession(session: MobileSession): Promise<void> {
   await queueCredentialOperation(async () => {
-    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, session.accessToken);
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, session.refreshToken);
+    await writeCredential(ACCESS_TOKEN_KEY, session.accessToken);
+    await writeCredential(REFRESH_TOKEN_KEY, session.refreshToken);
   });
 }
 
@@ -211,9 +235,9 @@ export async function clearMobileSession(): Promise<void> {
   organizationRevision += 1;
   selectedOrganization = null;
   await queueCredentialOperation(async () => {
-    await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(ORGANIZATION_KEY);
+    await deleteCredential(ACCESS_TOKEN_KEY);
+    await deleteCredential(REFRESH_TOKEN_KEY);
+    await deleteCredential(ORGANIZATION_KEY);
   });
 }
 
