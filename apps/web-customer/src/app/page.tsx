@@ -146,6 +146,10 @@ const MarketingScorePanel = dynamic(
   () => import("@/components/MarketingScorePanel").then((m) => m.MarketingScorePanel),
   { loading: CustomerTabLoader },
 );
+const AiAssistantStudioPanel = dynamic(
+  () => import("@/components/AiAssistantStudioPanel").then((m) => m.AiAssistantStudioPanel),
+  { loading: CustomerTabLoader },
+);
 
 type CustomerTab =
   | "dashboard"
@@ -155,6 +159,7 @@ type CustomerTab =
   | "workspace"
   | "businesses"
   | "ai_studio"
+  | "ai_assistant"
   | "calendar"
   | "approvals"
   | "inbox"
@@ -336,6 +341,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "businesses", label: "Businesses & Brand", group: "Workspace", icon: <Building2 className="h-4 w-4" /> },
     { id: "workspace", label: "Workspace & Team", group: "Workspace", icon: <Users className="h-4 w-4" /> },
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations", icon: <Palette className="h-4 w-4" /> },
+    { id: "ai_assistant", label: "AI Assistant & RAG", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "campaigns", label: "Campaigns", group: "Studio & Operations", icon: <Megaphone className="h-4 w-4" /> },
     { id: "crm", label: "CRM & Leads", group: "Studio & Operations", icon: <Users className="h-4 w-4" /> },
     { id: "automations", label: "Marketing Automation", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
@@ -465,6 +471,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "marketing_score" && <MarketingScorePanel onNavigate={navigateTab} />}
         {activeTab === "seo" && <SeoWorkspacePanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
+        {activeTab === "ai_assistant" && <AiAssistantStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
         {activeTab === "crm" && <CrmWorkspacePanel onOpenSetup={() => navigateTab("setup")} />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}

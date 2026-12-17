@@ -10,6 +10,7 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
@@ -21,7 +22,7 @@ from app.core.tenancy import (
     require_platform_admin,
     require_platform_permission,
 )
-from app.modules.ai_engine import service
+from app.modules.ai_engine import rag_marketplace, service
 from app.modules.ai_engine.schemas import (
     AiAdminModelUpdateRequestDTO,
     AiAdminProviderUpdateRequestDTO,
@@ -843,3 +844,177 @@ async def list_audit_logs_endpoint(
 ) -> StandardResponseEnvelope[list[AiAuditLogResponseDTO]]:
     rows = await service.list_audit_logs(db, tenant_context=tenant_context, limit=limit)
     return StandardResponseEnvelope(data=[AiAuditLogResponseDTO.model_validate(r) for r in rows])
+
+
+# ── Phase 2: RAG Knowledge Bases, Specialized AI Assistant & AI Marketplace ──
+
+
+class KnowledgeBaseCreateDTO(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    description: str = Field(default="", max_length=1000)
+
+
+class DocumentIngestDTO(BaseModel):
+    title: str = Field(min_length=2, max_length=240)
+    content_text: str = Field(min_length=10, max_length=100000)
+    source_type: str = Field(default="TEXT", max_length=48)
+
+
+class KnowledgeBaseQueryDTO(BaseModel):
+    query: str = Field(min_length=2, max_length=1000)
+    top_k: int = Field(default=4, ge=1, le=10)
+
+
+class AssistantChatDTO(BaseModel):
+    mode: str = Field(default="help", max_length=48)
+    message: str = Field(min_length=1, max_length=4000)
+    kb_id: uuid.UUID | None = None
+
+
+@router.get(
+    "/knowledge-bases",
+    response_model=StandardResponseEnvelope[list[dict[str, Any]]],
+    summary="List Tenant RAG Knowledge Bases",
+)
+async def list_knowledge_bases_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(require_permission(Permission.AI_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[dict[str, Any]]]:
+    rows = await rag_marketplace.list_knowledge_bases(db, tenant_context)
+    return StandardResponseEnvelope(data=rows)
+
+
+@router.post(
+    "/knowledge-bases",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create Tenant RAG Knowledge Base",
+)
+async def create_knowledge_base_endpoint(
+    dto: KnowledgeBaseCreateDTO,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.AI_LIBRARY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    row = await rag_marketplace.create_knowledge_base(
+        db, tenant_context, name=dto.name, description=dto.description
+    )
+    return StandardResponseEnvelope(data=row)
+
+
+@router.get(
+    "/knowledge-bases/{kb_id}/documents",
+    response_model=StandardResponseEnvelope[list[dict[str, Any]]],
+    summary="List Documents in Knowledge Base",
+)
+async def list_kb_documents_endpoint(
+    kb_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(require_permission(Permission.AI_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[dict[str, Any]]]:
+    rows = await rag_marketplace.list_documents(db, tenant_context, kb_id=kb_id)
+    return StandardResponseEnvelope(data=rows)
+
+
+@router.post(
+    "/knowledge-bases/{kb_id}/documents",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    status_code=status.HTTP_201_CREATED,
+    summary="Ingest & Vector-Chunk Document into Knowledge Base",
+)
+async def ingest_kb_document_endpoint(
+    kb_id: uuid.UUID,
+    dto: DocumentIngestDTO,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.AI_LIBRARY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    row = await rag_marketplace.ingest_document(
+        db,
+        tenant_context,
+        kb_id=kb_id,
+        title=dto.title,
+        content_text=dto.content_text,
+        source_type=dto.source_type,
+    )
+    return StandardResponseEnvelope(data=row)
+
+
+@router.post(
+    "/knowledge-bases/{kb_id}/query",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Query Knowledge Base via Cosine Vector Similarity",
+)
+async def query_kb_endpoint(
+    kb_id: uuid.UUID,
+    dto: KnowledgeBaseQueryDTO,
+    tenant_context: Annotated[TenantContext, Depends(require_permission(Permission.AI_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    res = await rag_marketplace.query_knowledge_base(
+        db, tenant_context, kb_id=kb_id, query=dto.query, top_k=dto.top_k
+    )
+    return StandardResponseEnvelope(data=res)
+
+
+@router.post(
+    "/assistant/chat",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Run Specialized 7-Mode AI Assistant & Instant FAQ",
+)
+async def run_assistant_chat_endpoint(
+    dto: AssistantChatDTO,
+    tenant_context: Annotated[TenantContext, Depends(require_permission(Permission.AI_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    res = await rag_marketplace.run_specialized_assistant(
+        db, tenant_context, mode=dto.mode, message=dto.message, kb_id=dto.kb_id
+    )
+    return StandardResponseEnvelope(data=res)
+
+
+@router.get(
+    "/marketplace",
+    response_model=StandardResponseEnvelope[list[dict[str, Any]]],
+    summary="List AI Marketplace Agents & Prompt Packs",
+)
+async def list_ai_marketplace_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(require_permission(Permission.AI_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[dict[str, Any]]]:
+    rows = await rag_marketplace.list_marketplace(db, tenant_context)
+    return StandardResponseEnvelope(data=rows)
+
+
+@router.post(
+    "/marketplace/{item_id}/install",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Install AI Marketplace Item for Tenant",
+)
+async def install_ai_marketplace_endpoint(
+    item_id: uuid.UUID,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.AI_LIBRARY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    res = await rag_marketplace.install_marketplace_item(db, tenant_context, item_id=item_id)
+    return StandardResponseEnvelope(data=res)
+
+
+@router.delete(
+    "/marketplace/{item_id}/uninstall",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Uninstall AI Marketplace Item for Tenant",
+)
+async def uninstall_ai_marketplace_endpoint(
+    item_id: uuid.UUID,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.AI_LIBRARY_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    res = await rag_marketplace.uninstall_marketplace_item(db, tenant_context, item_id=item_id)
+    return StandardResponseEnvelope(data=res)

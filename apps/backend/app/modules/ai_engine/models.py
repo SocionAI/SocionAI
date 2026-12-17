@@ -672,3 +672,102 @@ class AiAuditLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     resource_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     severity: Mapped[str] = mapped_column(String(20), default="INFO", nullable=False)
     details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class AiKnowledgeBase(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Tenant-scoped RAG knowledge base container."""
+
+    __tablename__ = "ai_knowledge_bases"
+    __table_args__ = (
+        Index("ix_ai_kb_org_created", "organization_id", desc("created_at")),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    embedding_model: Mapped[str] = mapped_column(
+        String(120), default="gbs-tfidf-v1", nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(32), default="ACTIVE", nullable=False)
+
+
+class AiDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Uploaded or pasted knowledge document indexed into RAG chunks."""
+
+    __tablename__ = "ai_documents"
+    __table_args__ = (
+        Index("ix_ai_docs_org_created", "organization_id", desc("created_at")),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("ai_knowledge_bases.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(48), default="TEXT", nullable=False)
+    content_text: Mapped[str] = mapped_column(Text, nullable=False)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="INDEXED", nullable=False)
+
+
+class AiDocumentChunk(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Chunked document segment with vector representation for similarity search."""
+
+    __tablename__ = "ai_document_chunks"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("ai_knowledge_bases.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("ai_documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    content_text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding_json: Mapped[list[float]] = mapped_column(JSON, default=list, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class AiMarketplaceItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Global catalog of prebuilt AI agents, assistants, and prompt packs."""
+
+    __tablename__ = "ai_marketplace_items"
+
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    system_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    default_model: Mapped[str] = mapped_column(
+        String(120), default="gemini-2.5-flash", nullable=False
+    )
+    icon_name: Mapped[str] = mapped_column(String(64), default="Sparkles", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class AiMarketplaceInstallation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Tenant installation record for an AI Marketplace item."""
+
+    __tablename__ = "ai_marketplace_installations"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("ai_marketplace_items.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    installed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="INSTALLED", nullable=False)
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
