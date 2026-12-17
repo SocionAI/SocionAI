@@ -82,7 +82,7 @@ export function PublicMarketingLanding({
   const plansQuery = useQuery({
     queryKey: ["public-billing-plans"],
     queryFn: async () => {
-      const res = await apiRequest<PublicPlanItem[]>("/api/v1/billing/plans");
+      const res = await apiRequest<PublicPlanItem[]>("/api/v1/plans");
       return res.data;
     },
     retry: false,
