@@ -150,6 +150,10 @@ const AiAssistantStudioPanel = dynamic(
   () => import("@/components/AiAssistantStudioPanel").then((m) => m.AiAssistantStudioPanel),
   { loading: CustomerTabLoader },
 );
+const BusinessOpsSuitePanel = dynamic(
+  () => import("@/components/BusinessOpsSuitePanel").then((m) => m.BusinessOpsSuitePanel),
+  { loading: CustomerTabLoader },
+);
 
 type CustomerTab =
   | "dashboard"
@@ -178,6 +182,7 @@ type CustomerTab =
   | "billing"
   | "campaigns"
   | "crm"
+  | "business_ops"
   | "automations"
   | "support";
 
@@ -344,6 +349,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "ai_assistant", label: "AI Assistant & RAG", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "campaigns", label: "Campaigns", group: "Studio & Operations", icon: <Megaphone className="h-4 w-4" /> },
     { id: "crm", label: "CRM & Leads", group: "Studio & Operations", icon: <Users className="h-4 w-4" /> },
+    { id: "business_ops", label: "Bookings, Orders & Calls", group: "Studio & Operations", icon: <Briefcase className="h-4 w-4" /> },
     { id: "automations", label: "Marketing Automation", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "calendar", label: "Content Calendar", group: "Studio & Operations", icon: <CalendarDays className="h-4 w-4" /> },
     { id: "approvals", label: "Content Approvals", group: "Studio & Operations", icon: <CheckCircle2 className="h-4 w-4" /> },
@@ -474,6 +480,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "ai_assistant" && <AiAssistantStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
         {activeTab === "crm" && <CrmWorkspacePanel onOpenSetup={() => navigateTab("setup")} />}
+        {activeTab === "business_ops" && <BusinessOpsSuitePanel />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}

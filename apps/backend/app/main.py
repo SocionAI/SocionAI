@@ -24,6 +24,7 @@ from app.modules.approvals.router import router as approvals_router
 from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
 from app.modules.business.router import router as business_router
+from app.modules.business_ops.router import router as business_ops_router
 from app.modules.campaigns.router import router as campaigns_router
 from app.modules.creative_studio.router import (
     admin_creative_router,
@@ -127,6 +128,7 @@ def create_application() -> FastAPI:
     app.include_router(tenancy_router, prefix=settings.API_V1_PREFIX)
     app.include_router(billing_router, prefix=settings.API_V1_PREFIX)
     app.include_router(business_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(business_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(integrations_router, prefix=settings.API_V1_PREFIX)
     app.include_router(gbp_router, prefix=settings.API_V1_PREFIX)
     app.include_router(meta_router, prefix=settings.API_V1_PREFIX)
