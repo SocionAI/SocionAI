@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { apiGet } from "../../src/services/apiClient";
 import { EnvironmentPill } from "../../src/components/EnvironmentPill";
+import { useMobileSessionStore } from "../../src/store/session";
 
 interface DashboardKPIs {
   connected_accounts: number;
@@ -38,11 +39,16 @@ function KPICard({ label, value, accent = "#3b82f6" }: KPICardProps) {
 }
 
 export default function DashboardScreen() {
+  const accessToken = useMobileSessionStore((s) => s.accessToken);
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -58,8 +64,12 @@ export default function DashboardScreen() {
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (accessToken) {
+      void load();
+    } else {
+      setLoading(false);
+    }
+  }, [accessToken]);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
