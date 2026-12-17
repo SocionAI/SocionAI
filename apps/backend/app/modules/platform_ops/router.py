@@ -618,12 +618,14 @@ async def admin_update_support_ticket_endpoint(
     return StandardResponseEnvelope(data=SupportTicketDTO.model_validate(row))
 
 
+from app.modules.platform_ops.governance_ecosystem import ecosystem_router  # noqa: E402
 from app.modules.platform_ops.ops_router import (  # noqa: E402
     ops_platform_router,
     ops_support_router,
 )
 
 router.include_router(ops_platform_router)
+router.include_router(ecosystem_router)
 support_router.include_router(ops_support_router)
 
 

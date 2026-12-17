@@ -116,6 +116,10 @@ const HealthAndJobsPanel = dynamic(
   () => import("@/components/HealthAndJobsPanel").then((m) => m.HealthAndJobsPanel),
   { loading: TabLoader },
 );
+const AdminEcosystemGovernancePanel = dynamic(
+  () => import("@/components/AdminEcosystemGovernancePanel").then((m) => m.AdminEcosystemGovernancePanel),
+  { loading: TabLoader },
+);
 
 type AdminTab =
   | "overview"
@@ -124,6 +128,7 @@ type AdminTab =
   | "incidents_alerts"
   | "jobs_integrations"
   | "security_audit"
+  | "ecosystem_governance"
   | "support_dr"
   | "releases"
   | "ops"
@@ -136,7 +141,8 @@ type AdminTab =
   | "taxonomy"
   | "ai_governance"
   | "service_setup"
-  | "creative_governance";
+  | "creative_governance"
+  | "ecosystem_governance";
 
 export default function AdminDashboardPage(): React.ReactElement {
   const { user, hydrated, hydrateFromStorage, clearSession } =
@@ -214,6 +220,8 @@ export default function AdminDashboardPage(): React.ReactElement {
     { id: "automations", label: "Automation Monitoring", group: "Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "ops", label: "Monitoring, Tests & Users", group: "Operations", icon: <Gauge className="h-4 w-4" /> },
     { id: "security_audit", label: "Security & Audit", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: "ecosystem_governance", label: "Role Sim, APIs & Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: "ecosystem_governance", label: "White-Label, Dev & Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
     { id: "releases", label: "Releases, Approvals & Deploy", group: "Governance", icon: <Rocket className="h-4 w-4" /> },
     { id: "support_dr", label: "Support, SLA, DR & Config", group: "Governance", icon: <LifeBuoy className="h-4 w-4" /> },
     { id: "crm_governance", label: "CRM Governance", group: "Governance", icon: <Briefcase className="h-4 w-4" /> },
@@ -291,6 +299,7 @@ export default function AdminDashboardPage(): React.ReactElement {
         {activeTab === "incidents_alerts" && <AdminIncidentsAlertsPanel />}
         {activeTab === "jobs_integrations" && <AdminJobsIntegrationsPanel />}
         {activeTab === "security_audit" && <AdminSecurityAuditPanel />}
+        {activeTab === "ecosystem_governance" && <AdminEcosystemGovernancePanel />}
         {activeTab === "support_dr" && <AdminSupportDrConfigPanel />}
         {activeTab === "releases" && <AdminReleaseGovernancePanel />}
         {activeTab === "ops" && <AdminOpsTelemetryPanel />}
@@ -306,6 +315,7 @@ export default function AdminDashboardPage(): React.ReactElement {
           <AdminServiceSetupPanel onNavigateAiGovernance={() => navigateTab("ai_governance")} />
         )}
         {activeTab === "creative_governance" && <AdminCreativeStudioPanel />}
+        {activeTab === "ecosystem_governance" && <AdminEcosystemGovernancePanel />}
     </AppShell>
   );
 }
