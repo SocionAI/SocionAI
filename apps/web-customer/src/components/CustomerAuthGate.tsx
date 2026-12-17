@@ -15,10 +15,18 @@ import {
 import React, { useId, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
-export function CustomerAuthGate(): React.ReactElement {
+export interface CustomerAuthGateProps {
+  initialMode?: "login" | "register" | "reset";
+  onBackToHome?: () => void;
+}
+
+export function CustomerAuthGate({
+  initialMode = "login",
+  onBackToHome,
+}: CustomerAuthGateProps): React.ReactElement {
   const formId = useId();
   const setSession = useCustomerSessionStore((s) => s.setSession);
-  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">(initialMode);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -181,6 +189,16 @@ export function CustomerAuthGate(): React.ReactElement {
             >
               Forgot Password
             </button>
+            {onBackToHome ? (
+              <button
+                type="button"
+                data-testid="customer-auth-back-home"
+                onClick={onBackToHome}
+                className="ml-auto rounded-md border border-[#100D08]/20 px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-[#E32200] dark:border-white/20"
+              >
+                ← Back to Overview
+              </button>
+            ) : null}
           </div>
 
           {successMsg && (

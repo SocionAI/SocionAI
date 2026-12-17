@@ -20,6 +20,7 @@ import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 import { CreativeStudioWorkspace } from "./creative-studio/CreativeStudioWorkspace";
+import { AiContentTypeGrid } from "./AiContentTypeGrid";
 
 type StudioSubTab =
   | "creative_studio"
@@ -801,6 +802,10 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               : 0}
           </div>
         )}
+
+        <div className="mt-4">
+          <AiContentTypeGrid usage={usage} onSelectSubTab={(tab) => setSubTab(tab)} />
+        </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {subTabs.map((t) => (

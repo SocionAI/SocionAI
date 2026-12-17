@@ -11,6 +11,14 @@ export interface AppShellNavItem {
   keywords?: string[];
 }
 
+export interface AppShellEntitySearchResult {
+  id: string;
+  type: string;
+  title: string;
+  subtitle?: string;
+  target_tab: string;
+}
+
 export interface AppShellProps {
   productEyebrow?: string;
   productTitle?: React.ReactNode;
@@ -19,6 +27,8 @@ export interface AppShellProps {
   groupIcons?: Record<string, React.ReactNode>;
   activeId: string;
   onNavigate: (id: string) => void;
+  /** Optional async entity search callback for the Ctrl+K command palette. */
+  onEntitySearch?: (query: string) => Promise<AppShellEntitySearchResult[]>;
   /** Prefix for per-item `data-testid`, for example `admin-nav` or `customer-nav`. */
   navTestIdPrefix: string;
   leading?: React.ReactNode;
@@ -90,6 +100,7 @@ export function AppShell({
   groupIcons = {},
   activeId,
   onNavigate,
+  onEntitySearch,
   navTestIdPrefix,
   leading,
   trailing,
@@ -100,6 +111,8 @@ export function AppShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
+  const [entityResults, setEntityResults] = useState<AppShellEntitySearchResult[]>([]);
+  const [entitySearching, setEntitySearching] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
@@ -194,6 +207,38 @@ export function AppShell({
   useEffect(() => {
     setHighlightedIndex(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!paletteOpen || !onEntitySearch) {
+      setEntityResults([]);
+      setEntitySearching(false);
+      return;
+    }
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setEntityResults([]);
+      setEntitySearching(false);
+      return;
+    }
+    let cancelled = false;
+    setEntitySearching(true);
+    const timer = window.setTimeout(() => {
+      void onEntitySearch(trimmed)
+        .then((rows) => {
+          if (!cancelled) setEntityResults(rows);
+        })
+        .catch(() => {
+          if (!cancelled) setEntityResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setEntitySearching(false);
+        });
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [paletteOpen, query, onEntitySearch]);
 
   const handlePaletteKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (filteredItems.length === 0) return;
@@ -527,46 +572,80 @@ export function AppShell({
               </button>
             </div>
             <ul className="max-h-80 overflow-y-auto p-2">
-              {filteredItems.length === 0 ? (
+              {filteredItems.length === 0 && entityResults.length === 0 && !entitySearching ? (
                 <li className="px-3 py-6 text-center text-xs opacity-65">
-                  No matching workspace found.
+                  No matching workspace or record found.
                 </li>
               ) : (
-                filteredItems.map((item, idx) => {
-                  const isHighlighted = idx === highlightedIndex;
-                  const isActive = item.id === activeId;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        data-testid={`command-item-${item.id}`}
-                        onClick={() => handleSelectItem(item.id)}
-                        onMouseEnter={() => setHighlightedIndex(idx)}
-                        className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
-                          isHighlighted
-                            ? "bg-[#E32200] text-white"
-                            : "hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 font-semibold">
-                          {item.icon ? (
-                            <span aria-hidden="true" className="shrink-0 opacity-85">
-                              {item.icon}
-                            </span>
-                          ) : null}
-                          <span>{item.label}</span>
-                        </span>
-                        <span
-                          className={`text-[11px] font-bold uppercase ${
-                            isHighlighted ? "text-white/85" : "opacity-55"
+                <>
+                  {filteredItems.map((item, idx) => {
+                    const isHighlighted = idx === highlightedIndex;
+                    const isActive = item.id === activeId;
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          data-testid={`command-item-${item.id}`}
+                          onClick={() => handleSelectItem(item.id)}
+                          onMouseEnter={() => setHighlightedIndex(idx)}
+                          className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
+                            isHighlighted
+                              ? "bg-[#E32200] text-white"
+                              : "hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
                           }`}
                         >
-                          {isActive ? "Current" : (item.group ?? "Workspace")}
+                          <span className="flex items-center gap-2 font-semibold">
+                            {item.icon ? (
+                              <span aria-hidden="true" className="shrink-0 opacity-85">
+                                {item.icon}
+                              </span>
+                            ) : null}
+                            <span>{item.label}</span>
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold uppercase ${
+                              isHighlighted ? "text-white/85" : "opacity-55"
+                            }`}
+                          >
+                            {isActive ? "Current" : (item.group ?? "Workspace")}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {entitySearching ? (
+                    <li className="px-3 py-2 text-[11px] font-semibold opacity-65">
+                      Searching workspace records...
+                    </li>
+                  ) : null}
+                  {entityResults.length > 0 ? (
+                    <li className="mt-2 border-t border-[#100D08]/10 px-3 pt-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase opacity-55 dark:border-white/10">
+                      Matching Records
+                    </li>
+                  ) : null}
+                  {entityResults.map((hit) => (
+                    <li key={`${hit.type}-${hit.id}`}>
+                      <button
+                        type="button"
+                        data-testid={`command-entity-${hit.type}-${hit.id}`}
+                        onClick={() => handleSelectItem(hit.target_tab)}
+                        className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="block truncate font-semibold">{hit.title}</span>
+                          {hit.subtitle ? (
+                            <span className="block truncate text-[11px] opacity-65">
+                              {hit.subtitle}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="ml-2 shrink-0 rounded bg-[#E32200]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#E32200] uppercase">
+                          {hit.type}
                         </span>
                       </button>
                     </li>
-                  );
-                })
+                  ))}
+                </>
               )}
             </ul>
           </div>

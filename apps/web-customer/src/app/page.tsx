@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, UserMenu, logoutCookieSession } from "@damco/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, UserMenu, apiRequest, logoutCookieSession, type AppShellEntitySearchResult } from "@damco/ui";
 import {
   BarChart3,
   Bot,
@@ -31,6 +31,7 @@ import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { PublicMarketingLanding } from "@/components/PublicMarketingLanding";
 import { useCustomerSessionStore } from "@/store/session";
 
 const CustomerTabLoader = (): React.ReactElement => (
@@ -141,6 +142,10 @@ const UnifiedInboxPanel = dynamic(
   () => import("@/components/inbox/UnifiedInboxPanel").then((m) => m.UnifiedInboxPanel),
   { loading: CustomerTabLoader },
 );
+const MarketingScorePanel = dynamic(
+  () => import("@/components/MarketingScorePanel").then((m) => m.MarketingScorePanel),
+  { loading: CustomerTabLoader },
+);
 
 type CustomerTab =
   | "dashboard"
@@ -163,6 +168,7 @@ type CustomerTab =
   | "google_ads"
   | "google_analytics"
   | "seo"
+  | "marketing_score"
   | "analytics"
   | "billing"
   | "campaigns"
@@ -188,6 +194,7 @@ const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
 export default function CustomerPortalPage(): React.ReactElement {
   const {
     user,
+    accessToken,
     organizations,
     activeOrgId,
     hydrated,
@@ -197,6 +204,11 @@ export default function CustomerPortalPage(): React.ReactElement {
   } = useCustomerSessionStore();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<CustomerTab>("dashboard");
+  const [authDialog, setAuthDialog] = useState<{ open: boolean; mode: "login" | "register" }>({
+    open: false,
+    mode: "login",
+  });
+  const [postLoginTab, setPostLoginTab] = useState<CustomerTab | null>(null);
   const [automationDirty, setAutomationDirty] = useState(false);
   const [automationLeave, setAutomationLeave] = useState<{ tab?: CustomerTab; organizationId?: string } | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -262,6 +274,14 @@ export default function CustomerPortalPage(): React.ReactElement {
     setActiveTab(tabId as CustomerTab);
   };
 
+  useEffect(() => {
+    if (user && postLoginTab) {
+      setActiveTab(postLoginTab);
+      setPostLoginTab(null);
+      setAuthDialog({ open: false, mode: "login" });
+    }
+  }, [user, postLoginTab]);
+
   if (!hydrated) {
     return (
       <PageLoader
@@ -273,11 +293,27 @@ export default function CustomerPortalPage(): React.ReactElement {
   }
 
   if (!user) {
+    if (authDialog.open) {
+      return (
+        <>
+          <EnvironmentBanner />
+          <CustomerAuthGate
+            initialMode={authDialog.mode}
+            onBackToHome={() => setAuthDialog({ open: false, mode: "login" })}
+          />
+        </>
+      );
+    }
     return (
-      <>
-        <EnvironmentBanner />
-        <CustomerAuthGate />
-      </>
+      <PublicMarketingLanding
+        banner={<EnvironmentBanner />}
+        onOpenAuth={(options) => {
+          if (options?.postLoginTab) {
+            setPostLoginTab(options.postLoginTab as CustomerTab);
+          }
+          setAuthDialog({ open: true, mode: options?.mode ?? "login" });
+        }}
+      />
     );
   }
 
@@ -314,6 +350,7 @@ export default function CustomerPortalPage(): React.ReactElement {
     { id: "pinterest", label: "Pinterest", group: "Channels", icon: <Pin className="h-4 w-4" /> },
     { id: "whatsapp", label: "WhatsApp", group: "Channels", icon: <MessageSquare className="h-4 w-4" /> },
     { id: "analytics", label: "Analytics & BI", group: "Analytics & Growth", icon: <BarChart3 className="h-4 w-4" /> },
+    { id: "marketing_score", label: "Marketing Score", group: "Analytics & Growth", icon: <TrendingUp className="h-4 w-4" /> },
     { id: "seo", label: "SEO & SMO", group: "Analytics & Growth", icon: <Search className="h-4 w-4" /> },
     { id: "google_ads", label: "Google Ads", group: "Analytics & Growth", icon: <TrendingUp className="h-4 w-4" /> },
     { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth", icon: <LineChart className="h-4 w-4" /> },
@@ -331,6 +368,13 @@ export default function CustomerPortalPage(): React.ReactElement {
       groupIcons={groupIcons}
       activeId={activeTab}
       onNavigate={navigateTab}
+      onEntitySearch={async (q) => {
+        const res = await apiRequest<{ results: AppShellEntitySearchResult[] }>(
+          `/api/v1/platform/search?q=${encodeURIComponent(q)}`,
+          { accessToken, organizationId: activeOrgId },
+        );
+        return res.data.results ?? [];
+      }}
       banner={<EnvironmentBanner />}
       leading={
         <>
@@ -418,6 +462,7 @@ export default function CustomerPortalPage(): React.ReactElement {
         {activeTab === "google_ads" && <GoogleAdsPanel />}
         {activeTab === "google_analytics" && <GoogleAnalyticsPanel />}
         {activeTab === "analytics" && <AnalyticsWorkspacePanel />}
+        {activeTab === "marketing_score" && <MarketingScorePanel onNavigate={navigateTab} />}
         {activeTab === "seo" && <SeoWorkspacePanel />}
         {activeTab === "ai_studio" && <AiCreativeStudioPanel />}
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}

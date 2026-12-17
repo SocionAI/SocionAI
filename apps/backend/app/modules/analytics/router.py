@@ -30,6 +30,7 @@ from app.modules.analytics import (
     admin_bi,
     aggregator,
     ai_insights,
+    marketing_score,
     reports_service,
     service,
 )
@@ -668,3 +669,16 @@ async def get_platform_admin_bi_dashboard(
         timezone_name=timezone_name,
     )
     return StandardResponseEnvelope(data=data)
+
+
+@analytics_router.get(
+    "/marketing-score",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Compute Tenant Marketing Score & Action Plan",
+)
+async def get_marketing_score_endpoint(
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.ANALYTICS_VIEW.value))],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    score_payload = await marketing_score.compute_marketing_score(db, ctx=ctx)
+    return StandardResponseEnvelope(data=score_payload)
