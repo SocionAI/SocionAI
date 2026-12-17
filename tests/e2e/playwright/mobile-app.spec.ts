@@ -24,11 +24,29 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
     const account = seedAccount("customer");
 
     if (API_URL !== "http://localhost:8000") {
+      const mobileOrigin = new URL(MOBILE_URL!).origin;
       await page.route("http://localhost:8000/**", async (route) => {
         const req = route.request();
+        if (req.method() === "OPTIONS") {
+          await route.fulfill({
+            status: 204,
+            headers: {
+              "access-control-allow-origin": mobileOrigin,
+              "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+              "access-control-allow-headers": "*",
+            },
+          });
+          return;
+        }
         const targetUrl = req.url().replace("http://localhost:8000", API_URL);
         const response = await route.fetch({ url: targetUrl });
-        await route.fulfill({ response });
+        await route.fulfill({
+          response,
+          headers: {
+            ...response.headers(),
+            "access-control-allow-origin": mobileOrigin,
+          },
+        });
       });
     }
 
