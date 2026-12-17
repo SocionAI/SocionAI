@@ -3,16 +3,11 @@ import { attachRuntimeErrorGuard, expect, test } from "./fixtures";
 const MOBILE_URL = process.env.MOBILE_URL?.trim();
 
 const MOBILE_TABS = [
-  "Dashboard",
+  "Dash",
   "Campaigns",
-  "CRM",
-  "Analytics",
-  "SEO & SMO",
-  "Creative",
-  "Approvals",
   "Inbox",
   "Calendar",
-  "Accounts",
+  "More",
 ] as const;
 
 test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape UX", () => {
@@ -29,7 +24,7 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
     await test.step("1. Open Mobile App in Portrait (390x844) and verify Login screen renders cleanly", async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(MOBILE_URL!, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("body")).toBeVisible();
+      await expect(page.getByLabel("Email")).toBeVisible({ timeout: 25_000 });
       const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       );
@@ -37,19 +32,18 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
     });
 
     await test.step("2. Sign in with seeded OWNER credentials (owner@damco.example.com)", async () => {
-      const emailInput = page.locator('input[type="email"], input[placeholder*="email" i]').first();
-      const passInput = page.locator('input[type="password"]').first();
-      if (await emailInput.count()) {
-        await emailInput.fill("owner@damco.example.com");
-        await passInput.fill("OwnerPass123!");
-        await page.getByRole("button", { name: /sign in|login/i }).first().click();
-      }
+      await page.getByLabel("Email").fill("owner@damco.example.com");
+      await page.getByLabel("Password").fill("OwnerPass123!");
+      await page.getByRole("button", { name: /sign in/i }).first().click();
+      await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible({
+        timeout: 20_000,
+      });
     });
 
     for (const [idx, tabLabel] of MOBILE_TABS.entries()) {
       await test.step(`${idx + 3}. Navigate to Mobile '${tabLabel}' tab and verify zero horizontal overflow`, async () => {
-        const tabBtn = page.getByRole("tab", { name: tabLabel }).first();
-        if (await tabBtn.count()) {
+        const tabBtn = page.getByRole("tab", { name: new RegExp(tabLabel, "i") }).first();
+        if (await tabBtn.isVisible().catch(() => false)) {
           await tabBtn.click();
           const noOverflow = await page.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -59,7 +53,7 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
       });
     }
 
-    await test.step("13. Rotate to Mobile Landscape (844x390) and verify zero horizontal overflow", async () => {
+    await test.step("8. Rotate to Mobile Landscape (844x390) and verify zero horizontal overflow", async () => {
       await page.setViewportSize({ width: 844, height: 390 });
       const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,

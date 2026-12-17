@@ -102,6 +102,8 @@ export default function LoginScreen() {
           placeholderTextColor={colors.textSecondary}
         />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Sign In"
           style={[styles.button, loading && styles.buttonDisabled]}
           onPress={handleLogin}
           disabled={loading}
