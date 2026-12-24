@@ -48,6 +48,7 @@
     "anonymization",
     "antigravity",
     "apikey",
+    "appleid",
     "appendonly",
     "appr",
     "appspot",
@@ -115,6 +116,12 @@
     "contextvars",
     "conv",
     "convs",
+    "easignore",
+    "loglevel",
+    "otpauth",
+    "totp",
+    "upsell",
+    "weakpass",
     "cooldowns",
     "coro",
     "correlator",
@@ -687,6 +694,10 @@
     "procs",
     "tinyurl",
     "TLDS",
-    "webscr"
+    "webscr",
+    "gbsai",
+    "submodels",
+    "WRONGCODE"
   ]
 }
+

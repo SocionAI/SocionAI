@@ -296,8 +296,8 @@ function Get-OperationsServiceCatalog {
     $workerNode=Get-OperationsWorkerNode
     @(
         @{ Id='backend'; Name='Backend API'; Port=8000; Url='http://localhost:8000'; Health='http://127.0.0.1:8000/api/v1/health/ready'; File=(Join-Path $VenvDir 'Scripts\uvicorn.exe'); Args=@('app.main:app','--host','127.0.0.1','--port','8000'); Directory=$BackendDir },
-        @{ Id='web-admin'; Name='Admin Portal'; Port=3000; Url='http://localhost:3000'; Health='http://127.0.0.1:3000'; File=$pnpmPath; Args=@('--filter','web-admin','dev'); Directory=$Root },
-        @{ Id='web-customer'; Name='Customer Portal'; Port=3001; Url='http://localhost:3001'; Health='http://127.0.0.1:3001'; File=$pnpmPath; Args=@('--filter','web-customer','dev'); Directory=$Root },
+        @{ Id='web-admin'; Name='Admin Portal'; Port=3000; Url='http://localhost:3000'; Health='http://127.0.0.1:3000'; File=$pnpmPath; Args=@('--filter','admin-portal','dev'); Directory=$Root },
+        @{ Id='web-customer'; Name='Customer Portal'; Port=3001; Url='http://localhost:3001'; Health='http://127.0.0.1:3001'; File=$pnpmPath; Args=@('--filter','customer-portal','dev'); Directory=$Root },
         @{ Id='mail'; Name='DEV Email Inbox'; Port=8025; Url='http://localhost:8025'; Health='http://127.0.0.1:8025/livez'; AdditionalPorts=@(1025); File=$VenvPython; Args=@('-m','app.modules.notifications.dev_mail_server','--host','127.0.0.1','--smtp-port','1025','--web-port','8025'); Directory=$BackendDir },
         @{ Id='worker'; Name='Background Worker'; Port=0; Url=''; Health=''; Probe='worker'; WorkerNode=$workerNode; File=(Join-Path $VenvDir 'Scripts\celery.exe'); Args=@('-A','app.core.celery_app','worker','--pool=threads','--concurrency=2','--without-gossip','--without-mingle','--hostname',$workerNode,'-l','info','-Q','default,publishing,ai_gen,sync'); Directory=$BackendDir },
         @{ Id='beat'; Name='Scheduler'; Port=0; Url=''; Health=''; Probe='scheduler'; File=(Join-Path $VenvDir 'Scripts\celery.exe'); Args=@('-A','app.core.celery_app','beat','-l','info','--schedule',(Join-Path $RunDir 'celerybeat-schedule')); Directory=$BackendDir },

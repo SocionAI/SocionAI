@@ -1,0 +1,105 @@
+import { mobileApiRequest } from "./apiClient";
+
+export interface MobileLoginPayload {
+  email: string;
+  password: string;
+  mfa_code?: string;
+  captcha_token?: string;
+}
+
+export interface MobileAuthSession {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user: {
+    id: string;
+    email: string;
+    full_name: string;
+    is_verified: boolean;
+    is_platform_admin: boolean;
+    mfa_enabled: boolean;
+  };
+  default_organization_id: string | null;
+}
+
+export interface MobileRegisterPayload {
+  email: string;
+  password: string;
+  full_name: string;
+  organization_name?: string;
+  org_type?: string;
+  captcha_token?: string;
+}
+
+export interface MobileCaptchaChallenge {
+  challenge_id: string;
+  svg: string;
+  prompt: string;
+  token: string;
+  expires_in_seconds: number;
+}
+
+export async function loginMobileUser(
+  baseUrl: string,
+  payload: MobileLoginPayload,
+): Promise<MobileAuthSession> {
+  return mobileApiRequest<MobileAuthSession>(baseUrl, "/api/v1/auth/login", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function registerMobileUser(
+  baseUrl: string,
+  payload: MobileRegisterPayload,
+): Promise<MobileAuthSession> {
+  return mobileApiRequest<MobileAuthSession>(baseUrl, "/api/v1/auth/register", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function requestMobilePasswordReset(
+  baseUrl: string,
+  email: string,
+): Promise<{ message: string }> {
+  return mobileApiRequest<{ message: string }>(baseUrl, "/api/v1/auth/password-reset/request", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export async function confirmMobilePasswordReset(
+  baseUrl: string,
+  email: string,
+  otpCode: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return mobileApiRequest<{ message: string }>(baseUrl, "/api/v1/auth/password-reset/confirm", {
+    method: "POST",
+    body: { email, otp_code: otpCode, new_password: newPassword },
+  });
+}
+
+export async function fetchMobileCaptchaChallenge(
+  baseUrl: string,
+): Promise<MobileCaptchaChallenge> {
+  return mobileApiRequest<MobileCaptchaChallenge>(baseUrl, "/api/v1/auth/captcha/challenge", {
+    method: "POST",
+  });
+}
+
+export async function verifyMobileCaptchaChallenge(
+  baseUrl: string,
+  token: string,
+  answer: string,
+): Promise<{ valid: boolean; verified_token: string }> {
+  return mobileApiRequest<{ valid: boolean; verified_token: string }>(
+    baseUrl,
+    "/api/v1/auth/captcha/verify",
+    {
+      method: "POST",
+      body: { token, answer },
+    },
+  );
+}

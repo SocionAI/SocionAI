@@ -1,0 +1,148 @@
+"""
+Enterprise SVG + Formant Speech WAV CAPTCHA Generator & Verifier.
+Zero external network dependencies; matches global-business-suite CAPTCHA UX.
+"""
+
+import base64
+import hashlib
+import hmac
+import math
+import secrets
+import string
+import struct
+import time
+import uuid
+from xml.sax.saxutils import escape
+
+_CHARSET = "".join(
+    ch for ch in (string.ascii_uppercase + string.ascii_lowercase + "23456789") if ch not in "OIl"
+)
+
+_PHONETIC_PROFILES: dict[str, tuple[int, int, int, int]] = {
+    "A": (155, 480, 2050, 2850), "B": (145, 280, 2250, 2900), "C": (160, 280, 2250, 2900),
+    "D": (150, 280, 2250, 2900), "E": (165, 270, 2300, 3000), "F": (150, 520, 1750, 2700),
+    "G": (145, 280, 2250, 2900), "H": (155, 480, 2050, 2850), "J": (150, 480, 2050, 2850),
+    "K": (145, 480, 2050, 2850), "L": (150, 500, 1750, 2700), "M": (140, 300, 1200, 2500),
+    "N": (140, 320, 1500, 2500), "P": (150, 280, 2250, 2900), "Q": (145, 320, 2100, 2800),
+    "R": (145, 730, 1200, 1650), "S": (155, 500, 1750, 2700), "T": (150, 280, 2250, 2900),
+    "U": (150, 320, 2100, 2800), "V": (145, 280, 2250, 2900), "W": (145, 450, 1100, 2400),
+    "X": (155, 500, 1750, 2700), "Y": (150, 320, 2100, 2800), "Z": (145, 280, 2250, 2900),
+    "2": (145, 350, 900, 2400),  "3": (150, 280, 2250, 2900), "4": (145, 520, 1100, 2500),
+    "5": (150, 730, 1250, 2600), "6": (155, 400, 1900, 2700), "7": (150, 500, 1750, 2700),
+    "8": (155, 480, 2050, 2850), "9": (140, 730, 1250, 2600),
+}
+
+_INK_COLORS = ("#100D08", "#94122C", "#E32200", "#330033", "#1E3A8A", "#0F5132")
+
+
+def generate_captcha_text(length: int = 6) -> str:
+    return "".join(secrets.choice(_CHARSET) for _ in range(length))
+
+
+def render_captcha_svg(text: str) -> str:
+    """Renders a distorted alphanumeric SVG with noise lines and dots."""
+    width, height = 220, 64
+    lines: list[str] = []
+    for _ in range(6):
+        x1, y1 = secrets.randbelow(width), secrets.randbelow(height)
+        x2, y2 = secrets.randbelow(width), secrets.randbelow(height)
+        color = secrets.choice(_INK_COLORS)
+        lines.append(
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" '
+            f'stroke="{color}" stroke-width="1.3" opacity="0.35" />'
+        )
+    dots: list[str] = []
+    for _ in range(18):
+        cx, cy = secrets.randbelow(width), secrets.randbelow(height)
+        color = secrets.choice(_INK_COLORS)
+        dots.append(f'<circle cx="{cx}" cy="{cy}" r="1.4" fill="{color}" opacity="0.35" />')
+
+    chars: list[str] = []
+    step = 30
+    start_x = 22
+    for idx, ch in enumerate(text):
+        x = start_x + idx * step + (secrets.randbelow(5) - 2)
+        y = 42 + (secrets.randbelow(9) - 4)
+        angle = secrets.randbelow(36) - 18
+        color = secrets.choice(_INK_COLORS)
+        chars.append(
+            f'<text x="{x}" y="{y}" fill="{color}" font-family="monospace, sans-serif" '
+            f'font-size="28" font-weight="800" transform="rotate({angle} {x} {y})">'
+            f"{escape(ch)}</text>"
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="Security CAPTCHA image">'
+        f'<rect width="100%" height="100%" rx="8" fill="#FBEEDB" />'
+        f"{''.join(lines)}{''.join(dots)}{''.join(chars)}</svg>"
+    )
+
+
+def generate_captcha_wav(text: str) -> bytes:
+    """Synthesizes a 16kHz 16-bit mono RIFF PCM WAV audio clip of formant-tuned tones."""
+    sample_rate = 16000
+    char_samples = int(sample_rate * 0.32)
+    pause_samples = int(sample_rate * 0.14)
+    pcm = bytearray()
+
+    for ch in text.upper():
+        f0, f1, f2, _ = _PHONETIC_PROFILES.get(ch, (150, 480, 1800, 2600))
+        for i in range(char_samples):
+            t = i / sample_rate
+            env = math.sin(math.pi * i / char_samples)
+            val = (
+                0.50 * math.sin(2 * math.pi * f0 * t)
+                + 0.30 * math.sin(2 * math.pi * f1 * t)
+                + 0.20 * math.sin(2 * math.pi * f2 * t)
+            ) * env
+            sample = max(-32767, min(32767, int(val * 16000)))
+            pcm.extend(struct.pack("<h", sample))
+        pcm.extend(b"\x00\x00" * pause_samples)
+
+    data_size = len(pcm)
+    header = struct.pack(
+        "<4sI4s4sI" + "HH" + "II" + "HH4sI",
+        b"RIFF",
+        36 + data_size,
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,  # PCM
+        1,  # mono
+        sample_rate,
+        sample_rate * 2,
+        2,
+        16,
+        b"data",
+        data_size,
+    )
+    return bytes(header) + bytes(pcm)
+
+
+def sign_captcha_token(secret_key: str, text: str, ttl_seconds: int = 300) -> tuple[str, str]:
+    challenge_id = str(uuid.uuid4())
+    exp = int(time.time()) + ttl_seconds
+    normalized = text.strip().upper()
+    payload = f"{challenge_id}:{exp}:{normalized}".encode("utf-8")
+    sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    raw = f"{challenge_id}:{exp}:{normalized}:{sig}".encode("utf-8")
+    return challenge_id, base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def decode_and_verify_captcha_token(secret_key: str, token: str, answer: str | None = None) -> tuple[bool, str]:
+    try:
+        decoded = base64.urlsafe_b64decode(token.encode("ascii")).decode("utf-8")
+        challenge_id, exp_str, expected_text, sig = decoded.split(":", 3)
+        exp = int(exp_str)
+    except Exception:
+        return False, ""
+    if exp < int(time.time()):
+        return False, ""
+    payload = f"{challenge_id}:{exp}:{expected_text}".encode("utf-8")
+    expected_sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_sig, sig):
+        return False, ""
+    if answer is not None and not hmac.compare_digest(expected_text, answer.strip().upper()):
+        return False, expected_text
+    return True, expected_text

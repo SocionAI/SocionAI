@@ -88,6 +88,9 @@ async def register_user(
     db.add(user)
     # Keep the account, initial organization, membership and audit in one transaction.
     await db.flush()
+    from app.modules.identity.iam_security_service import record_password_history
+
+    await record_password_history(db, user.id, user.password_hash)
 
     if dto.organization_name:
         org_dto = OrganizationCreateDTO(
@@ -177,6 +180,10 @@ async def authenticate_user(
         user.locked_until = None
     if not user.password_hash.startswith("$argon2id$"):
         user.password_hash = await to_thread(hash_password, dto.password)
+    if getattr(user, "mfa_enabled", False):
+        from app.modules.identity.iam_security_service import verify_user_mfa_challenge
+
+        await verify_user_mfa_challenge(db, user, dto.mfa_code)
     orgs = await list_user_organization_summaries(db, user.id)
     return user, orgs
 

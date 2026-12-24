@@ -1,7 +1,13 @@
 packages:
-  - "apps/web-admin"
-  - "apps/web-customer"
-  - "apps/mobile"
+  - "apps/admin-portal"
+  - "apps/customer-portal"
+  - "apps/partner-portal"
+  - "apps/customer-android-app"
+  - "apps/customer-ios-app"
+  - "apps/partner-android-app"
+  - "apps/partner-ios-app"
+  - "apps/admin-android-app"
+  - "apps/admin-ios-app"
   - "packages/*"
 autoInstallPeers: true
 strictPeerDependencies: false

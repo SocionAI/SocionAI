@@ -2,6 +2,7 @@ export * from "./api-client";
 export * from "./components/AnalyticsCharts";
 export * from "./components/AppShell";
 export * from "./components/BrandLogo";
+export * from "./components/Captcha";
 export * from "./components/ConfirmDialog";
 export * from "./components/DataTable";
 export * from "./components/EnvironmentBanner";

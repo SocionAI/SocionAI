@@ -16,6 +16,7 @@ class UserRegisterDTO(BaseModel):
     full_name: str = Field(min_length=2, max_length=255)
     organization_name: str | None = Field(default=None, min_length=2, max_length=255)
     org_type: str = Field(default="STANDARD", max_length=50)
+    captcha_token: str | None = Field(default=None, max_length=1024)
 
 
 class UserLoginDTO(BaseModel):
@@ -23,6 +24,8 @@ class UserLoginDTO(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    mfa_code: str | None = Field(default=None, max_length=32)
+    captcha_token: str | None = Field(default=None, max_length=1024)
 
 
 class RefreshTokenDTO(BaseModel):
@@ -50,12 +53,13 @@ class UserResponseDTO(BaseModel):
     is_platform_admin: bool = False
     platform_role: str | None = None
     force_password_reset: bool = False
+    mfa_enabled: bool = False
     locked_until: datetime | None = None
     created_at: datetime | None = None
 
-    @field_validator("force_password_reset", mode="before")
+    @field_validator("force_password_reset", "mfa_enabled", "is_platform_admin", mode="before")
     @classmethod
-    def _coerce_force_reset(cls, v: object) -> bool:
+    def _coerce_bool_flags(cls, v: object) -> bool:
         return bool(v) if v is not None else False
 
 
@@ -140,3 +144,103 @@ class EmailDeliveryLogDTO(BaseModel):
     sanitized_error: str | None = None
     sent_at: datetime | None = None
     created_at: datetime | None = None
+
+
+class MfaStatusResponseDTO(BaseModel):
+    is_enabled: bool
+    verified_at: datetime | None = None
+    remaining_recovery_codes: int = 0
+
+
+class MfaEnrollResponseDTO(BaseModel):
+    secret: str
+    otpauth_uri: str
+    recovery_codes: list[str]
+
+
+class MfaCodeDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=6, max_length=32)
+
+
+class PasswordPolicyDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    min_length: int = Field(default=8, ge=6, le=64)
+    require_uppercase: bool = True
+    require_lowercase: bool = True
+    require_digit: bool = True
+    require_special: bool = False
+    history_count: int = Field(default=5, ge=0, le=24)
+    max_age_days: int | None = Field(default=None, ge=7, le=365)
+
+
+class ChangePasswordDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class UserSessionDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    device_name: str
+    ip_address: str | None = None
+    user_agent: str | None = None
+    is_revoked: bool
+    revoked_at: datetime | None = None
+    last_active_at: datetime
+    expires_at: datetime
+    created_at: datetime | None = None
+
+
+class CaptchaChallengeResponseDTO(BaseModel):
+    challenge_id: str
+    svg: str
+    prompt: str
+    token: str
+    expires_in_seconds: int = 300
+
+
+class CaptchaVerifyDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=8, max_length=1024)
+    answer: str = Field(min_length=1, max_length=64)
+
+
+class CaptchaVerifyResponseDTO(BaseModel):
+    valid: bool
+    verified_token: str
+
+
+class AppleSignInDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id_token: str = Field(min_length=8, max_length=4096)
+    full_name: str | None = Field(default=None, max_length=255)
+    organization_name: str | None = Field(default=None, max_length=255)
+
+
+class RoleSimulatorRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scope: str = Field(default="tenant", pattern="^(tenant|platform|business)$")
+    role: str = Field(min_length=2, max_length=64)
+    permissions: list[str] = Field(default_factory=list)
+
+
+class RoleSimulatorEntryDTO(BaseModel):
+    permission: str
+    allowed: bool
+
+
+class RoleSimulatorResponseDTO(BaseModel):
+    scope: str
+    role: str
+    granted_count: int
+    total_evaluated: int
+    results: list[RoleSimulatorEntryDTO]

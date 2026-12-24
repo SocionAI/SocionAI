@@ -30,6 +30,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     force_password_reset: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Relationships
     memberships: Mapped[list["OrganizationMembership"]] = relationship(
@@ -43,4 +44,11 @@ from app.modules.identity.email_models import (  # noqa: E402, F401
     EmailDeliveryLog,
     EmailOtpChallenge,
     EmailOtpPurpose,
+)
+from app.modules.identity.security_models import (  # noqa: E402, F401
+    MfaSecret,
+    PasswordHistory,
+    PasswordPolicyConfig,
+    UserExternalIdentity,
+    UserSession,
 )

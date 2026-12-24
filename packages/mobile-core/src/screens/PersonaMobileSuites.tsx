@@ -1,0 +1,1014 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
+import { type MobileAuthSession } from "../authHelpers";
+import { MobileAuthScaffold, type MobileTabDef } from "../components/MobileAuthScaffold";
+import { MobileSecurityPanel } from "../components/MobileSecurityPanel";
+
+function MobileEndpointCard({
+  title,
+  subtitle,
+  apiBaseUrl,
+  path,
+  accessToken,
+  organizationId,
+}: {
+  title: string;
+  subtitle: string;
+  apiBaseUrl: string;
+  path: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [summary, setSummary] = useState<string>("Loading...");
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const res = await mobileApiRequest<unknown>(apiBaseUrl, path, {
+        accessToken,
+        organizationId,
+      });
+      if (Array.isArray(res)) {
+        setSummary(`${res.length} record(s) loaded`);
+      } else if (res && typeof res === "object") {
+        setSummary(`${Object.keys(res).length} field(s) synced`);
+      } else {
+        setSummary("Synced");
+      }
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load data.");
+      setSummary("Unavailable");
+    }
+  }, [apiBaseUrl, path, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>{title}</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.meta}>{subtitle}</Text>
+      {err ? <Text style={styles.err}>{err}</Text> : <Text style={styles.stat}>{summary}</Text>}
+    </View>
+  );
+}
+
+interface MobileTicketItem {
+  id: string;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+}
+
+function CustomerTicketPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [tickets, setTickets] = useState<MobileTicketItem[]>([]);
+  const [subject, setSubject] = useState("");
+  const [priority, setPriority] = useState("normal");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileTicketItem[]>(
+        apiBaseUrl,
+        "/api/v1/engagement/tickets",
+        { accessToken, organizationId },
+      );
+      setTickets(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load tickets.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleCreate = async () => {
+    if (!subject.trim()) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await mobileApiRequest<MobileTicketItem>(apiBaseUrl, "/api/v1/engagement/tickets", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { subject: subject.trim(), category: "general", priority },
+      });
+      setSubject("");
+      setMsg("Support ticket created.");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to create ticket.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Support Tickets ({tickets.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.meta}>Create and track workspace help desk tickets</Text>
+      <TextInput
+        style={styles.input}
+        value={subject}
+        onChangeText={setSubject}
+        placeholder="New ticket subject..."
+        placeholderTextColor="#8B8379"
+      />
+      <View style={styles.rowGap}>
+        {(["low", "normal", "high"] as const).map((p) => (
+          <TouchableOpacity
+            key={p}
+            onPress={() => setPriority(p)}
+            style={[styles.chip, priority === p && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, priority === p && styles.chipTextActive]}>{p}</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity
+          style={[styles.primaryBtn, (!subject.trim() || busy) && styles.btnDisabled]}
+          disabled={!subject.trim() || busy}
+          onPress={() => void handleCreate()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Submit"}</Text>
+        </TouchableOpacity>
+      </View>
+      {msg ? <Text style={styles.stat}>{msg}</Text> : null}
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {tickets.slice(0, 5).map((t) => (
+        <View key={t.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{t.subject}</Text>
+          <Text style={styles.itemSub}>
+            {t.priority} · {t.status}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface MobileVerificationDoc {
+  id: string;
+  doc_type: string;
+  document_url: string;
+  status: string;
+}
+
+function PartnerVerificationPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [docs, setDocs] = useState<MobileVerificationDoc[]>([]);
+  const [docType, setDocType] = useState("business_license");
+  const [docUrl, setDocUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileVerificationDoc[]>(
+        apiBaseUrl,
+        "/api/v1/engagement/partner/verification-docs",
+        { accessToken, organizationId },
+      );
+      setDocs(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load verification docs.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleSubmit = async () => {
+    if (!docUrl.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest<MobileVerificationDoc>(
+        apiBaseUrl,
+        "/api/v1/engagement/partner/verification-docs",
+        {
+          method: "POST",
+          accessToken,
+          organizationId,
+          body: { doc_type: docType, document_url: docUrl.trim() },
+        },
+      );
+      setDocUrl("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to submit verification doc.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Partner KYC Docs ({docs.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={docType}
+        onChangeText={setDocType}
+        placeholder="Document type (e.g. business_license)"
+        placeholderTextColor="#8B8379"
+      />
+      <TextInput
+        style={styles.input}
+        value={docUrl}
+        onChangeText={setDocUrl}
+        placeholder="https://storage.example.com/kyc.pdf"
+        placeholderTextColor="#8B8379"
+      />
+      <TouchableOpacity
+        style={[styles.primaryBtn, (!docUrl.trim() || busy) && styles.btnDisabled]}
+        disabled={!docUrl.trim() || busy}
+        onPress={() => void handleSubmit()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Submitting..." : "Submit KYC Doc"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {docs.slice(0, 5).map((d) => (
+        <View key={d.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{d.doc_type}</Text>
+          <Text style={styles.itemSub}>{d.status}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface MobileAvailabilityItem {
+  id: string;
+  staff_name: string;
+  day_of_week: number;
+  start_time_hhmm: string;
+  end_time_hhmm: string;
+}
+
+function PartnerAvailabilityPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [rules, setRules] = useState<MobileAvailabilityItem[]>([]);
+  const [staffName, setStaffName] = useState("");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("17:00");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileAvailabilityItem[]>(
+        apiBaseUrl,
+        "/api/v1/engagement/availability",
+        { accessToken, organizationId },
+      );
+      setRules(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load availability.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleAdd = async () => {
+    if (!staffName.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest<MobileAvailabilityItem>(
+        apiBaseUrl,
+        "/api/v1/engagement/availability",
+        {
+          method: "POST",
+          accessToken,
+          organizationId,
+          body: {
+            staff_name: staffName.trim(),
+            day_of_week: 1,
+            start_time_hhmm: startTime,
+            end_time_hhmm: endTime,
+          },
+        },
+      );
+      setStaffName("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to add availability.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Staff Availability ({rules.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={staffName}
+        onChangeText={setStaffName}
+        placeholder="Staff member name..."
+        placeholderTextColor="#8B8379"
+      />
+      <View style={styles.rowGap}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={startTime}
+          onChangeText={setStartTime}
+          placeholder="09:00"
+          placeholderTextColor="#8B8379"
+        />
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={endTime}
+          onChangeText={setEndTime}
+          placeholder="17:00"
+          placeholderTextColor="#8B8379"
+        />
+        <TouchableOpacity
+          style={[styles.primaryBtn, (!staffName.trim() || busy) && styles.btnDisabled]}
+          disabled={!staffName.trim() || busy}
+          onPress={() => void handleAdd()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Adding..." : "Add"}</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {rules.slice(0, 5).map((r) => (
+        <View key={r.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{r.staff_name}</Text>
+          <Text style={styles.itemSub}>
+            Day {r.day_of_week} · {r.start_time_hhmm}–{r.end_time_hhmm}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface MobileDirectoryItem {
+  id: string;
+  directory_key: string;
+  business_name: string;
+  phone?: string | null;
+  sync_status: string;
+}
+
+function PartnerDirectoryPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [listings, setListings] = useState<MobileDirectoryItem[]>([]);
+  const [directoryKey, setDirectoryKey] = useState("google_business");
+  const [businessName, setBusinessName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileDirectoryItem[]>(
+        apiBaseUrl,
+        "/api/v1/engagement/directories",
+        { accessToken, organizationId },
+      );
+      setListings(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load directory listings.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleSync = async () => {
+    if (!businessName.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest<MobileDirectoryItem>(
+        apiBaseUrl,
+        "/api/v1/engagement/directories",
+        {
+          method: "PUT",
+          accessToken,
+          organizationId,
+          body: {
+            directory_key: directoryKey,
+            business_name: businessName.trim(),
+            phone: phone.trim() || undefined,
+          },
+        },
+      );
+      setBusinessName("");
+      setPhone("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to sync directory.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Directory NAP Sync ({listings.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={directoryKey}
+        onChangeText={setDirectoryKey}
+        placeholder="Directory key (google_business, yelp, apple_maps)"
+        placeholderTextColor="#8B8379"
+      />
+      <TextInput
+        style={styles.input}
+        value={businessName}
+        onChangeText={setBusinessName}
+        placeholder="Business Name"
+        placeholderTextColor="#8B8379"
+      />
+      <TextInput
+        style={styles.input}
+        value={phone}
+        onChangeText={setPhone}
+        placeholder="Phone (+1-555-0100)"
+        placeholderTextColor="#8B8379"
+      />
+      <TouchableOpacity
+        style={[styles.primaryBtn, (!businessName.trim() || busy) && styles.btnDisabled]}
+        disabled={!businessName.trim() || busy}
+        onPress={() => void handleSync()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Syncing..." : "Sync Listing"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {listings.slice(0, 5).map((l) => (
+        <View key={l.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>
+            {l.directory_key}: {l.business_name}
+          </Text>
+          <Text style={styles.itemSub}>{l.sync_status}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface RoleSimulatorResponse {
+  scope: string;
+  role: string;
+  granted_count: number;
+  total_evaluated: number;
+  results: Array<{ permission: string; allowed: boolean }>;
+}
+
+function AdminRoleSimulatorPanel({
+  apiBaseUrl,
+  accessToken,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+}): React.ReactElement {
+  const [scope, setScope] = useState<"tenant" | "platform" | "business">("tenant");
+  const [role, setRole] = useState("org_admin");
+  const [result, setResult] = useState<RoleSimulatorResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const runSimulation = async () => {
+    if (!role.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await mobileApiRequest<RoleSimulatorResponse>(
+        apiBaseUrl,
+        "/api/v1/auth/role-simulator",
+        {
+          method: "POST",
+          accessToken,
+          body: { scope, role: role.trim() },
+        },
+      );
+      setResult(res);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Role simulation failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.heading}>RBAC Role Simulator</Text>
+      <Text style={styles.meta}>Evaluate effective permissions across scopes</Text>
+      <View style={styles.rowGap}>
+        {(["tenant", "platform", "business"] as const).map((s) => (
+          <TouchableOpacity
+            key={s}
+            onPress={() => setScope(s)}
+            style={[styles.chip, scope === s && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, scope === s && styles.chipTextActive]}>{s}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <View style={styles.rowGap}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={role}
+          onChangeText={setRole}
+          placeholder="Role (e.g. org_admin)"
+          placeholderTextColor="#8B8379"
+        />
+        <TouchableOpacity
+          style={[styles.primaryBtn, (!role.trim() || busy) && styles.btnDisabled]}
+          disabled={!role.trim() || busy}
+          onPress={() => void runSimulation()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Running..." : "Simulate"}</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {result ? (
+        <View style={styles.listItem}>
+          <Text style={styles.stat}>
+            {result.role} ({result.scope}): {result.granted_count}/{result.total_evaluated} granted
+          </Text>
+          {result.results.slice(0, 6).map((r) => (
+            <Text key={r.permission} style={styles.itemSub}>
+              {r.allowed ? "ALLOW" : "DENY"} · {r.permission}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+interface MobileWorkflowItem {
+  id: string;
+  name: string;
+  trigger_type: string;
+  is_active: boolean;
+}
+
+function CustomerEcosystemPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [workflows, setWorkflows] = useState<MobileWorkflowItem[]>([]);
+  const [wfName, setWfName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileWorkflowItem[]>(
+        apiBaseUrl,
+        "/api/v1/ecosystem/workflows",
+        { accessToken, organizationId },
+      );
+      setWorkflows(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load workflows.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleCreate = async () => {
+    if (!wfName.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest<MobileWorkflowItem>(apiBaseUrl, "/api/v1/ecosystem/workflows", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { name: wfName.trim(), trigger_type: "WEBHOOK", nodes_json: [], edges_json: [] },
+      });
+      setWfName("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to create workflow.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Visual Workflows ({workflows.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.rowGap}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={wfName}
+          onChangeText={setWfName}
+          placeholder="New workflow name..."
+          placeholderTextColor="#8B8379"
+        />
+        <TouchableOpacity
+          style={[styles.primaryBtn, (!wfName.trim() || busy) && styles.btnDisabled]}
+          disabled={!wfName.trim() || busy}
+          onPress={() => void handleCreate()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Add"}</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {workflows.slice(0, 4).map((w) => (
+        <View key={w.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{w.name}</Text>
+          <Text style={styles.itemSub}>
+            {w.trigger_type} · {w.is_active ? "ACTIVE" : "PAUSED"}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function CustomerMobileApp({
+  apiBaseUrl,
+  platform,
+}: {
+  apiBaseUrl: string;
+  platform: MobilePlatformTarget;
+}): React.ReactElement {
+  const tabs: MobileTabDef[] = [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      render: (s: MobileAuthSession) => (
+        <View style={styles.stack}>
+          <MobileEndpointCard
+            title="Business Growth Overview"
+            subtitle="Connected channels, posts & reviews"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/integrations/overview"
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+          <CustomerTicketPanel
+            apiBaseUrl={apiBaseUrl}
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+          <CustomerEcosystemPanel
+            apiBaseUrl={apiBaseUrl}
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+        </View>
+      ),
+    },
+    {
+      id: "publishing",
+      label: "Publishing",
+      render: (s) => (
+        <MobileEndpointCard
+          title="Publishing & Approvals"
+          subtitle="Scheduled posts & approval queue"
+          apiBaseUrl={apiBaseUrl}
+          path="/api/v1/publishing/posts"
+          accessToken={s.access_token}
+          organizationId={s.default_organization_id}
+        />
+      ),
+    },
+    {
+      id: "inbox_crm",
+      label: "Inbox & CRM",
+      render: (s) => (
+        <View style={styles.stack}>
+          <MobileEndpointCard
+            title="Unified Inbox"
+            subtitle="Messages, comments & reviews"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/inbox/threads"
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+          <MobileEndpointCard
+            title="CRM & Leads"
+            subtitle="Active pipeline opportunities"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/crm/leads"
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+        </View>
+      ),
+    },
+    {
+      id: "security",
+      label: "Security",
+      render: (s) => (
+        <MobileSecurityPanel
+          apiBaseUrl={apiBaseUrl}
+          accessToken={s.access_token}
+          organizationId={s.default_organization_id}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <MobileAuthScaffold
+      title="GBS AI Customer"
+      persona="customer"
+      platform={platform}
+      apiBaseUrl={apiBaseUrl}
+      tabs={tabs}
+    />
+  );
+}
+
+export function PartnerMobileApp({
+  apiBaseUrl,
+  platform,
+}: {
+  apiBaseUrl: string;
+  platform: MobilePlatformTarget;
+}): React.ReactElement {
+  const tabs: MobileTabDef[] = [
+    {
+      id: "overview",
+      label: "Overview",
+      render: (s) => (
+        <View style={styles.stack}>
+          <PartnerVerificationPanel
+            apiBaseUrl={apiBaseUrl}
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+          <MobileEndpointCard
+            title="Partner Payouts"
+            subtitle="Scheduled & settled partner payouts"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/engagement/partner/payouts"
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+        </View>
+      ),
+    },
+    {
+      id: "bookings",
+      label: "Bookings",
+      render: (s) => (
+        <PartnerAvailabilityPanel
+          apiBaseUrl={apiBaseUrl}
+          accessToken={s.access_token}
+          organizationId={s.default_organization_id}
+        />
+      ),
+    },
+    {
+      id: "directories",
+      label: "Directories",
+      render: (s) => (
+        <PartnerDirectoryPanel
+          apiBaseUrl={apiBaseUrl}
+          accessToken={s.access_token}
+          organizationId={s.default_organization_id}
+        />
+      ),
+    },
+    {
+      id: "security",
+      label: "Security",
+      render: (s) => (
+        <MobileSecurityPanel
+          apiBaseUrl={apiBaseUrl}
+          accessToken={s.access_token}
+          organizationId={s.default_organization_id}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <MobileAuthScaffold
+      title="GBS AI Partner"
+      persona="partner"
+      platform={platform}
+      apiBaseUrl={apiBaseUrl}
+      tabs={tabs}
+    />
+  );
+}
+
+export function AdminMobileApp({
+  apiBaseUrl,
+  platform,
+}: {
+  apiBaseUrl: string;
+  platform: MobilePlatformTarget;
+}): React.ReactElement {
+  const tabs: MobileTabDef[] = [
+    {
+      id: "health",
+      label: "Platform Health",
+      render: (s) => (
+        <View style={styles.stack}>
+          <MobileEndpointCard
+            title="Platform Health"
+            subtitle="API, DB, Redis & Celery status"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/health"
+            accessToken={s.access_token}
+          />
+          <MobileEndpointCard
+            title="Security Events"
+            subtitle="SOC alerts & audit trail"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/platform/security/events"
+            accessToken={s.access_token}
+          />
+          <AdminRoleSimulatorPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
+        </View>
+      ),
+    },
+    {
+      id: "tenants",
+      label: "Tenants",
+      render: (s) => (
+        <MobileEndpointCard
+          title="Organizations & Partners"
+          subtitle="Active tenants & approval queue"
+          apiBaseUrl={apiBaseUrl}
+          path="/api/v1/platform/organizations"
+          accessToken={s.access_token}
+        />
+      ),
+    },
+    {
+      id: "audit",
+      label: "Audit Center",
+      render: (s) => (
+        <MobileEndpointCard
+          title="Consolidated Audit Log"
+          subtitle="Governance & compliance events"
+          apiBaseUrl={apiBaseUrl}
+          path="/api/v1/platform/audit-center"
+          accessToken={s.access_token}
+        />
+      ),
+    },
+    {
+      id: "security",
+      label: "Security",
+      render: (s) => (
+        <MobileSecurityPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
+      ),
+    },
+  ];
+
+  return (
+    <MobileAuthScaffold
+      title="GBS AI Admin"
+      persona="admin"
+      platform={platform}
+      apiBaseUrl={apiBaseUrl}
+      tabs={tabs}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: 12 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#E5E0D8",
+    gap: 8,
+  },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  rowGap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  heading: { fontSize: 15, fontWeight: "700", color: "#100D08" },
+  meta: { fontSize: 12, color: "#4A453E" },
+  stat: { fontSize: 13, fontWeight: "700", color: "#166534", marginTop: 2 },
+  err: { fontSize: 12, color: "#94122C", fontWeight: "600", marginTop: 2 },
+  link: { fontSize: 12, color: "#E32200", fontWeight: "700" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#D6CFC4",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: "#100D08",
+    backgroundColor: "#FAF8F5",
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#D6CFC4",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  chipActive: {
+    borderColor: "#E32200",
+    backgroundColor: "#E32200",
+  },
+  chipText: { fontSize: 12, fontWeight: "600", color: "#4A453E" },
+  chipTextActive: { color: "#FFFFFF" },
+  primaryBtn: {
+    backgroundColor: "#100D08",
+    borderRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  btnDisabled: { opacity: 0.45 },
+  primaryBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  listItem: {
+    borderTopWidth: 1,
+    borderTopColor: "#EFECE6",
+    paddingTop: 6,
+    gap: 2,
+  },
+  itemTitle: { fontSize: 13, fontWeight: "600", color: "#100D08" },
+  itemSub: { fontSize: 11, color: "#6B6560" },
+});

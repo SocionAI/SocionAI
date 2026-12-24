@@ -33,6 +33,8 @@ from app.modules.creative_studio.router import (
     router as creative_studio_router,
 )
 from app.modules.crm.router import router as crm_router
+from app.modules.ecosystem.router import router as ecosystem_router
+from app.modules.engagement.router import router as engagement_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.inbox.router import router as inbox_router
@@ -156,6 +158,8 @@ def create_application() -> FastAPI:
     app.include_router(admin_seo_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(engagement_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(ecosystem_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

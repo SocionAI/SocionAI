@@ -17,7 +17,7 @@ const reportDirectory = process.env.E2E_REPORT_DIR ?? "reports";
  *   1. Start Docker infrastructure: docker compose up -d db redis minio
  *   2. Run migrations & admin seed: .\enterprise.ps1 -Action migrate
  *   3. Start backend + worker: uvicorn app.main:app --port 8000 / celery worker
- *   4. Start portals: pnpm --filter web-admin dev / pnpm --filter web-customer dev
+ *   4. Start portals: pnpm --filter admin-portal dev / pnpm --filter customer-portal dev / pnpm --filter partner-portal dev
  */
 export default defineConfig({
   testDir: "./tests/e2e/playwright",

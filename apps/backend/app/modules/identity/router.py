@@ -4,7 +4,7 @@ RESTful Authentication Endpoints (/api/v1/auth/*).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
@@ -12,7 +12,9 @@ from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.exceptions import BasePlatformException
 from app.core.tenancy import get_current_user
+from app.modules.identity import iam_security_service as iam_sec
 from app.modules.identity import services
+from app.modules.identity.iam_security_router import router as iam_security_router
 from app.modules.identity.models import User
 from app.modules.identity.schemas import (
     AuthSessionResponseDTO,
@@ -75,12 +77,21 @@ def _session_envelope(
 )
 async def register_endpoint(
     dto: UserRegisterDTO,
+    request: Request,
     response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
     """Creates a universal identity user and optionally provisions their initial organization."""
     user, orgs = await services.register_user(db, dto)
-    return _session_envelope(response, user, orgs)
+    envelope = _session_envelope(response, user, orgs)
+    await iam_sec.record_user_session(
+        db,
+        user.id,
+        envelope.data.refresh_token,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    return envelope
 
 
 @router.post(
@@ -106,12 +117,21 @@ async def bootstrap_admin_endpoint(
 )
 async def login_endpoint(
     dto: UserLoginDTO,
+    request: Request,
     response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
     """Authenticates email/password credentials and returns signed JWT tokens."""
     user, orgs = await services.authenticate_user(db, dto)
-    return _session_envelope(response, user, orgs)
+    envelope = _session_envelope(response, user, orgs)
+    await iam_sec.record_user_session(
+        db,
+        user.id,
+        envelope.data.refresh_token,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    return envelope
 
 
 @router.post(
@@ -166,6 +186,9 @@ async def get_me_endpoint(
             organizations=orgs,
         )
     )
+
+
+router.include_router(iam_security_router)
 
 
 from app.modules.identity.otp_router import otp_router  # noqa: E402
