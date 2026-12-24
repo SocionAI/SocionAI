@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-APPLICATIONS = ("web-admin", "web-customer")
+APPLICATIONS = ("admin-portal", "customer-portal", "partner-portal")
 MARKER = Path(".local/run/portal-build-context.json")
 BUNDLE_POLICY = "next16-immutable-excluding-server-route-cache-v1"
 DEFAULT_BUILD_PROFILE: dict[str, str | None] = {
@@ -20,8 +20,9 @@ DEFAULT_BUILD_PROFILE: dict[str, str | None] = {
     "NEXT_OUTPUT": None,
 }
 INPUT_DIRECTORIES = (
-    "apps/web-admin",
-    "apps/web-customer",
+    "apps/admin-portal",
+    "apps/customer-portal",
+    "apps/partner-portal",
     "packages",
     "config",
     "configs",

@@ -38,8 +38,8 @@ SUITES = {
     "type-check": ("all-applications", "quality", "Workspace type checking"),
     "unit": ("all-applications", "unit", "Workspace unit and component tests"),
     "shared-ui": ("shared-ui", "component", "Shared UI component tests"),
-    "admin": ("web-admin", "component", "Admin portal component tests"),
-    "customer": ("web-customer", "component", "Customer portal component tests"),
+    "admin": ("admin-portal", "component", "Admin portal component tests"),
+    "customer": ("customer-portal", "component", "Customer portal component tests"),
     "mobile": ("mobile", "unit", "Mobile unit tests"),
     "operations": ("operations", "operational", "PowerShell safety regressions"),
     "infrastructure": (
@@ -104,7 +104,18 @@ def commands(
         "lint": [package_runner, "lint", "--force", "--concurrency=1"],
         "type-check": [package_runner, "type-check", "--force", "--concurrency=1"],
         "unit": [package_runner, "test", "--force", "--concurrency=1"],
-        "build": [package_runner, "build", "--force", "--concurrency=1"],
+        "build": [
+            package_runner,
+            "--workspace-concurrency=1",
+            "--filter",
+            "admin-portal",
+            "--filter",
+            "customer-portal",
+            "--filter",
+            "partner-portal",
+            "run",
+            "build",
+        ],
         "operations": [
             "powershell.exe",
             "-NoProfile",
@@ -137,9 +148,9 @@ def commands(
     }
     for name, package in (
         ("shared-ui", "@damco/ui"),
-        ("admin", "web-admin"),
-        ("customer", "web-customer"),
-        ("mobile", "mobile"),
+        ("admin", "admin-portal"),
+        ("customer", "customer-portal"),
+        ("mobile", "@damco/mobile-core"),
     ):
         command_map[name] = [
             package_runner,
