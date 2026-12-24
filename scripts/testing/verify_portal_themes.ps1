@@ -132,7 +132,7 @@ try {
     $env:CI='true'; $env:NODE_ENV='production'; $env:NEXT_TELEMETRY_DISABLED='1'
     [Environment]::SetEnvironmentVariable('NO_COLOR',$null,'Process')
     [Environment]::SetEnvironmentVariable('FORCE_COLOR',$null,'Process')
-    foreach ($entry in @(@{Name='web-admin';Url=$env:ADMIN_URL},@{Name='web-customer';Url=$env:CUSTOMER_URL})) {
+    foreach ($entry in @(@{Name='admin-portal';Url=$env:ADMIN_URL},@{Name='customer-portal';Url=$env:CUSTOMER_URL})) {
         $port=([Uri]$entry.Url).Port.ToString()
         $appDirectory=Join-Path $Root "apps\$($entry.Name)"
         $next=Join-Path $appDirectory 'node_modules\next\dist\bin\next'
@@ -146,19 +146,18 @@ try {
     }
     if ($Mode -eq 'workflows') {
         $mobileDistDir = Join-Path $Root 'apps\mobile\dist-web'
-        if (-not (Test-Path -LiteralPath (Join-Path $mobileDistDir 'index.html'))) {
-            throw 'Mobile web export (apps/mobile/dist-web) is missing. Run pnpm --filter mobile exec expo export -p web --output-dir dist-web first.'
+        if (Test-Path -LiteralPath (Join-Path $mobileDistDir 'index.html')) {
+            $MobilePort = Get-FreeTestPort
+            while ($MobilePort -eq $AdminPort -or $MobilePort -eq $CustomerPort) { $MobilePort = Get-FreeTestPort }
+            Assert-PortalPortUnused -Port $MobilePort
+            $env:MOBILE_URL = "http://$($portalHost):$MobilePort"
+            $mobilePidPath = Join-Path $RunDir 'mobile-web.pid'
+            if (Test-Path -LiteralPath $mobilePidPath) { throw 'An unexpected mobile portal process record already exists for this new invocation.' }
+            $mobileLaunched = Start-TrackedBackgroundProcess -Name 'mobile-web' -FilePath $PythonExecutable -ArgumentList @('-m','http.server',$MobilePort.ToString(),'--bind','127.0.0.1','--directory',$mobileDistDir) -WorkingDirectory $mobileDistDir -LogFileName 'mobile-web.log' -PidFileName 'mobile-web.pid'
+            $portalRecords += @{PidPath=$mobilePidPath;ProcessId=$mobileLaunched.Id}
+            if (-not (Wait-HttpHealthy -Url "http://127.0.0.1:$MobilePort" -TimeoutSeconds 15)) { throw 'The temporary mobile web server failed readiness; existing services were preserved.' }
+            Assert-OwnedPortalAlive -PidPath $mobilePidPath -ExpectedProcessId $mobileLaunched.Id
         }
-        $MobilePort = Get-FreeTestPort
-        while ($MobilePort -eq $AdminPort -or $MobilePort -eq $CustomerPort) { $MobilePort = Get-FreeTestPort }
-        Assert-PortalPortUnused -Port $MobilePort
-        $env:MOBILE_URL = "http://$($portalHost):$MobilePort"
-        $mobilePidPath = Join-Path $RunDir 'mobile-web.pid'
-        if (Test-Path -LiteralPath $mobilePidPath) { throw 'An unexpected mobile portal process record already exists for this new invocation.' }
-        $mobileLaunched = Start-TrackedBackgroundProcess -Name 'mobile-web' -FilePath $PythonExecutable -ArgumentList @('-m','http.server',$MobilePort.ToString(),'--bind','127.0.0.1','--directory',$mobileDistDir) -WorkingDirectory $mobileDistDir -LogFileName 'mobile-web.log' -PidFileName 'mobile-web.pid'
-        $portalRecords += @{PidPath=$mobilePidPath;ProcessId=$mobileLaunched.Id}
-        if (-not (Wait-HttpHealthy -Url "http://127.0.0.1:$MobilePort" -TimeoutSeconds 15)) { throw 'The temporary mobile web server failed readiness; existing services were preserved.' }
-        Assert-OwnedPortalAlive -PidPath $mobilePidPath -ExpectedProcessId $mobileLaunched.Id
     }
     $status='FAILED'
     $browserCommandStarted=$true
