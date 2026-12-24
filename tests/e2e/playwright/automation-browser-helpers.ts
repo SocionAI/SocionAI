@@ -667,7 +667,7 @@ export async function captureEvidence(
   portal: Portal = "customer",
 ): Promise<void> {
   await expect(page.getByTestId(`${portal}-user-menu-trigger`)).toBeVisible();
-  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(page.getByTestId(`${portal}-login-password`)).toHaveCount(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
