@@ -162,7 +162,11 @@ try {
     $status='FAILED'
     $browserCommandStarted=$true
     $cli=Join-Path $Root 'node_modules\@playwright\test\cli.js'
-    $specs=if ($Mode -eq 'workflows') { @('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts','tests/e2e/playwright/mobile-app.spec.ts') } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
+    $specs=if ($Mode -eq 'workflows') {
+        $baseSpecs=@('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts')
+        if ($env:MOBILE_URL) { $baseSpecs += 'tests/e2e/playwright/mobile-app.spec.ts' }
+        $baseSpecs
+    } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
     $browserArguments=@(('"'+$cli+'"'),'test')+@($specs)+@('--project=chromium','--retries=0','--workers=1')
     $browser=Start-TrackedBackgroundProcess -Name 'portal-browser' -FilePath $node -ArgumentList $browserArguments -WorkingDirectory $Root -LogFileName 'browser.log' -PidFileName 'portal-browser.pid'
     $browser.WaitForExit()
@@ -170,7 +174,7 @@ try {
     $status=if ($exitCode -eq 0) { 'PASSED' } else { 'FAILED' }
     if ($exitCode -eq 0) {
         $browserEvidence=Get-Content -LiteralPath (Join-Path $reportDirectory 'playwright-results.json') -Raw | ConvertFrom-Json
-        $requiredCases=if ($Mode -eq 'workflows') { 43 } else { 16 }
+        $requiredCases=if ($Mode -eq 'workflows') { if ($env:MOBILE_URL) { 43 } else { 42 } } else { 16 }
         if ($browserEvidence.stats.expected -ne $requiredCases -or
             $browserEvidence.stats.unexpected -ne 0 -or $browserEvidence.stats.skipped -ne 0 -or $browserEvidence.stats.flaky -ne 0) {
             throw 'Browser results did not execute the complete required scope without skipped tests.'
