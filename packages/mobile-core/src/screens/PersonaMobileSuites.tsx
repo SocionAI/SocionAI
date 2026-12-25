@@ -885,6 +885,93 @@ function CustomerCrmLeadPanel({
   );
 }
 
+function CustomerInboxPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [threads, setThreads] = useState<Array<{ id: string; subject?: string; channel?: string; status?: string }>>([]);
+  const [channelAddr, setChannelAddr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; subject?: string; channel?: string; status?: string }>>(
+        apiBaseUrl,
+        "/api/v1/inbox/threads",
+        { accessToken, organizationId },
+      );
+      setThreads(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load inbox threads.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleConnectProvider = async () => {
+    if (!channelAddr.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/ecosystem/inbox/providers", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { provider: "IMAP_SMTP", channel_address: channelAddr.trim() },
+      });
+      setChannelAddr("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to connect inbox channel.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Unified Inbox ({threads.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.rowGap}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={channelAddr}
+          onChangeText={setChannelAddr}
+          placeholder="support@company.com"
+          placeholderTextColor="#8B8379"
+        />
+        <TouchableOpacity
+          style={[styles.primaryBtn, (!channelAddr.trim() || busy) && styles.btnDisabled]}
+          disabled={!channelAddr.trim() || busy}
+          onPress={() => void handleConnectProvider()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Linking..." : "Link"}</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {threads.slice(0, 4).map((t) => (
+        <View key={t.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{t.subject || t.channel || "Inbox Thread"}</Text>
+          <Text style={styles.itemSub}>{t.status || "OPEN"}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function CustomerMobileApp({
   apiBaseUrl,
   platform,
@@ -935,11 +1022,8 @@ export function CustomerMobileApp({
       label: "Inbox & CRM",
       render: (s) => (
         <View style={styles.stack}>
-          <MobileEndpointCard
-            title="Unified Inbox"
-            subtitle="Messages, comments & reviews"
+          <CustomerInboxPanel
             apiBaseUrl={apiBaseUrl}
-            path="/api/v1/inbox/threads"
             accessToken={s.access_token}
             organizationId={s.default_organization_id}
           />
@@ -1235,6 +1319,78 @@ function AdminLicensePanel({
   );
 }
 
+function AdminComplianceExportPanel({
+  apiBaseUrl,
+  accessToken,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+}): React.ReactElement {
+  const [exportsList, setExportsList] = useState<Array<{ id: string; export_type: string; status: string }>>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; export_type: string; status: string }>>(
+        apiBaseUrl,
+        "/api/v1/platform/compliance/exports",
+        { accessToken },
+      );
+      setExportsList(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load compliance exports.");
+    }
+  }, [apiBaseUrl, accessToken]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const triggerExport = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/platform/compliance/exports", {
+        method: "POST",
+        accessToken,
+        body: { export_type: "GDPR_AUDIT" },
+      });
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to trigger GDPR export.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>GDPR Compliance Exports ({exportsList.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity
+        style={[styles.primaryBtn, busy && styles.btnDisabled]}
+        disabled={busy}
+        onPress={() => void triggerExport()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Generating..." : "Trigger GDPR Export"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {exportsList.slice(0, 4).map((ex) => (
+        <View key={ex.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{ex.export_type}</Text>
+          <Text style={styles.itemSub}>{ex.status}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function AdminMobileApp({
   apiBaseUrl,
   platform,
@@ -1286,13 +1442,16 @@ export function AdminMobileApp({
       id: "audit",
       label: "Audit Center",
       render: (s) => (
-        <MobileEndpointCard
-          title="Consolidated Audit Log"
-          subtitle="Governance & compliance events"
-          apiBaseUrl={apiBaseUrl}
-          path="/api/v1/platform/audit-center"
-          accessToken={s.access_token}
-        />
+        <View style={styles.stack}>
+          <MobileEndpointCard
+            title="Consolidated Audit Log"
+            subtitle="Governance & compliance events"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/platform/audit-center"
+            accessToken={s.access_token}
+          />
+          <AdminComplianceExportPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
+        </View>
       ),
     },
     {

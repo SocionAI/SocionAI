@@ -7,9 +7,13 @@ import base64
 import hashlib
 import hmac
 import math
+import os
 import secrets
+import shutil
 import string
 import struct
+import subprocess
+import tempfile
 import time
 import uuid
 from xml.sax.saxutils import escape
@@ -79,8 +83,61 @@ def render_captcha_svg(text: str) -> str:
     )
 
 
+def _spoken_captcha_phrase(text: str) -> str:
+    parts = [f"digit {ch}" if ch.isdigit() else ch.upper() for ch in text.strip()]
+    return "Security code. " + ". ".join(parts) + "."
+
+
 def generate_captcha_wav(text: str) -> bytes:
-    """Synthesizes a 16kHz 16-bit mono RIFF PCM WAV audio clip of formant-tuned tones."""
+    """Synthesizes spoken English WAV audio (espeak-ng / Windows SAPI) with PCM fallback."""
+    phrase = _spoken_captcha_phrase(text)
+    espeak = shutil.which("espeak-ng") or shutil.which("espeak")
+    if espeak:
+        try:
+            proc = subprocess.run(
+                [espeak, "--stdout", "-s", "110", "-p", "45", phrase],
+                capture_output=True,
+                timeout=5,
+                check=True,
+            )
+            if proc.stdout.startswith(b"RIFF") and len(proc.stdout) > 1000:
+                return proc.stdout
+        except Exception:
+            pass
+
+    if os.name == "nt":
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+                tmp_path = tf.name
+            safe_phrase = phrase.replace("'", "")
+            ps_cmd = (
+                "Add-Type -AssemblyName System.Speech; "
+                "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$s.Rate = -2; "
+                f"$s.SetOutputToWaveFile('{tmp_path}'); "
+                f"$s.Speak('{safe_phrase}'); "
+                "$s.Dispose()"
+            )
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+                capture_output=True,
+                timeout=8,
+                check=True,
+            )
+            with open(tmp_path, "rb") as f:
+                wav_bytes = f.read()
+            if wav_bytes.startswith(b"RIFF") and len(wav_bytes) > 1000:
+                return wav_bytes
+        except Exception:
+            pass
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+
     sample_rate = 16000
     char_samples = int(sample_rate * 0.32)
     pause_samples = int(sample_rate * 0.14)

@@ -10,8 +10,9 @@
 
 | Service Name | Container (`docker-compose.yml`) | Local URL / Port | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Admin Console** | `marketing_platform_web_admin` | `http://localhost:3000` | Platform administration, governance, monitoring, billing plans, and tenant oversight |
-| **Customer & Agency Portal** | `marketing_platform_web_customer` | `http://localhost:3001` | Multi-tenant customer & agency marketing workspace, `/status`, `/integrations/callback` |
+| **Customer & Agency Portal** | `marketing_platform_web_customer` | `http://localhost:3000` | Multi-tenant customer & agency marketing workspace + 11 public/legal/status pages |
+| **Partner & Vendor Portal** | `marketing_platform_partner_portal` | `http://localhost:3001` | Partner KYC, Directory NAP sync, Staff Availability, Payouts, Success Plans + 11 compliance pages |
+| **Admin Console** | `marketing_platform_web_admin` | `http://localhost:3002` | Platform administration, governance, monitoring, licensing, RBAC simulator + 11 compliance pages |
 | **FastAPI Backend** | `marketing_platform_backend` | `http://localhost:8000` (`/api/v1/health`, `/docs`) | Versioned `/api/v1/` REST API with `SET LOCAL app.current_tenant_id` RLS middleware |
 | **PostgreSQL 16 + pgvector** | `marketing_platform_db` | `127.0.0.1:5432` | Primary relational + vector store (`NOSUPERUSER NOBYPASSRLS` application role) |
 | **Redis 7.2** | `marketing_platform_redis` | `127.0.0.1:6379` | Celery broker, rate-limit token buckets, Redlock Beat locks, AI FinOps reservations |
@@ -19,7 +20,7 @@
 | **Celery Beat** | `marketing_platform_beat` | Internal | Distributed periodic scheduler with Redis lease leadership |
 | **MinIO (S3)** | `marketing_platform_minio` | `127.0.0.1:9000` | Pre-signed S3 media & creative asset storage |
 | **Mailpit (DEV Mail)** | `marketing_platform_mailpit` | SMTP `127.0.0.1:1025` / Web `http://localhost:8025` | Local DEV email & Email OTP verification capture |
-| **Mobile App** (`apps/mobile`) | Host Expo / Web bundle | `pnpm --filter mobile web` (`expo start --web`) | Cross-platform iOS / Android / Web Expo Router client (`13` routes) |
+| **Mobile Apps (6 Expo Targets)** | `packages/mobile-core` + `apps/{customer,partner,admin}-{android,ios}-app` | `.\scripts\build-mobile.ps1` | Cross-platform Android APK & iOS IPA builds aligned 1:1 with Customer, Partner, and Admin portals |
 
 ---
 
@@ -30,17 +31,17 @@
 
 | Portal | Role | Email | Password | Organization / Scope |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin Console (`:3000`)** | `PLATFORM_ADMIN` (`ENTERPRISE OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Platform-wide administration (`is_platform_admin=True`) |
-| **Customer Portal (`:3001`)** | `OWNER` (Standard Org) | `owner@damco.example.com` | `OwnerPass123!` | `DAMCO Demo Retail Group` — full tenant owner |
-| **Customer Portal (`:3001`)** | `ADMIN` (Standard Org) | `orgadmin@damco.example.com` | `OrgAdminPass123!` | `DAMCO Demo Retail Group` — org admin |
-| **Customer Portal (`:3001`)** | `MEMBER` (Standard Org) | `member@damco.example.com` | `MemberPass123!` | `DAMCO Demo Retail Group` — standard member |
-| **Customer Portal (`:3001`)** | `COLLABORATOR` (Standard Org) | `collaborator@damco.example.com` | `CollabPass123!` | `DAMCO Demo Retail Group` — external collaborator |
-| **Customer Portal (`:3001`)** | `VIEWER` (Standard Org) | `viewer@damco.example.com` | `ViewerPass123!` | `DAMCO Demo Retail Group` — read-only viewer |
-| **Customer Portal (`:3001`)** | `AGENCY OWNER` (Agency Org) | `agency@damco.example.com` | `AgencyPass123!` | `DAMCO Partner Agency` — multi-client agency owner |
+| **Customer Portal (`:3000`)** | `OWNER` (Standard Org) | `owner@damco.example.com` | `OwnerPass123!` | `DAMCO Demo Retail Group` — full tenant owner |
+| **Customer Portal (`:3000`)** | `ADMIN` (Standard Org) | `orgadmin@damco.example.com` | `OrgAdminPass123!` | `DAMCO Demo Retail Group` — org admin |
+| **Customer Portal (`:3000`)** | `MEMBER` (Standard Org) | `member@damco.example.com` | `MemberPass123!` | `DAMCO Demo Retail Group` — standard member |
+| **Customer Portal (`:3000`)** | `COLLABORATOR` (Standard Org) | `collaborator@damco.example.com` | `CollabPass123!` | `DAMCO Demo Retail Group` — external collaborator |
+| **Customer Portal (`:3000`)** | `VIEWER` (Standard Org) | `viewer@damco.example.com` | `ViewerPass123!` | `DAMCO Demo Retail Group` — read-only viewer |
+| **Partner Portal (`:3001`)** | `AGENCY OWNER` (Agency Org) | `agency@damco.example.com` | `AgencyPass123!` | `DAMCO Partner Agency` — multi-client partner/agency owner |
+| **Admin Console (`:3002`)** | `PLATFORM_ADMIN` (`ENTERPRISE OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Platform-wide administration (`is_platform_admin=True`) |
 
 ---
 
-## 3. Admin Console Pages & Functional Scope (`http://localhost:3000`)
+## 3. Admin Console Pages & Functional Scope (`http://localhost:3002`)
 
 | Tab ID | Page / Workspace | Group | Functional Scope |
 | :--- | :--- | :--- | :--- |
@@ -67,7 +68,7 @@
 
 ---
 
-## 4. Customer & Agency Portal Pages (`http://localhost:3001`)
+## 4. Customer & Agency Portal Pages (`http://localhost:3000`) & Partner Portal (`http://localhost:3001`)
 
 | Tab / Route | Page / Workspace | Group | Functional Scope |
 | :--- | :--- | :--- | :--- |

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Linking,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -19,6 +20,94 @@ import {
   requestMobilePasswordReset,
   verifyMobileCaptchaChallenge,
 } from "../authHelpers";
+
+type PublicPageKey =
+  | "privacy"
+  | "terms"
+  | "refund-policy"
+  | "data-deletion"
+  | "acceptable-use"
+  | "cookies"
+  | "security"
+  | "pricing"
+  | "about"
+  | "contact"
+  | "status";
+
+const PUBLIC_PAGES: Array<{ key: PublicPageKey; label: string }> = [
+  { key: "privacy", label: "Privacy" },
+  { key: "terms", label: "Terms" },
+  { key: "refund-policy", label: "Refunds" },
+  { key: "data-deletion", label: "Data Deletion" },
+  { key: "acceptable-use", label: "Acceptable Use" },
+  { key: "cookies", label: "Cookies" },
+  { key: "security", label: "Security" },
+  { key: "pricing", label: "Pricing" },
+  { key: "about", label: "About" },
+  { key: "contact", label: "Contact" },
+  { key: "status", label: "Status" },
+];
+
+function getPublicPageContent(persona: MobilePersona, key: PublicPageKey): { title: string; body: string } {
+  const personaName = persona === "admin" ? "Platform Administration" : persona === "partner" ? "Partner & Vendor" : "Customer Workspace";
+  switch (key) {
+    case "privacy":
+      return {
+        title: `${personaName} Privacy Policy`,
+        body: "GBS AI adheres to the Google API Services User Data Policy (including Limited Use). OAuth tokens are encrypted with AES-256-GCM and all tenant records are isolated via PostgreSQL FORCE ROW LEVEL SECURITY.",
+      };
+    case "terms":
+      return {
+        title: `${personaName} Terms of Service`,
+        body: "Use of GBS AI requires compliance with Google Business Profile, Meta, LinkedIn, X, YouTube, and WhatsApp policies, including manual approval for <3-star review replies and explicit messaging opt-in.",
+      };
+    case "refund-policy":
+      return {
+        title: `${personaName} Billing & Refund Policy`,
+        body: "Commercial SaaS subscriptions, prepaid messaging wallets, and partner payout settlements follow documented billing cycles with full audit ledger traceability.",
+      };
+    case "data-deletion":
+      return {
+        title: "Data Deletion & GDPR Offboarding",
+        body: "You may revoke connected OAuth channels anytime or trigger deletion via POST /api/v1/integrations/meta/data-deletion and GDPR compliance export.",
+      };
+    case "acceptable-use":
+      return {
+        title: "Acceptable Use Policy",
+        body: "Automated spam, fake review generation, non-consented voice recording, and bypassing platform rate caps (e.g. Instagram 50 posts/24h) are strictly prohibited.",
+      };
+    case "cookies":
+      return {
+        title: "Cookie & Mobile Storage Policy",
+        body: "Uses strictly necessary HttpOnly/Secure/SameSite=Strict cookies on web and Expo SecureStore encrypted token storage on iOS/Android.",
+      };
+    case "security":
+      return {
+        title: `${personaName} Security Architecture`,
+        body: "Protected by Argon2id hashing, TOTP MFA with 8 hashed recovery codes, dynamic SVG + spoken audio CAPTCHA, SSRF DNS validation, and PostgreSQL RLS.",
+      };
+    case "pricing":
+      return {
+        title: `${personaName} Plans & Tiers`,
+        body: "Supports Enterprise SSO, Commercial Multi-Tenant SaaS, Partner/Agency tiers, and Sandbox evaluation with two-phase AI FinOps token accounting.",
+      };
+    case "about":
+      return {
+        title: `About GBS AI (${personaName})`,
+        body: "Enterprise omnichannel marketing, CRM, bookings, partner operations, and AI automation suite engineered by DAMCO.",
+      };
+    case "contact":
+      return {
+        title: `${personaName} Contact & Support`,
+        body: "Reach support via the in-app Help Desk tickets or email support@gbs-ai.example.com (partners@gbs-ai.example.com for vendor onboarding).",
+      };
+    case "status":
+      return {
+        title: "Service & API Status",
+        body: "All GBS AI portals, FastAPI Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
+      };
+  }
+}
 
 export interface MobileTabDef {
   id: string;
@@ -57,6 +146,7 @@ export function MobileAuthScaffold({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [activePublicPage, setActivePublicPage] = useState<PublicPageKey | null>(null);
 
   const refreshCaptcha = (): void => {
     setVerifiedCaptchaToken(null);
@@ -241,13 +331,27 @@ export function MobileAuthScaffold({
               <View style={styles.captchaBox}>
                 <View style={styles.captchaHeader}>
                   <Text style={styles.captchaLabel}>Security CAPTCHA</Text>
-                  <TouchableOpacity onPress={refreshCaptcha}>
-                    <Text style={styles.captchaLink}>Refresh</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: "row", gap: 12 }}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const audioUrl = `${apiBaseUrl.replace(/\/$/, "")}/api/v1/auth/captcha/audio/${encodeURIComponent(captcha.token)}`;
+                        if (typeof globalThis.Audio === "function") {
+                          const player = new globalThis.Audio(audioUrl);
+                          void player.play();
+                        } else {
+                          void Linking.openURL(audioUrl);
+                        }
+                      }}
+                    >
+                      <Text style={styles.captchaLink}>Listen (Audio)</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={refreshCaptcha}>
+                      <Text style={styles.captchaLink}>Refresh</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
                 <Text style={styles.captchaHint}>
-                  Audio WAV: {apiBaseUrl.replace(/\/$/, "")}/api/v1/auth/captcha/audio/
-                  {captcha.challenge_id}
+                  Challenge ID: {captcha.challenge_id}
                 </Text>
                 <View style={styles.captchaRow}>
                   <TextInput
@@ -285,6 +389,33 @@ export function MobileAuthScaffold({
                         : "Send Reset OTP"}
               </Text>
             </TouchableOpacity>
+
+            <View style={styles.publicFooter}>
+              <Text style={styles.publicFooterLabel}>Public, Legal &amp; Compliance Pages</Text>
+              <View style={styles.publicLinksWrap}>
+                {PUBLIC_PAGES.map((p) => (
+                  <TouchableOpacity
+                    key={p.key}
+                    onPress={() => setActivePublicPage(activePublicPage === p.key ? null : p.key)}
+                    style={[styles.publicPill, activePublicPage === p.key && styles.publicPillActive]}
+                  >
+                    <Text style={[styles.publicPillText, activePublicPage === p.key && styles.publicPillTextActive]}>
+                      {p.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {activePublicPage ? (
+                <View style={styles.publicPageCard}>
+                  <Text style={styles.publicPageTitle}>
+                    {getPublicPageContent(persona, activePublicPage).title}
+                  </Text>
+                  <Text style={styles.publicPageBody}>
+                    {getPublicPageContent(persona, activePublicPage).body}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -398,4 +529,34 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: "#D6CFC4", borderRadius: 8, padding: 10, fontSize: 14, backgroundColor: "#FFFFFF" },
   button: { backgroundColor: "#E32200", borderRadius: 8, padding: 12, alignItems: "center" },
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
+  publicFooter: {
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E0D8",
+    gap: 8,
+  },
+  publicFooterLabel: { fontSize: 11, fontWeight: "700", color: "#4A453E" },
+  publicLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  publicPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#D6CFC4",
+    backgroundColor: "#FAF8F5",
+  },
+  publicPillActive: { backgroundColor: "#E32200", borderColor: "#E32200" },
+  publicPillText: { fontSize: 11, fontWeight: "600", color: "#100D08" },
+  publicPillTextActive: { color: "#FFFFFF" },
+  publicPageCard: {
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E5E0D8",
+    backgroundColor: "#FAF8F5",
+    gap: 4,
+  },
+  publicPageTitle: { fontSize: 13, fontWeight: "700", color: "#100D08" },
+  publicPageBody: { fontSize: 12, color: "#4A453E", lineHeight: 17 },
 });

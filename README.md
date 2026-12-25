@@ -62,9 +62,10 @@ Social_Media_Tool/
 │
 ├── apps/
 │   ├── backend/             # Python 3.15.2 + FastAPI + SQLAlchemy 2.0 + Celery
-│   ├── web-admin/           # Next.js 16.4.6 + React 19.3.1 + TypeScript (Admin Console, :3000)
-│   ├── web-customer/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Agency Portal, :3001)
-│   └── mobile/              # Expo SDK 58 + React Native 0.88 + TypeScript (Mobile App, :8000 API)
+│   ├── customer-portal/     # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Public Portal, :3000)
+│   ├── partner-portal/      # Next.js 16.4.6 + React 19.3.1 + TypeScript (Partner & Vendor Portal, :3001)
+│   ├── admin-portal/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Admin Console, :3002)
+│   └── {customer,partner,admin}-{android,ios}-app/ # 6 Expo SDK 58 Mobile Apps (packages/mobile-core)
 │
 ├── packages/
 │   ├── ui/                  # Shared UI Design System (Tailwind CSS v4 + DAMCO Identity)
@@ -135,15 +136,15 @@ docker compose down
 
 Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1 -Action start`) to provision all role-based accounts, organizations (`DAMCO Platform Administration`, `DAMCO Demo Retail Group`, `DAMCO Partner Agency`), baseline public plans (`STARTER_MONTHLY`, `AGENCY_MONTHLY`), promo coupon (`DAMCO25`), and business taxonomy:
 
-### 1. Platform Admin Console (`http://localhost:3000`)
+### 1. Platform Admin Console (`http://localhost:3002`)
 
 | Role | Scope / Flag | Email | Password | Permissions |
 | :--- | :--- | :--- | :--- | :--- |
 | **Platform Administrator (`SUPER_ADMIN`)** | `is_platform_admin=true`<br/>`DAMCO Platform Administration` (`ENTERPRISE` · `OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Full cross-platform governance: Organizations inspect/suspend/reinstate, Plans & Coupons CRUD, Feature Catalogue, Taxonomy seeding, Health & Celery worker diagnostics, Security/SOC & DR controls |
 
-> Note: Non-admin accounts are automatically blocked from signing into the Admin Console (`http://localhost:3000`). Additional platform RBAC roles (`OPS_ADMIN`, `SUPPORT_ADMIN`, `SECURITY_ADMIN`, `BILLING_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`) are defined in [`apps/backend/app/core/authorization.py`](./apps/backend/app/core/authorization.py); `scripts/seed_default_accounts.py` seeds `admin@damco.example.com` with full `SUPER_ADMIN` effective access by default.
+> Note: Non-admin accounts are automatically blocked from signing into the Admin Console (`http://localhost:3002`). Additional platform RBAC roles (`OPS_ADMIN`, `SUPPORT_ADMIN`, `SECURITY_ADMIN`, `BILLING_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`) are defined in [`apps/backend/app/core/authorization.py`](./apps/backend/app/core/authorization.py); `scripts/seed_default_accounts.py` seeds `admin@damco.example.com` with full `SUPER_ADMIN` effective access by default.
 
-### 2. Customer & Agency Portal (`http://localhost:3001`)
+### 2. Customer Portal (`http://localhost:3000`) & Partner Portal (`http://localhost:3001`)
 
 | Role | Organization & Type | Email | Password | Permissions |
 | :--- | :--- | :--- | :--- | :--- |
@@ -154,7 +155,7 @@ Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1
 | **Read-Only Viewer (`VIEWER`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `viewer@damco.example.com` | `ViewerPass123!` | Read-only access to workspace overview, billing views, businesses, branches, catalogue, brand guidelines, and analytics |
 | **Partner Agency Owner (`OWNER`)** | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | Full owner control on `AGENCY` workspace + Agency profile (`agency:request` / `agency:assign` delegation workflows) |
 
-### 3. Mobile Companion App (`apps/mobile` — Expo SDK 58 / React Native)
+### 3. Mobile Companion Apps (6 Expo Targets via `packages/mobile-core` & `scripts/build-mobile.ps1`)
 
 - **Backend API Endpoint:** `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:8000` in `DEV`, or `http://10.0.2.2:8000` inside an Android emulator) via `POST /api/v1/auth/login`.
 - **Supported Seeded Accounts:** Uses the exact same role accounts listed above — all **Customer & Agency roles** (`owner@damco.example.com`, `orgadmin@damco.example.com`, `member@damco.example.com`, `collaborator@damco.example.com`, `viewer@damco.example.com`, `agency@damco.example.com`) sign into their respective workspaces, and `admin@damco.example.com` can sign into `DAMCO Platform Administration`. Role-based RBAC permissions apply identically across the mobile tabs (`Home`, `Campaigns`, `Creative Studio`, `Approvals`, `Inbox`, `Calendar`, `CRM`, `SEO & SMO`, `Analytics`, `Automations`, `Accounts`).
