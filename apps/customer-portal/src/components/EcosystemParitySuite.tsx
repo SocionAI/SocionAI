@@ -6,7 +6,7 @@ import { Blocks, BookOpen, CalendarClock, CreditCard, MessageSquare, PhoneCall, 
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
-type ParityTab = "marketplace" | "voice_collab" | "crm_billing" | "bookings_calls";
+type ParityTab = "marketplace" | "voice_collab" | "crm_billing" | "bookings_calls" | "doc_intel_tech";
 
 export function EcosystemParitySuite(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
@@ -22,6 +22,9 @@ export function EcosystemParitySuite(): React.ReactElement {
   const [quoteEmail, setQuoteEmail] = useState("");
   const [widgetName, setWidgetName] = useState("");
   const [callbackPhone, setCallbackPhone] = useState("+1-555-***-0144");
+  const [docName, setDocName] = useState("");
+  const [meetingEmail, setMeetingEmail] = useState("");
+  const [twinName, setTwinName] = useState("");
 
   const pluginsQ = useQuery({
     queryKey: ["eco-plugins", accessToken],
@@ -69,6 +72,24 @@ export function EcosystemParitySuite(): React.ReactElement {
     queryKey: ["eco-callbacks", accessToken],
     enabled: Boolean(accessToken),
     queryFn: async () => (await apiRequest<Array<{ id: string; customer_phone_masked: string; status: string }>>("/api/v1/ecosystem/callbacks", { accessToken })).data,
+  });
+
+  const docIntelQ = useQuery({
+    queryKey: ["eco-doc-intel", accessToken],
+    enabled: Boolean(accessToken),
+    queryFn: async () => (await apiRequest<Array<{ id: string; document_name: string; doc_category: string; confidence_score: number }>>("/api/v1/ecosystem/document-intelligence", { accessToken })).data,
+  });
+
+  const meetingsQ = useQuery({
+    queryKey: ["eco-meetings", accessToken],
+    enabled: Boolean(accessToken),
+    queryFn: async () => (await apiRequest<Array<{ id: string; provider: string; account_email: string; is_active: boolean }>>("/api/v1/ecosystem/bookings/meetings", { accessToken })).data,
+  });
+
+  const locQ = useQuery({
+    queryKey: ["eco-localization", accessToken],
+    enabled: Boolean(accessToken),
+    queryFn: async () => (await apiRequest<{ countries: Array<{ code: string; name: string }>; currencies: Array<{ code: string }>; languages: Array<{ code: string }> }>("/api/v1/ecosystem/reference/localization", { accessToken })).data,
   });
 
   const createLowCode = useMutation({
@@ -171,6 +192,47 @@ export function EcosystemParitySuite(): React.ReactElement {
     },
   });
 
+  const createDocIntel = useMutation({
+    mutationFn: async () =>
+      (await apiRequest("/api/v1/ecosystem/document-intelligence", {
+        method: "POST",
+        accessToken,
+        body: { document_name: docName.trim(), doc_category: "CONTRACT", confidence_score: 96 },
+      })).data,
+    onSuccess: () => {
+      setDocName("");
+      setFeedback("Document intelligence record extracted.");
+      void queryClient.invalidateQueries({ queryKey: ["eco-doc-intel"] });
+    },
+  });
+
+  const createMeeting = useMutation({
+    mutationFn: async () =>
+      (await apiRequest("/api/v1/ecosystem/bookings/meetings", {
+        method: "POST",
+        accessToken,
+        body: { provider: "ZOOM", account_email: meetingEmail.trim() },
+      })).data,
+    onSuccess: () => {
+      setMeetingEmail("");
+      setFeedback("Meeting integration linked.");
+      void queryClient.invalidateQueries({ queryKey: ["eco-meetings"] });
+    },
+  });
+
+  const createTwin = useMutation({
+    mutationFn: async () =>
+      (await apiRequest("/api/v1/ecosystem/emerging/digital-twin", {
+        method: "POST",
+        accessToken,
+        body: { scenario_name: twinName.trim(), parameters_json: { traffic_multiplier: 2 } },
+      })).data,
+    onSuccess: () => {
+      setTwinName("");
+      setFeedback("Digital twin simulation completed.");
+    },
+  });
+
   return (
     <div className="space-y-4 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -189,6 +251,7 @@ export function EcosystemParitySuite(): React.ReactElement {
               ["voice_collab", "Voice AI & Team Chat"],
               ["crm_billing", "Quotes & Tax"],
               ["bookings_calls", "Bookings & Callbacks"],
+              ["doc_intel_tech", "Doc Intel & Tech"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -489,6 +552,113 @@ export function EcosystemParitySuite(): React.ReactElement {
                   </div>
                 ))}
               </div>
+            </div>
+          </PulseCard>
+        </div>
+      )}
+
+      {tab === "doc_intel_tech" && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <PulseCard title="Document Intelligence" eyebrow="AI EXTRACTION">
+            <div className="space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!docName.trim()) return;
+                  createDocIntel.mutate();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={docName}
+                  onChange={(e) => setDocName(e.target.value)}
+                  placeholder="Contract / PDF filename..."
+                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                />
+                <button
+                  type="submit"
+                  disabled={!docName.trim() || createDocIntel.isPending}
+                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                >
+                  Extract
+                </button>
+              </form>
+              <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
+                {(docIntelQ.data ?? []).map((d) => (
+                  <div key={d.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                    <span className="font-semibold">{d.document_name}</span>
+                    <StatusBadge status={`${d.confidence_score}%`} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </PulseCard>
+
+          <PulseCard title="Meeting Integrations" eyebrow="VIDEO SYNC">
+            <div className="space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!meetingEmail.trim()) return;
+                  createMeeting.mutate();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="email"
+                  value={meetingEmail}
+                  onChange={(e) => setMeetingEmail(e.target.value)}
+                  placeholder="zoom-host@company.com"
+                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                />
+                <button
+                  type="submit"
+                  disabled={!meetingEmail.trim() || createMeeting.isPending}
+                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                >
+                  Connect
+                </button>
+              </form>
+              <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
+                {(meetingsQ.data ?? []).map((m) => (
+                  <div key={m.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                    <span className="font-semibold">{m.provider} · {m.account_email}</span>
+                    <StatusBadge status={m.is_active ? "ACTIVE" : "PAUSED"} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </PulseCard>
+
+          <PulseCard title="Digital Twin & Localization" eyebrow="SIMULATION">
+            <div className="space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!twinName.trim()) return;
+                  createTwin.mutate();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={twinName}
+                  onChange={(e) => setTwinName(e.target.value)}
+                  placeholder="Simulation scenario..."
+                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                />
+                <button
+                  type="submit"
+                  disabled={!twinName.trim() || createTwin.isPending}
+                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                >
+                  Run
+                </button>
+              </form>
+              <p className="text-xs text-[#6B6560]">
+                Localization feeds: {locQ.data?.countries.length ?? 0} countries · {locQ.data?.currencies.length ?? 0} currencies · {locQ.data?.languages.length ?? 0} languages
+              </p>
             </div>
           </PulseCard>
         </div>

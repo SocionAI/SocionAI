@@ -1019,11 +1019,18 @@ export function PartnerMobileApp({
       id: "directories",
       label: "Directories",
       render: (s) => (
-        <PartnerDirectoryPanel
-          apiBaseUrl={apiBaseUrl}
-          accessToken={s.access_token}
-          organizationId={s.default_organization_id}
-        />
+        <View style={styles.stack}>
+          <PartnerDirectoryPanel
+            apiBaseUrl={apiBaseUrl}
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+          <PartnerSuccessPanel
+            apiBaseUrl={apiBaseUrl}
+            accessToken={s.access_token}
+            organizationId={s.default_organization_id}
+          />
+        </View>
       ),
     },
     {
@@ -1047,6 +1054,184 @@ export function PartnerMobileApp({
       apiBaseUrl={apiBaseUrl}
       tabs={tabs}
     />
+  );
+}
+
+function PartnerSuccessPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [plans, setPlans] = useState<Array<{ id: string; customer_email: string; plan_title: string; status: string }>>([]);
+  const [email, setEmail] = useState("");
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; customer_email: string; plan_title: string; status: string }>>(
+        apiBaseUrl,
+        "/api/v1/ecosystem/crm/success-plans",
+        { accessToken, organizationId },
+      );
+      setPlans(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load partner success plans.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleAdd = async () => {
+    if (!email.trim() || !title.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/ecosystem/crm/success-plans", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { customer_email: email.trim(), plan_title: title.trim(), milestones_json: ["Kickoff"] },
+      });
+      setEmail("");
+      setTitle("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to save success plan.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Partner Success Plans ({plans.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="client@company.com"
+        placeholderTextColor="#8B8379"
+      />
+      <TextInput
+        style={styles.input}
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Onboarding / renewal plan..."
+        placeholderTextColor="#8B8379"
+      />
+      <TouchableOpacity
+        style={[styles.primaryBtn, (!email.trim() || !title.trim() || busy) && styles.btnDisabled]}
+        disabled={!email.trim() || !title.trim() || busy}
+        onPress={() => void handleAdd()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Save Plan"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {plans.slice(0, 4).map((p) => (
+        <View key={p.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{p.plan_title}</Text>
+          <Text style={styles.itemSub}>
+            {p.customer_email} · {p.status}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function AdminLicensePanel({
+  apiBaseUrl,
+  accessToken,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+}): React.ReactElement {
+  const [licenses, setLicenses] = useState<Array<{ id: string; seat_limit: number; status: string }>>([]);
+  const [seats, setSeats] = useState("25");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; seat_limit: number; status: string }>>(
+        apiBaseUrl,
+        "/api/v1/ecosystem/billing/licenses",
+        { accessToken },
+      );
+      setLicenses(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load licenses.");
+    }
+  }, [apiBaseUrl, accessToken]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleIssue = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/ecosystem/billing/licenses", {
+        method: "POST",
+        accessToken,
+        body: { seat_limit: Number(seats) || 25 },
+      });
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to issue license.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Enterprise Licenses ({licenses.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.rowGap}>
+        <TextInput
+          style={[styles.input, { flex: 1 }]}
+          value={seats}
+          onChangeText={setSeats}
+          placeholder="Seat limit (25)"
+          placeholderTextColor="#8B8379"
+        />
+        <TouchableOpacity
+          style={[styles.primaryBtn, busy && styles.btnDisabled]}
+          disabled={busy}
+          onPress={() => void handleIssue()}
+        >
+          <Text style={styles.primaryBtnText}>{busy ? "Issuing..." : "Issue"}</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {licenses.slice(0, 4).map((l) => (
+        <View key={l.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{l.seat_limit} seats</Text>
+          <Text style={styles.itemSub}>{l.status}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -1085,13 +1270,16 @@ export function AdminMobileApp({
       id: "tenants",
       label: "Tenants",
       render: (s) => (
-        <MobileEndpointCard
-          title="Organizations & Partners"
-          subtitle="Active tenants & approval queue"
-          apiBaseUrl={apiBaseUrl}
-          path="/api/v1/platform/organizations"
-          accessToken={s.access_token}
-        />
+        <View style={styles.stack}>
+          <MobileEndpointCard
+            title="Organizations & Partners"
+            subtitle="Active tenants & approval queue"
+            apiBaseUrl={apiBaseUrl}
+            path="/api/v1/platform/organizations"
+            accessToken={s.access_token}
+          />
+          <AdminLicensePanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
+        </View>
       ),
     },
     {

@@ -15,8 +15,9 @@ export type SeedAccount = { email: string; password: string };
 
 const compiledApi = new URL("http://localhost:8000");
 const defaults = {
-  ADMIN_URL: "http://localhost:3000",
-  CUSTOMER_URL: "http://localhost:3001",
+  CUSTOMER_URL: "http://localhost:3000",
+  PARTNER_URL: "http://localhost:3001",
+  ADMIN_URL: "http://localhost:3002",
   API_URL: compiledApi.origin,
 };
 

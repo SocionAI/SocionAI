@@ -9,7 +9,7 @@
 ## 1. Gaps Already Closed in Phases 1–6
 
 - **Separate Web Portals & 6 Mobile Apps:**
-  - `apps/customer-portal` (`:3001`), `apps/partner-portal` (`:3002`), `apps/admin-portal` (`:3000`)
+  - `apps/customer-portal` (`:3000`), `apps/partner-portal` (`:3001`), `apps/admin-portal` (`:3002`)
   - `apps/customer-android-app`, `apps/customer-ios-app`, `apps/partner-android-app`, `apps/partner-ios-app`, `apps/admin-android-app`, `apps/admin-ios-app` backed by `packages/mobile-core`
   - Enterprise mobile build orchestrator: `scripts/build-mobile.ps1` + `.easignore`
 - **IAM, Auth & Security Breadth:**
@@ -50,5 +50,5 @@
 
 ## 4. Remaining Architecture & Release Notes
 
-- **3-Portal Architecture (By Design):** Public marketing & legal pages are hosted inside `apps/customer-portal` (`:3001`) rather than a 4th standalone `web-portal` app.
+- **3-Portal Architecture (By Design):** Public marketing & legal pages are hosted on `apps/customer-portal` (`:3000`), `apps/partner-portal` (`:3001`), and `apps/admin-portal` (`:3002`) rather than a 4th standalone `web-portal` app.
 - **EAS Cloud `.apk`/`.ipa` & GitHub Remote:** Local pre-flight (`scripts/build-mobile.ps1 -Mode check`) passes for all 6 mobile apps; cloud `.apk`/`.ipa` builds (`-Mode eas`) and `git push origin main` (pending valid `origin` repo URL) are operator-triggered release steps.

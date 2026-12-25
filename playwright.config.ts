@@ -5,7 +5,7 @@ const reportDirectory = process.env.E2E_REPORT_DIR ?? "reports";
 
 /**
  * Playwright E2E test configuration.
- * Tests target both Admin Portal (port 3000) and Customer Portal (port 3001).
+ * Tests target Customer Portal (port 3000), Partner Portal (port 3001), and Admin Portal (port 3002).
  *
  * Usage:
  *   .\enterprise.ps1 -Action e2e    # Full automated run (Backend + Frontend + HTML Report)

@@ -1,6 +1,6 @@
 # 04. Partner & Vendor Portal
 
-**Portal:** `apps/partner-portal` (`:3002`)  
+**Portal:** `apps/partner-portal` (`:3001`)  
 **Mobile:** `apps/partner-android-app`, `apps/partner-ios-app` (`PartnerMobileApp`)  
 **Backend:** `apps/backend/app/modules/engagement/`
 

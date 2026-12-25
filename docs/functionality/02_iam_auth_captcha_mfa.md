@@ -1,7 +1,7 @@
 # 02. Identity, Auth, CAPTCHA & MFA Security
 
 **Backend:** `apps/backend/app/modules/identity/` (Migration `20261217_0037`)  
-**Portals:** `admin-portal` (`:3000`), `customer-portal` (`:3001`), `partner-portal` (`:3002`), and `@damco/mobile-core`
+**Portals:** `customer-portal` (`:3000`), `partner-portal` (`:3001`), `admin-portal` (`:3002`), and `@damco/mobile-core`
 
 ## Key Capabilities
 - **Password & Session Governance:** `PasswordPolicyConfig` (RLS), `PasswordHistory` reuse prevention, `UserSession` active session tracking & revocation, and `UserExternalIdentity` (Apple Sign-In / OAuth links).

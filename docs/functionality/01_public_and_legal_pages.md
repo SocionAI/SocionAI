@@ -1,10 +1,10 @@
 # 01. Public Marketing, Policy & API-Review Pages
 
-**Portal:** `apps/customer-portal` (`:3001`)  
+**Portal:** `apps/customer-portal` (`:3000`)  
 **Purpose:** Provide copyright-clean public landing, pricing, company, and mandatory third-party API review/compliance pages (Google OAuth / YouTube / GBP, Meta App Review, Stripe, X, LinkedIn, WhatsApp).
 
 ## Implemented Routes
-- `/` — Public GBS AI landing page with persona entry links (Customer `:3001`, Partner `:3002`, Admin `:3000`).
+- `/` — Public GBS AI landing page with persona entry links (Customer `:3000`, Partner `:3001`, Admin `:3002`).
 - `/privacy` — Privacy Policy including explicit **Google API Services User Data Policy (Limited Use)** disclosure.
 - `/terms` — Terms of Service.
 - `/refund-policy` — Subscription & wallet refund terms.

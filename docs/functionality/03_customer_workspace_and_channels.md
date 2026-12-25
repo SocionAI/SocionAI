@@ -1,6 +1,6 @@
 # 03. Customer Workspace, Publishing & Channels
 
-**Portal:** `apps/customer-portal` (`:3001`)  
+**Portal:** `apps/customer-portal` (`:3000`)  
 **Mobile:** `apps/customer-android-app`, `apps/customer-ios-app` (`CustomerMobileApp`)
 
 ## Key Capabilities

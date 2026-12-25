@@ -1,6 +1,6 @@
 # 05. Platform Administration & Governance
 
-**Portal:** `apps/admin-portal` (`:3000`)  
+**Portal:** `apps/admin-portal` (`:3002`)  
 **Mobile:** `apps/admin-android-app`, `apps/admin-ios-app` (`AdminMobileApp`)  
 **Backend:** `apps/backend/app/modules/platform_ops/`
 

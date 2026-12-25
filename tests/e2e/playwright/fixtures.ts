@@ -22,8 +22,9 @@ export interface AdminCredentials {
   password: string;
 }
 
-export const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:3000";
-export const CUSTOMER_URL = process.env.CUSTOMER_URL ?? "http://localhost:3001";
+export const CUSTOMER_URL = process.env.CUSTOMER_URL ?? "http://localhost:3000";
+export const PARTNER_URL = process.env.PARTNER_URL ?? "http://localhost:3001";
+export const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:3002";
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 export const SCREENSHOT_DIR = path.resolve(
   process.cwd(),
