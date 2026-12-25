@@ -11,6 +11,7 @@ import {
   ThemeToggle,
 } from "@damco/ui";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import React, { useCallback, useId, useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 
@@ -117,11 +118,21 @@ export function AdminAuthGate(): React.ReactElement {
 
   return (
     <main className="min-h-screen bg-[#FBEEDB] px-6 py-10 text-[#100D08] dark:bg-[#100D08] dark:text-white">
-      <div className="mx-auto max-w-xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#100D08]/10 pb-4 dark:border-white/10">
           <BrandLogo size="hero" />
-          <ThemeToggle />
-        </div>
+          <nav className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <Link href="/about" className="hover:text-[#E32200]">About</Link>
+            <Link href="/pricing" className="hover:text-[#E32200]">Plans</Link>
+            <Link href="/security" className="hover:text-[#E32200]">Security</Link>
+            <Link href="/privacy" className="hover:text-[#E32200]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#E32200]">Terms</Link>
+            <Link href="/status" className="hover:text-[#E32200]">Status</Link>
+            <Link href="/contact" className="hover:text-[#E32200]">Contact</Link>
+            <ThemeToggle />
+          </nav>
+        </header>
+        <div className="mx-auto max-w-xl">
 
         <PulseCard
           variant="hero"
@@ -329,6 +340,23 @@ export function AdminAuthGate(): React.ReactElement {
             </button>
           </form>
         </PulseCard>
+        </div>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#100D08]/10 pt-6 text-xs dark:border-white/10">
+          <p className="opacity-75">GBS AI Platform Administration</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/privacy" className="hover:text-[#E32200]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#E32200]">Terms</Link>
+            <Link href="/refund-policy" className="hover:text-[#E32200]">Refund Policy</Link>
+            <Link href="/data-deletion" className="hover:text-[#E32200]">Data Deletion</Link>
+            <Link href="/acceptable-use" className="hover:text-[#E32200]">Acceptable Use</Link>
+            <Link href="/cookies" className="hover:text-[#E32200]">Cookies</Link>
+            <Link href="/security" className="hover:text-[#E32200]">Security</Link>
+            <Link href="/pricing" className="hover:text-[#E32200]">Plans</Link>
+            <Link href="/about" className="hover:text-[#E32200]">About</Link>
+            <Link href="/contact" className="hover:text-[#E32200]">Contact</Link>
+            <Link href="/status" className="hover:text-[#E32200]">Status</Link>
+          </div>
+        </footer>
       </div>
     </main>
   );
