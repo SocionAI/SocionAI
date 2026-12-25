@@ -1,4 +1,4 @@
-﻿import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
+import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
 export default function AdminSecurityPage() {
   return (
