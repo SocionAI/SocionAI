@@ -706,6 +706,185 @@ function CustomerEcosystemPanel({
   );
 }
 
+function CustomerPublishingPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [posts, setPosts] = useState<Array<{ id: string; content?: string; status?: string }>>([]);
+  const [content, setContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; content?: string; status?: string }>>(
+        apiBaseUrl,
+        "/api/v1/publishing/posts",
+        { accessToken, organizationId },
+      );
+      setPosts(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load posts.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handlePublish = async () => {
+    if (!content.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/publishing/posts", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { content: content.trim(), platform: "linkedin", status: "DRAFT" },
+      });
+      setContent("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to create post.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Post Composer & Queue ({posts.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={content}
+        onChangeText={setContent}
+        placeholder="Compose social post draft..."
+        placeholderTextColor="#8B8379"
+      />
+      <TouchableOpacity
+        style={[styles.primaryBtn, (!content.trim() || busy) && styles.btnDisabled]}
+        disabled={!content.trim() || busy}
+        onPress={() => void handlePublish()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Save Post Draft"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {posts.slice(0, 4).map((p) => (
+        <View key={p.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{p.content || "Scheduled Post"}</Text>
+          <Text style={styles.itemSub}>{p.status || "DRAFT"}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function CustomerCrmLeadPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [leads, setLeads] = useState<Array<{ id: string; full_name?: string; email?: string; status?: string }>>([]);
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<Array<{ id: string; full_name?: string; email?: string; status?: string }>>(
+        apiBaseUrl,
+        "/api/v1/crm/leads",
+        { accessToken, organizationId },
+      );
+      setLeads(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load leads.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleCreate = async () => {
+    if (!leadName.trim() || !leadEmail.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/crm/leads", {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: { full_name: leadName.trim(), email: leadEmail.trim(), source: "MOBILE" },
+      });
+      setLeadName("");
+      setLeadEmail("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to create lead.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>CRM Leads ({leads.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={leadName}
+        onChangeText={setLeadName}
+        placeholder="Lead full name..."
+        placeholderTextColor="#8B8379"
+      />
+      <TextInput
+        style={styles.input}
+        value={leadEmail}
+        onChangeText={setLeadEmail}
+        placeholder="lead@company.com"
+        placeholderTextColor="#8B8379"
+      />
+      <TouchableOpacity
+        style={[styles.primaryBtn, (!leadName.trim() || !leadEmail.trim() || busy) && styles.btnDisabled]}
+        disabled={!leadName.trim() || !leadEmail.trim() || busy}
+        onPress={() => void handleCreate()}
+      >
+        <Text style={styles.primaryBtnText}>{busy ? "Adding..." : "Add Lead"}</Text>
+      </TouchableOpacity>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {leads.slice(0, 4).map((l) => (
+        <View key={l.id} style={styles.listItem}>
+          <Text style={styles.itemTitle}>{l.full_name || l.email || "Lead"}</Text>
+          <Text style={styles.itemSub}>{l.status || "NEW"}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function CustomerMobileApp({
   apiBaseUrl,
   platform,
@@ -744,11 +923,8 @@ export function CustomerMobileApp({
       id: "publishing",
       label: "Publishing",
       render: (s) => (
-        <MobileEndpointCard
-          title="Publishing & Approvals"
-          subtitle="Scheduled posts & approval queue"
+        <CustomerPublishingPanel
           apiBaseUrl={apiBaseUrl}
-          path="/api/v1/publishing/posts"
           accessToken={s.access_token}
           organizationId={s.default_organization_id}
         />
@@ -767,11 +943,8 @@ export function CustomerMobileApp({
             accessToken={s.access_token}
             organizationId={s.default_organization_id}
           />
-          <MobileEndpointCard
-            title="CRM & Leads"
-            subtitle="Active pipeline opportunities"
+          <CustomerCrmLeadPanel
             apiBaseUrl={apiBaseUrl}
-            path="/api/v1/crm/leads"
             accessToken={s.access_token}
             organizationId={s.default_organization_id}
           />

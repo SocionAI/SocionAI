@@ -10,6 +10,7 @@ from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
 from app.core.tenancy import TenantContext, get_current_tenant_context
 from app.modules.ecosystem import service
+from app.modules.ecosystem.parity_router import parity_router
 from app.modules.ecosystem.schemas import (
     BookingWidgetCreateDTO,
     BookingWidgetResponseDTO,
@@ -400,3 +401,6 @@ async def list_tax_rates_endpoint(
 ) -> StandardResponseEnvelope[list[TaxRateResponseDTO]]:
     rows = await service.list_tax_rates(db, ctx)
     return StandardResponseEnvelope(data=[TaxRateResponseDTO.model_validate(r) for r in rows])
+
+
+router.include_router(parity_router)

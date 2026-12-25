@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Code2, Search, Workflow } from "lucide-react";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
+import { EcosystemParitySuite } from "./EcosystemParitySuite";
 
 interface DeveloperAppDTO {
   id: string;
@@ -219,6 +220,8 @@ export function EcosystemHubPanel(): React.ReactElement {
           </div>
         </PulseCard>
       </div>
+
+      <EcosystemParitySuite />
     </div>
   );
 }

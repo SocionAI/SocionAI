@@ -13,6 +13,7 @@ import {
   apiRequest,
 } from "@damco/ui";
 import Link from "next/link";
+import { PartnerWorkspaceSuite } from "./PartnerWorkspaceSuite";
 import React, { useCallback, useEffect, useState } from "react";
 
 export type PartnerSection =
@@ -814,6 +815,8 @@ export function PartnerPortalShell({
             </div>
           )}
         </PulseCard>
+
+        <PartnerWorkspaceSuite accessToken={session.access_token} />
       </div>
     </AppShell>
   );

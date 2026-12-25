@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck2, Headset, LifeBuoy, RefreshCw } from "lucide-react";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
+import { AdminParityOversightSection } from "./AdminParityOversightSection";
 
 interface TicketDTO {
   id: string;
@@ -254,6 +255,8 @@ export function AdminEngagementOpsSection() {
           </div>
         </PulseCard>
       </div>
+
+      <AdminParityOversightSection />
     </div>
   );
 }

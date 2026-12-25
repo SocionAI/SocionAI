@@ -359,3 +359,276 @@ class Refund(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     amount_cents: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     reason: Mapped[str] = mapped_column(String(240), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="REQUESTED", nullable=False)
+
+
+class LowCodeExecution(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "low_code_executions"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    component_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("low_code_components.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(32), default="COMPLETED", nullable=False)
+    input_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    output_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class DeveloperWebhook(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "developer_webhooks"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    app_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("developer_apps.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    target_url: Mapped[str] = mapped_column(String(400), nullable=False)
+    events: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    secret_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class DocumentIntelligenceRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "document_intelligence_records"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    document_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    doc_category: Mapped[str] = mapped_column(String(64), default="CONTRACT", nullable=False)
+    extracted_fields_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    confidence_score: Mapped[int] = mapped_column(Integer, default=95, nullable=False)
+
+
+class CustomerSuccessPlan(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "customer_success_plans"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    customer_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    plan_title: Mapped[str] = mapped_column(String(160), nullable=False)
+    milestones_json: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="ACTIVE", nullable=False)
+
+
+class CustomerRenewalUpsell(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "customer_renewal_upsells"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    customer_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    opportunity_type: Mapped[str] = mapped_column(String(32), default="RENEWAL", nullable=False)
+    estimated_arr_cents: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="OPEN", nullable=False)
+
+
+class CrmDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "crm_documents"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    file_url: Mapped[str] = mapped_column(String(400), nullable=False)
+    doc_type: Mapped[str] = mapped_column(String(48), default="PROPOSAL", nullable=False)
+
+
+class MeetingIntegrationConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "meeting_integration_configs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(48), default="ZOOM", nullable=False)
+    account_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class InboxProviderConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "inbox_provider_configs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(48), default="IMAP_SMTP", nullable=False)
+    channel_address: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class ConversationMergeLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "conversation_merge_logs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    source_thread_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    target_thread_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    merged_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class EnterpriseLicense(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "enterprise_licenses"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    license_key_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    seat_limit: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="ACTIVE", nullable=False)
+
+
+class LicenseActivation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "license_activations"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    license_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("enterprise_licenses.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    activated_node: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="ACTIVATED", nullable=False)
+
+
+class TaxRule(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "tax_rules"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    country_code: Mapped[str] = mapped_column(String(8), default="US", nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class TaxExemption(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "tax_exemptions"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    certificate_ref: Mapped[str] = mapped_column(String(120), nullable=False)
+    region_code: Mapped[str] = mapped_column(String(24), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="VERIFIED", nullable=False)
+
+
+class SavedPaymentMethod(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "saved_payment_methods"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    brand: Mapped[str] = mapped_column(String(32), default="VISA", nullable=False)
+    last4: Mapped[str] = mapped_column(String(4), nullable=False)
+    exp_month: Mapped[int] = mapped_column(Integer, nullable=False)
+    exp_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class PaymentGatewayConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "payment_gateway_configs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(48), default="STRIPE", nullable=False)
+    mode: Mapped[str] = mapped_column(String(24), default="SANDBOX", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class RegistrationConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "registration_configs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    allow_self_signup: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_email_otp: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_captcha: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class UpgradeRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "upgrade_requests"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    requested_tier: Mapped[str] = mapped_column(String(48), nullable=False)
+    notes: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)
+
+
+class ReferenceState(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "reference_states"
+
+    country_code: Mapped[str] = mapped_column(String(8), index=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(16), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
+class ReferenceCity(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "reference_cities"
+
+    country_code: Mapped[str] = mapped_column(String(8), index=True, nullable=False)
+    state_code: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
+class IotDeviceTelemetry(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "iot_device_telemetry"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    device_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    metric_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    metric_value: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
+class BlockchainAuditRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "blockchain_audit_records"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    chain_anchor_ref: Mapped[str] = mapped_column(String(160), nullable=False)
+
+
+class DigitalTwinSimulation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "digital_twin_simulations"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
+    scenario_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    parameters_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    outcome_summary: Mapped[str] = mapped_column(String(400), default="SIMULATED", nullable=False)

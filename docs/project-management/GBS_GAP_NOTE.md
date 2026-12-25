@@ -37,7 +37,18 @@
 - **Phase 8B — Documentation Parity:**
   - Added `docs/functionality/01..09_*.md`, 6 domain guides in `docs/guides/` (`call_center_guide.md`, `booking_guide.md`, `voice_ai_guide.md`, `marketplace_guide.md`, `developer_portal_guide.md`, `white_label_guide.md`), and synced `IMPLEMENTATION_STATUS.md`.
 
-## 3. Optional Future / Hardware-Specific Extensions (Deferred)
+## 3. Phase 9 — Full GBS Parity Completed (2026-12-25)
 
-- **Dedicated `web-portal` App:** Public marketing & legal pages are currently served from `apps/customer-portal` (`:3001`) rather than a 4th standalone Next.js container.
-- **Emerging Tech Telemetry Stubs:** `IotDeviceTelemetry`, `BlockchainAuditRecord`, and `DigitalTwinSimulation` (not required for current SaaS/social/marketing scope).
+- **Backend Models & RLS Migration (`20261225_0040`, `app/modules/ecosystem/`):**
+  - Added all remaining 22 models (`LowCodeExecution`, `DeveloperWebhook`, `DocumentIntelligenceRecord`, `CustomerSuccessPlan`, `CustomerRenewalUpsell`, `CrmDocument`, `MeetingIntegrationConfig`, `InboxProviderConfig`, `ConversationMergeLog`, `EnterpriseLicense`, `LicenseActivation`, `TaxRule`, `TaxExemption`, `SavedPaymentMethod`, `PaymentGatewayConfig`, `RegistrationConfig`, `UpgradeRequest`, `ReferenceState`, `ReferenceCity`, `IotDeviceTelemetry`, `BlockchainAuditRecord`, `DigitalTwinSimulation`) with `FORCE ROW LEVEL SECURITY` on all tenant-scoped tables.
+  - Added full REST endpoints in `ecosystem/parity_router.py` covering all Phase 8A & Phase 9 models and verified via `test_ecosystem_parity_full.py`.
+- **Web Portal & Mobile CRUD Expansion:**
+  - `apps/customer-portal`: `EcosystemParitySuite.tsx` (Marketplace, Low-Code, Voice AI, Team Chat, Quotes, Booking Widgets, Callbacks).
+  - `apps/partner-portal`: `PartnerWorkspaceSuite.tsx` (Partner CRM Success Plans, Unified Inbox Channels, Files & Proposals, AI Assistant).
+  - `apps/admin-portal`: `AdminParityOversightSection.tsx` (Enterprise Licenses, Upgrade Requests, Tax Rules).
+  - `packages/mobile-core`: `CustomerPublishingPanel` (Post Composer) and `CustomerCrmLeadPanel` (CRM Lead CRUD) in `PersonaMobileSuites.tsx`.
+
+## 4. Remaining Architecture & Release Notes
+
+- **3-Portal Architecture (By Design):** Public marketing & legal pages are hosted inside `apps/customer-portal` (`:3001`) rather than a 4th standalone `web-portal` app.
+- **EAS Cloud `.apk`/`.ipa` & GitHub Remote:** Local pre-flight (`scripts/build-mobile.ps1 -Mode check`) passes for all 6 mobile apps; cloud `.apk`/`.ipa` builds (`-Mode eas`) and `git push origin main` (pending valid `origin` repo URL) are operator-triggered release steps.

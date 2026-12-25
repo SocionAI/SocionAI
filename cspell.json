@@ -697,7 +697,9 @@
     "webscr",
     "gbsai",
     "submodels",
-    "WRONGCODE"
+    "WRONGCODE",
+    "upsells",
+    "lowcode"
   ]
 }
 
