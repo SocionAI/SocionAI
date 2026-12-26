@@ -21,6 +21,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import SSRFBlockedException, validate_external_url
 
 
@@ -170,10 +171,6 @@ async def crawl_website(
 
     await validate_external_url(normalized_seed, require_https=False, resolve_dns=True)
 
-    client_kwargs: dict[str, Any] = {"timeout": config.timeout_seconds}
-    if transport is not None:
-        client_kwargs["transport"] = transport
-
     pages: list[CrawledPage] = []
     visited: set[str] = set()
     queue: deque[tuple[str, int]] = deque([(normalized_seed, 0)])
@@ -184,7 +181,7 @@ async def crawl_website(
     robot_parser = RobotFileParser()
     effective_delay = 1.0 / max(float(config.requests_per_second), 0.2)
 
-    async with httpx.AsyncClient(**client_kwargs) as client:
+    async with create_safe_async_client(timeout=config.timeout_seconds, transport=transport) as client:
         # 1. Fetch robots.txt safely
         robots_url = f"{parsed_seed.scheme}://{parsed_seed.netloc}/robots.txt"
         try:
@@ -392,12 +389,9 @@ async def fetch_single_landing_page(
     await validate_external_url(normalized, require_https=False, resolve_dns=True)
 
     logs: list[CrawlLogEntry] = []
-    client_kwargs: dict[str, Any] = {"timeout": cfg.timeout_seconds}
-    if transport is not None:
-        client_kwargs["transport"] = transport
 
     started = time.perf_counter()
-    async with httpx.AsyncClient(**client_kwargs) as client:
+    async with create_safe_async_client(timeout=cfg.timeout_seconds, transport=transport) as client:
         resp, final_url, chain = await _safe_fetch_with_redirects(client, normalized, cfg, logs)
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 

@@ -8,12 +8,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.exceptions import ResourceNotFoundException, ValidationException
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import validate_external_url_sync
 from app.core.tenancy import TenantContext
 from app.modules.ai_engine.gateway import execute_text_with_failover
@@ -55,7 +55,7 @@ class BaserowClient:
 
     async def list_rows(self, table_id: str, *, limit: int = 100) -> list[dict[str, Any]]:
         url = f"{self.base_url}/api/database/rows/table/{table_id}/?user_field_names=true&size={limit}"
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with create_safe_async_client(timeout=15.0, require_https=True) as client:
             resp = await client.get(url, headers=self._headers)
             resp.raise_for_status()
             payload = resp.json()
@@ -63,14 +63,14 @@ class BaserowClient:
 
     async def create_row(self, table_id: str, data: dict[str, Any]) -> dict[str, Any]:
         url = f"{self.base_url}/api/database/rows/table/{table_id}/?user_field_names=true"
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with create_safe_async_client(timeout=15.0, require_https=True) as client:
             resp = await client.post(url, headers=self._headers, json=data)
             resp.raise_for_status()
             return dict(resp.json())
 
     async def update_row(self, table_id: str, row_id: str, data: dict[str, Any]) -> dict[str, Any]:
         url = f"{self.base_url}/api/database/rows/table/{table_id}/{row_id}/?user_field_names=true"
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with create_safe_async_client(timeout=15.0, require_https=True) as client:
             resp = await client.patch(url, headers=self._headers, json=data)
             resp.raise_for_status()
             return dict(resp.json())

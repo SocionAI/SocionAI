@@ -28,6 +28,7 @@ from app.common.email import EmailSendRequest, EmailService, render_notification
 from app.core.authorization import Permission, PermissionDeniedException
 from app.core.config import get_settings
 from app.core.exceptions import ResourceNotFoundException
+from app.core.safe_http import create_safe_async_client
 from app.core.security import decrypt_aes_256_gcm, derive_aes_256_key, encrypt_aes_256_gcm
 from app.core.ssrf import SSRFBlockedException, validate_external_url
 from app.core.tenancy import TenantContext
@@ -293,7 +294,7 @@ async def _fetch_website_text(url: str) -> str:
     except SSRFBlockedException:
         return ""
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
+        async with create_safe_async_client(timeout=10.0, require_https=True) as client:
             resp = await client.get(url, headers={"User-Agent": "GBS-AI-LeadGenBot/1.0"})
             if resp.status_code >= 400:
                 return ""

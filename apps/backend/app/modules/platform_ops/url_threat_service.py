@@ -21,7 +21,6 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +29,7 @@ from app.common.pagination import ListQueryParams, PaginationMeta, paginate_sele
 from app.core.config import get_settings
 from app.core.exceptions import ResourceNotFoundException, ValidationException
 from app.core.logging import get_logger
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import SSRFBlockedException, validate_external_url
 from app.modules.identity.models import User
 from app.modules.platform_ops import incidents_service, security_audit_service
@@ -256,7 +256,7 @@ async def _trace_url_and_extract_iocs(
 
     max_hops = max(1, int(getattr(settings, "URL_THREAT_MAX_REDIRECT_HOPS", 8)))
     try:
-        async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
+        async with create_safe_async_client(timeout=5.0) as client:
             for hop_idx in range(max_hops):
                 try:
                     await validate_external_url(current_url, require_https=False)
@@ -313,7 +313,7 @@ async def _query_nixguard_ai(
 
     try:
         await validate_external_url(api_url, require_https=True)
-        async with httpx.AsyncClient(timeout=12.0) as client:
+        async with create_safe_async_client(timeout=12.0, require_https=True) as client:
             resp = await client.post(
                 api_url,
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -456,7 +456,7 @@ async def _dispatch_soar_notifications(
     if slack_url and settings.ENVIRONMENT != "testing":
         try:
             await validate_external_url(slack_url, require_https=True)
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with create_safe_async_client(timeout=5.0, require_https=True) as client:
                 await client.post(
                     slack_url,
                     json={

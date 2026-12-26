@@ -25,6 +25,7 @@ from app.core.entitlements import (
     reserve_quota,
 )
 from app.core.exceptions import ConflictException, ResourceNotFoundException, ValidationException
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import SSRFBlockedException, validate_external_url
 from app.core.tenancy import TenantContext
 from app.modules.ai_engine.brand_context import assemble_brand_context
@@ -503,12 +504,8 @@ async def analyze_competitor_public_snapshot(
             )
         )
 
-    kwargs: dict[str, Any] = {"timeout": 10.0, "follow_redirects": False}
-    if eff_transport is not None:
-        kwargs["transport"] = eff_transport
-
     t0 = time.monotonic()
-    async with httpx.AsyncClient(**kwargs) as client:
+    async with create_safe_async_client(timeout=10.0, transport=eff_transport) as client:
         resp = await client.get(comp.competitor_url)
     elapsed_ms = int((time.monotonic() - t0) * 1000)
     sig = parse_html_signals(resp.text if resp.status_code < 400 else "")

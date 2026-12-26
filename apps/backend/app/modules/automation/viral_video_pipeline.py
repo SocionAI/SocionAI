@@ -12,7 +12,6 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
     JSON,
@@ -33,6 +32,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.common.models import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from app.core.config import get_settings
 from app.core.exceptions import ResourceNotFoundException
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import validate_external_url
 from app.core.storage import put_object
 from app.core.tenancy import TenantContext
@@ -317,7 +317,7 @@ async def _stage_final_video_to_s3(
     if use_sandbox:
         return s3_key, 1024
     await validate_external_url(final_video_url)
-    async with httpx.AsyncClient(timeout=120.0, follow_redirects=False) as client:
+    async with create_safe_async_client(timeout=120.0, require_https=True) as client:
         resp = await client.get(final_video_url)
         resp.raise_for_status()
         video_bytes = resp.content

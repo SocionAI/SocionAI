@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from app.core.safe_http import create_safe_async_client
 from app.core.ssrf import SSRFBlockedException, validate_external_url
 from app.modules.seo.analyzers import parse_html_signals
 
@@ -86,12 +87,8 @@ async def verify_domain_challenge(
     except SSRFBlockedException as exc:
         return False, exc.message, {"ssrf_blocked": True}
 
-    client_kwargs: dict[str, Any] = {"timeout": 10.0, "follow_redirects": False}
-    if transport is not None:
-        client_kwargs["transport"] = transport
-
     try:
-        async with httpx.AsyncClient(**client_kwargs) as client:
+        async with create_safe_async_client(timeout=10.0, transport=transport) as client:
             resp = await client.get(expected_target)
     except Exception as exc:
         return False, f"Failed to reach verification target: {type(exc).__name__}", {}
