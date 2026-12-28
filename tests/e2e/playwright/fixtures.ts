@@ -34,7 +34,7 @@ export const SCREENSHOT_DIR = path.resolve(
 
 const seededAdmin = isolatedPortalWorkflows() ? seedAccount("admin") : undefined;
 export const BOOTSTRAP_ADMIN: AdminCredentials = {
-  email: process.env.E2E_ADMIN_EMAIL ?? seededAdmin?.email ?? "admin@damco.example.com",
+  email: process.env.E2E_ADMIN_EMAIL ?? seededAdmin?.email ?? "admin@socionai.example.com",
   password: process.env.E2E_ADMIN_PASSWORD ?? seededAdmin?.password ?? "AdminPass123!",
 };
 

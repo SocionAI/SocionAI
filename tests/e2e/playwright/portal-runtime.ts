@@ -9,7 +9,7 @@ import path from "node:path";
 import { ownedStorageRequest } from "./portal-storage.mts";
 import { transportFailureCategory } from "./portal-transport.mts";
 
-export type Portal = "admin" | "customer";
+export type Portal = "admin" | "customer" | "partner";
 type Phase = "anonymous" | "authenticated";
 export type SeedAccount = { email: string; password: string };
 
@@ -61,11 +61,12 @@ export function seedAccount(portal: Portal): SeedAccount {
     )?.[1];
     seedDefinitions = definitions?.match(/\{[\s\S]*?\n\s*\}/g) ?? [];
   }
-  const role =
-    portal === "admin"
-      ? '"PLATFORM_ADMIN (ENTERPRISE OWNER)"'
-      : '"OWNER (Standard Org)"';
-  const row = seedDefinitions.find((entry) => entry.includes(role));
+  const seedRole: Record<Portal, string> = {
+    admin: '"PLATFORM_ADMIN (ENTERPRISE OWNER)"',
+    customer: '"OWNER (Standard Org)"',
+    partner: '"AGENCY OWNER (Agency Org)"',
+  };
+  const row = seedDefinitions.find((entry) => entry.includes(seedRole[portal]));
   if (!row)
     throw new Error("The configured seeded browser account is unavailable.");
   const field = (name: "email" | "password"): string => {
