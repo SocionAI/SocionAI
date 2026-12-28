@@ -422,8 +422,8 @@ SocionAI/
 
 ## ⚖️ Legal and Contact
 
-- **Ownership** — SocionAI is a product of the DAMCO Group. Internal package/API identifiers may retain legacy names for compatibility.
-- **Copyright** — © 2026 DAMCO Group. All rights reserved.
+- **Ownership** — SocionAI. Internal package/API identifiers may retain legacy names for compatibility.
+- **Copyright** — © 2026 SocionAI All rights reserved.
 - **Licensing** — This repository is proprietary software. No open-source license is granted by its presence on GitHub; contact the owners for licensing terms.
 - **Contact** — via the [SocionAI GitHub organization](https://github.com/SocionAI).
 
