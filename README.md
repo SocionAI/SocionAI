@@ -322,10 +322,13 @@ Separate templates exist for QA (`.env.qa.example`) and production (`.env.produc
 ### Docker setup (DEV)
 
 ```bash
-docker compose up -d --build
+cp .env.dev.example .env.dev
+docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.dev.yml --env-file .env.dev up -d --build
 ```
 
-Default DEV services and ports (all configurable via `.env`):
+The DEV overlay publishes the three experiences on their canonical ports; `CUSTOMER_PORT`, `PARTNER_PORT` and `ADMIN_PORT` must stay distinct because the portals share the `localhost` cookie domain.
+
+Default DEV services and ports (all configurable via the env file):
 
 | Service | Port |
 |---|---|
@@ -338,6 +341,8 @@ Default DEV services and ports (all configurable via `.env`):
 | MinIO | 9000 / 9001 (console) |
 | Mailpit (DEV mail) | 1025 SMTP / 8025 UI |
 
+`RATE_LIMIT_ENABLED` (default `true`) controls the Redis request throttle on public auth endpoints; the DEV template disables it so repeated automated sign-ins stay deterministic.
+
 ### Database setup
 
 Migrations run through Alembic (expand-and-contract; applied migrations are immutable history):
@@ -346,6 +351,18 @@ Migrations run through Alembic (expand-and-contract; applied migrations are immu
 cd apps/backend
 alembic upgrade head
 ```
+
+### Seeded DEV accounts
+
+`scripts/seed_default_accounts.py` seeds the DEV roles and `scripts/seed_dev_demo_data.py` adds demo records. Both require a development, testing or sandbox environment with sandbox mode on and an explicit `MIGRATION_DATABASE_URL`. Addresses resolve from one place (`DEFAULT_ROLES`), so no script hardcodes them.
+
+| Experience | Role | Account |
+|---|---|---|
+| Admin Console (`:3002`) | Platform Administrator | `admin@socionai.example.com` |
+| Customer Portal (`:3000`) | OWNER / ADMIN / MEMBER / COLLABORATOR / VIEWER | `owner@`, `orgadmin@`, `member@`, `collaborator@`, `viewer@socionai.example.com` |
+| Partner Portal (`:3001`) | Agency OWNER | `agency@socionai.example.com` |
+
+Seeded passwords are DEV-only placeholders in the seeder and in `docs/product/SERVICE_AND_MODULE_FUNCTIONAL_GUIDE.md`; they are never used outside local environments.
 
 ### Running applications
 

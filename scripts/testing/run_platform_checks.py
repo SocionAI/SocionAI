@@ -147,10 +147,10 @@ def commands(
         ],
     }
     for name, package in (
-        ("shared-ui", "@damco/ui"),
+        ("shared-ui", "@socion/ui"),
         ("admin", "admin-portal"),
         ("customer", "customer-portal"),
-        ("mobile", "@damco/mobile-core"),
+        ("mobile", "@socion/mobile-core"),
     ):
         command_map[name] = [
             package_runner,

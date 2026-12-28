@@ -329,10 +329,10 @@ try {
     Write-Host ("Resolved {0} target(s): {1}" -f $targets.Count, (($targets | ForEach-Object { $_.Package }) -join ', '))
 
     if (-not $DryRun) {
-        Write-Host "[Pre-Flight] Type-checking @damco/mobile-core..." -ForegroundColor Yellow
+        Write-Host "[Pre-Flight] Type-checking @socion/mobile-core..." -ForegroundColor Yellow
         $prevPref = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
-        $tcOut = corepack pnpm --filter @damco/mobile-core type-check 2>&1
+        $tcOut = corepack pnpm --filter @socion/mobile-core type-check 2>&1
         $tcExit = $LASTEXITCODE
         $ErrorActionPreference = $prevPref
         if ($tcExit -ne 0 -and (($tcOut | Out-String) -match 'ERR_PNPM_VERIFY_DEPS_BEFORE_RUN|workspace structure has changed')) {
@@ -341,14 +341,14 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 throw "Workspace dependency sync (pnpm install) failed with exit code $LASTEXITCODE"
             }
-            corepack pnpm --filter @damco/mobile-core type-check
+            corepack pnpm --filter @socion/mobile-core type-check
             $tcExit = $LASTEXITCODE
         }
         else {
             $tcOut | ForEach-Object { Write-Host $_ }
         }
         if ($tcExit -ne 0) {
-            throw "@damco/mobile-core type-check failed with exit code $tcExit"
+            throw "@socion/mobile-core type-check failed with exit code $tcExit"
         }
     }
 

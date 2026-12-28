@@ -10,10 +10,11 @@
 
 | Layer | Suite Location | Scope Verified |
 | :--- | :--- | :--- |
+| **Partner Portal (:3001)** | `tests/e2e/playwright/partner-portal.spec.ts` | Partner authorization boundary: anonymous visitors, customer credentials, an existing customer session and platform administrators never reach the partner workspace; partner credentials do; a partner session is refused customer tenant data |
 | **Backend Infra & Worker** | `apps/backend/tests/e2e/test_e2e_infra_and_worker.py` | Live `/health/live`, `/health/ready`, `/health/storage`, AWS SigV4 Silo/MinIO S3 PUT/GET round-trip, real Celery Redis async task execution, PostgreSQL 16 `ENABLE + FORCE ROW LEVEL SECURITY` catalog check |
 | **Backend API Lifecycle** | `apps/backend/tests/e2e/test_e2e_auth_tenancy_billing_business.py` | Bootstrap admin, auth register/login/me/refresh/logout, feature catalogue, plans, coupons, checkout, two-phase quota reserve/confirm/release, invoices, billing profile, invitations, teams, agency delegation, businesses, branches, operating hours, product catalogue & branch overrides, customer brand kit, internal verification, integrations readiness, org suspend/reinstate, audit logs, cross-tenant 403/404 isolation |
-| **Admin Web Console (:3000)** | `tests/e2e/playwright/admin-portal.spec.ts` | DAMCO light/dark knockout logo switch, Platform Admin sign-in, live PostgreSQL/Redis/S3 readiness UI badges, Celery job dispatch to `SUCCESS`, Plan/Coupon/Feature Catalogue management, taxonomy seeding, organization suspend/reinstate + audit trail, sign out, zero runtime console/page errors |
-| **Customer & Agency Portal (:3001)** | `tests/e2e/playwright/customer-portal.spec.ts` | DAMCO logo dark toggle, customer registration, workspace summary, multi-org creation & switcher, team creation, member invitation, plan checkout with promo coupon, usage quota ledger, tax invoices, billing profile, business/branch/brand kit creation, verification submission, cancellation scheduling, browser cross-tenant isolation check (Tenant B cannot see Tenant A entities), zero runtime console/page errors |
+| **Admin Web Console (:3002)** | `tests/e2e/playwright/admin-portal.spec.ts` | SocionAI light/dark knockout logo switch, Platform Admin sign-in, live PostgreSQL/Redis/S3 readiness UI badges, Celery job dispatch to `SUCCESS`, Plan/Coupon/Feature Catalogue management, taxonomy seeding, organization suspend/reinstate + audit trail, sign out, zero runtime console/page errors |
+| **Customer Portal (:3000)** | `tests/e2e/playwright/customer-portal.spec.ts` | SocionAI logo dark toggle, customer registration, workspace summary, multi-org creation & switcher, team creation, member invitation, plan checkout with promo coupon, usage quota ledger, tax invoices, billing profile, business/branch/brand kit creation, verification submission, cancellation scheduling, browser cross-tenant isolation check (Tenant B cannot see Tenant A entities), zero runtime console/page errors |
 
 ---
 
@@ -65,16 +66,21 @@ $env:PYTHONPATH = "apps/backend"
 $env:PYTHONPATH = "apps/backend"
 .\.venv\Scripts\celery.exe --workdir apps/backend -A app.core.celery_app worker --pool=solo -l info -Q default,publishing,ai_gen,sync
 
-# Terminal 3 — Admin Portal (port 3000)
-pnpm --filter web-admin dev --port 3000
+# Terminal 3 — Customer Portal (port 3000)
+pnpm --filter customer-portal dev
 
-# Terminal 4 — Customer Portal (port 3001)
-pnpm --filter web-customer dev --port 3001
+# Terminal 4 — Partner Portal (port 3001)
+pnpm --filter partner-portal dev
+
+# Terminal 5 — Admin Portal (port 3002)
+pnpm --filter admin-portal dev
 ```
+
+The three portals must keep distinct ports: they share the `localhost` cookie domain, which is exactly why the Partner Portal re-validates the session server-side instead of trusting the presence of a cookie.
 
 ### Step 3: Ensure Deterministic Platform Admin Account
 ```powershell
-.\.venv\Scripts\python.exe scripts/testing/ensure_e2e_admin.py admin@damco.example.com AdminPass123!
+.\.venv\Scripts\python.exe scripts/testing/ensure_e2e_admin.py admin@socionai.example.com AdminPass123!
 ```
 
 ### Step 4: Run Backend & Frontend E2E Suites
@@ -86,6 +92,10 @@ $env:E2E_EVIDENCE_DIR = "reports\e2e\evidence"
 
 # 2. Frontend Playwright E2E Suite (writes reports/playwright-results.json + screenshots)
 # First-time browser binary download: pnpm exec playwright install chromium --with-deps
+# The real-workflow fixtures require invocation-owned object storage; point them at
+# the DEV MinIO service with a per-invocation bucket before running the suite.
+$env:E2E_STORAGE_URL = "http://localhost:9000"
+$env:E2E_STORAGE_BUCKET = "audit-<12 hex characters>"
 pnpm test:e2e
 
 # 3. Generate Standalone Combined HTML Evidence Report
