@@ -123,16 +123,20 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await expect(orgSwitcher).toContainText(orgAName);
     await expect(orgSwitcher).toContainText(secondOrgName);
 
-    // Inspect Agency Portfolio Dashboard while AGENCY org is active
+    // Inspect the second organization context: agency operations live in the Partner
+    // Portal, so the customer shell must not expose an agency workspace for any
+    // organization (experience separation rule).
     const agencyOption = orgSwitcher.locator("option", { hasText: secondOrgName }).first();
     const agencyOrgVal = await agencyOption.getAttribute("value");
     expect(agencyOrgVal).toBeTruthy();
     await orgSwitcher.selectOption(agencyOrgVal!);
-    await clickPortalNav(page, "customer-nav", "agency");
-    await expect(page.getByTestId("agency-dashboard-panel")).toContainText(secondOrgName, {
+    await clickPortalNav(page, "customer-nav", "workspace");
+    await expect(page.getByTestId("active-org-summary")).toContainText(agencyOrgVal!, {
       timeout: 15_000,
     });
-    await saveEvidenceScreenshot(page, "08b-customer-agency-dashboard.png");
+    await expect(page.locator('[data-testid="customer-nav-agency"]')).toHaveCount(0);
+    await expect(page.getByTestId("agency-dashboard-panel")).toHaveCount(0);
+    await saveEvidenceScreenshot(page, "08b-customer-agency-org-separation.png");
 
     // Switch active org back to Primary Tenant A (STANDARD)
     await clickPortalNav(page, "customer-nav", "workspace");

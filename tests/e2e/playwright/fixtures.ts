@@ -151,7 +151,10 @@ export async function ensurePublicPlanAndCoupon(
   const orgId = loginJson.data.default_organization_id;
 
   const stamp = Date.now();
-  const planCode = `E2E_CUST_${stamp}`;
+  // The public catalogue deliberately hides plans whose code starts with "E2E_" or whose
+  // name starts with "E2E ", so the plan the customer journey must actually see is
+  // created under a different prefix.
+  const planCode = `PW_CUST_${stamp}`;
   const couponCode = `CUST25_${stamp}`;
 
   await request.post(`${API_URL}/api/v1/integrations/providers/seed`, {
@@ -204,7 +207,7 @@ export async function ensurePublicPlanAndCoupon(
     },
     data: {
       code: planCode,
-      name: `Customer Growth ${stamp}`,
+      name: `Playwright Customer Growth ${stamp}`,
       description: "Playwright automated E2E commercial tier",
       plan_type: "STANDARD",
       billing_cycle: "MONTHLY",
