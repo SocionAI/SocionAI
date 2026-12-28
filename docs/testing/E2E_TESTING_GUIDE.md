@@ -94,6 +94,10 @@ $env:E2E_EVIDENCE_DIR = "reports\e2e\evidence"
 # First-time browser binary download: pnpm exec playwright install chromium --with-deps
 # The real-workflow fixtures require invocation-owned object storage; point them at
 # the DEV MinIO service with a per-invocation bucket before running the suite.
+# When the suite runs against the shared DEV stack, that stack must serve media from the
+# same bucket, because the fixtures block any storage URL they do not own:
+#   S3_BUCKET_NAME=audit-<12 hex characters> docker compose -f docker-compose.yml \
+#     -f infrastructure/docker/docker-compose.dev.yml --env-file .env.dev up -d --no-deps backend worker beat
 $env:E2E_STORAGE_URL = "http://localhost:9000"
 $env:E2E_STORAGE_BUCKET = "audit-<12 hex characters>"
 pnpm test:e2e
