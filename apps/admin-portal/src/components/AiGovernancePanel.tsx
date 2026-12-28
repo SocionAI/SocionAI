@@ -1,7 +1,7 @@
 "use client";
 
-import type { AiAdminOverviewDTO } from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { AiAdminOverviewDTO } from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -166,7 +166,7 @@ export function AiGovernancePanel(): React.ReactElement {
           </p>
         )}
         {errorMsg && (
-          <p className="mb-4 rounded bg-[#E32200] px-3 py-2 text-xs font-bold text-white">
+          <p className="mb-4 rounded bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white">
             {errorMsg}
           </p>
         )}
@@ -176,40 +176,40 @@ export function AiGovernancePanel(): React.ReactElement {
             Loading global AI provider registry and model capabilities...
           </p>
         ) : overviewQuery.isError ? (
-          <p className="text-sm text-[#E32200]">
+          <p className="text-sm text-[var(--brand-primary)]">
             Failed to load platform AI overview. Ensure administrator privileges are active.
           </p>
         ) : data ? (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="rounded-[6px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[6px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-semibold uppercase text-[#756D65]">Total Requests</p>
                 <p
-                  className="mt-1 text-2xl font-bold text-[#100D08] dark:text-white"
+                  className="mt-1 text-2xl font-bold text-[var(--brand-ink)] dark:text-white"
                   data-testid="admin-ai-total-requests"
                 >
                   {data.platform_usage_totals.total_requests}
                 </p>
               </div>
-              <div className="rounded-[6px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[6px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-semibold uppercase text-[#756D65]">
                   Total Settled Tokens
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[#100D08] dark:text-white">
+                <p className="mt-1 text-2xl font-bold text-[var(--brand-ink)] dark:text-white">
                   {data.platform_usage_totals.total_tokens.toLocaleString()}
                 </p>
               </div>
-              <div className="rounded-[6px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[6px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-semibold uppercase text-[#756D65]">Images Generated</p>
-                <p className="mt-1 text-2xl font-bold text-[#100D08] dark:text-white">
+                <p className="mt-1 text-2xl font-bold text-[var(--brand-ink)] dark:text-white">
                   {data.platform_usage_totals.total_images}
                 </p>
               </div>
-              <div className="rounded-[6px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[6px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-semibold uppercase text-[#756D65]">
                   Environment & Routing
                 </p>
-                <p className="mt-1 text-sm font-bold text-[#100D08] dark:text-white">
+                <p className="mt-1 text-sm font-bold text-[var(--brand-ink)] dark:text-white">
                   {data.environment_tier ?? "DEV"} ·{" "}
                   {data.sandbox_mode
                     ? "Deterministic Sandbox Fallback Active"
@@ -221,7 +221,7 @@ export function AiGovernancePanel(): React.ReactElement {
             {editingProvider && (
               <form
                 onSubmit={(e) => void handleSaveProviderConfig(e)}
-                className="rounded-[8px] border border-[#E32200] bg-white p-4 text-xs dark:bg-[#100D08]"
+                className="rounded-[8px] border border-[var(--brand-primary)] bg-white p-4 text-xs dark:bg-[var(--brand-ink)]"
               >
                 <h4 className="font-bold uppercase">
                   Configure Platform Provider: {editingProvider}
@@ -275,7 +275,7 @@ export function AiGovernancePanel(): React.ReactElement {
                 <div className="mt-3 flex gap-2">
                   <button
                     type="submit"
-                    className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white"
                   >
                     Save Encrypted Config
                   </button>
@@ -291,7 +291,7 @@ export function AiGovernancePanel(): React.ReactElement {
             )}
 
             <div>
-              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#100D08] dark:text-white">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
                 Registered AI Vendor Adapters
               </h3>
               <div
@@ -303,12 +303,12 @@ export function AiGovernancePanel(): React.ReactElement {
                   return (
                     <div
                       key={p.provider_key}
-                      className="rounded-[6px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]"
+                      className="rounded-[6px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                       data-testid={`admin-ai-provider-${p.provider_key}`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <p className="font-bold text-[#100D08] dark:text-white">
+                          <p className="font-bold text-[var(--brand-ink)] dark:text-white">
                             {p.display_name}
                           </p>
                           <p className="text-xs text-[#756D65]">
@@ -322,12 +322,12 @@ export function AiGovernancePanel(): React.ReactElement {
                       </div>
                       <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
                         {p.supports_text && (
-                          <span className="rounded bg-[#FBEEDB] px-2 py-0.5 text-[#100D08]">
+                          <span className="rounded bg-[#F0FDFA] px-2 py-0.5 text-[var(--brand-ink)]">
                             Text
                           </span>
                         )}
                         {p.supports_structured_json && (
-                          <span className="rounded bg-[#FBEEDB] px-2 py-0.5 text-[#100D08]">
+                          <span className="rounded bg-[#F0FDFA] px-2 py-0.5 text-[var(--brand-ink)]">
                             JSON
                           </span>
                         )}
@@ -359,7 +359,7 @@ export function AiGovernancePanel(): React.ReactElement {
                             setTimeoutInput(String(p.default_timeout_seconds));
                             setRpmInput(String(p.default_rate_limit_rpm ?? 60));
                           }}
-                          className="rounded border px-2 py-1 font-bold hover:border-[#E32200]"
+                          className="rounded border px-2 py-1 font-bold hover:border-[var(--brand-primary)]"
                         >
                           Configure
                         </button>
@@ -367,7 +367,7 @@ export function AiGovernancePanel(): React.ReactElement {
                           type="button"
                           disabled={testingKey === p.provider_key}
                           onClick={() => void handleTestProvider(p.provider_key)}
-                          className="rounded bg-[#100D08] px-2 py-1 font-bold text-white"
+                          className="rounded bg-[var(--brand-ink)] px-2 py-1 font-bold text-white"
                         >
                           {testingKey === p.provider_key ? "Testing..." : "Test Key"}
                         </button>
@@ -382,7 +382,7 @@ export function AiGovernancePanel(): React.ReactElement {
                           <button
                             type="button"
                             onClick={() => void handleClearVaultKey(p.provider_key)}
-                            className="rounded border border-[#E32200]/50 px-2 py-1 font-bold text-[#E32200]"
+                            className="rounded border border-[var(--brand-primary)]/50 px-2 py-1 font-bold text-[var(--brand-primary)]"
                           >
                             Clear Key
                           </button>
@@ -395,7 +395,7 @@ export function AiGovernancePanel(): React.ReactElement {
             </div>
 
             <div>
-              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#100D08] dark:text-white">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
                 Model Capability & Pricing Verification Matrix
               </h3>
               <DataTable
@@ -410,7 +410,7 @@ export function AiGovernancePanel(): React.ReactElement {
                     exportValue: (m) => `${m.display_name} (${m.provider_key}/${m.model_key})`,
                     render: (m) => (
                       <div>
-                        <div className="font-semibold text-[#100D08] dark:text-white">
+                        <div className="font-semibold text-[var(--brand-ink)] dark:text-white">
                           {m.display_name}
                         </div>
                         <div className="font-mono text-[11px] text-[#756D65]">
@@ -472,7 +472,7 @@ export function AiGovernancePanel(): React.ReactElement {
                             onClick={() => void handleSetDefaultModel(m.id!, true, true)}
                             className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                               m.is_default_for_modality
-                                ? "bg-[#E32200] text-white"
+                                ? "bg-[var(--brand-primary)] text-white"
                                 : "border"
                             }`}
                           >

@@ -477,11 +477,10 @@ async def get_public_status_page(db: AsyncSession) -> dict[str, Any]:
     settings = get_settings()
     env_key = settings.normalized_env_tier
 
-    # Latest known availability per core customer-facing service
+    # Latest known availability per core customer-facing service (excludes internal Admin/Partner services)
     core_services = (
         ("backend-api", "API Gateway"),
-        ("web-customer", "Customer & Agency Portal"),
-        ("web-admin", "Admin Control Center"),
+        ("web-customer", "Customer Portal"),
         ("email-service", "Email & Notifications"),
         ("celery-worker", "Publishing & Automation Workers"),
     )
@@ -525,7 +524,7 @@ async def get_public_status_page(db: AsyncSession) -> dict[str, Any]:
             {
                 "service_key": key,
                 "display_name": label,
-                "status": latest.status if latest else "UNAVAILABLE",
+                "status": latest.status if latest else "PENDING",
                 "last_checked_at": latest.checked_at.isoformat() if latest else None,
                 "historical_availability_pct": round((healthy_cnt / total_cnt) * 100, 2)
                 if total_cnt
@@ -575,13 +574,21 @@ async def get_public_status_page(db: AsyncSession) -> dict[str, Any]:
     ]
 
     maintenances = await list_maintenance_announcements(db, public_only=True, limit=10)
-    overall = "OPERATIONAL"
-    if any(i["severity"] == "SEV1_CRITICAL" for i in active_incidents):
+    service_statuses_only = [s["status"] for s in service_statuses]
+    if any(i["severity"] == "SEV1_CRITICAL" for i in active_incidents) or any(
+        st in ("OUTAGE", "DOWN") for st in service_statuses_only
+    ):
         overall = "MAJOR_OUTAGE"
-    elif active_incidents:
+    elif active_incidents or any(st in ("DEGRADED", "UNHEALTHY") for st in service_statuses_only):
         overall = "DEGRADED_PERFORMANCE"
-    elif any(m.status == MaintenanceStatus.IN_PROGRESS.value for m in maintenances):
+    elif any(m.status == MaintenanceStatus.IN_PROGRESS.value for m in maintenances) or any(
+        st == "MAINTENANCE" for st in service_statuses_only
+    ):
         overall = "MAINTENANCE"
+    elif all(s["last_checked_at"] is None for s in service_statuses):
+        overall = "PENDING"
+    else:
+        overall = "OPERATIONAL"
 
     return {
         "overall_status": overall,

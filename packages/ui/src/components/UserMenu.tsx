@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { usePwaInstall } from "./PwaRegistrar";
 import { ThemeToggle } from "./ThemeToggle";
+import { Button } from "./Button";
 
 export interface UserMenuQuickLink {
   id: string;
@@ -98,8 +99,8 @@ export function UserMenu({
     statusTone === "success"
       ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200"
       : statusTone === "brand"
-        ? "bg-[#330033] text-white dark:bg-[#E32200]"
-        : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#26201A] dark:text-white";
+        ? "bg-[#330033] text-white dark:bg-[#0F766E]"
+        : "bg-[#F0FDFA] text-[#0F172A] dark:bg-[#1E293B] dark:text-white";
 
   return (
     <div ref={containerRef} className="relative inline-flex shrink-0">
@@ -112,11 +113,11 @@ export function UserMenu({
         aria-controls={open ? menuId : undefined}
         aria-label={`Account menu for ${email}`}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-10 max-w-[200px] items-center gap-2 rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB] px-2.5 text-xs font-bold text-[#100D08] shadow-xs transition-colors hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:border-white/15 dark:bg-[#26201A] dark:text-white dark:hover:border-[#E32200]"
+        className="inline-flex min-h-10 max-w-[200px] items-center gap-2 rounded-[8px] border border-[#0F172A]/15 bg-[#F0FDFA] px-2.5 text-xs font-bold text-[#0F172A] shadow-xs transition-colors hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E]"
       >
         <span
           aria-hidden="true"
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E32200] text-white"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-white"
         >
           <svg
             viewBox="0 0 24 24"
@@ -152,13 +153,13 @@ export function UserMenu({
           role="menu"
           aria-label="Account actions"
           data-testid="user-menu-dropdown"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(calc(100vw-1.5rem),20rem)] max-w-80 origin-top-right rounded-[10px] border border-[#100D08]/15 bg-white p-2 shadow-xl dark:border-white/15 dark:bg-[#181410]"
+          className="absolute right-0 top-full z-50 mt-2 w-[min(calc(100vw-1.5rem),20rem)] max-w-80 origin-top-right rounded-[10px] border border-[#0F172A]/15 bg-white p-2 shadow-xl dark:border-white/15 dark:bg-[#090D16]"
         >
-          <div className="border-b border-[#100D08]/10 px-2.5 py-2.5 dark:border-white/10">
+          <div className="border-b border-[#0F172A]/10 px-2.5 py-2.5 dark:border-white/10">
             <div className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E32200]/10 text-[#E32200] dark:bg-[#E32200]/20"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#0F766E]/20"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -175,13 +176,13 @@ export function UserMenu({
               </span>
               <div className="min-w-0 flex-1">
                 {displayName ? (
-                  <p className="truncate text-sm font-bold text-[#100D08] dark:text-white">
+                  <p className="truncate text-sm font-bold text-[#0F172A] dark:text-white">
                     {displayName}
                   </p>
                 ) : null}
                 <p
                   data-testid={emailTestId}
-                  className="truncate text-xs font-medium text-[#100D08]/75 dark:text-white/75"
+                  className="truncate text-xs font-medium text-[#0F172A]/75 dark:text-white/75"
                 >
                   {email}
                 </p>
@@ -190,14 +191,14 @@ export function UserMenu({
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 {organizationLabel ? (
-                  <span className="max-w-full truncate rounded-[6px] border border-[#100D08]/10 bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-bold text-[#100D08]/85 dark:border-white/10 dark:bg-[#26201A] dark:text-white/85">
+                  <span className="max-w-full truncate rounded-[6px] border border-[#0F172A]/10 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-bold text-[#0F172A]/85 dark:border-white/10 dark:bg-[#1E293B] dark:text-white/85">
                     {organizationLabel}
                   </span>
                 ) : null}
                 {roleLabel ? (
                   <span
                     title={`Permission role: ${roleLabel}`}
-                    className="rounded-[6px] border border-[#E32200]/20 bg-[#E32200]/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#94122C] uppercase dark:border-[#FF9408]/30 dark:bg-[#FF9408]/15 dark:text-[#FF9408]"
+                    className="rounded-[6px] border border-[#0F766E]/20 bg-[#0F766E]/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#134E4A] uppercase dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]"
                   >
                     {formatRoleLabel(roleLabel)}
                   </span>
@@ -215,13 +216,13 @@ export function UserMenu({
           </div>
 
           {showThemeToggle ? (
-            <div className="border-b border-[#100D08]/10 py-1 dark:border-white/10">
-              <div className="flex min-h-9 w-full items-center justify-between gap-2 rounded-[6px] px-2.5 text-xs font-semibold text-[#100D08] dark:text-white">
+            <div className="border-b border-[#0F172A]/10 py-1 dark:border-white/10">
+              <div className="flex min-h-9 w-full items-center justify-between gap-2 rounded-[6px] px-2.5 text-xs font-semibold text-[#0F172A] dark:text-white">
                 <span className="flex items-center gap-2">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
-                    className="h-4 w-4 shrink-0 text-[#E32200]"
+                    className="h-4 w-4 shrink-0 text-[#0F766E]"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
@@ -246,7 +247,7 @@ export function UserMenu({
           ) : null}
 
           {quickLinks.length > 0 ? (
-            <div className="border-b border-[#100D08]/10 py-1 dark:border-white/10">
+            <div className="border-b border-[#0F172A]/10 py-1 dark:border-white/10">
               {quickLinks.map((link) => (
                 <button
                   key={link.id}
@@ -257,10 +258,10 @@ export function UserMenu({
                     setOpen(false);
                     link.onSelect();
                   }}
-                  className="flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2.5 text-left text-xs font-semibold text-[#100D08] transition-colors hover:bg-[#FBEEDB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] dark:text-white dark:hover:bg-[#26201A]"
+                  className="flex min-h-9 w-full items-center gap-2 rounded-[6px] px-2.5 text-left text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F0FDFA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white dark:hover:bg-[#1E293B]"
                 >
                   {link.icon ? (
-                    <span aria-hidden="true" className="shrink-0 text-[#E32200]">
+                    <span aria-hidden="true" className="shrink-0 text-[#0F766E]">
                       {link.icon}
                     </span>
                   ) : null}
@@ -280,40 +281,41 @@ export function UserMenu({
                   setOpen(false);
                   void promptInstall();
                 }}
-                className="flex min-h-9 w-full items-center justify-between rounded-[6px] px-2.5 text-left text-xs font-semibold text-[#100D08] transition-colors hover:bg-[#FBEEDB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] dark:text-white dark:hover:bg-[#26201A]"
+                className="flex min-h-9 w-full items-center justify-between rounded-[6px] px-2.5 text-left text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F0FDFA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white dark:hover:bg-[#1E293B]"
               >
                 <span>Install App (PWA)</span>
-                <span aria-hidden="true" className="text-[#E32200]">↓</span>
+                <span aria-hidden="true" className="text-[#0F766E]">↓</span>
               </button>
             ) : null}
-            <button
-              type="button"
+            <Button
               role="menuitem"
               data-testid={logoutTestId}
-              disabled={signingOut}
-              aria-busy={signingOut}
+              loading={signingOut}
+              loadingLabel="Signing out"
+              variant="ghost"
+              fullWidth
               onClick={() => {
                 setOpen(false);
                 onSignOut();
               }}
-              className="flex min-h-10 w-full items-center justify-between rounded-[6px] px-2.5 text-left text-xs font-bold tracking-wider text-[#E32200] uppercase transition-colors hover:bg-[#E32200] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] disabled:opacity-50"
+              trailingIcon={
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" x2="9" y1="12" y2="12" />
+                </svg>
+              }
+              className="justify-between text-[#0F766E] hover:bg-[#0F766E] hover:text-white"
             >
-              <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" x2="9" y1="12" y2="12" />
-              </svg>
-            </button>
+              {signingOut ? "Signing out..." : "Sign Out"}
+            </Button>
           </div>
         </div>
       ) : null}

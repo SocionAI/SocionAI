@@ -20,6 +20,7 @@ from app.core.exceptions import (
     ValidationException,
 )
 from app.modules.billing.gateways.factory import get_payment_gateway
+from app.modules.billing.gateways.mock import SandboxMockPaymentGatewayAdapter
 from app.modules.billing.models import (
     BillingAddress,
     BillingCycle,
@@ -163,7 +164,11 @@ async def list_subscription_plans(
         .where(SubscriptionPlan.is_deleted.is_(False))
     )
     if is_public_only:
-        stmt = stmt.where(SubscriptionPlan.is_public.is_(True))
+        stmt = stmt.where(
+            SubscriptionPlan.is_public.is_(True),
+            ~SubscriptionPlan.code.ilike("E2E_%"),
+            ~SubscriptionPlan.name.ilike("E2E %"),
+        )
     if not include_inactive:
         stmt = stmt.where(SubscriptionPlan.is_active.is_(True))
     stmt = stmt.order_by(SubscriptionPlan.tier_level.asc(), SubscriptionPlan.price.asc())
@@ -380,6 +385,11 @@ async def create_checkout_session(
     plan = await get_subscription_plan_by_code(db, dto.plan_code)
     if not plan.is_active:
         raise ValidationException("The selected subscription plan is currently unavailable.")
+    if dto.billing_cycle != plan.billing_cycle:
+        raise ValidationException("Select a plan with the requested billing interval.")
+    gateway = get_payment_gateway(dto.payment_provider)
+    is_sandbox = isinstance(gateway, SandboxMockPaymentGatewayAdapter)
+    payment_provider = "mock" if is_sandbox else dto.payment_provider.lower()
 
     # Validate coupon if provided
     discount_amount = Decimal("0.00")
@@ -399,9 +409,17 @@ async def create_checkout_session(
     profile = await get_or_create_billing_profile(
         db, organization_id, org_legal_name, org_billing_email
     )
+    if not is_sandbox and (
+        not profile.gateway_customer_id or profile.default_payment_provider != payment_provider
+    ):
+        customer = await gateway.create_customer(
+            str(organization_id), org_legal_name, org_billing_email
+        )
+        profile.gateway_customer_id = customer.gateway_customer_id
+        profile.default_payment_provider = payment_provider
 
     now = datetime.now(timezone.utc)
-    is_trial = plan.trial_days > 0
+    is_trial = is_sandbox and plan.trial_days > 0
     trial_start = now if is_trial else None
     trial_end = (now + timedelta(days=plan.trial_days)) if is_trial else None
 
@@ -426,10 +444,11 @@ async def create_checkout_session(
         # Record upgrade/change in history
         prev_status = existing_sub.status
         prev_plan = existing_sub.plan_id
-        existing_sub.plan_id = plan.id
-        existing_sub.billing_cycle = dto.billing_cycle
-        existing_sub.unit_price = final_unit_price
-        existing_sub.currency = plan.currency
+        if is_sandbox:
+            existing_sub.plan_id = plan.id
+            existing_sub.billing_cycle = dto.billing_cycle
+            existing_sub.unit_price = final_unit_price
+            existing_sub.currency = plan.currency
         sub = existing_sub
 
         hist = SubscriptionHistory(
@@ -437,9 +456,9 @@ async def create_checkout_session(
             previous_status=prev_status,
             new_status=sub.status,
             previous_plan_id=prev_plan,
-            new_plan_id=plan.id,
+            new_plan_id=sub.plan_id,
             changed_by=actor_user_id,
-            reason="Subscription plan change",
+            reason="Sandbox subscription plan change" if is_sandbox else "Paid checkout staged",
         )
         db.add(hist)
     else:
@@ -454,7 +473,7 @@ async def create_checkout_session(
             trial_end_at=trial_end,
             current_period_start=now,
             current_period_end=period_end,
-            payment_provider=dto.payment_provider,
+            payment_provider=payment_provider,
             metadata_payload={"coupon_code": dto.coupon_code} if dto.coupon_code else {},
         )
         db.add(sub)
@@ -471,7 +490,7 @@ async def create_checkout_session(
         db.add(hist)
 
     # If coupon used, record redemption
-    if coupon_obj and sub:
+    if coupon_obj and sub and is_sandbox:
         redemption = CouponRedemption(
             coupon_id=coupon_obj.id,
             organization_id=organization_id,
@@ -483,7 +502,6 @@ async def create_checkout_session(
         coupon_obj.times_redeemed += 1
 
     # Call payment gateway adapter
-    gateway = get_payment_gateway(dto.payment_provider)
     checkout_res = await gateway.create_checkout_session(
         customer_id=profile.gateway_customer_id or str(profile.id),
         plan_code=plan.code,
@@ -494,7 +512,23 @@ async def create_checkout_session(
         metadata={"subscription_id": str(sub.id), "organization_id": str(organization_id)},
     )
 
-    sub.gateway_subscription_id = checkout_res.session_id
+    if is_sandbox:
+        sub.gateway_subscription_id = checkout_res.session_id
+    else:
+        sub.metadata_payload = {
+            **(sub.metadata_payload or {}),
+            "pending_checkout": {
+                "session_id": checkout_res.session_id,
+                "provider": payment_provider,
+                "plan_id": str(plan.id),
+                "billing_cycle": dto.billing_cycle,
+                "amount_due": str(final_unit_price),
+                "currency": plan.currency,
+                "actor_user_id": str(actor_user_id) if actor_user_id else None,
+                "coupon_id": str(coupon_obj.id) if coupon_obj else None,
+                "discount_amount": str(discount_amount),
+            },
+        }
     plan_name = plan.name
     plan_price = plan.price
     plan_currency = plan.currency
@@ -503,7 +537,7 @@ async def create_checkout_session(
     sub_period_end = sub.current_period_end
 
     invoice: Invoice | None = None
-    if dto.payment_provider.lower() == "mock":
+    if is_sandbox:
         invoice = await generate_invoice(
             db=db,
             organization_id=organization_id,
@@ -542,6 +576,8 @@ async def create_checkout_session(
         "amount_due": str(final_unit_price),
         "currency": plan_currency,
         "discount_applied": str(discount_amount),
+        "payment_provider": payment_provider,
+        "payment_state": "sandbox_confirmed" if is_sandbox else "awaiting_payment",
     }
     if invoice is not None:
         response_payload["invoice_id"] = str(invoice.id)
@@ -562,6 +598,12 @@ async def cancel_subscription(
 
     if sub.status in [SubscriptionStatus.CANCELLED.value, SubscriptionStatus.EXPIRED.value]:
         raise ValidationException("Subscription is already cancelled or expired.")
+    if sub.payment_provider != "mock":
+        raise BasePlatformException(
+            message="Provider cancellation is not available here yet. Contact billing support to cancel your subscription.",
+            code="BILLING_CANCELLATION_UNAVAILABLE",
+            status_code=503,
+        )
 
     prev_status = sub.status
     now = datetime.now(timezone.utc)
@@ -595,6 +637,8 @@ async def transition_subscription_status(
     reason: str | None = None,
     changed_by: uuid.UUID | None = None,
     payload: dict[str, Any] | None = None,
+    *,
+    auto_commit: bool = True,
 ) -> CustomerSubscription:
     """
     Transitions subscription state and enforces lifecycle policies (e.g., dunning grace periods).
@@ -629,16 +673,27 @@ async def transition_subscription_status(
         payload=payload,
     )
     db.add(hist)
-    await db.commit()
-    await db.refresh(sub)
+    if auto_commit:
+        await db.commit()
+        await db.refresh(sub)
+    else:
+        await db.flush()
     return sub
 
 
 async def renew_subscription(
     db: AsyncSession,
     subscription_id: uuid.UUID,
+    *,
+    payment_verified: bool = False,
 ) -> CustomerSubscription:
     """Extends the billing period for an active subscription and resets period boundaries."""
+    if not payment_verified:
+        raise BasePlatformException(
+            message="Subscription renewal requires verified payment.",
+            code="PAYMENT_CONFIRMATION_REQUIRED",
+            status_code=409,
+        )
     stmt = (
         select(CustomerSubscription)
         .options(selectinload(CustomerSubscription.plan))
@@ -787,8 +842,21 @@ async def create_entitlement_override(
     subscription_id: uuid.UUID,
     dto: SubscriptionEntitlementOverrideCreateDTO,
     actor_user_id: uuid.UUID | None = None,
+    *,
+    organization_id: uuid.UUID,
 ) -> SubscriptionEntitlementOverride:
     """Creates an administrative feature or quota override for custom enterprise contracts."""
+    subscription = (
+        await db.execute(
+            select(CustomerSubscription).where(
+                CustomerSubscription.id == subscription_id,
+                CustomerSubscription.organization_id == organization_id,
+                CustomerSubscription.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if subscription is None:
+        raise ResourceNotFoundException("CustomerSubscription", str(subscription_id))
     override = SubscriptionEntitlementOverride(
         subscription_id=subscription_id,
         feature_key=dto.feature_key,
@@ -1074,6 +1142,7 @@ async def handle_payment_webhook(
     now = datetime.now(timezone.utc)
 
     # State transition based on webhook event type
+    transition_errors: list[str] = []
     try:
         sub_id_str = result.gateway_subscription_id or result.raw_payload.get("data", {}).get(
             "subscription_id"
@@ -1091,6 +1160,7 @@ async def handle_payment_webhook(
                     )
                 except Exception as ex:
                     logger.warning(f"Could not transition subscription {sub_id_str}: {ex}")
+                    transition_errors.append(str(ex))
 
         elif result.event_type in ["invoice.payment_failed", "payment.failed"]:
             if sub_id_str:
@@ -1105,6 +1175,7 @@ async def handle_payment_webhook(
                     )
                 except Exception as ex:
                     logger.warning(f"Could not transition subscription {sub_id_str}: {ex}")
+                    transition_errors.append(str(ex))
 
         elif result.event_type in ["customer.subscription.deleted"]:
             if sub_id_str:
@@ -1119,8 +1190,21 @@ async def handle_payment_webhook(
                     )
                 except Exception as ex:
                     logger.warning(f"Could not transition subscription {sub_id_str}: {ex}")
+                    transition_errors.append(str(ex))
+
+        if transition_errors:
+            webhook_event.is_processed = False
+            webhook_event.processing_error = "; ".join(transition_errors)
+            await db.commit()
+            return {
+                "status": "transition_failed",
+                "event_id": result.event_id,
+                "event_type": result.event_type,
+                "error": webhook_event.processing_error,
+            }
 
         webhook_event.is_processed = True
+        webhook_event.processing_error = None
         webhook_event.processed_at = now
         await db.commit()
     except Exception as exc:

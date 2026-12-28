@@ -58,17 +58,17 @@ export function ThemeToggle({
             : "Light Mode. Switch to Dark Mode"
         }
         title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-        className={`inline-flex shrink-0 items-center gap-2 rounded-full p-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${className}`}
+        className={`inline-flex shrink-0 items-center gap-2 rounded-full p-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${className}`}
       >
-        <span className="text-[11px] font-semibold text-[#100D08]/70 dark:text-white/75">
+        <span className="text-[11px] font-semibold text-[#0F172A]/70 dark:text-white/75">
           {isDark ? "Dark" : "Light"}
         </span>
         <span
           aria-hidden="true"
           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
             isDark
-              ? "border-[#E32200] bg-[#E32200]"
-              : "border-[#100D08]/20 bg-[#E5DDD2] dark:border-white/20 dark:bg-[#26201A]"
+              ? "border-[#0F766E] bg-[#0F766E]"
+              : "border-[#0F172A]/20 bg-[#CBD5E1] dark:border-white/20 dark:bg-[#1E293B]"
           }`}
         >
           <span
@@ -87,19 +87,15 @@ export function ThemeToggle({
       onClick={handleToggle}
       data-testid="theme-toggle"
       aria-pressed={isDark}
-      aria-label={
-        isDark
-          ? "Dark Mode. Switch to Light Mode"
-          : "Light Mode. Switch to Dark Mode"
-      }
+      aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-      className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[8px] border border-[#100D08]/15 bg-[#FAF8F5] px-3 text-xs font-bold text-[#100D08] shadow-xs transition-colors hover:border-[#E32200] hover:bg-[#FBEEDB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:border-white/15 dark:bg-[#26201A] dark:text-white dark:hover:border-[#E32200] dark:hover:bg-[#322920] ${className}`}
+      className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A] shadow-xs transition-all duration-200 hover:border-[#0F766E] hover:bg-[#F0FDFA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E] dark:hover:bg-[#334155] ${className}`}
     >
       {isDark ? (
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="h-4 w-4 text-[#FF9408]"
+          className="h-5 w-5 text-[#F59E0B] transition-transform duration-200"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -112,7 +108,7 @@ export function ThemeToggle({
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="h-4 w-4 text-[#E32200]"
+          className="h-5 w-5 text-[#0F766E] transition-transform duration-200"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -130,9 +126,6 @@ export function ThemeToggle({
           <path d="m19.07 4.93-1.41 1.41" />
         </svg>
       )}
-      <span className="whitespace-nowrap">
-        {isDark ? "Dark Mode" : "Light Mode"}
-      </span>
     </button>
   );
 }

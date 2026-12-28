@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@damco/config/tsconfig.library.json",
+  "extends": "@socion/config/tsconfig.library.json",
   "compilerOptions": {
     "types": ["node", "react", "react-dom"]
   },

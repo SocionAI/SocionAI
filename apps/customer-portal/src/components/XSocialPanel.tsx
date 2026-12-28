@@ -10,8 +10,8 @@ import type {
   XPost,
   XSearchMonitor,
   XStatusSummary,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -46,7 +46,7 @@ export function XSocialPanel(): React.ReactElement {
   const [scheduledAt, setScheduledAt] = useState("");
 
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-  const [searchQueryText, setSearchQueryText] = useState("DAMCO marketing automation");
+  const [searchQueryText, setSearchQueryText] = useState("SocionAI marketing automation");
   const [monitorLabel, setMonitorLabel] = useState("Brand Mentions 7D");
   const [monitorBudget, setMonitorBudget] = useState("100");
   const [searchResultsPreview, setSearchResultsPreview] = useState<Array<Record<string, unknown>>>([]);
@@ -272,7 +272,7 @@ export function XSocialPanel(): React.ReactElement {
     setErrorMsg(null);
     setFeedback(null);
     if (!activeMapBusinessId || !activeAccountId) {
-      setErrorMsg("Select a DAMCO Business and connected X account to map.");
+      setErrorMsg("Select a SocionAI Business and connected X account to map.");
       return;
     }
     try {
@@ -288,7 +288,7 @@ export function XSocialPanel(): React.ReactElement {
         },
       });
       await invalidateXQueries();
-      setFeedback("Mapped X account to DAMCO business cleanly.");
+      setFeedback("Mapped X account to SocionAI business cleanly.");
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to map X account.");
     }
@@ -564,7 +564,7 @@ export function XSocialPanel(): React.ReactElement {
           </span>
         </div>
 
-        <div className="mt-4 rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB]/50 p-4 dark:border-white/15 dark:bg-[#1E1914]">
+        <div className="mt-4 rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA]/50 p-4 dark:border-white/15 dark:bg-[#1E1914]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="flex cursor-pointer items-center gap-2 text-xs font-bold">
               <input
@@ -580,7 +580,7 @@ export function XSocialPanel(): React.ReactElement {
                 type="button"
                 data-testid="x-connect-btn"
                 onClick={() => void handleOAuthConnect()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-ink)]"
               >
                 Connect X Account (PKCE)
               </button>
@@ -588,7 +588,7 @@ export function XSocialPanel(): React.ReactElement {
                 type="button"
                 data-testid="x-sync-mentions-btn"
                 onClick={() => void handleSyncMentions()}
-                className="rounded-[6px] border border-[#100D08] px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#100D08] hover:text-white dark:border-white dark:hover:bg-white dark:hover:text-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)] px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[var(--brand-ink)] hover:text-white dark:border-white dark:hover:bg-white dark:hover:text-[var(--brand-ink)]"
               >
                 Sync Mentions
               </button>
@@ -596,7 +596,7 @@ export function XSocialPanel(): React.ReactElement {
                 type="button"
                 data-testid="x-sync-analytics-btn"
                 onClick={() => void handleSyncAnalytics()}
-                className="rounded-[6px] border border-[#100D08] px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[#100D08] hover:text-white dark:border-white dark:hover:bg-white dark:hover:text-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)] px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[var(--brand-ink)] hover:text-white dark:border-white dark:hover:bg-white dark:hover:text-[var(--brand-ink)]"
               >
                 Sync Metrics
               </button>
@@ -611,7 +611,7 @@ export function XSocialPanel(): React.ReactElement {
                 placeholder="X App Client ID"
                 value={byokClientId}
                 onChange={(e) => setByokClientId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#14100C]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#14100C]"
               />
               <input
                 type="password"
@@ -619,13 +619,13 @@ export function XSocialPanel(): React.ReactElement {
                 placeholder="X App Client Secret (AES-GCM)"
                 value={byokClientSecret}
                 onChange={(e) => setByokClientSecret(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#14100C]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#14100C]"
               />
               <select
                 aria-label="X API Tier"
                 value={byokApiTier}
                 onChange={(e) => setByokApiTier(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs font-bold dark:border-white/25 dark:bg-[#14100C]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-xs font-bold dark:border-white/25 dark:bg-[#14100C]"
               >
                 <option value="PAY_PER_USE">PAY_PER_USE</option>
                 <option value="BASIC">BASIC</option>
@@ -636,7 +636,7 @@ export function XSocialPanel(): React.ReactElement {
                 type="button"
                 data-testid="x-save-byok-btn"
                 onClick={() => void handleSaveByok()}
-                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Save / Rotate BYOK
               </button>
@@ -650,7 +650,7 @@ export function XSocialPanel(): React.ReactElement {
           </p>
         )}
         {errorMsg && (
-          <p className="mt-3 rounded-[6px] border border-[#E32200]/40 bg-[#E32200]/10 p-2.5 text-xs font-semibold text-[#E32200]">
+          <p className="mt-3 rounded-[6px] border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-2.5 text-xs font-semibold text-[var(--brand-primary)]">
             {errorMsg}
           </p>
         )}
@@ -671,8 +671,8 @@ export function XSocialPanel(): React.ReactElement {
                 onClick={() => setSelectedAccountId(acct.id)}
                 className={`cursor-pointer rounded-[8px] border p-3 ${
                   activeAccountId === acct.id
-                    ? "border-[#E32200] bg-[#FBEEDB]/60 dark:bg-[#26201A]"
-                    : "border-[#100D08]/15 dark:border-white/15"
+                    ? "border-[var(--brand-primary)] bg-[#F0FDFA]/60 dark:bg-[#1E293B]"
+                    : "border-[var(--brand-ink)]/15 dark:border-white/15"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -696,10 +696,10 @@ export function XSocialPanel(): React.ReactElement {
 
             <form
               onSubmit={(e) => void handleCreateMapping(e)}
-              className="mt-4 grid gap-2 border-t border-[#100D08]/10 pt-3 dark:border-white/10"
+              className="mt-4 grid gap-2 border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10"
             >
               <p className="text-xs font-bold uppercase tracking-wider opacity-75">
-                Map X Account to DAMCO Business / Branch
+                Map X Account to SocionAI Business / Branch
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <select
@@ -707,7 +707,7 @@ export function XSocialPanel(): React.ReactElement {
                   data-testid="x-map-business-select"
                   value={activeMapBusinessId}
                   onChange={(e) => setMapBusinessId(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 >
                   {(businessesQuery.data ?? []).map((b) => (
                     <option key={b.id} value={b.id}>
@@ -719,7 +719,7 @@ export function XSocialPanel(): React.ReactElement {
                   aria-label="Map Branch"
                   value={mapBranchId}
                   onChange={(e) => setMapBranchId(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 >
                   <option value="">All Branches (Business Default)</option>
                   {(branchesQuery.data ?? []).map((loc) => (
@@ -732,7 +732,7 @@ export function XSocialPanel(): React.ReactElement {
               <button
                 type="submit"
                 data-testid="x-map-submit-btn"
-                className="w-fit rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="w-fit rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Save Mapping
               </button>
@@ -757,7 +757,7 @@ export function XSocialPanel(): React.ReactElement {
                 data-testid="x-post-business-select"
                 value={activePostBusinessId}
                 onChange={(e) => setPostBusinessId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-2.5 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-2.5 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
               >
                 {(businessesQuery.data ?? []).map((b) => (
                   <option key={b.id} value={b.id}>
@@ -770,7 +770,7 @@ export function XSocialPanel(): React.ReactElement {
                 data-testid="x-post-type-select"
                 value={postType}
                 onChange={(e) => setPostType(e.target.value as XPostTypeOption)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-white/25 dark:bg-[#181410]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-white/25 dark:bg-[#090D16]"
               >
                 <option value="SINGLE">SINGLE POST</option>
                 <option value="MEDIA">MEDIA POST</option>
@@ -782,7 +782,7 @@ export function XSocialPanel(): React.ReactElement {
                 aria-label="Reply Settings"
                 value={replySettings}
                 onChange={(e) => setReplySettings(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-2.5 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-2.5 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
               >
                 <option value="everyone">Everyone can reply</option>
                 <option value="following">Following only</option>
@@ -797,7 +797,7 @@ export function XSocialPanel(): React.ReactElement {
                 placeholder="In-Reply-To Tweet ID"
                 value={replyToId}
                 onChange={(e) => setReplyToId(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
               />
             )}
             {postType === "QUOTE" && (
@@ -806,7 +806,7 @@ export function XSocialPanel(): React.ReactElement {
                 placeholder="Quote Tweet ID"
                 value={quoteTweetId}
                 onChange={(e) => setQuoteTweetId(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
               />
             )}
 
@@ -824,14 +824,14 @@ export function XSocialPanel(): React.ReactElement {
                         copy[idx] = e.target.value;
                         setThreadSegments(copy);
                       }}
-                      className="w-full rounded-[6px] border border-[#100D08]/25 p-2 text-xs dark:border-white/25 dark:bg-[#181410]"
+                      className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 p-2 text-xs dark:border-white/25 dark:bg-[#090D16]"
                     />
                   </div>
                 ))}
                 <button
                   type="button"
                   onClick={() => setThreadSegments((prev) => [...prev, ""])}
-                  className="text-xs font-bold text-[#E32200] hover:underline"
+                  className="text-xs font-bold text-[var(--brand-primary)] hover:underline"
                 >
                   + Add Thread Tweet
                 </button>
@@ -844,7 +844,7 @@ export function XSocialPanel(): React.ReactElement {
                   placeholder={`Write X post... (max ${charCap} chars; standard X API v2 cannot edit after publish)`}
                   value={postText}
                   onChange={(e) => setPostText(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 p-2.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 p-2.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 />
                 <p className="text-right text-[11px] font-semibold opacity-70">
                   {postText.length} / {charCap} chars
@@ -857,7 +857,7 @@ export function XSocialPanel(): React.ReactElement {
                 aria-label="Media Category"
                 value={mediaCategory}
                 onChange={(e) => setMediaCategory(e.target.value as XMediaCatOption)}
-                className="rounded-[6px] border border-[#100D08]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
               >
                 <option value="tweet_image">{"Image (≤5MB)"}</option>
                 <option value="tweet_gif">{"GIF (≤15MB)"}</option>
@@ -868,13 +868,13 @@ export function XSocialPanel(): React.ReactElement {
                 placeholder="https://cdn.example.com/asset.png"
                 value={mediaSourceUrl}
                 onChange={(e) => setMediaSourceUrl(e.target.value)}
-                className="sm:col-span-2 rounded-[6px] border border-[#100D08]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="sm:col-span-2 rounded-[6px] border border-[var(--brand-ink)]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
               />
               <button
                 type="button"
                 data-testid="x-upload-media-btn"
                 onClick={() => void handleAttachMediaUrl()}
-                className="rounded-[6px] border border-[#100D08] px-2 py-1 text-xs font-bold hover:bg-[#100D08] hover:text-white dark:border-white"
+                className="rounded-[6px] border border-[var(--brand-ink)] px-2 py-1 text-xs font-bold hover:bg-[var(--brand-ink)] hover:text-white dark:border-white"
               >
                 Attach v2 Media ({attachedMediaIds.length})
               </button>
@@ -894,12 +894,12 @@ export function XSocialPanel(): React.ReactElement {
                 aria-label="Schedule At"
                 value={scheduledAt}
                 onChange={(e) => setScheduledAt(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
               />
               <button
                 type="submit"
                 data-testid="x-submit-post-btn"
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-ink)]"
               >
                 Submit Post
               </button>
@@ -920,7 +920,7 @@ export function XSocialPanel(): React.ReactElement {
             <div
               key={p.id}
               data-testid={`x-post-row-${p.id}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#100D08]/15 p-3 dark:border-white/15"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
             >
               <div>
                 <div className="flex items-center gap-2">
@@ -943,7 +943,7 @@ export function XSocialPanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => void handleRetryPost(p.id)}
-                    className="rounded-[6px] bg-[#100D08] px-3 py-1 text-xs font-bold text-white"
+                    className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1 text-xs font-bold text-white"
                   >
                     Retry Thread
                   </button>
@@ -952,7 +952,7 @@ export function XSocialPanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => void handleDeletePost(p.id)}
-                    className="rounded-[6px] border border-[#E32200] px-3 py-1 text-xs font-bold text-[#E32200] hover:bg-[#E32200] hover:text-white"
+                    className="rounded-[6px] border border-[var(--brand-primary)] px-3 py-1 text-xs font-bold text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white"
                   >
                     Delete
                   </button>
@@ -981,7 +981,7 @@ export function XSocialPanel(): React.ReactElement {
             {(mentionsQuery.data ?? []).map((m) => (
               <div
                 key={m.id}
-                className="space-y-2 rounded-[8px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                className="space-y-2 rounded-[8px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold">
@@ -991,7 +991,7 @@ export function XSocialPanel(): React.ReactElement {
                 </div>
                 <p className="text-xs">{m.text}</p>
                 {m.reply_text && (
-                  <p className="rounded bg-[#FBEEDB]/70 p-2 text-xs font-semibold dark:bg-[#26201A]">
+                  <p className="rounded bg-[#F0FDFA]/70 p-2 text-xs font-semibold dark:bg-[#1E293B]">
                     Reply sent: {m.reply_text}
                   </p>
                 )}
@@ -1004,7 +1004,7 @@ export function XSocialPanel(): React.ReactElement {
                         m.liked_by_account ? "unlike" : "like"
                       )
                     }
-                    className="rounded-[6px] border border-[#100D08]/30 px-2.5 py-1 text-xs font-bold dark:border-white/30"
+                    className="rounded-[6px] border border-[var(--brand-ink)]/30 px-2.5 py-1 text-xs font-bold dark:border-white/30"
                   >
                     {m.liked_by_account ? "Unlike" : "Manual Like"}
                   </button>
@@ -1016,7 +1016,7 @@ export function XSocialPanel(): React.ReactElement {
                         m.reposted_by_account ? "unrepost" : "repost"
                       )
                     }
-                    className="rounded-[6px] border border-[#100D08]/30 px-2.5 py-1 text-xs font-bold dark:border-white/30"
+                    className="rounded-[6px] border border-[var(--brand-ink)]/30 px-2.5 py-1 text-xs font-bold dark:border-white/30"
                   >
                     {m.reposted_by_account ? "Undo Repost" : "Manual Repost"}
                   </button>
@@ -1029,12 +1029,12 @@ export function XSocialPanel(): React.ReactElement {
                     onChange={(e) =>
                       setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))
                     }
-                    className="w-full rounded-[6px] border border-[#100D08]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                    className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
                   />
                   <button
                     type="button"
                     onClick={() => void handleManualReply(m.id)}
-                    className="rounded-[6px] bg-[#E32200] px-3 py-1 text-xs font-bold text-white"
+                    className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1 text-xs font-bold text-white"
                   >
                     Reply
                   </button>
@@ -1063,13 +1063,13 @@ export function XSocialPanel(): React.ReactElement {
                   aria-label="Recent Search Query"
                   value={searchQueryText}
                   onChange={(e) => setSearchQueryText(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 />
                 <button
                   type="button"
                   data-testid="x-run-search-btn"
                   onClick={() => void handleRunSearch()}
-                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white"
+                  className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   Search (7d)
                 </button>
@@ -1080,19 +1080,19 @@ export function XSocialPanel(): React.ReactElement {
                   placeholder="Monitor label"
                   value={monitorLabel}
                   onChange={(e) => setMonitorLabel(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 />
                 <input
                   type="number"
                   placeholder="Daily read budget"
                   value={monitorBudget}
                   onChange={(e) => setMonitorBudget(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#181410]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2.5 py-1 text-xs dark:border-white/25 dark:bg-[#090D16]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleCreateMonitor()}
-                  className="rounded-[6px] border border-[#E32200] px-2.5 py-1 text-xs font-bold text-[#E32200]"
+                  className="rounded-[6px] border border-[var(--brand-primary)] px-2.5 py-1 text-xs font-bold text-[var(--brand-primary)]"
                 >
                   Save Monitor
                 </button>
@@ -1104,7 +1104,7 @@ export function XSocialPanel(): React.ReactElement {
                 </p>
               ))}
               {searchResultsPreview.length > 0 && (
-                <div className="rounded bg-[#FBEEDB]/50 p-2 text-xs dark:bg-[#1E1914]">
+                <div className="rounded bg-[#F0FDFA]/50 p-2 text-xs dark:bg-[#1E1914]">
                   {searchResultsPreview.map((item, idx) => (
                     <p key={idx}>{String(item.text ?? "")}</p>
                   ))}
@@ -1129,7 +1129,7 @@ export function XSocialPanel(): React.ReactElement {
               {(analyticsQuery.data ?? []).slice(0, 4).map((snap) => (
                 <div
                   key={snap.id}
-                  className="rounded-[6px] border border-[#100D08]/15 p-2.5 text-xs dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-2.5 text-xs dark:border-white/15"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold">

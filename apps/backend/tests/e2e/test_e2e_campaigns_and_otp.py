@@ -413,6 +413,18 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
     assert list_resp.status_code == 200, list_resp.text
     assert list_resp.json()["meta"]["pagination"]["page_size"] == 10
 
+    # Multi-value (comma-separated) filters: status/objective/provider_key accept lists.
+    multi_resp = api_client.request(
+        "GET",
+        "/api/v1/campaigns?page=1&page_size=10&status=ACTIVE,PLANNED&objective=LEAD_GENERATION,CONVERSIONS",
+        test_name=test_name,
+        summary="Verify multi-value (comma-separated) campaign filters",
+        token=tok_a,
+        org_id=org_a,
+    )
+    assert multi_resp.status_code == 200, multi_resp.text
+    assert multi_resp.json()["meta"]["pagination"]["page_size"] == 10
+
     bad_sort = api_client.request(
         "GET",
         "/api/v1/campaigns?sort_by=DROP_TABLE",

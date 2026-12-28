@@ -127,8 +127,8 @@ class SubscriptionCheckoutDTO(BaseModel):
     billing_cycle: str = "MONTHLY"
     coupon_code: str | None = None
     payment_provider: str = "mock"
-    success_url: str = "https://app.damco.com/billing/success"
-    cancel_url: str = "https://app.damco.com/billing/cancel"
+    success_url: str = "https://app.socionai.example.com/billing/success"
+    cancel_url: str = "https://app.socionai.example.com/billing/cancel"
 
 
 class SubscriptionResponseDTO(BaseModel):

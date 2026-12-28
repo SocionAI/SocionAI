@@ -2021,6 +2021,8 @@ async def list_integration_placeholders(
     business_id: uuid.UUID,
     location_id: uuid.UUID | None = None,
     organization_id: uuid.UUID | None = None,
+    *,
+    allowed_location_ids: list[uuid.UUID] | None = None,
 ) -> list[BusinessIntegrationPlaceholder]:
     await get_business(db, business_id, organization_id)
     stmt = select(BusinessIntegrationPlaceholder).where(
@@ -2028,6 +2030,8 @@ async def list_integration_placeholders(
     )
     if location_id is not None:
         stmt = stmt.where(BusinessIntegrationPlaceholder.location_id == location_id)
+    if allowed_location_ids is not None:
+        stmt = stmt.where(BusinessIntegrationPlaceholder.location_id.in_(allowed_location_ids))
     result = await db.execute(stmt)
     return list(result.scalars().all())
 

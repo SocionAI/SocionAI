@@ -14,8 +14,8 @@ const { mockApiRequest, mockPaginatedRequest } = vi.hoisted(() => ({
   mockPaginatedRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -161,6 +161,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
   });
 
   it("CustomerAuthGate supports Forgot Password OTP request and confirmation flow", async () => {
+    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
     mockApiRequest.mockImplementation(async (path: string) => {
       if (path === "/api/v1/auth/password-reset/request") {
         return { success: true, data: { accepted: true, message: "Reset code sent to email." } };

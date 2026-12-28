@@ -1,5 +1,5 @@
-const PENDING_PREFIX = "gbs-ai:oauth-pending:";
-export const OAUTH_COMPLETION_KEY = "gbs-ai:oauth-completed";
+const PENDING_PREFIX = "socion-ai:oauth-pending:";
+export const OAUTH_COMPLETION_KEY = "socion-ai:oauth-completed";
 const MAX_AGE_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = "/integrations/callback";
 

@@ -341,8 +341,9 @@ def test_database_migration_integrity() -> None:
     head_revision = script.get_current_head()
     revisions = [rev.revision for rev in script.walk_revisions()]
     heads = script.get_heads()
-    assert heads == ["20261217_0033"]
-    assert head_revision == "20261217_0033"
+    assert len(heads) == 1
+    assert head_revision == "20261226_0042"
+    assert heads == [head_revision]
     assert "20261203_0029" in revisions
     assert "20261201_0024" in revisions
     assert "20261130_0023" in revisions

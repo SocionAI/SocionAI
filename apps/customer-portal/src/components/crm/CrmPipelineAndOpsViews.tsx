@@ -13,7 +13,7 @@ import type {
   CrmSegmentDTO,
   CrmSettingsDTO,
   CrmTagDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   DataTable,
   EmptyState,
@@ -25,7 +25,7 @@ import {
   paginatedRequest,
   resolveApiBaseUrl,
   useTableState,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -137,7 +137,7 @@ export function CrmPipelinesView({
             aria-label="Select Pipeline"
             value={activePipeline?.id || ""}
             onChange={(e) => setSelectedPipelineId(e.target.value)}
-            className="min-h-10 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs font-bold dark:border-white/20 dark:bg-[#1C1813]"
+            className="min-h-10 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs font-bold dark:border-white/20 dark:bg-[#1C1813]"
           >
             {(pipelinesQuery.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
@@ -149,7 +149,7 @@ export function CrmPipelinesView({
             type="button"
             onClick={() => setViewMode("kanban")}
             className={`min-h-9 rounded-[6px] px-3 text-xs font-bold ${
-              viewMode === "kanban" ? "bg-[#E32200] text-white" : "border border-[#100D08]/20 dark:border-white/20"
+              viewMode === "kanban" ? "bg-[var(--brand-primary)] text-white" : "border border-[var(--brand-ink)]/20 dark:border-white/20"
             }`}
           >
             Kanban View
@@ -158,7 +158,7 @@ export function CrmPipelinesView({
             type="button"
             onClick={() => setViewMode("table")}
             className={`min-h-9 rounded-[6px] px-3 text-xs font-bold ${
-              viewMode === "table" ? "bg-[#E32200] text-white" : "border border-[#100D08]/20 dark:border-white/20"
+              viewMode === "table" ? "bg-[var(--brand-primary)] text-white" : "border border-[var(--brand-ink)]/20 dark:border-white/20"
             }`}
           >
             Table View
@@ -171,7 +171,7 @@ export function CrmPipelinesView({
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="New opportunity title..."
-            className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+            className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
           />
           <input
             type="number"
@@ -180,11 +180,11 @@ export function CrmPipelinesView({
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}
             aria-label="Opportunity amount"
-            className="min-h-9 w-24 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+            className="min-h-9 w-24 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
           />
           <button
             type="submit"
-            className="min-h-9 rounded-[6px] bg-[#100D08] px-3 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+            className="min-h-9 rounded-[6px] bg-[var(--brand-ink)] px-3 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
           >
             + Add Deal
           </button>
@@ -251,11 +251,11 @@ export function CrmPipelinesView({
                     setDragOppId(null);
                   }
                 }}
-                className="flex min-h-[260px] flex-col gap-2 rounded-[10px] border border-[#100D08]/15 bg-[#FBEEDB]/40 p-3 dark:border-white/15 dark:bg-[#1C1813]"
+                className="flex min-h-[260px] flex-col gap-2 rounded-[10px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA]/40 p-3 dark:border-white/15 dark:bg-[#1C1813]"
               >
-                <div className="flex items-center justify-between border-b border-[#100D08]/10 pb-2 dark:border-white/10">
+                <div className="flex items-center justify-between border-b border-[var(--brand-ink)]/10 pb-2 dark:border-white/10">
                   <span className="text-xs font-extrabold">{stage.name}</span>
-                  <span className="rounded-full bg-[#100D08]/10 px-2 py-0.5 text-[10px] font-bold dark:bg-white/10">
+                  <span className="rounded-full bg-[var(--brand-ink)]/10 px-2 py-0.5 text-[10px] font-bold dark:bg-white/10">
                     {stageOpps.length}
                   </span>
                 </div>
@@ -264,7 +264,7 @@ export function CrmPipelinesView({
                     key={opp.id}
                     draggable
                     onDragStart={() => setDragOppId(opp.id)}
-                    className="rounded-[8px] border border-[#100D08]/15 bg-white p-2.5 text-xs shadow-sm dark:border-white/15 dark:bg-[#100D08]"
+                    className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-2.5 text-xs shadow-sm dark:border-white/15 dark:bg-[var(--brand-ink)]"
                   >
                     <p className="font-bold">{opp.title}</p>
                     <p className="mt-1 opacity-75">
@@ -275,7 +275,7 @@ export function CrmPipelinesView({
                         aria-label={`Move stage for ${opp.title}`}
                         value={opp.stage_id}
                         onChange={(e) => void handleMoveStage(opp.id, e.target.value)}
-                        className="w-full rounded border border-[#100D08]/15 bg-white px-1.5 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A]"
+                        className="w-full rounded border border-[var(--brand-ink)]/15 bg-white px-1.5 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B]"
                       >
                         {activePipeline.stages.map((st) => (
                           <option key={st.id} value={st.id}>
@@ -324,7 +324,7 @@ export function CrmPipelinesView({
                       aria-label={`Stage for ${r.title}`}
                       value={r.stage_id}
                       onChange={(e) => void handleMoveStage(r.id, e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+                      className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1C1813]"
                     >
                       {activePipeline.stages.map((st) => (
                         <option key={st.id} value={st.id}>
@@ -421,13 +421,13 @@ export function CrmActivitiesView({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="New task, call, meeting, or follow-up..."
-          className="min-h-9 min-w-[220px] flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 min-w-[220px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         />
         <select
           aria-label="Activity Type"
           value={activityType}
           onChange={(e) => setActivityType(e.target.value)}
-          className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         >
           {["TASK", "CALL", "MEETING", "EMAIL", "WHATSAPP", "FOLLOW_UP", "NOTE", "REMINDER"].map((t) => (
             <option key={t} value={t}>
@@ -439,7 +439,7 @@ export function CrmActivitiesView({
           aria-label="Activity Priority"
           value={priority}
           onChange={(e) => setPriority(e.target.value)}
-          className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         >
           {["LOW", "MEDIUM", "HIGH", "URGENT"].map((p) => (
             <option key={p} value={p}>
@@ -449,7 +449,7 @@ export function CrmActivitiesView({
         </select>
         <button
           type="submit"
-          className="min-h-9 rounded-[6px] bg-[#E32200] px-3.5 text-xs font-bold text-white"
+          className="min-h-9 rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white"
         >
           + Log Activity
         </button>
@@ -461,7 +461,7 @@ export function CrmActivitiesView({
           aria-label="Filter Activity Status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         >
           <option value="">All Statuses</option>
           <option value="OPEN">OPEN</option>
@@ -584,13 +584,13 @@ export function CrmSegmentsView({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Segment name (e.g. Active Customers)..."
-          className="min-h-9 min-w-[200px] flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 min-w-[200px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         />
         <select
           aria-label="Segment Lifecycle Filter"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+          className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
         >
           <option value="">All Lifecycle Stages</option>
           <option value="LEAD">LEAD</option>
@@ -601,7 +601,7 @@ export function CrmSegmentsView({
           <option value="AT_RISK">AT_RISK</option>
           <option value="INACTIVE">INACTIVE</option>
         </select>
-        <button type="submit" className="min-h-9 rounded-[6px] bg-[#E32200] px-3.5 text-xs font-bold text-white">
+        <button type="submit" className="min-h-9 rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white">
           + Create Segment
         </button>
       </form>
@@ -622,7 +622,7 @@ export function CrmSegmentsView({
               <button
                 type="button"
                 onClick={() => void handleRecalc(r.id)}
-                className="rounded border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[#E32200]"
+                className="rounded border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)]"
               >
                 Recalculate
               </button>
@@ -731,7 +731,7 @@ export function CrmImportExportView({
               aria-label="Import Entity Type"
               value={entityType}
               onChange={(e) => setEntityType(e.target.value as "CONTACT" | "LEAD")}
-              className="min-h-9 rounded border border-[#100D08]/20 bg-white px-2.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 dark:border-white/20 dark:bg-[#1C1813]"
             >
               <option value="CONTACT">Contacts</option>
               <option value="LEAD">Leads</option>
@@ -739,7 +739,7 @@ export function CrmImportExportView({
             <button
               type="button"
               onClick={() => void handlePreview()}
-              className="min-h-9 rounded bg-[#100D08] px-3 font-bold text-white dark:bg-white dark:text-[#100D08]"
+              className="min-h-9 rounded bg-[var(--brand-ink)] px-3 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Preview & Validate
             </button>
@@ -747,7 +747,7 @@ export function CrmImportExportView({
               <button
                 type="button"
                 onClick={() => void handleExecuteImport()}
-                className="min-h-9 rounded bg-[#E32200] px-3 font-bold text-white"
+                className="min-h-9 rounded bg-[var(--brand-primary)] px-3 font-bold text-white"
               >
                 Execute Import ({previewJob.valid_rows})
               </button>
@@ -758,11 +758,11 @@ export function CrmImportExportView({
             rows={5}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded border border-[#100D08]/20 bg-white p-2 font-mono text-[11px] dark:border-white/20 dark:bg-[#1C1813]"
+            className="w-full rounded border border-[var(--brand-ink)]/20 bg-white p-2 font-mono text-[11px] dark:border-white/20 dark:bg-[#1C1813]"
           />
           <p className="font-bold opacity-75">Recent Imports ({importsQuery.data?.length ?? 0})</p>
           {(importsQuery.data ?? []).slice(0, 4).map((j) => (
-            <div key={j.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+            <div key={j.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
               <span>{j.filename} ({j.entity_type})</span>
               <StatusBadge status={j.status} />
             </div>
@@ -783,7 +783,7 @@ export function CrmImportExportView({
               aria-label="Export Format"
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as "CSV" | "XLSX")}
-              className="min-h-9 rounded border border-[#100D08]/20 bg-white px-2.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 dark:border-white/20 dark:bg-[#1C1813]"
             >
               <option value="CSV">CSV</option>
               <option value="XLSX">XLSX</option>
@@ -791,7 +791,7 @@ export function CrmImportExportView({
             <button
               type="button"
               onClick={() => void handleExport()}
-              className="min-h-9 rounded bg-[#E32200] px-3 font-bold text-white"
+              className="min-h-9 rounded bg-[var(--brand-primary)] px-3 font-bold text-white"
             >
               Generate {entityType} Export
             </button>
@@ -800,7 +800,7 @@ export function CrmImportExportView({
             Exports enforce tenant isolation, PII access permissions, formula-injection sanitization, and automatic expiration.
           </p>
           {(exportsQuery.data ?? []).slice(0, 6).map((ex) => (
-            <div key={ex.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+            <div key={ex.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
               <span>
                 {ex.filename} ({ex.row_count} rows)
               </span>
@@ -808,7 +808,7 @@ export function CrmImportExportView({
                 href={`${resolveApiBaseUrl()}/api/v1/crm/exports/${ex.id}/download`}
                 target="_blank"
                 rel="noreferrer"
-                className="font-bold text-[#E32200] underline"
+                className="font-bold text-[var(--brand-primary)] underline"
               >
                 Download
               </a>
@@ -946,22 +946,22 @@ export function CrmSettingsView({
               value={sourceName}
               onChange={(e) => setSourceName(e.target.value)}
               placeholder="Source name..."
-              className="flex-1 rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="flex-1 rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
             />
             <input
               type="text"
               value={sourceKey}
               onChange={(e) => setSourceKey(e.target.value)}
               placeholder="SOURCE_KEY"
-              className="w-32 rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="w-32 rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
             />
-            <button type="submit" className="rounded bg-[#100D08] px-3 font-bold text-white dark:bg-white dark:text-[#100D08]">
+            <button type="submit" className="rounded bg-[var(--brand-ink)] px-3 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]">
               Add
             </button>
           </form>
           <div className="space-y-1">
             {(sourcesQuery.data ?? []).map((s) => (
-              <div key={s.id} className="flex justify-between rounded bg-[#FBEEDB]/40 px-2.5 py-1 dark:bg-[#1C1813]">
+              <div key={s.id} className="flex justify-between rounded bg-[#F0FDFA]/40 px-2.5 py-1 dark:bg-[#1C1813]">
                 <span className="font-bold">{s.name} ({s.source_key})</span>
                 <span className="opacity-75">{s.capability_status}</span>
               </div>
@@ -969,26 +969,26 @@ export function CrmSettingsView({
             {(sourcesQuery.data?.length ?? 0) === 0 && <EmptyState title="No custom lead sources configured" />}
           </div>
 
-          <form onSubmit={(e) => void handleAddRule(e)} className="flex gap-2 border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+          <form onSubmit={(e) => void handleAddRule(e)} className="flex gap-2 border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
             <input
               type="text"
               value={ruleName}
               onChange={(e) => setRuleName(e.target.value)}
               placeholder="Scoring rule name..."
-              className="flex-1 rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="flex-1 rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
             />
             <input
               type="number"
               value={ruleDelta}
               onChange={(e) => setRuleDelta(e.target.value)}
-              className="w-20 rounded border border-[#100D08]/20 bg-white px-2 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
+              className="w-20 rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 dark:border-white/20 dark:bg-[#1C1813]"
             />
-            <button type="submit" className="rounded bg-[#E32200] px-3 font-bold text-white">
+            <button type="submit" className="rounded bg-[var(--brand-primary)] px-3 font-bold text-white">
               + Rule
             </button>
           </form>
           {(rulesQuery.data ?? []).map((r) => (
-            <div key={r.id} className="flex justify-between rounded border border-[#100D08]/10 px-2.5 py-1 dark:border-white/10">
+            <div key={r.id} className="flex justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1 dark:border-white/10">
               <span>{r.name}</span>
               <span className="font-bold">{r.score_delta >= 0 ? `+${r.score_delta}` : r.score_delta} pts</span>
             </div>
@@ -1005,13 +1005,13 @@ export function CrmSettingsView({
       >
         <div className="space-y-3 text-xs">
           {onOpenSetup && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-3 py-2 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 dark:border-[#334155] dark:bg-[#111827]">
               <span>Need to connect Google Calendar, WhatsApp, Meta Lead Ads, or X BYOK?</span>
               <button
                 type="button"
                 data-testid="crm-open-setup-hub-btn"
                 onClick={onOpenSetup}
-                className="rounded bg-[#E32200] px-2.5 py-1 font-bold text-white"
+                className="rounded bg-[var(--brand-primary)] px-2.5 py-1 font-bold text-white"
               >
                 Open Setup & Service Connections
               </button>
@@ -1021,7 +1021,7 @@ export function CrmSettingsView({
             <p className="mb-1 font-bold">Configured Lifecycle Stages ({stagesQuery.data?.length ?? 0})</p>
             <div className="flex flex-wrap gap-1.5">
               {(stagesQuery.data ?? []).map((st) => (
-                <span key={st.id} className="rounded-full bg-[#FBEEDB] px-2.5 py-0.5 text-[11px] font-bold text-[#100D08] dark:bg-[#26201A] dark:text-white">
+                <span key={st.id} className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white">
                   {st.display_order}. {st.display_name}
                 </span>
               ))}
@@ -1031,11 +1031,11 @@ export function CrmSettingsView({
             <p className="mb-1 font-bold">Tags ({tagsQuery.data?.length ?? 0}) & Custom Fields ({fieldsQuery.data?.length ?? 0})</p>
           </div>
           {settingsQuery.data && (
-            <div className="space-y-1.5 border-t border-[#100D08]/10 pt-2 dark:border-white/10">
+            <div className="space-y-1.5 border-t border-[var(--brand-ink)]/10 pt-2 dark:border-white/10">
               <p className="font-bold">AI Capabilities (Human-Review Required)</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {Object.entries(settingsQuery.data.ai_capabilities_json).map(([cap, enabled]) => (
-                  <label key={cap} className="flex items-center gap-2 rounded border border-[#100D08]/10 px-2 py-1 dark:border-white/10">
+                  <label key={cap} className="flex items-center gap-2 rounded border border-[var(--brand-ink)]/10 px-2 py-1 dark:border-white/10">
                     <input
                       type="checkbox"
                       checked={Boolean(enabled)}

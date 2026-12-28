@@ -3,8 +3,8 @@
 import type {
   PlatformServiceConnectionDTO,
   PlatformServiceTestResultDTO,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -156,7 +156,7 @@ export function AdminServiceSetupPanel({
             <button
               type="button"
               onClick={onNavigateAiGovernance}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#94122C]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#134E4A]"
             >
               Configure AI Providers
             </button>
@@ -185,8 +185,8 @@ export function AdminServiceSetupPanel({
               onClick={() => setCategoryFilter(cat.id)}
               className={`min-h-8 rounded-[6px] px-2.5 text-xs font-bold ${
                 categoryFilter === cat.id
-                  ? "bg-[#100D08] text-white dark:bg-white dark:text-[#100D08]"
-                  : "border border-[#E5DDD2] bg-[#FAF8F5] dark:border-[#3A322C] dark:bg-[#1E1813]"
+                  ? "bg-[var(--brand-ink)] text-white dark:bg-white dark:text-[var(--brand-ink)]"
+                  : "border border-[#CBD5E1] bg-[#F8FAFC] dark:border-[#334155] dark:bg-[#111827]"
               }`}
             >
               {cat.label}
@@ -200,7 +200,7 @@ export function AdminServiceSetupPanel({
           </div>
         )}
         {errorMsg && (
-          <div className="mt-3 rounded-[6px] border border-[#E32200]/40 bg-red-50 px-3 py-2 text-xs font-semibold text-[#94122C] dark:bg-red-950/40 dark:text-red-200">
+          <div className="mt-3 rounded-[6px] border border-[var(--brand-primary)]/40 bg-red-50 px-3 py-2 text-xs font-semibold text-[#134E4A] dark:bg-red-950/40 dark:text-red-200">
             {errorMsg}
           </div>
         )}
@@ -224,7 +224,7 @@ export function AdminServiceSetupPanel({
                 <select
                   value={modeInput}
                   onChange={(e) => setModeInput(e.target.value === "LIVE" ? "LIVE" : "SANDBOX")}
-                  className="mt-1 w-full rounded border border-[#E5DDD2] bg-white px-2.5 py-1.5 dark:border-[#3A322C] dark:bg-[#1E1813]"
+                  className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 dark:border-[#334155] dark:bg-[#111827]"
                 >
                   <option value="SANDBOX">SANDBOX</option>
                   <option value="LIVE">LIVE</option>
@@ -264,7 +264,7 @@ export function AdminServiceSetupPanel({
                             field.kind === "number" ? Number(e.target.value || 0) : e.target.value,
                         }))
                       }
-                      className="mt-1 w-full rounded border border-[#E5DDD2] bg-white px-2.5 py-1.5 dark:border-[#3A322C] dark:bg-[#1E1813]"
+                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 dark:border-[#334155] dark:bg-[#111827]"
                     />
                   )}
                 </label>
@@ -281,7 +281,7 @@ export function AdminServiceSetupPanel({
                     placeholder="Leave blank to keep existing encrypted secret"
                     value={primarySecret}
                     onChange={(e) => setPrimarySecret(e.target.value)}
-                    className="mt-1 w-full rounded border border-[#E5DDD2] bg-white px-2.5 py-1.5 dark:border-[#3A322C] dark:bg-[#1E1813]"
+                    className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 dark:border-[#334155] dark:bg-[#111827]"
                   />
                 </label>
               )}
@@ -299,7 +299,7 @@ export function AdminServiceSetupPanel({
                     placeholder="Leave blank to keep existing secondary secret"
                     value={secondarySecret}
                     onChange={(e) => setSecondarySecret(e.target.value)}
-                    className="mt-1 w-full rounded border border-[#E5DDD2] bg-white px-2.5 py-1.5 dark:border-[#3A322C] dark:bg-[#1E1813]"
+                    className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 dark:border-[#334155] dark:bg-[#111827]"
                   />
                 </label>
               )}
@@ -310,14 +310,14 @@ export function AdminServiceSetupPanel({
                 type="submit"
                 disabled={busyKey === editingSpec.service_key}
                 data-testid="admin-setup-save-btn"
-                className="rounded-[6px] bg-[#E32200] px-4 py-1.5 font-bold text-white hover:bg-[#94122C] disabled:opacity-50"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 font-bold text-white hover:bg-[#134E4A] disabled:opacity-50"
               >
                 Save Encrypted Config
               </button>
               <button
                 type="button"
                 onClick={() => setEditingKey(null)}
-                className="rounded-[6px] border border-[#E5DDD2] px-4 py-1.5 font-bold dark:border-[#3A322C]"
+                className="rounded-[6px] border border-[#CBD5E1] px-4 py-1.5 font-bold dark:border-[#334155]"
               >
                 Cancel
               </button>
@@ -336,7 +336,7 @@ export function AdminServiceSetupPanel({
           >
             <div className="space-y-2 text-xs">
               <p className="opacity-80">{svc.description}</p>
-              <div className="rounded bg-[#FAF8F5] p-2 dark:bg-[#1E1813]">
+              <div className="rounded bg-[#F8FAFC] p-2 dark:bg-[#111827]">
                 <p>
                   <strong>Primary Secret:</strong>{" "}
                   {svc.has_primary_secret ? svc.primary_secret_hint ?? "Configured" : "Not configured"}
@@ -365,7 +365,7 @@ export function AdminServiceSetupPanel({
                   type="button"
                   data-testid={`admin-setup-edit-${svc.service_key}`}
                   onClick={() => openEditor(svc)}
-                  className="rounded bg-[#100D08] px-3 py-1 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                  className="rounded bg-[var(--brand-ink)] px-3 py-1 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                 >
                   Configure
                 </button>
@@ -374,7 +374,7 @@ export function AdminServiceSetupPanel({
                   data-testid={`admin-setup-test-${svc.service_key}`}
                   disabled={busyKey === svc.service_key}
                   onClick={() => void handleTest(svc.service_key)}
-                  className="rounded border border-[#E5DDD2] px-3 py-1 font-bold hover:border-[#E32200] dark:border-[#3A322C]"
+                  className="rounded border border-[#CBD5E1] px-3 py-1 font-bold hover:border-[var(--brand-primary)] dark:border-[#334155]"
                 >
                   Test Connection
                 </button>
@@ -382,7 +382,7 @@ export function AdminServiceSetupPanel({
                   <button
                     type="button"
                     onClick={() => void handleClearSecret(svc.service_key, "primary")}
-                    className="rounded border border-[#E32200]/40 px-2.5 py-1 font-bold text-[#E32200]"
+                    className="rounded border border-[var(--brand-primary)]/40 px-2.5 py-1 font-bold text-[var(--brand-primary)]"
                   >
                     Clear Vault Secret
                   </button>

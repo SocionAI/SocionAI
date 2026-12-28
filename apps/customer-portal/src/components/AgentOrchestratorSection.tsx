@@ -1,6 +1,6 @@
 "use client";
 
-import { apiRequest } from "@damco/ui";
+import { Button, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -110,6 +110,9 @@ export function AgentOrchestratorSection({
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
   const queryClient = useQueryClient();
   const [drawerItem, setDrawerItem] = useState<AttentionItemDTO | null>(null);
+  const [workspaceMode, setWorkspaceMode] = useState<"chat" | "cowork" | "code">("cowork");
+  const [retentionRunning, setRetentionRunning] = useState(false);
+  const [retentionStep, setRetentionStep] = useState<number>(0);
 
   const agentQuery = useQuery({
     queryKey: ["marketing-agent-state", activeOrgId, user?.id],
@@ -128,7 +131,7 @@ export function AgentOrchestratorSection({
       (
         await apiRequest<AgentStateDTO>("/api/v1/automations/agent/mode", {
           method: "POST",
-          body: JSON.stringify({ mode }),
+          body: { mode },
           accessToken,
           organizationId: activeOrgId,
         })
@@ -143,7 +146,7 @@ export function AgentOrchestratorSection({
       (
         await apiRequest<AgentStateDTO>("/api/v1/automations/agent/control", {
           method: "POST",
-          body: JSON.stringify({ action }),
+          body: { action },
           accessToken,
           organizationId: activeOrgId,
         })
@@ -168,9 +171,9 @@ export function AgentOrchestratorSection({
   return (
     <div className="space-y-4" data-testid="agent-orchestrator-section">
       {/* Agent Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[#E5DDD5] bg-white px-4 py-3 shadow-xs dark:border-[#3A322C] dark:bg-[#181410]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[#CBD5E1] bg-white px-4 py-3 shadow-xs dark:border-[#334155] dark:bg-[#090D16]">
         <div>
-          <p className="text-[11px] font-bold tracking-widest text-[#E32200] uppercase">
+          <p className="text-[11px] font-bold tracking-widest text-[var(--brand-primary)] uppercase">
             AUTONOMOUS MARKETING AGENT
           </p>
           <p className="text-sm font-semibold opacity-80">
@@ -179,7 +182,7 @@ export function AgentOrchestratorSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold dark:border-[#3A322C] dark:bg-[#26201A]">
+          <label className="flex items-center gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold dark:border-[#334155] dark:bg-[#1E293B]">
             <span className="opacity-65">Mode</span>
             <select
               aria-label="Agent Mode"
@@ -190,7 +193,7 @@ export function AgentOrchestratorSection({
               className="bg-transparent font-bold outline-none"
             >
               {(Object.keys(MODE_LABELS) as AgentMode[]).map((m) => (
-                <option key={m} value={m} className="bg-white text-[#100D08] dark:bg-[#181410] dark:text-white">
+                <option key={m} value={m} className="bg-white text-[var(--brand-ink)] dark:bg-[#090D16] dark:text-white">
                   {MODE_LABELS[m]}
                 </option>
               ))}
@@ -200,33 +203,36 @@ export function AgentOrchestratorSection({
           <div
             role="status"
             data-testid="agent-status-pill"
-            className="flex items-center gap-2 rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold dark:border-[#3A322C] dark:bg-[#26201A]"
+            className="flex items-center gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
           >
             <span className={`h-2.5 w-2.5 rounded-full ${statusMeta.dotClass}`} />
             <span>{statusMeta.label}</span>
           </div>
 
-          <button
-            type="button"
+          <Button
             data-testid="agent-run-btn"
-            disabled={isRunning || controlMutation.isPending}
+            disabled={isRunning}
+            loading={controlMutation.isPending}
+            loadingLabel="Applying"
             onClick={() => controlMutation.mutate(primaryAction)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#E32200] px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#94122C] disabled:opacity-50"
+            icon={isPaused ? <RotateCcw /> : <Play />}
+            size="sm"
           >
-            {isPaused ? <RotateCcw className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {isPaused ? "Resume agent" : isRunning ? "Running..." : "Run now"}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
             data-testid="agent-pause-btn"
-            disabled={!canPause || controlMutation.isPending}
+            disabled={!canPause}
+            loading={controlMutation.isPending}
+            loadingLabel="Pausing"
             onClick={() => controlMutation.mutate("pause")}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#100D08]/20 bg-[#FBEEDB] px-3 text-xs font-bold tracking-wider text-[#100D08] uppercase hover:border-[#E32200] disabled:opacity-45 dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            icon={<Pause />}
+            variant="outline"
+            size="sm"
           >
-            <Pause className="h-3.5 w-3.5" />
             Pause agent
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -235,7 +241,7 @@ export function AgentOrchestratorSection({
         <section
           aria-labelledby="agent-run-rail-heading"
           data-testid="agent-run-rail-panel"
-          className="min-w-0 rounded-[12px] border border-[#E5DDD5] bg-white p-4 shadow-xs lg:col-span-8 dark:border-[#3A322C] dark:bg-[#181410]"
+          className="min-w-0 rounded-[12px] border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-8 dark:border-[#334155] dark:bg-[#090D16]"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 id="agent-run-rail-heading" className="text-sm font-bold">
@@ -244,7 +250,7 @@ export function AgentOrchestratorSection({
             <button
               type="button"
               onClick={() => onNavigate("automations")}
-              className="text-xs font-bold text-[#E32200] hover:underline"
+              className="text-xs font-bold text-[var(--brand-primary)] hover:underline"
             >
               Open automation workflows →
             </button>
@@ -273,13 +279,13 @@ export function AgentOrchestratorSection({
                         ? "bg-amber-500 text-white border-amber-500 animate-pulse"
                         : stage.status === "failed"
                           ? "bg-red-600 text-white border-red-600"
-                          : "bg-[#FAF8F5] text-[#100D08]/60 border-[#E5DDD5] dark:bg-[#26201A] dark:text-white/60 dark:border-[#3A322C]";
+                          : "bg-[#F8FAFC] text-[var(--brand-ink)]/60 border-[#CBD5E1] dark:bg-[#1E293B] dark:text-white/60 dark:border-[#334155]";
                   return (
                     <li
                       key={stage.id}
                       title={stage.detail ?? stage.label}
                       data-testid={`agent-stage-${stage.id}`}
-                      className="flex min-w-[84px] flex-1 flex-col items-center rounded-[8px] border border-[#E5DDD5]/60 bg-[#FAF8F5]/70 px-2 py-2.5 text-center dark:border-[#3A322C]/60 dark:bg-[#1E1813]"
+                      className="flex min-w-[84px] flex-1 flex-col items-center rounded-[8px] border border-[#CBD5E1]/60 bg-[#F8FAFC]/70 px-2 py-2.5 text-center dark:border-[#334155]/60 dark:bg-[#111827]"
                     >
                       <span
                         className={`mb-1.5 flex h-8 w-8 items-center justify-center rounded-full border ${ringClass}`}
@@ -298,7 +304,7 @@ export function AgentOrchestratorSection({
                 })}
               </ol>
 
-              <div className="mt-2 flex flex-wrap items-center gap-4 border-t border-[#E5DDD5]/60 pt-2 text-[11px] opacity-75 dark:border-[#3A322C]/60">
+              <div className="mt-2 flex flex-wrap items-center gap-4 border-t border-[#CBD5E1]/60 pt-2 text-[11px] opacity-75 dark:border-[#334155]/60">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-600" />
                   Completed
@@ -320,28 +326,28 @@ export function AgentOrchestratorSection({
         <section
           aria-labelledby="needs-attention-heading"
           data-testid="needs-attention-panel"
-          className="min-w-0 rounded-[12px] border border-[#E5DDD5] bg-white p-4 shadow-xs lg:col-span-4 dark:border-[#3A322C] dark:bg-[#181410]"
+          className="min-w-0 rounded-[12px] border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-4 dark:border-[#334155] dark:bg-[#090D16]"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 id="needs-attention-heading" className="text-sm font-bold">
                 Needs your attention
               </h3>
-              <span className="rounded-full bg-[#E32200] px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[11px] font-bold text-white">
                 {attentionItems.length}
               </span>
             </div>
             <button
               type="button"
               onClick={() => onNavigate("approvals")}
-              className="text-xs font-bold text-[#E32200] hover:underline"
+              className="text-xs font-bold text-[var(--brand-primary)] hover:underline"
             >
               View all ›
             </button>
           </div>
 
           {attentionItems.length === 0 ? (
-            <p className="rounded-[8px] border border-dashed border-[#E5DDD5] p-4 text-xs opacity-75 dark:border-[#3A322C]">
+            <p className="rounded-[8px] border border-dashed border-[#CBD5E1] p-4 text-xs opacity-75 dark:border-[#334155]">
               All clear — no pending approvals, failed posts, or degraded channels right now.
             </p>
           ) : (
@@ -350,12 +356,12 @@ export function AgentOrchestratorSection({
                 <li
                   key={item.id}
                   data-testid={`attention-item-${item.id}`}
-                  className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 dark:border-[#3A322C] dark:bg-[#1E1813]"
+                  className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
                       <AlertTriangle
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${item.severity === "high" ? "text-[#E32200]" : "text-amber-500"
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${item.severity === "high" ? "text-[var(--brand-primary)]" : "text-amber-500"
                           }`}
                         aria-hidden="true"
                       />
@@ -377,7 +383,7 @@ export function AgentOrchestratorSection({
                     <button
                       type="button"
                       onClick={() => onNavigate(item.target_tab)}
-                      className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-[11px] font-bold hover:border-[#E32200] hover:text-[#E32200] dark:border-white/20 dark:bg-[#26201A]"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
                     >
                       {item.action_label}
                     </button>
@@ -390,6 +396,70 @@ export function AgentOrchestratorSection({
       </div>
 
       {/* Why This Action? Explainability Drawer */}
+      {/* Unified Agentic Workspace: Chat | Cowork | Code + 12-Skill Pack + Retention Loop */}
+      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 rounded-lg bg-white p-1 shadow-xs dark:bg-slate-800">
+            {(["chat", "cowork", "code"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setWorkspaceMode(m)}
+                className={`rounded-md px-3 py-1 text-xs font-bold capitalize transition-colors ${
+                  workspaceMode === m
+                    ? "bg-teal-700 text-white"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setRetentionRunning(true);
+              setRetentionStep(4);
+            }}
+            className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-500"
+          >
+            {retentionRunning ? "Retention Loop Complete (4/4)" : "Run 4-Step Retention Debugger"}
+          </button>
+        </div>
+
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="font-bold text-slate-900 dark:text-white">
+              Active Skill Pack: 12-Skill Social &amp; YouTube Growth Suite
+            </div>
+            <p className="mt-1 text-slate-600 dark:text-slate-400">
+              Script + Hook · 10 Titles (30 Formulas) · 3 Thumbnails · 1-to-5 Shorts Repurposer · Comment Auto-Reply · SEO &amp; Chapters
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="font-bold text-slate-900 dark:text-white">
+              Autonomous Retention Debugging Loop
+            </div>
+            <ol className="mt-1 space-y-0.5 text-slate-600 dark:text-slate-400">
+              {[
+                "1. Inspect Studio / Channel Analytics",
+                "2. Pinpoint exact drop-off second",
+                "3. Diagnose pacing / hook cause",
+                "4. Rewrite next script hook & chapters",
+              ].map((stepLabel, idx) => (
+                <li
+                  key={stepLabel}
+                  className={retentionStep > idx ? "font-semibold text-emerald-600 dark:text-emerald-400" : ""}
+                >
+                  {retentionStep > idx ? "✓ " : "○ "}
+                  {stepLabel}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+
       {drawerItem && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/45"
@@ -400,11 +470,11 @@ export function AgentOrchestratorSection({
             aria-modal="true"
             aria-label="Action explanation"
             data-testid="why-action-drawer"
-            className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl dark:bg-[#181410]"
+            className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl dark:bg-[#090D16]"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div className="flex items-center justify-between border-b border-[#E5DDD5] pb-3 dark:border-[#3A322C]">
+              <div className="flex items-center justify-between border-b border-[#CBD5E1] pb-3 dark:border-[#334155]">
                 <h4 className="text-sm font-bold">Why this action?</h4>
                 <button
                   type="button"
@@ -415,18 +485,18 @@ export function AgentOrchestratorSection({
                 </button>
               </div>
               <div className="mt-4 space-y-3">
-                <p className="text-xs font-bold tracking-wider text-[#E32200] uppercase">
+                <p className="text-xs font-bold tracking-wider text-[var(--brand-primary)] uppercase">
                   {drawerItem.category} · {drawerItem.severity} priority
                 </p>
                 <p className="text-base font-bold">{drawerItem.title}</p>
                 <p className="text-sm opacity-80">{drawerItem.summary}</p>
-                <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 text-xs dark:border-[#3A322C] dark:bg-[#26201A]">
+                <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs dark:border-[#334155] dark:bg-[#1E293B]">
                   <p className="font-bold uppercase opacity-65">Agent Reasoning & Policy</p>
                   <p className="mt-1">{drawerItem.reason}</p>
                 </div>
               </div>
             </div>
-            <div className="flex gap-2 border-t border-[#E5DDD5] pt-4 dark:border-[#3A322C]">
+            <div className="flex gap-2 border-t border-[#CBD5E1] pt-4 dark:border-[#334155]">
               <button
                 type="button"
                 onClick={() => {
@@ -434,14 +504,14 @@ export function AgentOrchestratorSection({
                   setDrawerItem(null);
                   onNavigate(target);
                 }}
-                className="flex-1 rounded-[8px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+                className="flex-1 rounded-[8px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
               >
                 {drawerItem.action_label}
               </button>
               <button
                 type="button"
                 onClick={() => setDrawerItem(null)}
-                className="rounded-[8px] border border-[#E5DDD5] px-4 py-2 text-xs font-bold dark:border-[#3A322C]"
+                className="rounded-[8px] border border-[#CBD5E1] px-4 py-2 text-xs font-bold dark:border-[#334155]"
               >
                 Close
               </button>

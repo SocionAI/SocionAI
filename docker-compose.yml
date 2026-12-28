@@ -171,7 +171,7 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.backend
     container_name: marketing_platform_worker
     restart: unless-stopped
-    command: celery -A app.core.celery_app worker -l info -Q default,publishing,ai_gen,sync --concurrency ${CELERY_WORKER_CONCURRENCY:-2}
+    command: celery -A app.core.celery_app worker -l info -Q default,publishing,ai_gen,sync,webhooks --concurrency ${CELERY_WORKER_CONCURRENCY:-2}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
@@ -349,6 +349,7 @@ services:
       NODE_ENV: production
       PORT: 3002
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
         condition: service_healthy
@@ -377,6 +378,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
         condition: service_healthy
@@ -404,6 +406,7 @@ services:
       NODE_ENV: production
       PORT: 3001
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
         condition: service_healthy

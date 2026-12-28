@@ -4,8 +4,9 @@ import type {
   AutomationCapabilitiesDTO,
   AutomationRunDetailDTO,
   AutomationRunStepDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
+  Button,
   ConfirmDialog,
   DataTable,
   ErrorState,
@@ -14,7 +15,8 @@ import {
   StatusBadge,
   apiRequest,
   type DataTableColumn,
-} from "@damco/ui";
+} from "@socion/ui";
+import { Ban, Pause, Play, RefreshCw, RotateCcw } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -178,59 +180,74 @@ export function AutomationRunMonitor({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
+        <Button
           className={styles.button}
-          disabled={detail.isFetching}
           onClick={() => void detail.refetch()}
+          icon={<RefreshCw />}
+          variant="outline"
+          size="sm"
+          loading={detail.isFetching}
+          loadingLabel="Refreshing"
         >
           Refresh run
-        </button>
+        </Button>
         {capabilities.permissions.execute && (
           <>
             {!terminal && run.status !== "PAUSED" && (
-              <button
-                type="button"
+              <Button
                 className={styles.button}
-                disabled={busy}
+                variant="custom"
+                size="sm"
+                loading={busy}
+                loadingLabel="Pausing"
                 onClick={() => setControl("pause")}
+                icon={<Pause />}
               >
                 Pause run
-              </button>
+              </Button>
             )}
             {run.status === "PAUSED" && (
-              <button
-                type="button"
+              <Button
                 className={styles.button}
-                disabled={busy}
+                variant="custom"
+                size="sm"
+                loading={busy}
+                loadingLabel="Resuming"
                 onClick={() => setControl("resume")}
+                icon={<Play />}
               >
                 Resume run
-              </button>
+              </Button>
             )}
             {!terminal && (
-              <button
-                type="button"
+              <Button
                 className={styles.button}
-                disabled={busy}
+                variant="custom"
+                size="sm"
+                loading={busy}
+                loadingLabel="Cancelling"
                 onClick={() => setControl("cancel")}
+                icon={<Ban />}
               >
                 Cancel run
-              </button>
+              </Button>
             )}
             {["FAILED", "DEAD_LETTER"].includes(run.status) && (
-              <button
-                type="button"
+              <Button
                 className={styles.button}
+                variant="custom"
+                size="sm"
+                loading={busy}
+                loadingLabel="Retrying"
                 disabled={
-                  busy ||
                   uncertainOutcome ||
                   run.retry_count >= capabilities.limits.max_attempts
                 }
                 onClick={() => setControl("retry")}
+                icon={<RotateCcw />}
               >
                 Retry run
-              </button>
+              </Button>
             )}
           </>
         )}

@@ -7,8 +7,8 @@ import type {
   PlatformTestSuiteCatalogDTO,
   PlatformUserDirectoryDTO,
   SupportTicketDTO,
-} from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -159,8 +159,8 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
             onClick={() => setSubView(key)}
             className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase ${
               subView === key
-                ? "bg-[#E32200] text-white"
-                : "bg-white text-[#100D08] dark:bg-[#181410] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-white text-[var(--brand-ink)] dark:bg-[#090D16] dark:text-white"
             }`}
           >
             {label}
@@ -174,7 +174,7 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
+        <p className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
       {subView === "tests_monitoring" && (
@@ -270,7 +270,7 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
               {(testsQuery.data?.catalog ?? []).map((s) => (
                 <div
                   key={s.suite_key}
-                  className="rounded border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="rounded border border-[#CBD5E1] bg-white p-3 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold">{s.display_name}</span>
@@ -352,7 +352,7 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
               {(integrationsQuery.data?.providers ?? []).map((p) => (
                 <div
                   key={p.provider_key}
-                  className="rounded border bg-white p-3 text-xs dark:bg-[#100D08]"
+                  className="rounded border bg-white p-3 text-xs dark:bg-[var(--brand-ink)]"
                 >
                   <p className="font-bold">{p.name}</p>
                   <p className="opacity-70">{p.category}</p>
@@ -393,7 +393,7 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleToggleFlag(f)}
-                      className="rounded bg-[#100D08] px-2.5 py-1 text-[10px] font-bold text-white"
+                      className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[10px] font-bold text-white"
                     >
                       Toggle
                     </button>
@@ -415,7 +415,7 @@ export function AdminOpsTelemetryPanel(): React.ReactElement {
             ) : (
               <div className="space-y-2">
                 {(supportQuery.data ?? []).map((t) => (
-                  <div key={t.id} className="rounded border bg-white p-3 text-xs dark:bg-[#100D08]">
+                  <div key={t.id} className="rounded border bg-white p-3 text-xs dark:bg-[var(--brand-ink)]">
                     <div className="flex items-center justify-between">
                       <span className="font-bold">
                         [{t.ticket_number}] {t.subject}

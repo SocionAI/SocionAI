@@ -1,9 +1,9 @@
-const CACHE_NAME = "gbs-ai-customer-shell-v1";
-const STATIC_ASSETS = ["/icon.svg", "/branding/logo.png", "/branding/damco-logo-white.png"];
+const CACHE_NAME = "socionai-customer-shell-v2";
+const STATIC_ASSETS = ["/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => undefined),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => undefined)
   );
   self.skipWaiting();
 });
@@ -13,23 +13,16 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
-      ),
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  // Never cache API responses or tenant-scoped data
-  if (url.pathname.startsWith("/api/")) return;
-
-  if (STATIC_ASSETS.includes(url.pathname)) {
-    event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req)),
-    );
-  }
+  const { request } = event;
+  if (request.method !== "GET" || request.url.includes("/api/")) return;
+  event.respondWith(
+    fetch(request).catch(() => caches.match(request))
+  );
 });

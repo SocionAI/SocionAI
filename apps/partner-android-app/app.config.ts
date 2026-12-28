@@ -1,9 +1,26 @@
 export default {
-  name: "GBS AI Partner",
+  name: "SocionAI for Partners",
   slug: "partner-android-app",
-  scheme: "gbsai-partner",
+  scheme: "socionai-partner",
   version: "1.0.0",
-  android: { package: "com.gbsai.partner", adaptiveIcon: { backgroundColor: "#E32200" } },
+  plugins: ["expo-notifications"],
+  android: {
+    package: "com.socionai.partner",
+    adaptiveIcon: { backgroundColor: "#E32200" },
+    permissions: [
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.CAMERA",
+      "android.permission.READ_MEDIA_IMAGES",
+    ],
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "partner.socionai.com", pathPrefix: "/" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
+  },
   extra: {
     eas: { projectId: "0dc2c2a0-18e6-4839-ab56-7e348cb7b86a" },
     persona: "partner",

@@ -10,8 +10,9 @@ import type {
   CreativeDocumentVersionDTO,
   CreativeExportDTO,
   PlatformFormatSpecDTO,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { Download, Send, Upload } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 interface CreativeVisualEditorProps {
@@ -193,7 +194,7 @@ export function CreativeVisualEditor({
           ctx.roundRect(item.x, item.y, item.width, item.height, r);
           ctx.fill();
         } else if (item.type === "border") {
-          ctx.strokeStyle = item.border_color || "#100D08";
+          ctx.strokeStyle = item.border_color || "#0F172A";
           ctx.lineWidth = item.border_width ?? 4;
           ctx.strokeRect(item.x, item.y, item.width, item.height);
         } else if (item.type === "image" || item.type === "logo") {
@@ -261,7 +262,7 @@ export function CreativeVisualEditor({
 
         if (includeGuides && item.id === selectedId) {
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = "#E32200";
+          ctx.strokeStyle = "#0F766E";
           ctx.lineWidth = 3;
           ctx.setLineDash([8, 4]);
           ctx.strokeRect(item.x - 2, item.y - 2, item.width + 4, item.height + 4);
@@ -661,7 +662,7 @@ export function CreativeVisualEditor({
         </div>
       )}
       {doc.needs_manual_review && (
-        <div className="rounded-md border border-[#FF9408] bg-[#FFF7ED] p-3 text-xs font-medium text-[#100D08]">
+        <div className="rounded-md border border-[#F59E0B] bg-[#FFF7ED] p-3 text-xs font-medium text-[var(--brand-ink)]">
           <strong>Manual Review Required:</strong>{" "}
           {doc.adaptation_warnings_json?.join(" ") ||
             "This adapted creative requires visual inspection and saving before approval."}
@@ -669,13 +670,13 @@ export function CreativeVisualEditor({
       )}
 
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/10 bg-white p-3 dark:border-white/15 dark:bg-[#181410]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/10 bg-white p-3 dark:border-white/15 dark:bg-[#090D16]">
         <div className="flex flex-wrap items-center gap-2">
           <input
             aria-label="Creative document title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="min-h-10 rounded-md border border-black/15 px-3 py-1.5 text-sm font-bold dark:border-white/20 dark:bg-[#100D08]"
+            className="min-h-10 rounded-md border border-black/15 px-3 py-1.5 text-sm font-bold dark:border-white/20 dark:bg-[var(--brand-ink)]"
           />
           <StatusBadge status={doc.approval_status} />
           <span className="text-xs text-[#4A433B] dark:text-neutral-400">
@@ -713,22 +714,25 @@ export function CreativeVisualEditor({
           >
             {showSafeMargins ? "Hide Safe Zone" : "Safe Zone"}
           </button>
-          <button
-            type="button"
-            disabled={busy}
+          <Button
+            loading={busy}
+            loadingLabel="Saving"
             onClick={() => void handleSaveDocument()}
-            className="min-h-10 rounded-md bg-[#E32200] px-4 text-xs font-bold text-white hover:bg-[#94122C]"
+            icon={<Upload />}
+            size="sm"
           >
             Save Design
-          </button>
-          <button
-            type="button"
-            disabled={busy}
+          </Button>
+          <Button
+            loading={busy}
+            loadingLabel="Submitting"
             onClick={() => void handleSubmitApproval()}
-            className="min-h-10 rounded-md bg-[#100D08] px-4 text-xs font-bold text-white dark:bg-white dark:text-[#100D08]"
+            icon={<Send />}
+            variant="dark"
+            size="sm"
           >
             Submit Approval
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -747,42 +751,42 @@ export function CreativeVisualEditor({
               <button
                 type="button"
                 onClick={() => addElement("headline")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + Headline
               </button>
               <button
                 type="button"
                 onClick={() => addElement("text")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + Body Text
               </button>
               <button
                 type="button"
                 onClick={() => addElement("cta")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + CTA Text
               </button>
               <button
                 type="button"
                 onClick={() => addElement("shape")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + Shape
               </button>
               <button
                 type="button"
                 onClick={() => addElement("border")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + Border
               </button>
               <button
                 type="button"
                 onClick={() => addElement("overlay")}
-                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="min-h-10 rounded border border-black/15 px-2 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 + Overlay
               </button>
@@ -807,7 +811,7 @@ export function CreativeVisualEditor({
                   }
                   e.target.value = "";
                 }}
-                className="min-h-10 w-full rounded border border-black/15 px-2 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="min-h-10 w-full rounded border border-black/15 px-2 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 <option value="">Choose from Brand Library...</option>
                 {brandAssets.map((ba) => (
@@ -834,7 +838,7 @@ export function CreativeVisualEditor({
                     key={el.id}
                     className={`flex items-center justify-between rounded border px-2 py-1.5 text-xs ${
                       el.id === selectedId
-                        ? "border-[#E32200] bg-[#FBEEDB] dark:bg-[#26201A]"
+                        ? "border-[var(--brand-primary)] bg-[#F0FDFA] dark:bg-[#1E293B]"
                         : "border-black/10 dark:border-white/10"
                     }`}
                   >
@@ -855,7 +859,7 @@ export function CreativeVisualEditor({
         </div>
 
         {/* Center Canvas Viewport */}
-        <div className="flex flex-col items-center justify-start rounded-lg border border-black/10 bg-[#F4F1EC] p-4 dark:border-white/15 dark:bg-[#100D08] lg:col-span-6">
+        <div className="flex flex-col items-center justify-start rounded-lg border border-black/10 bg-[#F4F1EC] p-4 dark:border-white/15 dark:bg-[var(--brand-ink)] lg:col-span-6">
           <canvas
             ref={canvasRef}
             data-testid="creative-visual-canvas"
@@ -907,7 +911,7 @@ export function CreativeVisualEditor({
                         width: Math.max(64, Number(e.target.value) || 1080),
                       })
                     }
-                    className="mt-1 min-h-9 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                    className="mt-1 min-h-9 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                   />
                 </div>
                 <div>
@@ -923,7 +927,7 @@ export function CreativeVisualEditor({
                         height: Math.max(64, Number(e.target.value) || 1080),
                       })
                     }
-                    className="mt-1 min-h-9 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                    className="mt-1 min-h-9 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                   />
                 </div>
               </div>
@@ -961,7 +965,7 @@ export function CreativeVisualEditor({
                   <button
                     type="button"
                     onClick={deleteSelected}
-                    className="rounded bg-[#E32200] px-2 py-1 font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-2 py-1 font-bold text-white"
                   >
                     Delete
                   </button>
@@ -974,7 +978,7 @@ export function CreativeVisualEditor({
                       type="number"
                       value={selectedElement.x}
                       onChange={(e) => updateSelected({ x: Number(e.target.value) || 0 })}
-                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                     />
                   </label>
                   <label>
@@ -983,7 +987,7 @@ export function CreativeVisualEditor({
                       type="number"
                       value={selectedElement.y}
                       onChange={(e) => updateSelected({ y: Number(e.target.value) || 0 })}
-                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                     />
                   </label>
                   <label>
@@ -995,7 +999,7 @@ export function CreativeVisualEditor({
                       onChange={(e) =>
                         updateSelected({ width: Math.max(16, Number(e.target.value) || 100) })
                       }
-                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                     />
                   </label>
                   <label>
@@ -1007,7 +1011,7 @@ export function CreativeVisualEditor({
                       onChange={(e) =>
                         updateSelected({ height: Math.max(16, Number(e.target.value) || 40) })
                       }
-                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                      className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                     />
                   </label>
                 </div>
@@ -1022,7 +1026,7 @@ export function CreativeVisualEditor({
                         rows={2}
                         value={selectedElement.text || ""}
                         onChange={(e) => updateSelected({ text: e.target.value })}
-                        className="mt-0.5 w-full rounded border border-black/15 p-1.5 dark:border-white/20 dark:bg-[#100D08]"
+                        className="mt-0.5 w-full rounded border border-black/15 p-1.5 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                       />
                     </label>
                     <label className="block">
@@ -1030,7 +1034,7 @@ export function CreativeVisualEditor({
                       <select
                         value={selectedElement.font_family || "Inter, sans-serif"}
                         onChange={(e) => updateSelected({ font_family: e.target.value })}
-                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                       >
                         {FONT_OPTIONS.map((f) => (
                           <option key={f} value={f}>
@@ -1050,7 +1054,7 @@ export function CreativeVisualEditor({
                           onChange={(e) =>
                             updateSelected({ font_size: Math.max(8, Number(e.target.value) || 24) })
                           }
-                          className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-1.5 dark:border-white/20 dark:bg-[#100D08]"
+                          className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-1.5 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                         />
                       </label>
                       <label>
@@ -1062,7 +1066,7 @@ export function CreativeVisualEditor({
                               text_align: e.target.value as "left" | "center" | "right",
                             })
                           }
-                          className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-1 dark:border-white/20 dark:bg-[#100D08]"
+                          className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-1 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                         >
                           <option value="left">Left</option>
                           <option value="center">Center</option>
@@ -1102,7 +1106,7 @@ export function CreativeVisualEditor({
                         min={0}
                         value={selectedElement.crop_x ?? 0}
                         onChange={(e) => updateSelected({ crop_x: Number(e.target.value) || 0 })}
-                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                       />
                     </label>
                     <label>
@@ -1112,7 +1116,7 @@ export function CreativeVisualEditor({
                         min={0}
                         value={selectedElement.crop_y ?? 0}
                         onChange={(e) => updateSelected({ crop_y: Number(e.target.value) || 0 })}
-                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                        className="mt-0.5 min-h-8 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                       />
                     </label>
                   </div>
@@ -1151,7 +1155,7 @@ export function CreativeVisualEditor({
               onChange={(e) =>
                 setExportFormat(e.target.value as "PNG" | "JPEG" | "WEBP" | "SVG" | "PDF")
               }
-              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="PNG">PNG (Lossless)</option>
               <option value="JPEG">JPEG (Web)</option>
@@ -1175,20 +1179,21 @@ export function CreativeVisualEditor({
               />
               Stage to Calendar Media
             </label>
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Exporting"
               onClick={() => void handleExport()}
-              className="min-h-10 rounded bg-[#E32200] px-4 font-bold text-white"
+              icon={<Download />}
+              size="sm"
             >
               Export Creative
-            </button>
+            </Button>
           </div>
           {lastExport?.signed_download_url && (
             <div className="mt-2 text-xs">
               <a
                 href={`/api/v1/creative-studio/exports/${lastExport.id}/download`}
-                className="font-bold text-[#E32200] underline"
+                className="font-bold text-[var(--brand-primary)] underline"
               >
                 Download Latest {lastExport.export_format} ({lastExport.file_size_bytes} bytes)
               </a>
@@ -1209,7 +1214,7 @@ export function CreativeVisualEditor({
                 aria-label="Target adaptation format"
                 value={adaptFormatKey}
                 onChange={(e) => setAdaptFormatKey(e.target.value)}
-                className="min-h-10 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="min-h-10 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 {formats.map((f) => (
                   <option key={f.format_key} value={f.format_key}>
@@ -1221,13 +1226,13 @@ export function CreativeVisualEditor({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleAdaptFormat()}
-                className="min-h-10 rounded bg-[#100D08] px-3 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                className="min-h-10 rounded bg-[var(--brand-ink)] px-3 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Adapt Format
               </button>
             </div>
             {adaptedList.length > 0 && (
-              <div className="space-y-1 rounded bg-[#FBEEDB] p-2 dark:bg-[#26201A]">
+              <div className="space-y-1 rounded bg-[#F0FDFA] p-2 dark:bg-[#1E293B]">
                 {adaptedList.map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-2">
                     <span>
@@ -1236,7 +1241,7 @@ export function CreativeVisualEditor({
                     <button
                       type="button"
                       onClick={() => onDocumentUpdated(a)}
-                      className="font-bold text-[#E32200] underline"
+                      className="font-bold text-[var(--brand-primary)] underline"
                     >
                       Review in Editor
                     </button>
@@ -1249,7 +1254,7 @@ export function CreativeVisualEditor({
                 placeholder="Save as template name..."
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
-                className="min-h-9 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="min-h-9 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <button
                 type="button"
@@ -1265,7 +1270,7 @@ export function CreativeVisualEditor({
                 aria-label="Attach to campaign"
                 value={attachCampaignId}
                 onChange={(e) => setAttachCampaignId(e.target.value)}
-                className="min-h-9 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="min-h-9 flex-1 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 <option value="">Attach to Campaign...</option>
                 {campaigns.map((c) => (
@@ -1300,7 +1305,7 @@ export function CreativeVisualEditor({
                     <button
                       type="button"
                       onClick={() => void handleRestoreVersion(v.version_number)}
-                      className="font-bold text-[#E32200] underline"
+                      className="font-bold text-[var(--brand-primary)] underline"
                     >
                       Restore
                     </button>

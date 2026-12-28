@@ -9,8 +9,8 @@ import type {
   InboxLabelDTO,
   OrganizationMember,
   Team,
-} from "@damco/ts-types";
-import { apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -102,7 +102,7 @@ export function InboxContextInspector({
     return (
       <aside
         data-testid="inbox-inspector-empty"
-        className="rounded-[8px] border border-[#100D08]/15 bg-white p-4 text-xs opacity-70 dark:border-white/15 dark:bg-[#181410]"
+        className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-4 text-xs opacity-70 dark:border-white/15 dark:bg-[#090D16]"
       >
         Customer context, SLA tracking, and assignment details appear here.
       </aside>
@@ -122,10 +122,10 @@ export function InboxContextInspector({
   return (
     <aside
       data-testid="inbox-context-inspector"
-      className="flex flex-col gap-3 rounded-[8px] border border-[#100D08]/15 bg-white p-3.5 shadow-sm dark:border-white/15 dark:bg-[#181410]"
+      className="flex flex-col gap-3 rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-3.5 shadow-sm dark:border-white/15 dark:bg-[#090D16]"
     >
       {/* Customer Profile & Conservative Linking */}
-      <div className="border-b border-[#100D08]/10 pb-3 dark:border-white/10">
+      <div className="border-b border-[var(--brand-ink)]/10 pb-3 dark:border-white/10">
         <h4 className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
           Customer Context
         </h4>
@@ -147,7 +147,7 @@ export function InboxContextInspector({
                 aria-label="Link Customer Identity"
                 value={linkTargetId}
                 onChange={(e) => setLinkTargetId(e.target.value)}
-                className="flex-1 rounded border border-[#100D08]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A]"
+                className="flex-1 rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="">Link verified contact...</option>
                 {allContacts
@@ -167,7 +167,7 @@ export function InboxContextInspector({
                     setLinkTargetId("");
                   }
                 }}
-                className="rounded bg-[#100D08] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40 dark:bg-white dark:text-[#100D08]"
+                className="rounded bg-[var(--brand-ink)] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40 dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Link
               </button>
@@ -179,7 +179,7 @@ export function InboxContextInspector({
       </div>
 
       {/* CRM Integration Card */}
-      <div className="space-y-1.5 border-b border-[#100D08]/10 pb-3 text-xs dark:border-white/10">
+      <div className="space-y-1.5 border-b border-[var(--brand-ink)]/10 pb-3 text-xs dark:border-white/10">
         <h4 className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
           CRM Profile & Pipeline
         </h4>
@@ -194,7 +194,7 @@ export function InboxContextInspector({
             <button
               type="button"
               onClick={() => void handleLinkOrCreateCrm(crmContextQuery.data?.linked_contact?.id, true)}
-              className="rounded bg-[#E32200] px-2 py-1 text-[10px] font-bold text-white"
+              className="rounded bg-[var(--brand-primary)] px-2 py-1 text-[10px] font-bold text-white"
             >
               + Create CRM Lead
             </button>
@@ -202,14 +202,14 @@ export function InboxContextInspector({
         ) : (
           <div className="space-y-1.5">
             {(crmContextQuery.data?.uncertain_candidates?.length ?? 0) > 0 && (
-              <div className="space-y-1 rounded bg-[#FBEEDB]/60 p-1.5 dark:bg-[#26201A]">
+              <div className="space-y-1 rounded bg-[#F0FDFA]/60 p-1.5 dark:bg-[#1E293B]">
                 <p className="text-[10px] font-bold">Possible CRM Match (Confirm Manually):</p>
                 {crmContextQuery.data?.uncertain_candidates.slice(0, 2).map((cand) => (
                   <button
                     key={cand.id}
                     type="button"
                     onClick={() => void handleLinkOrCreateCrm(cand.id, false)}
-                    className="block w-full rounded border border-[#100D08]/20 px-1.5 py-0.5 text-left text-[10px] font-semibold hover:border-[#E32200]"
+                    className="block w-full rounded border border-[var(--brand-ink)]/20 px-1.5 py-0.5 text-left text-[10px] font-semibold hover:border-[var(--brand-primary)]"
                   >
                     Confirm link: {cand.full_name}
                   </button>
@@ -220,7 +220,7 @@ export function InboxContextInspector({
               type="button"
               data-testid="inbox-create-crm-lead-btn"
               onClick={() => void handleLinkOrCreateCrm(undefined, true)}
-              className="rounded bg-[#100D08] px-2 py-1 text-[10px] font-bold text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded bg-[var(--brand-ink)] px-2 py-1 text-[10px] font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Create CRM Contact & Lead
             </button>
@@ -230,7 +230,7 @@ export function InboxContextInspector({
       </div>
 
       {/* Ownership & Team Assignment */}
-      <div className="space-y-2 border-b border-[#100D08]/10 pb-3 dark:border-white/10">
+      <div className="space-y-2 border-b border-[var(--brand-ink)]/10 pb-3 dark:border-white/10">
         <h4 className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
           Ownership & Team
         </h4>
@@ -245,7 +245,7 @@ export function InboxContextInspector({
               reason: "Manual operator assignment",
             })
           }
-          className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+          className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
         >
           <option value="">Unassigned User</option>
           {members.map((m) => (
@@ -266,7 +266,7 @@ export function InboxContextInspector({
               reason: "Team queue routing",
             })
           }
-          className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+          className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
         >
           <option value="">No Team Queue</option>
           {teams.map((t) => (
@@ -278,7 +278,7 @@ export function InboxContextInspector({
       </div>
 
       {/* Triage, Workflow Status, Sentiment & Lead Classification */}
-      <div className="space-y-2 border-b border-[#100D08]/10 pb-3 dark:border-white/10">
+      <div className="space-y-2 border-b border-[var(--brand-ink)]/10 pb-3 dark:border-white/10">
         <h4 className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
           Status, Priority & Leads
         </h4>
@@ -288,7 +288,7 @@ export function InboxContextInspector({
             data-testid="inbox-detail-status-select"
             value={detail.status}
             onChange={(e) => void onUpdateTriage({ status: e.target.value })}
-            className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="NEW">New</option>
             <option value="OPEN">Open</option>
@@ -306,7 +306,7 @@ export function InboxContextInspector({
             data-testid="inbox-detail-priority-select"
             value={detail.priority}
             onChange={(e) => void onUpdateTriage({ priority: e.target.value })}
-            className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="LOW">Low Priority</option>
             <option value="NORMAL">Normal</option>
@@ -320,7 +320,7 @@ export function InboxContextInspector({
             aria-label="Conversation Sentiment"
             value={detail.sentiment}
             onChange={(e) => void onUpdateTriage({ sentiment: e.target.value })}
-            className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="UNKNOWN">Sentiment: Unknown</option>
             <option value="POSITIVE">Positive</option>
@@ -333,7 +333,7 @@ export function InboxContextInspector({
             aria-label="Conversation Intent"
             value={detail.intent}
             onChange={(e) => void onUpdateTriage({ intent: e.target.value })}
-            className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="ENQUIRY">Enquiry</option>
             <option value="SUPPORT">Support</option>
@@ -350,7 +350,7 @@ export function InboxContextInspector({
           data-testid="inbox-lead-status-select"
           value={detail.lead_status}
           onChange={(e) => void onUpdateTriage({ lead_status: e.target.value })}
-          className="w-full rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+          className="w-full rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
         >
           <option value="NONE">Lead Status: None</option>
           <option value="POTENTIAL_LEAD">Potential Lead</option>
@@ -361,7 +361,7 @@ export function InboxContextInspector({
       </div>
 
       {/* SLA Timing */}
-      <div className="border-b border-[#100D08]/10 pb-3 text-[11px] dark:border-white/10">
+      <div className="border-b border-[var(--brand-ink)]/10 pb-3 text-[11px] dark:border-white/10">
         <h4 className="font-extrabold uppercase tracking-wider opacity-75">SLA Status</h4>
         <p className="mt-1 font-bold">{detail.sla_status}</p>
         {detail.sla_first_response_due_at && (
@@ -392,9 +392,9 @@ export function InboxContextInspector({
                   void (active ? onDetachLabel(lbl.id) : onAttachLabel(lbl.id))
                 }
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-opacity ${
-                  active ? "text-white opacity-100" : "border border-[#100D08]/25 opacity-75 dark:border-white/25"
+                  active ? "text-white opacity-100" : "border border-[var(--brand-ink)]/25 opacity-75 dark:border-white/25"
                 }`}
-                style={active ? { backgroundColor: lbl.color_hex || "#E32200" } : undefined}
+                style={active ? { backgroundColor: lbl.color_hex || "#0F766E" } : undefined}
               >
                 {active ? "✓ " : "+ "}
                 {lbl.name}
@@ -409,11 +409,11 @@ export function InboxContextInspector({
             value={newLabelName}
             onChange={(e) => setNewLabelName(e.target.value)}
             placeholder="New label..."
-            className="flex-1 rounded border border-[#100D08]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A]"
+            className="flex-1 rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B]"
           />
           <button
             type="submit"
-            className="rounded bg-[#100D08] px-2.5 py-1 text-[10px] font-bold text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[10px] font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Add
           </button>

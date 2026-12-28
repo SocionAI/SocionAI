@@ -6,8 +6,9 @@ import type {
   SeoSettingsDTO,
   SeoSocialOptimizationReportDTO,
   SeoWebsiteDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
+  Button,
   DataTable,
   EmptyState,
   PageSizeSelector,
@@ -15,7 +16,8 @@ import {
   PulseCard,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
+import { BarChart3, Sparkles } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 
@@ -329,7 +331,7 @@ export function SeoGrowthAndReportsViews({
             type="button"
             disabled={!selectedBusinessId || !compName.trim() || !compUrl.trim()}
             onClick={() => addCompMutation.mutate()}
-            className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
           >
             Add Competitor
           </button>
@@ -358,7 +360,7 @@ export function SeoGrowthAndReportsViews({
                   <button
                     type="button"
                     onClick={() => analyzeCompMutation.mutate(c.id)}
-                    className="text-xs font-bold text-[#E32200] underline"
+                    className="text-xs font-bold text-[var(--brand-primary)] underline"
                   >
                     Refresh Public Snapshot
                   </button>
@@ -422,15 +424,17 @@ export function SeoGrowthAndReportsViews({
         eyebrow="SOCIAL MEDIA OPTIMIZATION"
         title="Profile Health, Hashtags, Captions & Media Readiness"
         actions={
-          <button
-            type="button"
+          <Button
             data-testid="seo-run-smo-btn"
-            disabled={!selectedBusinessId || analyzeSmoMutation.isPending}
+            disabled={!selectedBusinessId}
+            loading={analyzeSmoMutation.isPending}
+            loadingLabel="Analyzing"
             onClick={() => analyzeSmoMutation.mutate()}
-            className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+            icon={<BarChart3 />}
+            size="sm"
           >
             {analyzeSmoMutation.isPending ? "Analyzing..." : "Run SMO Audit"}
-          </button>
+          </Button>
         }
       
         hint={{
@@ -513,15 +517,17 @@ export function SeoGrowthAndReportsViews({
             placeholder="Comma-separated keywords..."
             className="w-64 rounded-[6px] border px-2.5 py-1.5 text-xs"
           />
-          <button
-            type="button"
+          <Button
             data-testid="seo-ai-generate-btn"
-            disabled={!selectedBusinessId || aiOptMutation.isPending}
+            disabled={!selectedBusinessId}
+            loading={aiOptMutation.isPending}
+            loadingLabel="Generating"
             onClick={() => aiOptMutation.mutate()}
-            className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+            icon={<Sparkles />}
+            size="sm"
           >
             {aiOptMutation.isPending ? "Generating..." : "Generate Editable Draft"}
-          </button>
+          </Button>
         </div>
         <textarea
           aria-label="Editable AI SEO Draft"
@@ -686,7 +692,7 @@ export function SeoGrowthAndReportsViews({
             <button
               type="button"
               onClick={() => saveSettingsMutation.mutate()}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Save Settings
             </button>

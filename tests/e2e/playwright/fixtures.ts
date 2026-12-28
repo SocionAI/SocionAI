@@ -86,7 +86,7 @@ export async function signOutPortal(page: Page, portal: "admin" | "customer"): P
   await page.getByTestId(`${portal}-user-menu-trigger`).click();
   await page.getByTestId(`${portal}-logout-btn`).click();
   await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("damco-brand-logo").locator("img").first()).toHaveJSProperty("complete", true);
+  await expect(page.getByTestId("socion-brand-logo")).toBeVisible();
 }
 
 /** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */

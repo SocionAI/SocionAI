@@ -6,7 +6,7 @@ import {
   PulseCard,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -90,7 +90,7 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
       await apiRequest<MfaStatusData>("/api/v1/auth/mfa/verify", {
         method: "POST",
         accessToken,
-        body: JSON.stringify({ code: mfaCode }),
+        body: { code: mfaCode },
       });
       setEnrollData(null);
       setMfaCode("");
@@ -109,7 +109,7 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
       await apiRequest<MfaStatusData>("/api/v1/auth/mfa/disable", {
         method: "POST",
         accessToken,
-        body: JSON.stringify({ code: disableCode }),
+        body: { code: disableCode },
       });
       setDisableCode("");
       setFeedback("Two-factor authentication has been disabled.");
@@ -128,10 +128,10 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
         method: "POST",
         accessToken,
         organizationId: activeOrgId,
-        body: JSON.stringify({
+        body: {
           current_password: currentPassword,
           new_password: newPassword,
-        }),
+        },
       });
       setCurrentPassword("");
       setNewPassword("");
@@ -192,7 +192,7 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
               <button
                 type="button"
                 onClick={() => void handleEnrollMfa()}
-                className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+                className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white"
               >
                 Enable Two-Factor Auth
               </button>
@@ -215,7 +215,7 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
                   />
                   <button
                     type="submit"
-                    className="rounded bg-[#E32200] px-3 py-1 font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-3 py-1 font-bold text-white"
                   >
                     Verify
                   </button>
@@ -270,7 +270,7 @@ export function AccountSecuritySettingsSection(): React.ReactElement {
             />
             <button
               type="submit"
-              className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+              className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white"
             >
               Update Password
             </button>

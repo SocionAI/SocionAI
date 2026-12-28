@@ -122,7 +122,7 @@ async def generate_ai_insight(
     }
 
     system_instructions = (
-        "You are an enterprise BI analyst for GBS AI. Analyze ONLY the supplied verified metrics. "
+        "You are an enterprise BI analyst for SocionAI. Analyze ONLY the supplied verified metrics. "
         "Never invent numbers or claim unsupported causality. Explicitly cite the reporting period, "
         "separate verified metric observations from recommendations, and output JSON with keys: "
         "'summary' (string), 'observations' (array of {fact, metric_key, value, change_percent}), "

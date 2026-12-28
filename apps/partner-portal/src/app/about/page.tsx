@@ -2,9 +2,9 @@ import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
 export default function PartnerAboutPage() {
   return (
-    <PublicComplianceLayout title="About GBS AI Partner Network" eyebrow="About">
+    <PublicComplianceLayout title="About SocionAI Partner Network" eyebrow="About">
       <p>
-        The GBS AI Partner &amp; Vendor Portal empowers agencies, restaurants, and service providers to manage KYC
+        The SocionAI Partner &amp; Vendor Portal empowers agencies, restaurants, and service providers to manage KYC
         onboarding, multi-directory NAP listings, bookings, customer success plans, and settlements in one workspace.
       </p>
     </PublicComplianceLayout>

@@ -1,5 +1,5 @@
 {
-  "name": "@damco/ui",
+  "name": "@socion/ui",
   "version": "1.0.0",
   "private": true,
   "main": "./src/index.ts",
@@ -10,14 +10,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@damco/ts-types": "workspace:*"
+    "@socion/ts-types": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@damco/config": "workspace:*",
+    "@socion/config": "workspace:*",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "6.3.0",

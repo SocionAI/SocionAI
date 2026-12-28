@@ -8,8 +8,9 @@ import type {
   CreativeProjectDTO,
   CreativeUsageDashboardDTO,
   DesignTemplateDTO,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { Copy, Edit, Star } from "lucide-react";
 import React, { useState } from "react";
 
 interface TemplateGalleryAndOpsViewProps {
@@ -197,7 +198,7 @@ export function TemplateGalleryAndOpsView({
               aria-label="Target business for template"
               value={activeBizId}
               onChange={(e) => setSelectedBizId(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -209,13 +210,13 @@ export function TemplateGalleryAndOpsView({
               placeholder="Search templates..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <select
               aria-label="Filter template category"
               value={catFilter}
               onChange={(e) => setCatFilter(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">All Categories</option>
               {TEMPLATE_CATEGORIES.map((c) => (
@@ -228,7 +229,7 @@ export function TemplateGalleryAndOpsView({
               aria-label="Filter template platform"
               value={platFilter}
               onChange={(e) => setPlatFilter(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">All Platforms</option>
               {["instagram", "facebook", "linkedin", "youtube", "pinterest", "website", "email", "general"].map(
@@ -258,7 +259,7 @@ export function TemplateGalleryAndOpsView({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{t.name}</span>
-                    <span className="rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px] font-bold text-[#100D08] dark:bg-[#26201A] dark:text-white">
+                    <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white">
                       {t.is_system ? "SYSTEM" : "TENANT"}
                     </span>
                   </div>
@@ -268,31 +269,36 @@ export function TemplateGalleryAndOpsView({
                   {t.description && <p className="mt-1">{t.description}</p>}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busy}
+                  <Button
+                    loading={busy}
+                    loadingLabel="Opening"
                     onClick={() => void handleUseTemplate(t)}
-                    className="rounded bg-[#E32200] px-2.5 py-1 font-bold text-white"
+                    icon={<Edit />}
+                    size="sm"
                   >
                     Customize in Editor
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
+                  </Button>
+                  <Button
+                    loading={busy}
+                    loadingLabel="Duplicating"
                     onClick={() => void handleDuplicateTemplate(t)}
-                    className="rounded border border-black/15 px-2.5 py-1 font-bold dark:border-white/20"
+                    icon={<Copy />}
+                    variant="outline"
+                    size="sm"
                   >
                     Duplicate
-                  </button>
+                  </Button>
                   {!t.is_system && (
-                    <button
-                      type="button"
-                      disabled={busy}
+                    <Button
+                      loading={busy}
+                      loadingLabel="Updating"
                       onClick={() => void handleToggleFavorite(t)}
-                      className="rounded border border-black/15 px-2.5 py-1 font-bold dark:border-white/20"
+                      icon={<Star />}
+                      variant="outline"
+                      size="sm"
                     >
                       {t.is_favorite ? "★ Favorited" : "☆ Favorite"}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -322,7 +328,7 @@ export function TemplateGalleryAndOpsView({
             <select
               value={activeBizId}
               onChange={(e) => setSelectedBizId(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -335,18 +341,18 @@ export function TemplateGalleryAndOpsView({
               placeholder="Project name..."
               value={newProjName}
               onChange={(e) => setNewProjName(e.target.value)}
-              className="min-h-10 flex-1 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 flex-1 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <input
               placeholder="Objective"
               value={newProjObjective}
               onChange={(e) => setNewProjObjective(e.target.value)}
-              className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[#100D08]"
+              className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <button
               type="submit"
               disabled={busy}
-              className="min-h-10 rounded bg-[#E32200] px-4 font-bold text-white"
+              className="min-h-10 rounded bg-[var(--brand-primary)] px-4 font-bold text-white"
             >
               Create Project
             </button>
@@ -385,7 +391,7 @@ export function TemplateGalleryAndOpsView({
                     <div className="mt-1 flex items-center gap-2">
                       <StatusBadge status={d.approval_status} />
                       {d.needs_manual_review && (
-                        <span className="rounded bg-[#FF9408] px-1.5 py-0.5 text-[10px] font-bold text-[#100D08]">
+                        <span className="rounded bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-ink)]">
                           Review Needed
                         </span>
                       )}
@@ -394,7 +400,7 @@ export function TemplateGalleryAndOpsView({
                   <button
                     type="button"
                     onClick={() => onOpenDocument(d)}
-                    className="min-h-9 rounded bg-[#100D08] px-3 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                    className="min-h-9 rounded bg-[var(--brand-ink)] px-3 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Open Editor
                   </button>
@@ -422,28 +428,28 @@ export function TemplateGalleryAndOpsView({
             <p className="text-xs">Loading usage metrics...</p>
           ) : (
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded bg-[#FBEEDB] p-2.5 dark:bg-[#26201A]">
+              <div className="rounded bg-[#F0FDFA] p-2.5 dark:bg-[#1E293B]">
                 <div className="font-bold">Projects</div>
                 <div>
                   {usageDashboard.projects_count} /{" "}
                   {usageDashboard.plan_allowances["creative.projects.max"] ?? "∞"}
                 </div>
               </div>
-              <div className="rounded bg-[#FBEEDB] p-2.5 dark:bg-[#26201A]">
+              <div className="rounded bg-[#F0FDFA] p-2.5 dark:bg-[#1E293B]">
                 <div className="font-bold">Brand Assets</div>
                 <div>
                   {usageDashboard.brand_assets_count} /{" "}
                   {usageDashboard.plan_allowances["brand.assets.max"] ?? "∞"}
                 </div>
               </div>
-              <div className="rounded bg-[#FBEEDB] p-2.5 dark:bg-[#26201A]">
+              <div className="rounded bg-[#F0FDFA] p-2.5 dark:bg-[#1E293B]">
                 <div className="font-bold">Storage Used</div>
                 <div>
                   {usageDashboard.storage_used_mb} MB /{" "}
                   {usageDashboard.plan_allowances["brand.storage.mb"] ?? "∞"} MB
                 </div>
               </div>
-              <div className="rounded bg-[#FBEEDB] p-2.5 dark:bg-[#26201A]">
+              <div className="rounded bg-[#F0FDFA] p-2.5 dark:bg-[#1E293B]">
                 <div className="font-bold">Exports This Month</div>
                 <div>
                   {usageDashboard.monthly_consumed["creative.exports.monthly"] ?? 0} /{" "}
@@ -484,7 +490,7 @@ export function TemplateGalleryAndOpsView({
                   ? `${analytics.avg_approval_turnaround_seconds}s`
                   : "UNAVAILABLE"}
               </p>
-              <p className="rounded bg-[#FBEEDB] p-2 text-[11px] dark:bg-[#26201A]">
+              <p className="rounded bg-[#F0FDFA] p-2 text-[11px] dark:bg-[#1E293B]">
                 {analytics.limitations_note}
               </p>
             </div>
@@ -508,7 +514,7 @@ export function TemplateGalleryAndOpsView({
                 </div>
                 <a
                   href={`/api/v1/creative-studio/exports/${ex.id}/download`}
-                  className="font-bold text-[#E32200] underline"
+                  className="font-bold text-[var(--brand-primary)] underline"
                 >
                   Download
                 </a>

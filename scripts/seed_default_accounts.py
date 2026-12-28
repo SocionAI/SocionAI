@@ -8,9 +8,9 @@ and portals, plus baseline public subscription plans, coupon, and taxonomy:
     - Platform Administrator (is_platform_admin=True, ENTERPRISE OWNER)
 
   Customer & Agency Portal (http://localhost:3001):
-    - Standard Business Org ("DAMCO Demo Retail Group") roles:
+    - Standard Business Org ("SocionAI Demo Retail Group") roles:
         OWNER, ADMIN, MEMBER, COLLABORATOR, VIEWER
-    - Partner Agency Org ("DAMCO Partner Agency") OWNER
+    - Partner Agency Org ("SocionAI Partner Agency") OWNER
 
 Security Guardrail:
   Requires DEV/testing/sandbox, sandbox mode and an explicit migration connection.
@@ -63,9 +63,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Admin Console (:3000)",
         "role": "PLATFORM_ADMIN (ENTERPRISE OWNER)",
-        "email": "admin@damco.example.com",
+        "email": "admin@socionai.example.com",
         "password": "AdminPass123!",
-        "full_name": "DAMCO Platform Administrator",
+        "full_name": "SocionAI Platform Administrator",
         "is_platform_admin": True,
         "org_key": "admin",
         "member_role": MemberRole.OWNER.value,
@@ -73,7 +73,7 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "OWNER (Standard Org)",
-        "email": "owner@damco.example.com",
+        "email": "owner@socionai.example.com",
         "password": "OwnerPass123!",
         "full_name": "Demo Organization Owner",
         "is_platform_admin": False,
@@ -83,7 +83,7 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "ADMIN (Standard Org)",
-        "email": "orgadmin@damco.example.com",
+        "email": "orgadmin@socionai.example.com",
         "password": "OrgAdminPass123!",
         "full_name": "Demo Organization Admin",
         "is_platform_admin": False,
@@ -93,7 +93,7 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "MEMBER (Standard Org)",
-        "email": "member@damco.example.com",
+        "email": "member@socionai.example.com",
         "password": "MemberPass123!",
         "full_name": "Demo Organization Member",
         "is_platform_admin": False,
@@ -103,7 +103,7 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "COLLABORATOR (Standard Org)",
-        "email": "collaborator@damco.example.com",
+        "email": "collaborator@socionai.example.com",
         "password": "CollabPass123!",
         "full_name": "Demo External Collaborator",
         "is_platform_admin": False,
@@ -113,7 +113,7 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "VIEWER (Standard Org)",
-        "email": "viewer@damco.example.com",
+        "email": "viewer@socionai.example.com",
         "password": "ViewerPass123!",
         "full_name": "Demo Read-Only Viewer",
         "is_platform_admin": False,
@@ -123,9 +123,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
         "portal": "Customer Portal (:3001)",
         "role": "AGENCY OWNER (Agency Org)",
-        "email": "agency@damco.example.com",
+        "email": "agency@socionai.example.com",
         "password": "AgencyPass123!",
-        "full_name": "DAMCO Partner Agency Director",
+        "full_name": "SocionAI Partner Agency Director",
         "is_platform_admin": False,
         "org_key": "agency",
         "member_role": MemberRole.OWNER.value,
@@ -726,8 +726,8 @@ async def _seed_billing_and_taxonomy(db) -> None:
         },
         {
             "code": "AGENCY_MONTHLY",
-            "name": "Partner Agency Pro",
-            "description": "Multi-client agency orchestration tier",
+            "name": "Business Growth Pro",
+            "description": "Advanced multi-location business, marketing and team growth tier.",
             "plan_type": PlanType.AGENCY.value,
             "price": Decimal("249.00"),
             "tier_level": 2,
@@ -762,6 +762,9 @@ async def _seed_billing_and_taxonomy(db) -> None:
             )
             db.add(plan)
             await db.flush()
+        else:
+            plan.name = p["name"]
+            plan.description = p["description"]
         for fk, allowance in (
             ("business.count", p["biz"]),
             ("branch.count", p["branch"]),
@@ -1133,24 +1136,24 @@ async def seed_all() -> dict[str, object]:
 
         admin_org = await _get_or_create_org(
             db,
-            name="DAMCO Platform Administration",
+            name="SocionAI Platform Administration",
             org_type=OrgType.ENTERPRISE.value,
-            primary_email="admin@damco.example.com",
-            created_by=users_by_email["admin@damco.example.com"].id,
+            primary_email="admin@socionai.example.com",
+            created_by=users_by_email["admin@socionai.example.com"].id,
         )
         retail_org = await _get_or_create_org(
             db,
-            name="DAMCO Demo Retail Group",
+            name="SocionAI Demo Retail Group",
             org_type=OrgType.STANDARD.value,
-            primary_email="owner@damco.example.com",
-            created_by=users_by_email["owner@damco.example.com"].id,
+            primary_email="owner@socionai.example.com",
+            created_by=users_by_email["owner@socionai.example.com"].id,
         )
         agency_org = await _get_or_create_org(
             db,
-            name="DAMCO Partner Agency",
+            name="SocionAI Partner Agency",
             org_type=OrgType.AGENCY.value,
-            primary_email="agency@damco.example.com",
-            created_by=users_by_email["agency@damco.example.com"].id,
+            primary_email="agency@socionai.example.com",
+            created_by=users_by_email["agency@socionai.example.com"].id,
         )
 
         agency_profile = (

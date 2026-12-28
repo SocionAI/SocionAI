@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // Enable via NEXT_OUTPUT=standalone in CI / Docker build contexts.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" } : {}),
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  transpilePackages: ["@damco/ui", "@damco/ts-types"],
+  transpilePackages: ["@socion/ui", "@socion/ts-types"],
 };
 
 export default nextConfig;

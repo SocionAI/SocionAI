@@ -5,8 +5,8 @@ import type {
   AutomationGraphDTO,
   AutomationNodeDTO,
   AutomationNodeType,
-} from "@damco/ts-types";
-import { FormField } from "@damco/ui";
+} from "@socion/ts-types";
+import { FormField } from "@socion/ui";
 import React, { useId, useState } from "react";
 import { AutomationLiteralEditor } from "./AutomationLiteralEditor";
 import {
@@ -254,7 +254,7 @@ export function AutomationGraphEditor({
               <li key={node.id} className="min-w-0">
                 <button
                   type="button"
-                  className={`${styles.button} w-full justify-start text-left ${selected?.id === node.id ? "border-[var(--gbs-primary)] bg-[var(--gbs-surface-hover)]" : ""}`}
+                  className={`${styles.button} w-full justify-start text-left ${selected?.id === node.id ? "border-[var(--socion-primary)] bg-[var(--socion-surface-hover)]" : ""}`}
                   aria-label={`Edit ${node.label || node.type}`}
                   aria-pressed={selected?.id === node.id}
                   onClick={() => setSelectedId(node.id)}
@@ -268,7 +268,7 @@ export function AutomationGraphEditor({
                   </span>
                 </button>
                 <ul
-                  className="ml-4 space-y-1 border-l border-[var(--gbs-border)] pl-3 text-sm text-[var(--gbs-text-secondary)]"
+                  className="ml-4 space-y-1 border-l border-[var(--socion-border)] pl-3 text-sm text-[var(--socion-text-secondary)]"
                   aria-label={`${node.label || node.type} connections`}
                 >
                   {(
@@ -641,7 +641,7 @@ export function AutomationGraphEditor({
                 {rules.map((rule, index) => (
                   <fieldset
                     key={index}
-                    className="min-w-0 space-y-2 border-b border-[var(--gbs-border)] pb-3"
+                    className="min-w-0 space-y-2 border-b border-[var(--socion-border)] pb-3"
                   >
                     <legend className="text-sm font-semibold">
                       Rule {index + 1}

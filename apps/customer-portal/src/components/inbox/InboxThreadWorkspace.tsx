@@ -7,8 +7,8 @@ import type {
   InboxItemDTO,
   InboxSavedReplyDTO,
   OrganizationMember,
-} from "@damco/ts-types";
-import { ConfirmDialog, StatusBadge } from "@damco/ui";
+} from "@socion/ts-types";
+import { ConfirmDialog, StatusBadge } from "@socion/ui";
 import React, { useState } from "react";
 
 export interface InboxThreadWorkspaceProps {
@@ -70,9 +70,9 @@ export function InboxThreadWorkspace({
     return (
       <section
         data-testid="inbox-thread-empty"
-        className="flex min-h-[540px] flex-col items-center justify-center rounded-[8px] border border-dashed border-[#100D08]/20 bg-white p-8 text-center dark:border-white/20 dark:bg-[#181410]"
+        className="flex min-h-[540px] flex-col items-center justify-center rounded-[8px] border border-dashed border-[var(--brand-ink)]/20 bg-white p-8 text-center dark:border-white/20 dark:bg-[#090D16]"
       >
-        <p className="text-sm font-extrabold uppercase tracking-wider text-[#100D08] dark:text-white">
+        <p className="text-sm font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
           Select a Conversation
         </p>
         <p className="mt-2 max-w-md text-xs opacity-75">
@@ -138,13 +138,13 @@ export function InboxThreadWorkspace({
   return (
     <section
       data-testid="inbox-thread-workspace"
-      className="flex flex-col gap-3 rounded-[8px] border border-[#100D08]/15 bg-white p-4 shadow-sm dark:border-white/15 dark:bg-[#181410]"
+      className="flex flex-col gap-3 rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-4 shadow-sm dark:border-white/15 dark:bg-[#090D16]"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#100D08]/10 pb-3 dark:border-white/10">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--brand-ink)]/10 pb-3 dark:border-white/10">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-[#100D08] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white dark:bg-white dark:text-[#100D08]">
+            <span className="rounded bg-[var(--brand-ink)] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]">
               {detail.platform}
             </span>
             <StatusBadge status={detail.status} />
@@ -155,7 +155,7 @@ export function InboxThreadWorkspace({
               </span>
             ) : null}
           </div>
-          <h3 className="mt-1.5 text-sm font-extrabold text-[#100D08] dark:text-white">
+          <h3 className="mt-1.5 text-sm font-extrabold text-[var(--brand-ink)] dark:text-white">
             {detail.subject_title || detail.external_conversation_id}
           </h3>
           {detail.external_post_id && (
@@ -212,7 +212,7 @@ export function InboxThreadWorkspace({
               data-testid={`inbox-item-${item.id}`}
               className={`rounded-[8px] border p-3 text-xs ${
                 isInbound
-                  ? "mr-8 border-[#100D08]/15 bg-[#FBEEDB]/40 dark:border-white/15 dark:bg-[#231D17]"
+                  ? "mr-8 border-[var(--brand-ink)]/15 bg-[#F0FDFA]/40 dark:border-white/15 dark:bg-[#231D17]"
                   : "ml-8 border-emerald-600/30 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-950/25"
               }`}
             >
@@ -221,7 +221,7 @@ export function InboxThreadWorkspace({
                   <span className="font-extrabold">
                     {item.sender_name || (isInbound ? "Customer" : "Team Member")}
                   </span>
-                  <span className="rounded bg-[#100D08]/10 px-1.5 py-0.5 text-[10px] font-bold uppercase dark:bg-white/10">
+                  <span className="rounded bg-[var(--brand-ink)]/10 px-1.5 py-0.5 text-[10px] font-bold uppercase dark:bg-white/10">
                     {item.item_type}
                   </span>
                   <StatusBadge status={item.delivery_status} />
@@ -249,7 +249,7 @@ export function InboxThreadWorkspace({
                     onClick={() =>
                       void onModerateItem(item.id, item.is_hidden ? "unhide" : "hide")
                     }
-                    className="rounded border border-[#100D08]/20 px-2 py-0.5 text-[10px] font-bold hover:bg-[#100D08] hover:text-white dark:border-white/20"
+                    className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 text-[10px] font-bold hover:bg-[var(--brand-ink)] hover:text-white dark:border-white/20"
                   >
                     {item.is_hidden ? "Unhide" : "Hide"}
                   </button>
@@ -295,7 +295,7 @@ export function InboxThreadWorkspace({
                       onClick={() =>
                         void onModerateItem(item.id, item.is_liked ? "unlike" : "like")
                       }
-                      className="rounded border border-[#100D08]/20 px-2 py-0.5 text-[10px] font-bold dark:border-white/20"
+                      className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 text-[10px] font-bold dark:border-white/20"
                     >
                       {item.is_liked ? "Unlike" : "Like"}
                     </button>
@@ -304,7 +304,7 @@ export function InboxThreadWorkspace({
                       onClick={() =>
                         void onModerateItem(item.id, item.is_reposted ? "unrepost" : "repost")
                       }
-                      className="rounded border border-[#100D08]/20 px-2 py-0.5 text-[10px] font-bold dark:border-white/20"
+                      className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 text-[10px] font-bold dark:border-white/20"
                     >
                       {item.is_reposted ? "Unrepost" : "Repost"}
                     </button>
@@ -337,7 +337,7 @@ export function InboxThreadWorkspace({
       </div>
 
       {/* AI Creative Studio Draft Assistant (Draft-Only — Zero Auto-Send) */}
-      <div className="rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB]/35 p-3 dark:border-white/15 dark:bg-[#221C16]">
+      <div className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA]/35 p-3 dark:border-white/15 dark:bg-[#221C16]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-extrabold uppercase tracking-wider">
             AI Reply Assistant (Human Review Required)
@@ -347,7 +347,7 @@ export function InboxThreadWorkspace({
               aria-label="AI Draft Tone"
               value={aiTone}
               onChange={(e) => setAiTone(e.target.value)}
-              className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="PROFESSIONAL">Professional</option>
               <option value="FRIENDLY">Friendly</option>
@@ -361,7 +361,7 @@ export function InboxThreadWorkspace({
               onClick={() =>
                 void onGenerateAiAssist({ assist_action: "REPLY_DRAFT", tone: aiTone })
               }
-              className="rounded-[6px] bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
             >
               {isGeneratingAi ? "Drafting..." : "Draft Reply"}
             </button>
@@ -370,7 +370,7 @@ export function InboxThreadWorkspace({
               data-testid="inbox-ai-summarize-btn"
               disabled={isGeneratingAi}
               onClick={() => void onGenerateAiAssist({ assist_action: "SUMMARIZE" })}
-              className="rounded-[6px] border border-[#100D08]/25 px-2 py-1 text-[11px] font-bold hover:bg-[#100D08] hover:text-white dark:border-white/25"
+              className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2 py-1 text-[11px] font-bold hover:bg-[var(--brand-ink)] hover:text-white dark:border-white/25"
             >
               Summarize
             </button>
@@ -379,7 +379,7 @@ export function InboxThreadWorkspace({
               value={aiTargetLang}
               onChange={(e) => setAiTargetLang(e.target.value)}
               aria-label="Target Translation Language"
-              className="w-20 rounded border border-[#100D08]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A]"
+              className="w-20 rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B]"
             />
             <button
               type="button"
@@ -391,7 +391,7 @@ export function InboxThreadWorkspace({
                   draft_input_text: replyText || undefined,
                 })
               }
-              className="rounded-[6px] border border-[#100D08]/25 px-2 py-1 text-[11px] font-bold hover:bg-[#100D08] hover:text-white dark:border-white/25"
+              className="rounded-[6px] border border-[var(--brand-ink)]/25 px-2 py-1 text-[11px] font-bold hover:bg-[var(--brand-ink)] hover:text-white dark:border-white/25"
             >
               Translate
             </button>
@@ -404,10 +404,10 @@ export function InboxThreadWorkspace({
               <div
                 key={draft.id}
                 data-testid={`inbox-ai-draft-${draft.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#100D08]/15 bg-white p-2 text-xs dark:border-white/15 dark:bg-[#181410]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--brand-ink)]/15 bg-white p-2 text-xs dark:border-white/15 dark:bg-[#090D16]"
               >
                 <div className="flex-1">
-                  <span className="mr-2 rounded bg-[#E32200]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#E32200]">
+                  <span className="mr-2 rounded bg-[var(--brand-primary)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                     {draft.assist_action} ({draft.status})
                   </span>
                   <span>{draft.draft_text}</span>
@@ -421,7 +421,7 @@ export function InboxThreadWorkspace({
                       setActiveAiDraftId(draft.id);
                       setComposerMode("public");
                     }}
-                    className="rounded-[6px] bg-[#E32200] px-2.5 py-1 text-[11px] font-bold text-white"
+                    className="rounded-[6px] bg-[var(--brand-primary)] px-2.5 py-1 text-[11px] font-bold text-white"
                   >
                     Insert into Reply Box
                   </button>
@@ -433,7 +433,7 @@ export function InboxThreadWorkspace({
       </div>
 
       {/* Dual Composer: Public Reply vs Strictly Internal Note */}
-      <div className="border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+      <div className="border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
         <div className="mb-2 flex items-center gap-2">
           <button
             type="button"
@@ -441,8 +441,8 @@ export function InboxThreadWorkspace({
             onClick={() => setComposerMode("public")}
             className={`rounded-[6px] px-3 py-1 text-xs font-bold ${
               composerMode === "public"
-                ? "bg-[#E32200] text-white"
-                : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#26201A] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white"
             }`}
           >
             Public / Customer Reply
@@ -478,7 +478,7 @@ export function InboxThreadWorkspace({
                         key={sr.id}
                         type="button"
                         onClick={() => applySavedReply(sr.body_template)}
-                        className="rounded border border-[#100D08]/20 px-2 py-0.5 font-semibold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                        className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 font-semibold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
                       >
                         {sr.title}
                       </button>
@@ -492,7 +492,7 @@ export function InboxThreadWorkspace({
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder={`Write customer reply for ${detail.platform}...`}
-                  className="w-full rounded-[6px] border border-[#100D08]/20 bg-white p-2.5 text-xs text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white p-2.5 text-xs text-[var(--brand-ink)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
                 />
 
                 {capability?.supports_attachments && (
@@ -501,7 +501,7 @@ export function InboxThreadWorkspace({
                     value={attachmentUrl}
                     onChange={(e) => setAttachmentUrl(e.target.value)}
                     placeholder="Optional HTTPS attachment image URL (SSRF-validated)..."
-                    className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                    className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                   />
                 )}
 
@@ -518,7 +518,7 @@ export function InboxThreadWorkspace({
                     type="submit"
                     data-testid="inbox-send-reply-btn"
                     disabled={isSendingReply || (!replyText.trim() && !attachmentUrl.trim())}
-                    className="rounded-[6px] bg-[#E32200] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#b81b00] disabled:opacity-50"
+                    className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#b81b00] disabled:opacity-50"
                   >
                     {isSendingReply
                       ? "Sending..."
@@ -542,7 +542,7 @@ export function InboxThreadWorkspace({
               value={noteBody}
               onChange={(e) => setNoteBody(e.target.value)}
               placeholder="Write private note for teammates..."
-              className="w-full rounded-[6px] border-2 border-amber-500/60 bg-amber-50/40 p-2.5 text-xs text-[#100D08] dark:bg-amber-950/20 dark:text-white"
+              className="w-full rounded-[6px] border-2 border-amber-500/60 bg-amber-50/40 p-2.5 text-xs text-[var(--brand-ink)] dark:bg-amber-950/20 dark:text-white"
             />
             {members.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -557,7 +557,7 @@ export function InboxThreadWorkspace({
                       className={`rounded px-2 py-0.5 font-semibold ${
                         selected
                           ? "bg-amber-600 text-white"
-                          : "border border-[#100D08]/20 dark:border-white/20"
+                          : "border border-[var(--brand-ink)]/20 dark:border-white/20"
                       }`}
                     >
                       @{m.user_full_name || m.user_email}

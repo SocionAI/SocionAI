@@ -1,4 +1,6 @@
-import type { SortColumnSpec, SortDirection } from "@damco/ts-types";
+"use client";
+
+import type { SortColumnSpec, SortDirection } from "@socion/ts-types";
 import { useCallback, useMemo, useState } from "react";
 
 export interface UseSortingOptions {

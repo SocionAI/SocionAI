@@ -5,8 +5,8 @@ import type {
   InfrastructureTelemetryDTO,
   OperationalLogQueryResultDTO,
   ServiceProbeDTO,
-} from "@damco/ts-types";
-import { DataTable, EmptyState, PulseCard, SearchableSelect, SearchInput, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { DataTable, EmptyState, PulseCard, SearchableSelect, SearchInput, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -108,8 +108,8 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
             onClick={() => setSubView(k)}
             className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase ${
               subView === k
-                ? "bg-[#E32200] text-white"
-                : "bg-white text-[#100D08] dark:bg-[#181410] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-white text-[var(--brand-ink)] dark:bg-[#090D16] dark:text-white"
             }`}
           >
             {label}
@@ -125,7 +125,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
             <button
               type="button"
               onClick={() => setForceRefreshCount((c) => c + 1)}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Run Fresh Probes
             </button>
@@ -150,7 +150,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
                 {servicesQuery.data.services.map((svc) => (
                   <div
                     key={svc.service_key}
-                    className="rounded-[8px] border border-[#E5DDD5] p-3.5 text-xs dark:border-[#3A322C]"
+                    className="rounded-[8px] border border-[#CBD5E1] p-3.5 text-xs dark:border-[#334155]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold">{svc.service_name}</span>
@@ -257,7 +257,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               aria-label="Filter APM environment"
               value={apmEnv}
               onChange={(e) => setApmEnv(e.target.value)}
-              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+              className="rounded border px-2 py-1.5 dark:bg-[var(--brand-ink)]"
             >
               <option value="">All Environments</option>
               <option value="DEV">DEV</option>
@@ -268,7 +268,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               aria-label="Filter APM application"
               value={apmApp}
               onChange={(e) => setApmApp(e.target.value)}
-              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+              className="rounded border px-2 py-1.5 dark:bg-[var(--brand-ink)]"
             >
               <option value="">All Apps</option>
               <option value="backend">backend</option>
@@ -280,13 +280,13 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               value={apmEndpoint}
               onChange={(e) => setApmEndpoint(e.target.value)}
               placeholder="Endpoint filter..."
-              className="rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
             <select
               aria-label="APM time window"
               value={apmMinutes}
               onChange={(e) => setApmMinutes(Number(e.target.value))}
-              className="rounded border px-2 py-1.5 dark:bg-[#100D08]"
+              className="rounded border px-2 py-1.5 dark:bg-[var(--brand-ink)]"
             >
               <option value={15}>Last 15m</option>
               <option value={60}>Last 1h</option>
@@ -409,7 +409,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               value={logCorrelation}
               onChange={(e) => setLogCorrelation(e.target.value)}
               placeholder="Correlation ID..."
-              className="rounded border px-2.5 py-2 dark:bg-[#100D08]"
+              className="rounded border px-2.5 py-2 dark:bg-[var(--brand-ink)]"
             />
           </div>
 
@@ -418,7 +418,7 @@ export function AdminMonitoringLogsPanel(): React.ReactElement {
               {logsQuery.data.items.slice(0, 50).map((entry, idx) => (
                 <div
                   key={`${entry.recorded_at}-${idx}`}
-                  className="rounded border border-[#E5DDD5] p-2.5 dark:border-[#3A322C]"
+                  className="rounded border border-[#CBD5E1] p-2.5 dark:border-[#334155]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>

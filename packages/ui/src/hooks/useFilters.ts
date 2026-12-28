@@ -1,4 +1,6 @@
-import type { DateRangeFilterValue } from "@damco/ts-types";
+"use client";
+
+import type { DateRangeFilterValue } from "@socion/ts-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export type FilterPrimitive = string | string[] | DateRangeFilterValue | boolean | null | undefined;

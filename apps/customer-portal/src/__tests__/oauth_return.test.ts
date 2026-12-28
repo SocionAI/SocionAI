@@ -51,7 +51,7 @@ describe("OAuth browser return correlation", () => {
     await rememberPendingOAuth(state, extended, localStorage, now);
     const keys = Object.keys(localStorage);
     expect(keys).toHaveLength(1);
-    expect(keys[0]).toMatch(/^gbs-ai:oauth-pending:[a-f0-9]{64}$/);
+    expect(keys[0]).toMatch(/^socion-ai:oauth-pending:[a-f0-9]{64}$/);
     const key = keys[0];
     if (!key) throw new Error("Pending correlation was not stored");
     const saved = localStorage.getItem(key) ?? "";

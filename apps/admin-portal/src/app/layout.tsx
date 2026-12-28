@@ -1,24 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import React from "react";
-import { ThemeScript } from "@damco/ui/server";
+import { ThemeScript } from "@socion/ui/server";
 import { QueryProvider } from "@/components/QueryProvider";
 import "./globals.css";
-import "@damco/ui/theme.css";
+import "@socion/ui/theme.css";
 
 export const metadata: Metadata = {
-  title: "GBS AI Administration",
+  title: "SocionAI Administration",
   description:
-    "GBS AI enterprise growth, marketing automation and platform governance",
+    "SocionAI enterprise growth, marketing automation and platform governance",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "GBS Admin",
+    title: "SocionAI Admin",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E32200",
+  themeColor: "#0F766E",
 };
 
 export default function RootLayout({

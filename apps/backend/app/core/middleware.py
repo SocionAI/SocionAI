@@ -109,3 +109,74 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
             return response
         finally:
             correlation_id_ctx.reset(token)
+
+
+_PUBLIC_AUTH_RATE_PATHS = frozenset(
+    {
+        "/api/v1/auth/login",
+        "/api/v1/auth/register",
+        "/api/v1/auth/bootstrap-admin",
+        "/api/v1/auth/refresh",
+    }
+)
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """
+    Redis-backed fixed-window rate limiter enforcing:
+    - 5 req/min on public authentication endpoints
+    - 120 req/min on general API endpoints (excluding health probes)
+    """
+
+    def __init__(
+        self,
+        app,
+        *,
+        auth_limit_per_minute: int = 5,
+        api_limit_per_minute: int = 120,
+        window_seconds: int = 60,
+    ):
+        super().__init__(app)
+        self.auth_limit = auth_limit_per_minute
+        self.api_limit = api_limit_per_minute
+        self.window_seconds = window_seconds
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        path = request.url.path
+        if not path.startswith("/api/v1/") or path.startswith("/api/v1/health"):
+            return await call_next(request)
+
+        is_auth_endpoint = path in _PUBLIC_AUTH_RATE_PATHS
+        limit = self.auth_limit if is_auth_endpoint else self.api_limit
+        client_ip = request.client.host if request.client else "unknown"
+        bucket_scope = f"auth:{path}" if is_auth_endpoint else "api"
+        bucket_window = int(time.time() // self.window_seconds)
+        redis_key = f"rl:{bucket_scope}:{client_ip}:{bucket_window}"
+
+        try:
+            from app.core.redis import get_redis_client
+
+            client = get_redis_client()
+            current = await client.incr(redis_key)
+            if current == 1:
+                await client.expire(redis_key, self.window_seconds)
+            if current > limit:
+                correlation_id = correlation_id_ctx.get() or "system"
+                return JSONResponse(
+                    status_code=429,
+                    headers={"Retry-After": str(self.window_seconds)},
+                    content={
+                        "success": False,
+                        "error": {
+                            "code": "RATE_LIMIT_EXCEEDED",
+                            "message": "Too many requests. Please retry after the rate-limit window.",
+                            "details": {"limit": limit, "window_seconds": self.window_seconds},
+                            "request_id": correlation_id,
+                        },
+                    },
+                )
+        except Exception:
+            # Fail open when Redis is unavailable so isolated unit tests or transient Redis blips do not block traffic.
+            pass
+
+        return await call_next(request)

@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { EmptyState, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useAdminSessionStore } from "@/store/session";

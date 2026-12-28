@@ -1,6 +1,6 @@
 "use client";
 
-import type { EnterpriseControlCenterDTO } from "@damco/ts-types";
+import type { EnterpriseControlCenterDTO } from "@socion/ts-types";
 import {
   ErrorState,
   KpiStatCard,
@@ -8,7 +8,7 @@ import {
   PulseCard,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -70,7 +70,7 @@ export function AdminOverviewPanel({
               type="button"
               data-testid="admin-overview-banner-btn"
               onClick={() => onNavigate("support_dr")}
-              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E32200]/30 bg-[#FBEEDB] px-3 py-1.5 text-xs font-bold uppercase text-[#94122C] hover:bg-[#E32200] hover:text-white dark:bg-[#26201A] dark:text-[#FF9408]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--brand-primary)]/30 bg-[#F0FDFA] px-3 py-1.5 text-xs font-bold uppercase text-[#134E4A] hover:bg-[var(--brand-primary)] hover:text-white dark:bg-[#1E293B] dark:text-[#F59E0B]"
             >
               <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
               Configure Top Banner
@@ -78,21 +78,21 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onNavigate("monitoring_logs")}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Monitoring & Logs
             </button>
             <button
               type="button"
               onClick={() => onNavigate("incidents_alerts")}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-white"
             >
               Incidents & Alerts
             </button>
             <button
               type="button"
               onClick={() => onNavigate("releases")}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[var(--brand-ink)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
             >
               Releases &amp; Approvals
             </button>
@@ -162,7 +162,7 @@ export function AdminOverviewPanel({
             {data.system_health && data.system_health.length > 0 && (
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
-                  <Server className="h-4 w-4 text-[#E32200]" aria-hidden="true" />
+                  <Server className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
                   System Health Probes
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -196,7 +196,7 @@ export function AdminOverviewPanel({
             {data.operational_activity && (
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
-                  <Activity className="h-4 w-4 text-[#E32200]" aria-hidden="true" />
+                  <Activity className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
                   Operational Activity Summary
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

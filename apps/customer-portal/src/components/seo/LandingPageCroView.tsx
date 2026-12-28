@@ -4,8 +4,8 @@ import type {
   LandingPageCroAnalyzeResponseDTO,
   LandingPageCroTipDTO,
   SeoWebsiteDTO,
-} from "@damco/ts-types";
-import { FormErrorBanner, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { Button, FormErrorBanner, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Flame, Sparkles } from "lucide-react";
 import React, { useState } from "react";
@@ -113,7 +113,7 @@ export function LandingPageCroView({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://example.com/pricing"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -130,7 +130,7 @@ export function LandingPageCroView({
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
               placeholder="e.g., B2B SaaS marketing directors"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -147,7 +147,7 @@ export function LandingPageCroView({
               value={conversionGoal}
               onChange={(e) => setConversionGoal(e.target.value)}
               placeholder="e.g., Book a demo or start 14-day trial"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
         </div>
@@ -166,16 +166,16 @@ export function LandingPageCroView({
             </span>
           </label>
 
-          <button
-            type="button"
-            disabled={!effectiveBusinessId || !url.trim() || analyzeMutation.isPending}
+          <Button
+            disabled={!effectiveBusinessId || !url.trim()}
+            loading={analyzeMutation.isPending}
+            loadingLabel="Analyzing"
             onClick={() => analyzeMutation.mutate()}
             data-testid="run-landing-page-cro-btn"
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+            icon={<Sparkles />}
           >
-            <Sparkles className="h-4 w-4" />
             {analyzeMutation.isPending ? "Analyzing Landing Page..." : "Analyze Landing Page"}
-          </button>
+          </Button>
         </div>
       </PulseCard>
 
@@ -206,7 +206,7 @@ export function LandingPageCroView({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
-                        className="h-full rounded-full bg-blue-600 dark:bg-blue-500"
+                        className="h-full rounded-full bg-teal-700 dark:bg-teal-500"
                         style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
                       />
                     </div>
@@ -226,7 +226,7 @@ export function LandingPageCroView({
                   href={result.final_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline hover:text-blue-600"
+                  className="inline-flex items-center gap-1 underline hover:text-teal-700"
                 >
                   {result.final_url}
                   <ExternalLink className="h-3 w-3" />
@@ -277,7 +277,7 @@ export function LandingPageCroView({
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white dark:bg-blue-600">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white dark:bg-teal-600">
                         {tip.rank}
                       </span>
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">

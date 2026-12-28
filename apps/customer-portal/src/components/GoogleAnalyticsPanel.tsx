@@ -11,8 +11,8 @@ import type {
   GoogleAnalyticsDataStream,
   GoogleAnalyticsProperty,
   GoogleAnalyticsStatusSummary,
-} from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -63,7 +63,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
   const [subView, setSubView] = useState<GA4SubView>("overview");
   const [selectedPropertyId, setSelectedPropertyId] = useState("");
   const [selectedBusinessId, setSelectedBusinessId] = useState("");
-  const [websiteUrlInput, setWebsiteUrlInput] = useState("https://damcogrowth.example.com");
+  const [websiteUrlInput, setWebsiteUrlInput] = useState("https://socionaigrowth.example.com");
   const [startDate, setStartDate] = useState("2026-11-01");
   const [endDate, setEndDate] = useState("2026-11-27");
 
@@ -214,7 +214,10 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
           body: {
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri:
+              typeof window !== "undefined"
+                ? `${window.location.origin}/integrations/callback`
+                : "http://localhost:3000/integrations/callback",
             business_id: activeBizId || null,
           },
         }
@@ -257,7 +260,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
           is_primary: true,
         },
       });
-      setFeedback("Mapped GA4 Property to selected DAMCO Business & Website URL.");
+      setFeedback("Mapped GA4 Property to selected SocionAI Business & Website URL.");
     });
   };
 
@@ -399,7 +402,16 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         `/api/v1/integrations/google-analytics/reports/google-ads-attribution?property_db_id=${activePropertyDbId}&start_date=${startDate}&end_date=${endDate}`,
         { accessToken, organizationId: activeOrgId }
       );
-      setAdsAttribution(res.data);
+      const attribution = res.data as GA4GoogleAdsAttributionComparison & {
+        damco_google_ads_campaigns?: Array<Record<string, unknown>>;
+      };
+      setAdsAttribution({
+        ...attribution,
+        socionai_google_ads_campaigns:
+          attribution.socionai_google_ads_campaigns ??
+          attribution.damco_google_ads_campaigns ??
+          [],
+      });
       setFeedback("Loaded linked Google Ads + GA4 provenance comparison (double-count safe).");
     });
   };
@@ -476,7 +488,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
       {errorMsg && (
         <div
           data-testid="ga4-error"
-          className="rounded-[6px] border border-[#E32200]/40 bg-[#E32200]/10 px-4 py-3 text-sm font-semibold text-[#E32200]"
+          className="rounded-[6px] border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 px-4 py-3 text-sm font-semibold text-[var(--brand-primary)]"
         >
           {errorMsg}
         </div>
@@ -500,30 +512,30 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 (statusData?.connected_properties_count ?? 0) > 0 ? "CONNECTED" : "DISCONNECTED"
               }
             />
-            <span className="rounded-[4px] bg-[#100D08]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
+            <span className="rounded-[4px] bg-[var(--brand-ink)]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
               Scope: {statusData?.required_scope ?? "analytics.readonly"}
             </span>
           </div>
         }
       >
         <div className="grid gap-3 md:grid-cols-5">
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/15">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/15">
             <p className="text-xs font-bold uppercase opacity-70">GA4 Accounts</p>
             <p className="mt-1 text-2xl font-extrabold">{accountsQuery.data?.length ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/15">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/15">
             <p className="text-xs font-bold uppercase opacity-70">GA4 Properties</p>
             <p className="mt-1 text-2xl font-extrabold">{properties.length}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/15">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/15">
             <p className="text-xs font-bold uppercase opacity-70">Mapped Sites</p>
             <p className="mt-1 text-2xl font-extrabold">{mappingsQuery.data?.length ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/15">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/15">
             <p className="text-xs font-bold uppercase opacity-70">Saved Reports</p>
             <p className="mt-1 text-2xl font-extrabold">{definitionsQuery.data?.length ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/15">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/15">
             <p className="text-xs font-bold uppercase opacity-70">Daily Core Quota</p>
             <p className="mt-1 text-lg font-extrabold">
               {statusData?.quota_policy?.core_tokens_per_property_per_day ?? 200000} tok
@@ -556,7 +568,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                   data-testid="ga4-property-select"
                   value={activePropertyDbId}
                   onChange={(e) => setSelectedPropertyId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
                 >
                   <option value="">-- Select GA4 Property --</option>
                   {properties.map((p) => (
@@ -567,12 +579,12 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-bold opacity-70">Bind to DAMCO Business</label>
+                <label className="text-xs font-bold opacity-70">Bind to SocionAI Business</label>
                 <select
                   data-testid="ga4-business-select"
                   value={activeBizId}
                   onChange={(e) => setSelectedBusinessId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
                 >
                   <option value="">-- Select Business --</option>
                   {(businessesQuery.data ?? []).map((b) => (
@@ -590,7 +602,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="url"
                 value={websiteUrlInput}
                 onChange={(e) => setWebsiteUrlInput(e.target.value)}
-                className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
+                className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E1914]"
               />
             </div>
 
@@ -599,7 +611,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-connect-btn"
                 onClick={handleConnectGA4}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
               >
                 Connect Google Analytics (PKCE)
               </button>
@@ -607,7 +619,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-map-btn"
                 onClick={handleMapProperty}
-                className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Map Property to Business
               </button>
@@ -615,14 +627,14 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-sync-btn"
                 onClick={handleSyncProperty}
-                className="rounded-[6px] border border-[#100D08]/25 px-3 py-2 text-xs font-bold uppercase dark:border-white/25"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-2 text-xs font-bold uppercase dark:border-white/25"
               >
                 Sync Now
               </button>
             </div>
 
             {activeProperty && (
-              <div className="rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB]/30 p-3 text-xs dark:border-white/15 dark:bg-[#1E1914]">
+              <div className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F0FDFA]/30 p-3 text-xs dark:border-white/15 dark:bg-[#1E1914]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold">
                     {activeProperty.display_name} ({activeProperty.resource_name})
@@ -666,7 +678,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                   {(streamsQuery.data ?? []).map((ds) => (
                     <li
                       key={ds.id}
-                      className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/15"
+                      className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/15"
                     >
                       <span>
                         <strong>{ds.display_name}</strong> ({ds.stream_type}) ·{" "}
@@ -681,19 +693,19 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
 
             {activeProperty && (
               <div className="grid gap-2 sm:grid-cols-3">
-                <div className="rounded border border-[#100D08]/10 p-2 dark:border-white/15">
+                <div className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/15">
                   <p className="font-bold opacity-70">Custom Dimensions</p>
                   <p className="mt-0.5 text-base font-extrabold">
                     {activeProperty.custom_dimensions_json.length}
                   </p>
                 </div>
-                <div className="rounded border border-[#100D08]/10 p-2 dark:border-white/15">
+                <div className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/15">
                   <p className="font-bold opacity-70">Key Events</p>
                   <p className="mt-0.5 text-base font-extrabold">
                     {activeProperty.key_events_json.length}
                   </p>
                 </div>
-                <div className="rounded border border-[#100D08]/10 p-2 dark:border-white/15">
+                <div className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/15">
                   <p className="font-bold opacity-70">Linked Google Ads</p>
                   <p className="mt-0.5 text-base font-extrabold">
                     {activeProperty.google_ads_links_json.length}
@@ -721,20 +733,20 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
               aria-label="GA4 Start Date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded border border-[#100D08]/20 px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
+              className="rounded border border-[var(--brand-ink)]/20 px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
             />
             <input
               type="date"
               aria-label="GA4 End Date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded border border-[#100D08]/20 px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
+              className="rounded border border-[var(--brand-ink)]/20 px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
             />
             <button
               type="button"
               data-testid="ga4-export-csv-btn"
               onClick={handleExportCsv}
-              className="rounded border border-[#100D08]/25 px-3 py-1 text-xs font-bold uppercase dark:border-white/25"
+              className="rounded border border-[var(--brand-ink)]/25 px-3 py-1 text-xs font-bold uppercase dark:border-white/25"
             >
               Export CSV
             </button>
@@ -753,7 +765,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-standard-btn"
             onClick={() => runHistoricalPreset("standard", "overview")}
-            className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-white"
           >
             Analytics Overview
           </button>
@@ -761,7 +773,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-acquisition-btn"
             onClick={() => runHistoricalPreset("acquisition", "acquisition")}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Acquisition
           </button>
@@ -769,7 +781,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-engagement-btn"
             onClick={() => runHistoricalPreset("engagement", "engagement")}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Engagement & Geo
           </button>
@@ -777,7 +789,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-conversions-btn"
             onClick={() => runHistoricalPreset("conversions", "conversions")}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Key Events & Conversions
           </button>
@@ -785,7 +797,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-ecommerce-btn"
             onClick={() => runHistoricalPreset("ecommerce", "conversions")}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             E-Commerce Funnel
           </button>
@@ -793,7 +805,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-run-realtime-btn"
             onClick={handleRunRealtime}
-            className="rounded-[6px] border-2 border-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-[#E32200]"
+            className="rounded-[6px] border-2 border-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-[var(--brand-primary)]"
           >
             Realtime (30m Live)
           </button>
@@ -801,7 +813,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-open-custom-btn"
             onClick={() => setSubView("custom")}
-            className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
           >
             Custom Builder
           </button>
@@ -809,7 +821,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-ads-attribution-btn"
             onClick={handleLoadGoogleAdsAttribution}
-            className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
           >
             Google Ads Attribution
           </button>
@@ -817,9 +829,9 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             type="button"
             data-testid="ga4-cross-platform-btn"
             onClick={handleLoadCrossPlatform}
-            className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
           >
-            10-Platform DAMCO View
+            10-Platform SocionAI View
           </button>
         </div>
 
@@ -827,7 +839,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         {subView === "custom" && (
           <div
             data-testid="ga4-custom-builder"
-            className="mb-6 space-y-3 rounded-[6px] border border-[#100D08]/15 p-4 dark:border-white/20"
+            className="mb-6 space-y-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-4 dark:border-white/20"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold">Custom Report Builder (Compatibility Verified)</h4>
@@ -835,7 +847,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="text"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                className="rounded border border-[#100D08]/20 px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
+                className="rounded border border-[var(--brand-ink)]/20 px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#1E1914]"
               />
             </div>
 
@@ -850,8 +862,8 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                       onClick={() => toggleCustomDim(d)}
                       className={`rounded px-2 py-1 text-xs font-semibold ${
                         customDims.includes(d)
-                          ? "bg-[#E32200] text-white"
-                          : "bg-[#100D08]/10 dark:bg-white/10"
+                          ? "bg-[var(--brand-primary)] text-white"
+                          : "bg-[var(--brand-ink)]/10 dark:bg-white/10"
                       }`}
                     >
                       {d}
@@ -869,8 +881,8 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                       onClick={() => toggleCustomMet(m)}
                       className={`rounded px-2 py-1 text-xs font-semibold ${
                         customMetrics.includes(m)
-                          ? "bg-[#100D08] text-white dark:bg-white dark:text-[#100D08]"
-                          : "bg-[#100D08]/10 dark:bg-white/10"
+                          ? "bg-[var(--brand-ink)] text-white dark:bg-white dark:text-[var(--brand-ink)]"
+                          : "bg-[var(--brand-ink)]/10 dark:bg-white/10"
                       }`}
                     >
                       {m}
@@ -885,7 +897,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-validate-custom-btn"
                 onClick={handleValidateCustom}
-                className="rounded border border-[#100D08]/30 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/30"
+                className="rounded border border-[var(--brand-ink)]/30 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/30"
               >
                 Check Compatibility
               </button>
@@ -893,7 +905,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-execute-custom-btn"
                 onClick={handleExecuteCustom}
-                className="rounded bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white"
+                className="rounded bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-white"
               >
                 Execute Custom Report
               </button>
@@ -901,7 +913,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
                 type="button"
                 data-testid="ga4-save-definition-btn"
                 onClick={handleSaveDefinition}
-                className="rounded bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+                className="rounded bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Save Report Definition
               </button>
@@ -962,10 +974,10 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         {subView === "realtime" && realtimeReport && (
           <div
             data-testid="ga4-realtime-panel"
-            className="space-y-3 rounded-[6px] border-2 border-[#E32200]/40 p-4"
+            className="space-y-3 rounded-[6px] border-2 border-[var(--brand-primary)]/40 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[#E32200]">
+              <h4 className="text-sm font-bold text-[var(--brand-primary)]">
                 REALTIME ANALYTICS (TRAILING {realtimeReport.window_minutes ?? 30} MINUTES ONLY)
               </h4>
               <span className="text-xs font-semibold opacity-75">
@@ -1004,7 +1016,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         {adsAttribution && subView === "acquisition" && (
           <div
             data-testid="ga4-google-ads-attribution"
-            className="mt-6 rounded-[6px] border border-[#100D08]/15 p-4 text-xs dark:border-white/20"
+            className="mt-6 rounded-[6px] border border-[var(--brand-ink)]/15 p-4 text-xs dark:border-white/20"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold">
@@ -1018,19 +1030,19 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
             <p className="mt-1 font-semibold">
               Linked Customer IDs:{" "}
               {adsAttribution.linked_google_ads_customer_ids.join(", ") || "None discovered"} ·
-              Matched DAMCO Campaigns: {adsAttribution.damco_google_ads_campaigns.length}
+              Matched SocionAI Campaigns: {adsAttribution.socionai_google_ads_campaigns.length}
             </p>
           </div>
         )}
 
-        {/* 10-Platform DAMCO Normalized Analytics Summary */}
+        {/* 10-Platform SocionAI Normalized Analytics Summary */}
         {subView === "cross_platform" && crossPlatform && (
           <div
             data-testid="ga4-cross-platform-panel"
-            className="space-y-3 rounded-[6px] border border-[#100D08]/15 p-4 text-xs dark:border-white/20"
+            className="space-y-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-4 text-xs dark:border-white/20"
           >
             <h4 className="text-sm font-bold">
-              Cross-Platform DAMCO Normalized Analytics Contract (10 Providers)
+              Cross-Platform SocionAI Normalized Analytics Contract (10 Providers)
             </h4>
             <p className="opacity-75">{crossPlatform.aggregation_policy}</p>
             <p className="font-semibold">
@@ -1041,7 +1053,7 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         )}
 
         {csvPreview && (
-          <pre className="mt-4 overflow-x-auto rounded bg-[#100D08] p-3 text-xs text-white">
+          <pre className="mt-4 overflow-x-auto rounded bg-[var(--brand-ink)] p-3 text-xs text-white">
             {csvPreview}
           </pre>
         )}

@@ -106,10 +106,23 @@ jobs:
           pip install uv
           uv pip install -e apps/backend --system
 
+      - name: Automated pre-deploy PostgreSQL backup snapshot
+        if: ${{ secrets.PROD_DATABASE_URL_SYNC != '' }}
+        env:
+          PROD_DB_SYNC: ${{ secrets.PROD_DATABASE_URL_SYNC }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          mkdir -p backups
+          BACKUP_FILE="backups/prod_predeploy_${{ inputs.release_tag }}_$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+          pg_dump "$PROD_DB_SYNC" | gzip > "$BACKUP_FILE"
+          test -s "$BACKUP_FILE"
+          echo "Verified pre-deploy backup: $BACKUP_FILE"
+
       - name: Run expand-and-contract Alembic migrations on PROD DB
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
           DATABASE_URL_SYNC: ${{ secrets.PROD_DATABASE_URL_SYNC }}
+          MIGRATION_DATABASE_URL: ${{ secrets.PROD_MIGRATION_DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.PROD_JWT_SECRET_KEY }}
           AES_SECRET_KEY: ${{ secrets.PROD_AES_SECRET_KEY }}
           ENVIRONMENT: production
@@ -168,6 +181,19 @@ jobs:
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"
           echo "Production health verified: ${{ inputs.release_tag }} @ ${{ inputs.commit_sha }}"
+
+      - name: Rollback PROD deployment on failure
+        if: failure()
+        env:
+          ROLLBACK_HOOK: ${{ secrets.PROD_ROLLBACK_WEBHOOK_URL }}
+        run: |
+          echo "::error::PROD deployment failed for ${{ inputs.release_tag }} @ ${{ inputs.commit_sha }}."
+          if [ -n "$ROLLBACK_HOOK" ]; then
+            curl -fsS -X POST "$ROLLBACK_HOOK" -H "Content-Type: application/json" -d "{\"release_tag\":\"${{ inputs.release_tag }}\",\"commit_sha\":\"${{ inputs.commit_sha }}\",\"reason\":\"health_or_deploy_failure\"}"
+            echo "Triggered PROD rollback webhook."
+          else
+            echo "No PROD_ROLLBACK_WEBHOOK_URL configured; restore from pre-deploy backup and redeploy previous release tag."
+          fi
 
       - name: Post-deploy summary & rollback procedure
         run: |

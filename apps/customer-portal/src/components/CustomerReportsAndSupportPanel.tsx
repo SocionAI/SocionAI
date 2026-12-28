@@ -1,6 +1,6 @@
 "use client";
 
-import type { SupportCommentDTO, SupportTicketDTO } from "@damco/ts-types";
+import type { SupportCommentDTO, SupportTicketDTO } from "@socion/ts-types";
 import {
   ApiClientError,
   Pagination,
@@ -9,7 +9,7 @@ import {
   StatusBadge,
   apiRequest,
   usePagination,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import React, { useState } from "react";
@@ -94,7 +94,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
     setFeedback(null);
     setErrorMsg(null);
     try {
-      await apiRequest<SupportTicketDTO>("/api/v1/support/tickets", {
+      const res = await apiRequest<SupportTicketDTO>("/api/v1/support/tickets", {
         method: "POST",
         accessToken,
         organizationId: activeOrgId,
@@ -113,7 +113,30 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
       setSubject("");
       setDescription("");
       setFeedback("Support diagnostic ticket created.");
-      await queryClient.invalidateQueries({ queryKey: ["customer-support-tickets"] });
+      queryClient.setQueriesData<{
+        items: SupportTicketDTO[];
+        totalItems: number;
+        totalPages: number;
+        hasNext: boolean;
+        hasPrevious: boolean;
+      }>({ queryKey: ["customer-support-tickets"] }, (prev) => {
+        if (!prev) {
+          return {
+            items: [res.data],
+            totalItems: 1,
+            totalPages: 1,
+            hasNext: false,
+            hasPrevious: false,
+          };
+        }
+        if (prev.items.some((t) => t.id === res.data.id)) return prev;
+        return {
+          ...prev,
+          items: [res.data, ...prev.items],
+          totalItems: prev.totalItems + 1,
+        };
+      });
+      await queryClient.refetchQueries({ queryKey: ["customer-support-tickets"] });
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to submit ticket.");
     }
@@ -152,7 +175,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
         actions={
           <Link
             href="/status"
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[#100D08] hover:border-[#E32200] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-bold uppercase text-[var(--brand-ink)] hover:border-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
           >
             System Status Page
           </Link>
@@ -170,7 +193,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
           </p>
         )}
         {errorMsg && (
-          <p className="mb-3 rounded bg-[#E32200] px-3 py-2 text-xs font-bold text-white">
+          <p className="mb-3 rounded bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-white">
             {errorMsg}
           </p>
         )}
@@ -185,7 +208,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g., Instagram OAuth webhook verification issue"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -194,7 +217,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
               >
                 <option value="TECHNICAL">TECHNICAL</option>
                 <option value="INTEGRATIONS">INTEGRATIONS</option>
@@ -209,7 +232,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
               >
                 <option value="LOW">LOW</option>
                 <option value="NORMAL">NORMAL</option>
@@ -227,13 +250,13 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Include business/account details and observed error message..."
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/20 dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white"
             />
           </div>
           <div>
             <button
               type="submit"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#134E4A]"
             >
               Submit Support Ticket
             </button>
@@ -258,7 +281,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded border bg-white px-2.5 py-2 text-xs dark:bg-[#100D08]"
+            className="rounded border bg-white px-2.5 py-2 text-xs dark:bg-[var(--brand-ink)]"
           >
             <option value="">All Statuses</option>
             {["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING_CUSTOMER", "ESCALATED", "RESOLVED", "CLOSED"].map(
@@ -275,13 +298,13 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
           {items.map((t) => (
             <div
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#CBD5E1] bg-white p-3 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
             >
               <div>
                 <button
                   type="button"
                   onClick={() => setSelectedTicketId(t.id)}
-                  className="text-left font-bold hover:text-[#E32200]"
+                  className="text-left font-bold hover:text-[var(--brand-primary)]"
                 >
                   [{t.ticket_number}] {t.subject}
                 </button>
@@ -313,7 +336,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
         )}
 
         {selectedTicketId && detailQuery.data && (
-          <div className="mt-4 rounded border bg-white p-4 text-xs dark:bg-[#100D08]">
+          <div className="mt-4 rounded border bg-white p-4 text-xs dark:bg-[var(--brand-ink)]">
             <p className="font-bold">
               Conversation: [{detailQuery.data.ticket.ticket_number}]{" "}
               {detailQuery.data.ticket.subject}
@@ -332,11 +355,11 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
                 placeholder="Write a reply..."
-                className="flex-1 rounded border px-3 py-1.5 dark:bg-[#100D08]"
+                className="flex-1 rounded border px-3 py-1.5 dark:bg-[var(--brand-ink)]"
               />
               <button
                 type="submit"
-                className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+                className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white"
               >
                 Reply
               </button>

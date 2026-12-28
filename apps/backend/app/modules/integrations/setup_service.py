@@ -312,7 +312,7 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
             {
                 "key": "smtp_from_email",
                 "label": "From Email",
-                "placeholder": "noreply@damco.example.com",
+                "placeholder": "noreply@socionai.example.com",
                 "kind": "text",
             },
             {"key": "use_tls", "label": "Use STARTTLS", "kind": "boolean"},

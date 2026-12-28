@@ -47,18 +47,18 @@ describe("ViralVideoPipelineModal E2E flow", () => {
       hashtags_json: ["Productivity", "AIVideo"],
       scene_prompts_json: ["scene 1", "scene 2", "scene 3"],
       scene_video_urls_json: [
-        "https://sandbox.gbs.local/media/s1.mp4",
-        "https://sandbox.gbs.local/media/s2.mp4",
-        "https://sandbox.gbs.local/media/s3.mp4",
+        "https://sandbox.socion.local/media/s1.mp4",
+        "https://sandbox.socion.local/media/s2.mp4",
+        "https://sandbox.socion.local/media/s3.mp4",
       ],
-      audio_url: "https://sandbox.gbs.local/media/sfx.mp3",
-      final_video_url: "https://sandbox.gbs.local/media/seedance-final.mp4",
+      audio_url: "https://sandbox.socion.local/media/sfx.mp3",
+      final_video_url: "https://sandbox.socion.local/media/seedance-final.mp4",
       target_platforms_json: ["tiktok", "youtube", "instagram"],
       publish_results_json: {
         tiktok: {
           status: "PUBLISHED",
           external_post_id: "tt_vid_1",
-          external_post_url: "https://www.tiktok.com/@gbs/video/1",
+          external_post_url: "https://www.tiktok.com/@socion/video/1",
         },
         youtube: {
           status: "PUBLISHED",

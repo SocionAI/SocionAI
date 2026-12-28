@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, FormErrorBanner, PageLoader, UserMenu, apiRequest, logoutCookieSession, type AppShellEntitySearchResult } from "@damco/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, type AppShellEntitySearchResult } from "@socion/ui";
 import {
   BarChart3,
   Bot,
@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CreditCard,
+  Headphones,
   Inbox,
   LayoutDashboard,
   LifeBuoy,
@@ -28,18 +29,25 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { PublicMarketingLanding } from "@/components/PublicMarketingLanding";
 import { useCustomerSessionStore } from "@/store/session";
+import { readCustomerDestination, readCustomerLocation, readCustomerTab, replaceCustomerPage, type CustomerTab } from "@/utils/session-destination";
+
+export type { CustomerTab } from "@/utils/session-destination";
 
 const CustomerTabLoader = (): React.ReactElement => (
   <PageLoader title="Loading workspace..." subtitle="Preparing your growth studio" />
 );
 
-const AgencyDashboardPanel = dynamic(
-  () => import("@/components/AgencyDashboardPanel").then((m) => m.AgencyDashboardPanel),
+const TelephonyOpsPanel = dynamic(
+  () => import("@/components/TelephonyOpsPanel").then((m) => m.TelephonyOpsPanel),
+  { loading: CustomerTabLoader },
+);
+const TenantWhiteLabelPanel = dynamic(
+  () => import("@/components/TenantWhiteLabelPanel").then((m) => m.TenantWhiteLabelPanel),
   { loading: CustomerTabLoader },
 );
 const AiCreativeStudioPanel = dynamic(
@@ -155,37 +163,6 @@ const BusinessOpsSuitePanel = dynamic(
   { loading: CustomerTabLoader },
 );
 
-export type CustomerTab =
-  | "dashboard"
-  | "agency"
-  | "integrations"
-  | "setup"
-  | "workspace"
-  | "businesses"
-  | "ai_studio"
-  | "ai_assistant"
-  | "calendar"
-  | "approvals"
-  | "inbox"
-  | "gbp"
-  | "meta"
-  | "linkedin"
-  | "x"
-  | "youtube"
-  | "pinterest"
-  | "whatsapp"
-  | "google_ads"
-  | "google_analytics"
-  | "seo"
-  | "marketing_score"
-  | "analytics"
-  | "billing"
-  | "campaigns"
-  | "crm"
-  | "business_ops"
-  | "automations"
-  | "support";
-
 const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
   google_business_profile: "gbp",
   facebook: "meta",
@@ -212,35 +189,66 @@ export function CustomerPortalShell({
     organizations,
     activeOrgId,
     hydrated,
+    restoreFailed,
     hydrateFromStorage,
     setActiveOrgId,
     clearSession,
   } = useCustomerSessionStore();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<CustomerTab>(initialTab);
-  const [authDialog, setAuthDialog] = useState<{ open: boolean; mode: "login" | "register" }>({
-    open: false,
-    mode: "login",
-  });
-  const [postLoginTab, setPostLoginTab] = useState<CustomerTab | null>(null);
+  const [location, setLocation] = useState<ReturnType<typeof readCustomerLocation> | null>(null);
+  const activeTab = location?.activeTab ?? initialTab;
+  const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
+  const resumedHref = useRef<string | null>(null);
   const [automationDirty, setAutomationDirty] = useState(false);
   const [automationLeave, setAutomationLeave] = useState<{ tab?: CustomerTab; organizationId?: string } | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const signingOut = useRef(false);
 
   useEffect(() => {
-    hydrateFromStorage();
+    void hydrateFromStorage();
   }, [hydrateFromStorage]);
 
+  const syncLocation = useCallback(() => {
+    setLocation(readCustomerLocation(window.location, initialTab));
+  }, [initialTab]);
   useEffect(() => {
-    const restoreTabFromUrl = (): void => {
-      const tabParam = new URL(window.location.href).searchParams.get("tab");
-      if (tabParam) setActiveTab(tabParam as CustomerTab);
+    const handlePopState = (): void => {
+      setAuthMode(null);
+      syncLocation();
     };
-    restoreTabFromUrl();
-    window.addEventListener("popstate", restoreTabFromUrl);
-    return () => window.removeEventListener("popstate", restoreTabFromUrl);
-  }, []);
+    syncLocation();
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [syncLocation]);
+
+  useEffect(() => {
+    if (!hydrated || !user) return;
+    setAuthMode(null);
+    const href = location?.resumeHref;
+    if (!href) {
+      resumedHref.current = null;
+      return;
+    }
+    if (readCustomerLocation(window.location, initialTab).resumeHref !== href) return;
+    if (href.startsWith("/?") || href === "/") {
+      window.history.replaceState(null, "", href);
+      syncLocation();
+    } else if (resumedHref.current !== href) {
+      resumedHref.current = href;
+      replaceCustomerPage(href);
+    }
+  }, [hydrated, initialTab, location, syncLocation, user]);
+
+  const returnHome = (): void => {
+    setAuthMode(null);
+    if (window.location.pathname !== "/") {
+      replaceCustomerPage("/");
+    } else {
+      window.history.replaceState(null, "", "/");
+      syncLocation();
+    }
+  };
 
   const activeOrg = organizations.find((o) => o.organization_id === activeOrgId);
 
@@ -254,78 +262,96 @@ export function CustomerPortalShell({
   };
 
   const handleLogout = async (): Promise<void> => {
-    if (isSigningOut) return;
+    if (signingOut.current) return;
+    signingOut.current = true;
     setLogoutError(null);
     setIsSigningOut(true);
     try {
       await queryClient.cancelQueries();
       await logoutCookieSession();
+      queryClient.clear();
+      clearSession();
+      returnHome();
     } catch {
       setLogoutError("We couldn't confirm sign-out. Select Sign Out to try again.");
-      return;
     } finally {
+      signingOut.current = false;
       setIsSigningOut(false);
     }
-    queryClient.clear();
-    clearSession();
+  };
+
+  const updateTab = (tab: CustomerTab): void => {
+    const url = new URL(window.location.href);
+    if (tab === initialTab) url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab);
+    if (tab !== "automations") {
+      for (const key of ["workflow", "run"]) url.searchParams.delete(key);
+    }
+    if (tab !== "billing") {
+      for (const key of ["plan", "cycle", "checkout"]) url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+    syncLocation();
   };
 
   const navigateTab = (tabId: string): void => {
-    if (activeTab === "automations" && automationDirty && tabId !== "automations") {
-      setAutomationLeave({ tab: tabId as CustomerTab });
+    const tab = readCustomerTab(tabId);
+    if (!tab || !availableTabs.has(tab)) return;
+    if (activeTab === "automations" && automationDirty && tab !== "automations") {
+      setAutomationLeave({ tab });
       return;
     }
-    const url = new URL(window.location.href);
-    if (tabId === "dashboard") {
-      url.searchParams.delete("tab");
-    } else {
-      url.searchParams.set("tab", tabId);
-    }
-    if (tabId !== "automations") {
-      for (const key of ["workflow", "run"]) url.searchParams.delete(key);
-    }
-    window.history.replaceState(null, "", url);
-    setActiveTab(tabId as CustomerTab);
+    updateTab(tab);
   };
 
-  useEffect(() => {
-    if (user && postLoginTab) {
-      setActiveTab(postLoginTab);
-      setPostLoginTab(null);
-      setAuthDialog({ open: false, mode: "login" });
-    }
-  }, [user, postLoginTab]);
-
-  if (!hydrated) {
+  if (!hydrated || !location || (user && location.resumeHref)) {
     return (
       <PageLoader
         fullscreen
-        title="Loading Customer Portal..."
+        title="Loading Workspace..."
         subtitle="Restoring your session"
       />
     );
   }
 
   if (!user) {
-    if (authDialog.open) {
+    const restoreError = restoreFailed ? (
+      <ErrorState
+        title="Couldn't restore your session"
+        message="The session service may be temporarily unavailable. Try again to reconnect."
+        onRetry={() => void hydrateFromStorage()}
+      />
+    ) : null;
+    if (authMode || location.needsSignIn) {
+      if (restoreError) {
+        return <main className="mx-auto max-w-lg p-6"><EnvironmentBanner />{restoreError}</main>;
+      }
       return (
         <>
           <EnvironmentBanner />
           <CustomerAuthGate
-            initialMode={authDialog.mode}
-            onBackToHome={() => setAuthDialog({ open: false, mode: "login" })}
+            initialMode={authMode ?? "login"}
+            onBackToHome={returnHome}
           />
         </>
       );
     }
     return (
       <PublicMarketingLanding
-        banner={<EnvironmentBanner />}
+        banner={<><EnvironmentBanner />{restoreError}</>}
         onOpenAuth={(options) => {
-          if (options?.postLoginTab) {
-            setPostLoginTab(options.postLoginTab as CustomerTab);
+          const tab = readCustomerTab(options?.postLoginTab ?? null) ?? (options?.planCode ? "billing" : null);
+          if (tab) {
+            const params = new URLSearchParams({ tab });
+            if (options?.planCode) {
+              params.set("plan", options.planCode);
+              params.set("cycle", options.billingCycle ?? "MONTHLY");
+            }
+            const destination = readCustomerDestination(`/?${params}`);
+            if (destination) window.history.replaceState(null, "", destination.href);
+            syncLocation();
           }
-          setAuthDialog({ open: true, mode: options?.mode ?? "login" });
+          setAuthMode(options?.mode ?? "login");
         }}
       />
     );
@@ -340,20 +366,27 @@ export function CustomerPortalShell({
     "Analytics & Growth": <TrendingUp className="h-3.5 w-3.5" />,
   };
 
+  const role = activeOrg?.role ?? "VIEWER";
+  const isAdminOrOwner = role === "OWNER" || role === "ADMIN";
+  const isViewer = role === "VIEWER";
+  const isCollaborator = role === "COLLABORATOR";
+
   const tabs: Array<{ id: CustomerTab; label: string; shortLabel?: string; group: string; icon: React.ReactNode }> = [
-    { id: "dashboard", label: "Dashboard", shortLabel: "Dash", group: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
-    ...(activeOrg?.org_type === "AGENCY"
-      ? [{ id: "agency" as CustomerTab, label: "Agency Portfolio", shortLabel: "Agency", group: "Overview", icon: <Briefcase className="h-4 w-4" /> }]
-      : [{ id: "agency" as CustomerTab, label: "Agency View", shortLabel: "Agency", group: "Overview", icon: <Briefcase className="h-4 w-4" /> }]),
+    { id: "dashboard", label: "Dashboard", shortLabel: "Home", group: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { id: "integrations", label: "Connected Accounts", shortLabel: "Accts", group: "Overview", icon: <Link2 className="h-4 w-4" /> },
-    { id: "setup", label: "Setup & Settings", shortLabel: "Setup", group: "Account", icon: <Settings className="h-4 w-4" /> },
+    ...(isAdminOrOwner
+      ? [{ id: "setup" as CustomerTab, label: "Setup & Settings", shortLabel: "Setup", group: "Account", icon: <Settings className="h-4 w-4" /> }]
+      : []),
     { id: "businesses", label: "Businesses & Brand", group: "Workspace", icon: <Building2 className="h-4 w-4" /> },
-    { id: "workspace", label: "Workspace & Team", group: "Workspace", icon: <Users className="h-4 w-4" /> },
+    ...(!isViewer
+      ? [{ id: "workspace" as CustomerTab, label: "Workspace & Team", group: "Workspace", icon: <Users className="h-4 w-4" /> }]
+      : []),
     { id: "ai_studio", label: "AI Creative Studio", group: "Studio & Operations", icon: <Palette className="h-4 w-4" /> },
     { id: "ai_assistant", label: "AI Assistant & RAG", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "campaigns", label: "Campaigns", group: "Studio & Operations", icon: <Megaphone className="h-4 w-4" /> },
     { id: "crm", label: "CRM & Leads", group: "Studio & Operations", icon: <Users className="h-4 w-4" /> },
     { id: "business_ops", label: "Bookings, Orders & Calls", group: "Studio & Operations", icon: <Briefcase className="h-4 w-4" /> },
+    { id: "telephony", label: "Cloud Telephony & Live Ops", group: "Studio & Operations", icon: <Headphones className="h-4 w-4" /> },
     { id: "automations", label: "Marketing Automation", group: "Studio & Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "calendar", label: "Content Calendar", group: "Studio & Operations", icon: <CalendarDays className="h-4 w-4" /> },
     { id: "approvals", label: "Content Approvals", group: "Studio & Operations", icon: <CheckCircle2 className="h-4 w-4" /> },
@@ -370,15 +403,25 @@ export function CustomerPortalShell({
     { id: "seo", label: "SEO & SMO", group: "Analytics & Growth", icon: <Search className="h-4 w-4" /> },
     { id: "google_ads", label: "Google Ads", group: "Analytics & Growth", icon: <TrendingUp className="h-4 w-4" /> },
     { id: "google_analytics", label: "Google Analytics (GA4)", group: "Analytics & Growth", icon: <LineChart className="h-4 w-4" /> },
-    { id: "billing", label: "Subscription & Billing", group: "Account", icon: <CreditCard className="h-4 w-4" /> },
-    { id: "support", label: "Support", group: "Account", icon: <LifeBuoy className="h-4 w-4" /> },
+    ...(!isCollaborator
+      ? [{ id: "billing" as CustomerTab, label: "Subscription & Billing", group: "Account", icon: <CreditCard className="h-4 w-4" /> }]
+      : []),
+    ...(isAdminOrOwner
+      ? [{ id: "white_label" as CustomerTab, label: "White-Label & Domain", group: "Account", icon: <Palette className="h-4 w-4" /> }]
+      : []),
+    ...(!isViewer
+      ? [{ id: "support" as CustomerTab, label: "Support", group: "Account", icon: <LifeBuoy className="h-4 w-4" /> }]
+      : []),
   ];
+
+  const availableTabs = new Set<string>(tabs.map(({ id }) => id));
+  const activeTabAllowed = availableTabs.has(activeTab);
 
   return (
     <AppShell
-      productEyebrow="Customer Portal"
+      productEyebrow="Workspace"
       productTitle={activeOrg?.organization_name ?? "Workspace"}
-      navAriaLabel="Customer Portal Navigation"
+      navAriaLabel="Workspace Navigation"
       navTestIdPrefix="customer-nav"
       items={tabs}
       groupIcons={groupIcons}
@@ -394,14 +437,20 @@ export function CustomerPortalShell({
       banner={<EnvironmentBanner />}
       leading={
         <>
-          <BrandLogo size="standard" />
+          <a
+            href="/"
+            aria-label="Workspace home"
+            className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-[#0F766E]"
+          >
+            <BrandLogo size="standard" />
+          </a>
           {organizations.length > 1 && (
             <select
               aria-label="Active Organization"
               data-testid="customer-org-switcher"
               value={activeOrgId ?? ""}
               onChange={(e) => void handleOrgChange(e.target.value)}
-              className="max-w-[220px] min-h-10 min-w-0 flex-1 rounded-[6px] border border-[#100D08]/25 bg-[#FBEEDB] px-3 text-sm font-bold text-[#100D08] dark:border-white/25 dark:bg-[#26201A] dark:text-white"
+              className="max-w-[220px] min-h-10 min-w-0 flex-1 rounded-[6px] border border-[var(--brand-ink)]/25 bg-[#F0FDFA] px-3 text-sm font-bold text-[var(--brand-ink)] dark:border-white/25 dark:bg-[#1E293B] dark:text-white"
             >
               {organizations.map((org) => (
                 <option key={org.organization_id} value={org.organization_id}>
@@ -445,14 +494,17 @@ export function CustomerPortalShell({
               icon: <LifeBuoy className="h-3.5 w-3.5" />,
               onSelect: () => navigateTab("support"),
             },
-          ]}
+          ].filter(({ id }) => availableTabs.has(id))}
         />
       }
     >
       <FormErrorBanner message={logoutError} />
       <EmailVerificationBanner />
+      {!activeTabAllowed ? (
+        <ErrorState title="Workspace access unavailable" message="Your current workspace permissions do not include this page." />
+      ) : (
+        <>
         {activeTab === "dashboard" && <CustomerDashboardPanel onNavigate={navigateTab} />}
-        {activeTab === "agency" && <AgencyDashboardPanel onNavigate={navigateTab} />}
         {activeTab === "integrations" && (
           <ConnectedAccountsHubPanel
             onOpenProviderWorkspace={(pk) => navigateTab(PROVIDER_TO_TAB[pk] ?? "integrations")}
@@ -485,11 +537,15 @@ export function CustomerPortalShell({
         {activeTab === "campaigns" && <CampaignsWorkspacePanel />}
         {activeTab === "crm" && <CrmWorkspacePanel onOpenSetup={() => navigateTab("setup")} />}
         {activeTab === "business_ops" && <BusinessOpsSuitePanel />}
+        {activeTab === "telephony" && <TelephonyOpsPanel />}
         {activeTab === "automations" && <AutomationWorkspacePanel key={`${activeOrgId}-${user.id}`} onDirtyChange={setAutomationDirty} />}
         {activeTab === "approvals" && <ApprovalsPanel />}
         {activeTab === "inbox" && <UnifiedInboxPanel />}
         {activeTab === "billing" && <BillingUsagePanel />}
+        {activeTab === "white_label" && <TenantWhiteLabelPanel />}
         {activeTab === "support" && <CustomerReportsAndSupportPanel />}
+        </>
+      )}
         <ConfirmDialog open={automationLeave !== null} title="Discard unsaved workflow changes?" description="Your saved draft will remain available. Unsaved changes will be discarded when you leave this workspace." confirmLabel="Discard changes" destructive onCancel={() => setAutomationLeave(null)} onConfirm={() => {
           const destination = automationLeave;
           setAutomationLeave(null); setAutomationDirty(false);
@@ -497,12 +553,13 @@ export function CustomerPortalShell({
             setActiveOrgId(destination.organizationId);
             void queryClient.invalidateQueries();
           } else if (destination?.tab) {
-            const url = new URL(window.location.href);
-            for (const key of ["tab", "workflow", "run"]) url.searchParams.delete(key);
-            window.history.replaceState(null, "", url);
-            setActiveTab(destination.tab);
+            updateTab(destination.tab);
           }
         }} />
+        <SoftphoneDrawer
+          accessToken={accessToken}
+          onConvertCallToLead={() => navigateTab("crm")}
+        />
     </AppShell>
   );
 }

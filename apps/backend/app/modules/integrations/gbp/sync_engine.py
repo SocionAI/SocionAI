@@ -265,7 +265,7 @@ def compute_location_diff(
         {
             "field_key": "title",
             "label": "Business / Location Name",
-            "damco_value": damco_title,
+            "socionai_value": damco_title,
             "gbp_value": gbp_loc.title,
             "has_conflict": (damco_title or "").strip() != (gbp_loc.title or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
@@ -274,7 +274,7 @@ def compute_location_diff(
         {
             "field_key": "phoneNumbers",
             "label": "Primary Phone",
-            "damco_value": damco_phone,
+            "socionai_value": damco_phone,
             "gbp_value": gbp_loc.primary_phone or "",
             "has_conflict": damco_phone.strip() != (gbp_loc.primary_phone or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
@@ -283,7 +283,7 @@ def compute_location_diff(
         {
             "field_key": "websiteUri",
             "label": "Website URL",
-            "damco_value": damco_website,
+            "socionai_value": damco_website,
             "gbp_value": gbp_loc.website_uri or "",
             "has_conflict": damco_website.strip().rstrip("/")
             != (gbp_loc.website_uri or "").strip().rstrip("/"),
@@ -293,7 +293,7 @@ def compute_location_diff(
         {
             "field_key": "profile.description",
             "label": "Business Description",
-            "damco_value": damco_desc,
+            "socionai_value": damco_desc,
             "gbp_value": gbp_loc.profile_description or "",
             "has_conflict": damco_desc.strip() != (gbp_loc.profile_description or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
@@ -302,7 +302,7 @@ def compute_location_diff(
         {
             "field_key": "storefrontAddress",
             "label": "Storefront Address",
-            "damco_value": damco_addr,
+            "socionai_value": damco_addr,
             "gbp_value": gbp_addr,
             "has_conflict": damco_addr != gbp_addr,
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
@@ -313,7 +313,7 @@ def compute_location_diff(
         {
             "field_key": "regularHours",
             "label": "Regular Operating Hours",
-            "damco_value": damco_reg_hours,
+            "socionai_value": damco_reg_hours,
             "gbp_value": gbp_reg_hours,
             "has_conflict": (damco_reg_hours.get("periods") or [])
             != (gbp_reg_hours.get("periods") or []),
@@ -323,7 +323,7 @@ def compute_location_diff(
         {
             "field_key": "specialHours",
             "label": "Holiday / Special Hours",
-            "damco_value": damco_sp_hours,
+            "socionai_value": damco_sp_hours,
             "gbp_value": gbp_sp_hours,
             "has_conflict": (damco_sp_hours.get("specialHourPeriods") or [])
             != (gbp_sp_hours.get("specialHourPeriods") or []),
@@ -337,7 +337,7 @@ def compute_location_diff(
         {
             "field_key": "categories",
             "label": "Primary Category (Read/Taxonomy Match)",
-            "damco_value": business.business_type,
+            "socionai_value": business.business_type,
             "gbp_value": gbp_primary_cat,
             "has_conflict": False,
             "is_writable_to_google": False,

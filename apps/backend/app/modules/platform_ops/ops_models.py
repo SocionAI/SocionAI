@@ -549,7 +549,7 @@ class UrlThreatAnalysis(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         String(32), default="manual", nullable=False, index=True
     )
     engine_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
-    engine_used: Mapped[str] = mapped_column(String(32), default="gbs_ai_native", nullable=False)
+    engine_used: Mapped[str] = mapped_column(String(32), default="socionai_native", nullable=False)
     verdict: Mapped[str] = mapped_column(String(24), default="SAFE", nullable=False, index=True)
     severity: Mapped[str] = mapped_column(String(24), default="LOW", nullable=False, index=True)
     risk_score: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

@@ -10,8 +10,8 @@ import type {
   TopBannerConfigDTO,
   TopBannerMode,
   TopBannerTone,
-} from "@damco/ts-types";
-import { ApiClientError, EmptyState, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, EmptyState, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -26,6 +26,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
   const [commentInternal, setCommentInternal] = useState(true);
 
   const [cfgKey, setCfgKey] = useState("monitoring.health_check_interval_seconds");
+  const [cfgEnv, setCfgEnv] = useState<"DEV" | "QA" | "PROD">("DEV");
   const [cfgSeconds, setCfgSeconds] = useState(30);
   const [bannerEnv, setBannerEnv] = useState("ALL");
   const [bannerEnabled, setBannerEnabled] = useState(true);
@@ -138,7 +139,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
         includeIdempotencyKey: true,
         body: {
           config_key: cfgKey,
-          environment_key: "DEV",
+          environment_key: cfgEnv,
           category: "MONITORING",
           value_json: { seconds: cfgSeconds },
           description: "Runtime health check probe interval",
@@ -159,7 +160,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
+        <p className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -179,7 +180,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedTicket(t)}
-                  className="flex w-full items-center justify-between rounded border p-2.5 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#1E1813]"
+                  className="flex w-full items-center justify-between rounded border p-2.5 text-left hover:bg-[#F8FAFC] dark:hover:bg-[#111827]"
                 >
                   <div>
                     <p className="font-bold">
@@ -206,8 +207,8 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
                     key={c.id}
                     className={`rounded p-2 ${
                       c.is_internal
-                        ? "bg-[#FFF4E5] text-[#100D08] dark:bg-[#2B2114] dark:text-white"
-                        : "bg-[#FAF8F5] dark:bg-[#1E1813]"
+                        ? "bg-[#FFF4E5] text-[var(--brand-ink)] dark:bg-[#2B2114] dark:text-white"
+                        : "bg-[#F8FAFC] dark:bg-[#111827]"
                     }`}
                   >
                     <span className="font-bold">
@@ -224,7 +225,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
                   value={commentBody}
                   onChange={(e) => setCommentBody(e.target.value)}
                   placeholder="Write reply or internal note..."
-                  className="w-full rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+                  className="w-full rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
                 />
                 <div className="flex items-center justify-between">
                   <label className="inline-flex items-center gap-2 font-bold">
@@ -237,7 +238,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
                   </label>
                   <button
                     type="submit"
-                    className="rounded bg-[#E32200] px-3 py-1 font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-3 py-1 font-bold text-white"
                   >
                     Post
                   </button>
@@ -315,7 +316,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               <p>
                 <strong>RTO Target:</strong> {drQuery.data.rto_target}
               </p>
-              <p className="rounded bg-[#FFF4E5] p-2 text-[#100D08] dark:bg-[#2B2114] dark:text-white">
+              <p className="rounded bg-[#FFF4E5] p-2 text-[var(--brand-ink)] dark:bg-[#2B2114] dark:text-white">
                 {drQuery.data.verification_note}
               </p>
               <p>
@@ -333,11 +334,23 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
         }}
       >
           <form onSubmit={(e) => void handleSaveConfig(e)} className="mb-4 flex flex-wrap gap-2 text-xs">
+            <select
+              aria-label="Config environment"
+              data-testid="admin-config-env-select"
+              value={cfgEnv}
+              onChange={(e) => setCfgEnv(e.target.value as "DEV" | "QA" | "PROD")}
+              className="rounded border px-2.5 py-1.5 font-bold dark:bg-[var(--brand-ink)]"
+            >
+              <option value="DEV">DEV</option>
+              <option value="QA">QA</option>
+              <option value="PROD">PROD</option>
+            </select>
             <input
               type="text"
+              aria-label="Config key"
               value={cfgKey}
               onChange={(e) => setCfgKey(e.target.value)}
-              className="flex-1 rounded border px-2.5 py-1.5 font-mono dark:bg-[#100D08]"
+              className="flex-1 rounded border px-2.5 py-1.5 font-mono dark:bg-[var(--brand-ink)]"
             />
             <input
               type="number"
@@ -345,11 +358,11 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               max={3600}
               value={cfgSeconds}
               onChange={(e) => setCfgSeconds(Number(e.target.value))}
-              className="w-24 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="w-24 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
             <button
               type="submit"
-              className="rounded bg-[#100D08] px-3 py-1.5 font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded bg-[var(--brand-ink)] px-3 py-1.5 font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Save Config
             </button>
@@ -417,7 +430,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               data-testid="admin-banner-env"
               value={bannerEnv}
               onChange={(e) => setBannerEnv(e.target.value)}
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             >
               <option value="ALL">ALL Tiers</option>
               <option value="DEV">DEV</option>
@@ -432,7 +445,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               data-testid="admin-banner-mode"
               value={bannerMode}
               onChange={(e) => setBannerMode(e.target.value as TopBannerMode)}
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             >
               <option value="environment">Environment Status</option>
               <option value="notification">Customer Notification</option>
@@ -440,17 +453,17 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
             </select>
           </label>
           <label className="flex flex-col gap-1 font-semibold">
-            <span>Tone (Solid DAMCO Palette)</span>
+            <span>Tone (Solid SocionAI Palette)</span>
             <select
               data-testid="admin-banner-tone"
               value={bannerTone}
               onChange={(e) => setBannerTone(e.target.value as TopBannerTone)}
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             >
-              <option value="brand">Damco Red (#E32200)</option>
-              <option value="warning">Amber Warning (#FF9408)</option>
+              <option value="brand">SocionAI Teal (#0F766E)</option>
+              <option value="warning">Amber Warning (#F59E0B)</option>
               <option value="info">Plum Info (#330033)</option>
-              <option value="dark">Charcoal (#100D08)</option>
+              <option value="dark">Charcoal (#0F172A)</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 font-semibold">
@@ -461,7 +474,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               value={bannerBadge}
               onChange={(e) => setBannerBadge(e.target.value)}
               placeholder="PROMO / NOTICE / DEV"
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="flex flex-col gap-1 font-semibold sm:col-span-2">
@@ -471,8 +484,8 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               data-testid="admin-banner-message"
               value={bannerMessage}
               onChange={(e) => setBannerMessage(e.target.value)}
-              placeholder="e.g., Save 20% on Annual Growth Plans with code DAMCO20"
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              placeholder="e.g., Save 20% on Annual Growth Plans with code SOCION20"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="flex flex-col gap-1 font-semibold">
@@ -482,8 +495,8 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               data-testid="admin-banner-coupon"
               value={bannerCoupon}
               onChange={(e) => setBannerCoupon(e.target.value)}
-              placeholder="DAMCO20"
-              className="min-h-10 rounded border px-2.5 py-1.5 font-mono uppercase dark:bg-[#100D08]"
+              placeholder="SOCION20"
+              className="min-h-10 rounded border px-2.5 py-1.5 font-mono uppercase dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="flex flex-col gap-1 font-semibold">
@@ -493,7 +506,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               value={bannerCtaLabel}
               onChange={(e) => setBannerCtaLabel(e.target.value)}
               placeholder="Upgrade Now"
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="flex flex-col gap-1 font-semibold">
@@ -503,7 +516,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
               value={bannerCtaHref}
               onChange={(e) => setBannerCtaHref(e.target.value)}
               placeholder="/?tab=billing"
-              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+              className="min-h-10 rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3">
@@ -528,7 +541,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
             <button
               type="submit"
               data-testid="admin-banner-save-btn"
-              className="ml-auto min-h-10 rounded-[8px] bg-[#E32200] px-4 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#94122C]"
+              className="ml-auto min-h-10 rounded-[8px] bg-[var(--brand-primary)] px-4 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#134E4A]"
             >
               Save Top Banner
             </button>

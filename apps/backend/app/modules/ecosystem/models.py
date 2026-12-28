@@ -5,6 +5,7 @@ Tenant-scoped tables include organization_id + tenant_id and PostgreSQL RLS.
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
@@ -156,9 +157,10 @@ class VoiceAiInteraction(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Uuid, ForeignKey("ivr_queue_configs.id", ondelete="SET NULL"), nullable=True
     )
     caller_number_masked: Mapped[str] = mapped_column(String(32), nullable=False)
-    recording_consent_granted: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    recording_consent_granted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    consent_evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     transcript: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    sentiment: Mapped[str] = mapped_column(String(32), default="NEUTRAL", nullable=False)
+    sentiment: Mapped[str] = mapped_column(String(32), default="UNKNOWN", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="COMPLETED", nullable=False)
 
 

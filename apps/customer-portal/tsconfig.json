@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@damco/config/tsconfig.nextjs.json",
+  "extends": "@socion/config/tsconfig.nextjs.json",
   "compilerOptions": {
     "typeRoots": ["./node_modules/@types"],
     "paths": {

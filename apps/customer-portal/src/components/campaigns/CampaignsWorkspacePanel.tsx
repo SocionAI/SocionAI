@@ -9,21 +9,22 @@ import type {
   CampaignObjectiveDescriptor,
   CampaignSummary,
   ChannelCapabilityDescriptor,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   apiRequest,
   DataTable,
   type DataTableColumn,
+  type FilterPrimitive,
   FilterBar,
-  FilterDropdown,
   LoadingState,
+  MultiSelectDropdown,
   Pagination,
   PulseCard,
   resolveApiBaseUrl,
   SearchInput,
   StatusBadge,
   usePaginatedQuery,
-} from "@damco/ui";
+} from "@socion/ui";
 import React, { useCallback, useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 import { CampaignDetailView } from "./CampaignDetailView";
@@ -31,10 +32,10 @@ import { CampaignWizardModal } from "./CampaignWizardModal";
 
 type WorkspaceSection = "overview" | "campaigns" | "calendar" | "audiences" | "reports";
 
-interface CampaignFilters extends Record<string, string | undefined> {
-  status?: string;
-  objective?: string;
-  provider_key?: string;
+interface CampaignFilters extends Record<string, FilterPrimitive> {
+  status?: string[];
+  objective?: string[];
+  provider_key?: string[];
 }
 
 export function CampaignsWorkspacePanel(): React.ReactElement {
@@ -158,7 +159,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `damco-campaigns-report.${fmt}`;
+        link.download = `socionai-campaigns-report.${fmt}`;
         link.click();
         URL.revokeObjectURL(url);
       });
@@ -171,7 +172,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
       sortable: true,
       render: (row) => (
         <div>
-          <p className="text-[11px] font-bold text-[#94122C] dark:text-[#FF9408]">{row.code}</p>
+          <p className="text-[11px] font-bold text-[#134E4A] dark:text-[#F59E0B]">{row.code}</p>
           <p className="font-bold">{row.name}</p>
         </div>
       ),
@@ -228,7 +229,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
             e.stopPropagation();
             void openCampaignDetail(row.id);
           }}
-          className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+          className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)]"
         >
           Manage
         </button>
@@ -256,10 +257,10 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
 
   return (
     <section data-testid="campaigns-workspace-panel" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-2 border-[#E32200]/20 bg-white p-5 dark:border-white/10 dark:bg-[#181410]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border-2 border-[var(--brand-primary)]/20 bg-white p-5 dark:border-white/10 dark:bg-[#090D16]">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#E32200]">
-            DAMCO OMNICHANNEL ORCHESTRATION
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-primary)]">
+            SocionAI OMNICHANNEL ORCHESTRATION
           </p>
           <h1 className="text-2xl font-bold">Campaign Management Command Center</h1>
           <p className="text-sm opacity-75">
@@ -271,7 +272,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
           type="button"
           data-testid="launch-campaign-wizard-btn"
           onClick={() => setWizardOpen(true)}
-          className="rounded-[8px] bg-[#E32200] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-[#94122C]"
+          className="rounded-[8px] bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-[#134E4A]"
         >
           + Create Campaign
         </button>
@@ -294,8 +295,8 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
             onClick={() => setSection(id)}
             className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
               section === id
-                ? "bg-[#100D08] text-white dark:bg-[#E32200]"
-                : "bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:bg-[#1C1813] dark:text-white"
+                ? "bg-[var(--brand-ink)] text-white dark:bg-[var(--brand-primary)]"
+                : "bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:bg-[#1C1813] dark:text-white"
             }`}
           >
             {label}
@@ -370,11 +371,13 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               testId="campaigns-search-input"
               className="min-w-[220px] flex-1"
             />
-            <FilterDropdown
+            <MultiSelectDropdown
               label="Status"
-              value={listQuery.table.filters.filters.status ?? ""}
+              selectedValues={listQuery.table.filters.filters.status ?? []}
               testId="campaigns-status-filter"
-              onChange={(val) => listQuery.table.filters.setFilter("status", val || undefined)}
+              onChange={(vals) => listQuery.table.filters.setFilter("status", vals.length ? vals : undefined)}
+              placeholder="All statuses"
+              searchPlaceholder="Search status…"
               options={[
                 { value: "DRAFT", label: "Draft" },
                 { value: "PLANNED", label: "Planned" },
@@ -386,20 +389,24 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
                 { value: "COMPLETED", label: "Completed" },
               ]}
             />
-            <FilterDropdown
+            <MultiSelectDropdown
               label="Objective"
-              value={listQuery.table.filters.filters.objective ?? ""}
+              selectedValues={listQuery.table.filters.filters.objective ?? []}
               testId="campaigns-objective-filter"
-              onChange={(val) => listQuery.table.filters.setFilter("objective", val || undefined)}
+              onChange={(vals) => listQuery.table.filters.setFilter("objective", vals.length ? vals : undefined)}
+              placeholder="All objectives"
+              searchPlaceholder="Search objective…"
               options={objectives.map((o) => ({ value: o.code, label: o.label }))}
             />
-            <FilterDropdown
+            <MultiSelectDropdown
               label="Channel"
-              value={listQuery.table.filters.filters.provider_key ?? ""}
+              selectedValues={listQuery.table.filters.filters.provider_key ?? []}
               testId="campaigns-channel-filter"
-              onChange={(val) =>
-                listQuery.table.filters.setFilter("provider_key", val || undefined)
+              onChange={(vals) =>
+                listQuery.table.filters.setFilter("provider_key", vals.length ? vals : undefined)
               }
+              placeholder="All channels"
+              searchPlaceholder="Search channel…"
               options={channelCaps.map((c) => ({ value: c.provider_key, label: c.label }))}
             />
           </FilterBar>
@@ -450,10 +457,10 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               {calendarEvents.map((ev) => (
                 <li
                   key={`${ev.event_kind}-${ev.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#100D08]/10 p-3 dark:border-white/10"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--brand-ink)]/10 p-3 dark:border-white/10"
                 >
                   <div>
-                    <span className="font-bold text-[#94122C] dark:text-[#FF9408]">{ev.event_kind}</span>
+                    <span className="font-bold text-[#134E4A] dark:text-[#F59E0B]">{ev.event_kind}</span>
                     <p className="text-sm font-bold">{ev.title}</p>
                     <p className="opacity-75">
                       {ev.starts_at ? ev.starts_at.slice(0, 10) : "TBD"} →{" "}
@@ -482,21 +489,21 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               onChange={(e) => setNewSegName(e.target.value)}
               placeholder="New segment name (evaluates opted-in Inbox contacts)..."
               data-testid="audience-segment-name-input"
-              className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#100D08]"
+              className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <button
               type="button"
               disabled={auxBusy}
               data-testid="create-audience-segment-btn"
               onClick={() => void handleCreateAudienceSegment()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white"
             >
               Create Segment
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {audiences.map((a) => (
-              <div key={a.id} className="rounded border border-[#100D08]/10 p-3 text-xs dark:border-white/10">
+              <div key={a.id} className="rounded border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10">
                 <p className="text-sm font-bold">{a.name}</p>
                 <p className="opacity-75">
                   Reach: {a.estimated_reach} · Opted In: {a.opted_in_count} · Suppressed: {a.suppressed_count}
@@ -521,7 +528,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               type="button"
               data-testid="export-campaigns-csv-btn"
               onClick={() => handleExportReport("csv")}
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)]"
             >
               Export CSV
             </button>
@@ -529,7 +536,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               type="button"
               data-testid="export-campaigns-json-btn"
               onClick={() => handleExportReport("json")}
-              className="rounded-[6px] border border-[#100D08]/25 px-4 py-2 text-xs font-bold uppercase dark:border-white/25"
+              className="rounded-[6px] border border-[var(--brand-ink)]/25 px-4 py-2 text-xs font-bold uppercase dark:border-white/25"
             >
               Export JSON
             </button>
@@ -543,7 +550,7 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
               {analytics.by_channel.map((ch) => (
                 <div
                   key={String(ch.provider_key)}
-                  className="flex justify-between rounded border border-[#100D08]/10 p-2 dark:border-white/10"
+                  className="flex justify-between rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10"
                 >
                   <span className="font-bold">{String(ch.provider_key)}</span>
                   <span>

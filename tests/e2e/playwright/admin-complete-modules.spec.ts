@@ -1,6 +1,7 @@
 import {
   adminLogin,
   attachRuntimeErrorGuard,
+  clickPortalNav,
   expect,
   sensitivePortalOptions,
   signOutPortal,
@@ -35,9 +36,8 @@ test.describe("Admin Console — Complete Coverage of All Governance, Operations
 
     for (const [idx, tab] of REMAINING_ADMIN_TABS.entries()) {
       await test.step(`${idx + 2}. Open '${tab.label}' tab, verify active nav state, zero horizontal overflow, and clean main content`, async () => {
+        await clickPortalNav(page, "admin-nav", tab.id);
         const navBtn = page.getByTestId(`admin-nav-${tab.id}`);
-        await expect(navBtn).toBeVisible();
-        await navBtn.click();
         await expect(navBtn).toHaveAttribute("aria-current", "page");
         await expect(page.locator("main")).toBeVisible();
         const noOverflow = await page.evaluate(

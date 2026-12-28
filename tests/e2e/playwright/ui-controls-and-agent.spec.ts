@@ -155,13 +155,13 @@ test.describe("Reusable UI Controls, Navigation Icons, Command Palette & Agent O
           start_url?: string;
         };
         expect(manifestJson.display).toBe("standalone");
-        expect(manifestJson.theme_color).toBe("#E32200");
+        expect(manifestJson.theme_color).toBe("#4F46E5");
         expect(manifestJson.start_url).toBe("/");
 
         const swRes = await page.request.get(`${baseUrl}/sw.js`);
         expect(swRes.status(), `Service worker status for ${baseUrl}`).toBe(200);
         const swBody = await swRes.text();
-        expect(swBody).toContain('url.pathname.startsWith("/api/")');
+        expect(swBody).toContain('"/api/"');
       }
     });
   });

@@ -94,20 +94,19 @@ async def test_transfer_ownership_success():
     target_mem = create_mock_membership(org.id, new_owner.id, role="ADMIN")
 
     db = create_mock_db_session()
-    # Mock finding target member and current owner member
     db.execute.side_effect = [
-        create_mock_result(scalar=target_mem),  # target membership check
-        create_mock_result(scalar=owner_mem),  # current owner membership check
+        create_mock_result(scalar=org),
+        create_mock_result(scalar=owner.id),
+        create_mock_result(scalar=owner_mem),
+        create_mock_result(scalar=target_mem),
     ]
+    dto = OwnershipTransferDTO(new_owner_user_id=new_owner.id, reason="Leadership transition")
+    res = await services.transfer_organization_ownership(db, org.id, dto, owner)
 
-    with patch("app.modules.tenancy.services.get_organization_by_id", return_value=org):
-        dto = OwnershipTransferDTO(new_owner_user_id=new_owner.id, reason="Leadership transition")
-        res = await services.transfer_organization_ownership(db, org.id, dto, owner)
-
-        assert target_mem.role == "OWNER"
-        assert owner_mem.role == "ADMIN"
-        assert res.id == org.id
-        assert db.commit.called
+    assert target_mem.role == "OWNER"
+    assert owner_mem.role == "ADMIN"
+    assert res.id == org.id
+    assert db.commit.called
 
 
 @pytest.mark.asyncio
@@ -118,12 +117,15 @@ async def test_transfer_ownership_non_member_fails():
     org = create_mock_organization(created_by=owner.id)
 
     db = create_mock_db_session()
-    db.execute.return_value = create_mock_result(scalar=None)
-
-    with patch("app.modules.tenancy.services.get_organization_by_id", return_value=org):
-        dto = OwnershipTransferDTO(new_owner_user_id=non_member.id)
-        with pytest.raises(ValidationException, match="New owner must be an active member"):
-            await services.transfer_organization_ownership(db, org.id, dto, owner)
+    db.execute.side_effect = [
+        create_mock_result(scalar=org),
+        create_mock_result(scalar=owner.id),
+        create_mock_result(scalar=create_mock_membership(org.id, owner.id)),
+        create_mock_result(scalar=None),
+    ]
+    dto = OwnershipTransferDTO(new_owner_user_id=non_member.id)
+    with pytest.raises(ValidationException, match="New owner must be an active member"):
+        await services.transfer_organization_ownership(db, org.id, dto, owner)
 
 
 @pytest.mark.asyncio

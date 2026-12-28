@@ -4,8 +4,9 @@ import type {
   ApprovalDelegationResponseDTO,
   Business,
   OrganizationMember,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { UserCheck } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -94,7 +95,7 @@ export function DelegationsView() {
   return (
     <div className="space-y-6 text-xs" data-testid="delegations-view">
       {errorMsg && (
-        <div className="rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
+        <div className="rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
           {errorMsg}
         </div>
       )}
@@ -158,15 +159,16 @@ export function DelegationsView() {
             placeholder="Reason (e.g. Out of office Q4 Campaign Week)"
             className="flex-1 rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
           />
-          <button
-            type="button"
-            disabled={!delegateUserId || !startsAt || !endsAt || createMutation.isPending}
+          <Button
+            disabled={!delegateUserId || !startsAt || !endsAt}
+            loading={createMutation.isPending}
+            loadingLabel="Authorizing"
             data-testid="delegation-create-btn"
             onClick={() => createMutation.mutate()}
-            className="rounded bg-[#E32200] px-4 py-2 font-bold uppercase text-white disabled:opacity-40"
+            icon={<UserCheck />}
           >
             Authorize Delegation
-          </button>
+          </Button>
         </div>
       </PulseCard>
 
@@ -200,7 +202,7 @@ export function DelegationsView() {
                   <button
                     type="button"
                     onClick={() => revokeMutation.mutate(d.id)}
-                    className="rounded border border-[#E32200] px-2.5 py-1 font-bold text-[#E32200]"
+                    className="rounded border border-[var(--brand-primary)] px-2.5 py-1 font-bold text-[var(--brand-primary)]"
                   >
                     Revoke
                   </button>

@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@damco/ui";
+import type { RequestOptions } from "@socion/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -13,8 +13,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn<(path: string, options?: RequestOptions) => Promise<unknown>>(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,

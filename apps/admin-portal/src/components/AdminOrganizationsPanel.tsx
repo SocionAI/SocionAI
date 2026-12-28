@@ -1,6 +1,6 @@
 "use client";
 
-import type { AuditLogEntry, Organization } from "@damco/ts-types";
+import type { AuditLogEntry, Organization } from "@socion/ts-types";
 import {
   apiRequest,
   ApiClientError,
@@ -11,7 +11,7 @@ import {
   SearchableMultiSelect,
   SearchInput,
   StatusBadge,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -93,7 +93,7 @@ export function AdminOrganizationsPanel(): React.ReactElement {
           <button
             type="button"
             onClick={() => void orgsQuery.refetch()}
-            className="rounded-[6px] bg-[#100D08] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Reload Tenants
           </button>
@@ -106,12 +106,12 @@ export function AdminOrganizationsPanel(): React.ReactElement {
         }}
       >
         {actionMsg && (
-          <div className="mb-4 rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]">
+          <div className="mb-4 rounded-[6px] bg-[var(--brand-ink)] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#F0FDFA] dark:text-[var(--brand-ink)]">
             {actionMsg}
           </div>
         )}
         {errorMsg && (
-          <div className="mb-4 rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white">
+          <div className="mb-4 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white">
             {errorMsg}
           </div>
         )}
@@ -233,7 +233,7 @@ export function AdminOrganizationsPanel(): React.ReactElement {
                             type="button"
                             data-testid={`inspect-audit-${org.id}`}
                             onClick={() => setSelectedOrgId(org.id)}
-                            className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
+                            className="rounded-[6px] border border-[var(--brand-ink)]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#F0FDFA] dark:border-white/30 dark:hover:bg-[#1E293B]"
                           >
                             Audit Logs
                           </button>
@@ -244,7 +244,7 @@ export function AdminOrganizationsPanel(): React.ReactElement {
                             className={`rounded-[6px] px-3 py-1 text-xs font-bold uppercase text-white ${
                               org.status === "SUSPENDED"
                                 ? "bg-[#330033] hover:bg-[#721562]"
-                                : "bg-[#E32200] hover:bg-[#94122C]"
+                                : "bg-[var(--brand-primary)] hover:bg-[#134E4A]"
                             }`}
                           >
                             {org.status === "SUSPENDED" ? "Reinstate" : "Suspend"}
@@ -298,10 +298,10 @@ export function AdminOrganizationsPanel(): React.ReactElement {
             {(auditQuery.data ?? []).map((entry) => (
               <li
                 key={entry.id}
-                className="rounded-[6px] border border-[#100D08]/15 bg-white p-3 dark:border-white/15 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/15 bg-white p-3 dark:border-white/15 dark:bg-[var(--brand-ink)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[#E32200]">{entry.action}</span>
+                  <span className="font-bold text-[var(--brand-primary)]">{entry.action}</span>
                   <span className="text-xs opacity-70">{entry.created_at}</span>
                 </div>
                 <div className="mt-1 text-xs opacity-80">

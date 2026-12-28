@@ -3,7 +3,9 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-nativ
 import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
 import { type MobileAuthSession } from "../authHelpers";
 import { MobileAuthScaffold, type MobileTabDef } from "../components/MobileAuthScaffold";
+import { CustomerMobileShell } from "./customer/CustomerMobileShell";
 import { MobileSecurityPanel } from "../components/MobileSecurityPanel";
+import { SocionMobileTelephonyCard } from "../components/SocionMobileTelephonyCard";
 
 function MobileEndpointCard({
   title,
@@ -706,6 +708,15 @@ function CustomerEcosystemPanel({
   );
 }
 
+const PUBLISHING_PLATFORMS = [
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "meta", label: "Meta" },
+  { key: "x", label: "X" },
+  { key: "google_business", label: "GBP" },
+  { key: "youtube", label: "YouTube" },
+  { key: "pinterest", label: "Pinterest" },
+] as const;
+
 function CustomerPublishingPanel({
   apiBaseUrl,
   accessToken,
@@ -715,19 +726,22 @@ function CustomerPublishingPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
-  const [posts, setPosts] = useState<Array<{ id: string; content?: string; status?: string }>>([]);
+  const [posts, setPosts] = useState<
+    Array<{ id: string; content?: string; status?: string; platform?: string }>
+  >([]);
   const [content, setContent] = useState("");
+  const [platform, setPlatform] = useState<string>("linkedin");
+  const [scheduleMode, setScheduleMode] = useState<"DRAFT" | "SCHEDULED">("DRAFT");
+  const [scheduledAt, setScheduledAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const data = await mobileApiRequest<Array<{ id: string; content?: string; status?: string }>>(
-        apiBaseUrl,
-        "/api/v1/publishing/posts",
-        { accessToken, organizationId },
-      );
+      const data = await mobileApiRequest<
+        Array<{ id: string; content?: string; status?: string; platform?: string }>
+      >(apiBaseUrl, "/api/v1/publishing/posts", { accessToken, organizationId });
       setPosts(Array.isArray(data) ? data : []);
     } catch (e) {
       setErr(e instanceof MobileApiError ? e.message : "Failed to load posts.");
@@ -740,6 +754,10 @@ function CustomerPublishingPanel({
 
   const handlePublish = async () => {
     if (!content.trim()) return;
+    if (scheduleMode === "SCHEDULED" && !scheduledAt.trim()) {
+      setErr("Enter an ISO schedule timestamp (e.g. 2026-12-28T10:00:00Z) or save as Draft.");
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
@@ -747,9 +765,17 @@ function CustomerPublishingPanel({
         method: "POST",
         accessToken,
         organizationId,
-        body: { content: content.trim(), platform: "linkedin", status: "DRAFT" },
+        body: {
+          content: content.trim(),
+          platform,
+          status: scheduleMode,
+          ...(scheduleMode === "SCHEDULED" && scheduledAt.trim()
+            ? { scheduled_at: scheduledAt.trim() }
+            : {}),
+        },
       });
       setContent("");
+      setScheduledAt("");
       await load();
     } catch (e) {
       setErr(e instanceof MobileApiError ? e.message : "Failed to create post.");
@@ -761,30 +787,67 @@ function CustomerPublishingPanel({
   return (
     <View style={styles.card}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Post Composer & Queue ({posts.length})</Text>
+        <Text style={styles.heading}>Post Composer &amp; Queue ({posts.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
           <Text style={styles.link}>Refresh</Text>
         </TouchableOpacity>
+      </View>
+      <View style={styles.chipRow}>
+        {PUBLISHING_PLATFORMS.map((p) => (
+          <TouchableOpacity
+            key={p.key}
+            style={[styles.chip, platform === p.key && styles.chipActive]}
+            onPress={() => setPlatform(p.key)}
+          >
+            <Text style={[styles.chipText, platform === p.key && styles.chipTextActive]}>
+              {p.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
       <TextInput
         style={styles.input}
         value={content}
         onChangeText={setContent}
-        placeholder="Compose social post draft..."
+        placeholder="Compose social post..."
         placeholderTextColor="#8B8379"
       />
+      <View style={styles.chipRow}>
+        {(["DRAFT", "SCHEDULED"] as const).map((m) => (
+          <TouchableOpacity
+            key={m}
+            style={[styles.chip, scheduleMode === m && styles.chipActive]}
+            onPress={() => setScheduleMode(m)}
+          >
+            <Text style={[styles.chipText, scheduleMode === m && styles.chipTextActive]}>{m}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {scheduleMode === "SCHEDULED" ? (
+        <TextInput
+          style={styles.input}
+          value={scheduledAt}
+          onChangeText={setScheduledAt}
+          placeholder="Schedule ISO (e.g. 2026-12-28T10:00:00Z)"
+          placeholderTextColor="#8B8379"
+        />
+      ) : null}
       <TouchableOpacity
         style={[styles.primaryBtn, (!content.trim() || busy) && styles.btnDisabled]}
         disabled={!content.trim() || busy}
         onPress={() => void handlePublish()}
       >
-        <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Save Post Draft"}</Text>
+        <Text style={styles.primaryBtnText}>
+          {busy ? "Saving..." : scheduleMode === "SCHEDULED" ? "Schedule Post" : "Save Post Draft"}
+        </Text>
       </TouchableOpacity>
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {posts.slice(0, 4).map((p) => (
         <View key={p.id} style={styles.listItem}>
           <Text style={styles.itemTitle}>{p.content || "Scheduled Post"}</Text>
-          <Text style={styles.itemSub}>{p.status || "DRAFT"}</Text>
+          <Text style={styles.itemSub}>
+            {(p.platform || platform).toUpperCase()} · {p.status || "DRAFT"}
+          </Text>
         </View>
       ))}
     </View>
@@ -894,7 +957,11 @@ function CustomerInboxPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
-  const [threads, setThreads] = useState<Array<{ id: string; subject?: string; channel?: string; status?: string }>>([]);
+  const [threads, setThreads] = useState<
+    Array<{ id: string; subject?: string; platform?: string; channel?: string; status?: string }>
+  >([]);
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
   const [channelAddr, setChannelAddr] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -902,12 +969,12 @@ function CustomerInboxPanel({
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const data = await mobileApiRequest<Array<{ id: string; subject?: string; channel?: string; status?: string }>>(
-        apiBaseUrl,
-        "/api/v1/inbox/threads",
-        { accessToken, organizationId },
-      );
-      setThreads(Array.isArray(data) ? data : []);
+      const data = await mobileApiRequest<
+        | Array<{ id: string; subject?: string; platform?: string; channel?: string; status?: string }>
+        | { items?: Array<{ id: string; subject?: string; platform?: string; channel?: string; status?: string }> }
+      >(apiBaseUrl, "/api/v1/inbox/conversations", { accessToken, organizationId });
+      const items = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
+      setThreads(items);
     } catch (e) {
       setErr(e instanceof MobileApiError ? e.message : "Failed to load inbox threads.");
     }
@@ -937,6 +1004,31 @@ function CustomerInboxPanel({
     }
   };
 
+  const handleSendReply = async () => {
+    if (!selectedThreadId || !replyText.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await mobileApiRequest(
+        apiBaseUrl,
+        `/api/v1/inbox/conversations/${selectedThreadId}/reply`,
+        {
+          method: "POST",
+          accessToken,
+          organizationId,
+          body: { body_text: replyText.trim() },
+        },
+      );
+      setReplyText("");
+      setSelectedThreadId(null);
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to send reply.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={styles.card}>
       <View style={styles.rowBetween}>
@@ -950,7 +1042,7 @@ function CustomerInboxPanel({
           style={[styles.input, { flex: 1 }]}
           value={channelAddr}
           onChangeText={setChannelAddr}
-          placeholder="support@company.com"
+          placeholder="support@socionai.com"
           placeholderTextColor="#8B8379"
         />
         <TouchableOpacity
@@ -962,12 +1054,163 @@ function CustomerInboxPanel({
         </TouchableOpacity>
       </View>
       {err ? <Text style={styles.err}>{err}</Text> : null}
-      {threads.slice(0, 4).map((t) => (
-        <View key={t.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{t.subject || t.channel || "Inbox Thread"}</Text>
-          <Text style={styles.itemSub}>{t.status || "OPEN"}</Text>
-        </View>
-      ))}
+      {threads.slice(0, 5).map((t) => {
+        const isSelected = selectedThreadId === t.id;
+        return (
+          <View key={t.id} style={styles.listItem}>
+            <View style={styles.rowBetween}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.itemTitle}>
+                  {t.subject || t.platform || t.channel || "Inbox Thread"}
+                </Text>
+                <Text style={styles.itemSub}>{t.status || "OPEN"}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedThreadId(isSelected ? null : t.id)}>
+                <Text style={styles.link}>{isSelected ? "Cancel" : "Reply"}</Text>
+              </TouchableOpacity>
+            </View>
+            {isSelected ? (
+              <View style={[styles.rowGap, { marginTop: 8 }]}>
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  value={replyText}
+                  onChangeText={setReplyText}
+                  placeholder="Write reply..."
+                  placeholderTextColor="#8B8379"
+                />
+                <TouchableOpacity
+                  style={[styles.primaryBtn, (!replyText.trim() || busy) && styles.btnDisabled]}
+                  disabled={!replyText.trim() || busy}
+                  onPress={() => void handleSendReply()}
+                >
+                  <Text style={styles.primaryBtnText}>{busy ? "..." : "Send"}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function CustomerApprovalsPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const [tasks, setTasks] = useState<
+    Array<{
+      id: string;
+      instance_id: string;
+      content_title?: string;
+      platform?: string;
+      status?: string;
+    }>
+  >([]);
+  const [comment, setComment] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<
+        Array<{
+          id: string;
+          instance_id: string;
+          content_title?: string;
+          platform?: string;
+          status?: string;
+        }>
+      >(apiBaseUrl, "/api/v1/approvals/tasks?category=pending_my_approval", {
+        accessToken,
+        organizationId,
+      });
+      setTasks(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load pending approvals.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleDecision = async (
+    task: { id: string; instance_id: string },
+    action: "APPROVE" | "REJECT",
+  ) => {
+    setBusyId(task.id);
+    setErr(null);
+    try {
+      await mobileApiRequest(apiBaseUrl, `/api/v1/approvals/instances/${task.instance_id}/act`, {
+        method: "POST",
+        accessToken,
+        organizationId,
+        body: {
+          action,
+          task_id: task.id,
+          ...(comment.trim() ? { comment: comment.trim() } : {}),
+        },
+      });
+      setComment("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : `Failed to ${action.toLowerCase()} item.`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.heading}>Pending Approvals ({tasks.length})</Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={styles.link}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={comment}
+        onChangeText={setComment}
+        placeholder="Optional reviewer note..."
+        placeholderTextColor="#8B8379"
+      />
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {tasks.length === 0 ? (
+        <Text style={styles.itemSub}>No approvals waiting for your decision.</Text>
+      ) : (
+        tasks.slice(0, 5).map((t) => (
+          <View key={t.id} style={styles.listItem}>
+            <Text style={styles.itemTitle}>{t.content_title || "Approval Request"}</Text>
+            <Text style={styles.itemSub}>
+              {(t.platform || "CHANNEL").toUpperCase()} · {t.status || "PENDING"}
+            </Text>
+            <View style={[styles.rowGap, { marginTop: 8 }]}>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1 }, busyId === t.id && styles.btnDisabled]}
+                disabled={busyId === t.id}
+                onPress={() => void handleDecision(t, "APPROVE")}
+              >
+                <Text style={styles.primaryBtnText}>Approve</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.dangerBtn, { flex: 1 }, busyId === t.id && styles.btnDisabled]}
+                disabled={busyId === t.id}
+                onPress={() => void handleDecision(t, "REJECT")}
+              >
+                <Text style={styles.primaryBtnText}>Reject</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ))
+      )}
     </View>
   );
 }
@@ -975,88 +1218,13 @@ function CustomerInboxPanel({
 export function CustomerMobileApp({
   apiBaseUrl,
   platform,
+  customerWebOrigin,
 }: {
   apiBaseUrl: string;
   platform: MobilePlatformTarget;
+  customerWebOrigin?: string;
 }): React.ReactElement {
-  const tabs: MobileTabDef[] = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      render: (s: MobileAuthSession) => (
-        <View style={styles.stack}>
-          <MobileEndpointCard
-            title="Business Growth Overview"
-            subtitle="Connected channels, posts & reviews"
-            apiBaseUrl={apiBaseUrl}
-            path="/api/v1/integrations/overview"
-            accessToken={s.access_token}
-            organizationId={s.default_organization_id}
-          />
-          <CustomerTicketPanel
-            apiBaseUrl={apiBaseUrl}
-            accessToken={s.access_token}
-            organizationId={s.default_organization_id}
-          />
-          <CustomerEcosystemPanel
-            apiBaseUrl={apiBaseUrl}
-            accessToken={s.access_token}
-            organizationId={s.default_organization_id}
-          />
-        </View>
-      ),
-    },
-    {
-      id: "publishing",
-      label: "Publishing",
-      render: (s) => (
-        <CustomerPublishingPanel
-          apiBaseUrl={apiBaseUrl}
-          accessToken={s.access_token}
-          organizationId={s.default_organization_id}
-        />
-      ),
-    },
-    {
-      id: "inbox_crm",
-      label: "Inbox & CRM",
-      render: (s) => (
-        <View style={styles.stack}>
-          <CustomerInboxPanel
-            apiBaseUrl={apiBaseUrl}
-            accessToken={s.access_token}
-            organizationId={s.default_organization_id}
-          />
-          <CustomerCrmLeadPanel
-            apiBaseUrl={apiBaseUrl}
-            accessToken={s.access_token}
-            organizationId={s.default_organization_id}
-          />
-        </View>
-      ),
-    },
-    {
-      id: "security",
-      label: "Security",
-      render: (s) => (
-        <MobileSecurityPanel
-          apiBaseUrl={apiBaseUrl}
-          accessToken={s.access_token}
-          organizationId={s.default_organization_id}
-        />
-      ),
-    },
-  ];
-
-  return (
-    <MobileAuthScaffold
-      title="GBS AI Customer"
-      persona="customer"
-      platform={platform}
-      apiBaseUrl={apiBaseUrl}
-      tabs={tabs}
-    />
-  );
+  return <CustomerMobileShell apiBaseUrl={apiBaseUrl} platform={platform} customerWebOrigin={customerWebOrigin} />;
 }
 
 export function PartnerMobileApp({
@@ -1132,7 +1300,7 @@ export function PartnerMobileApp({
 
   return (
     <MobileAuthScaffold
-      title="GBS AI Partner"
+      title="SocionAI Partner"
       persona="partner"
       platform={platform}
       apiBaseUrl={apiBaseUrl}
@@ -1465,7 +1633,7 @@ export function AdminMobileApp({
 
   return (
     <MobileAuthScaffold
-      title="GBS AI Admin"
+      title="SocionAI Admin"
       persona="admin"
       platform={platform}
       apiBaseUrl={apiBaseUrl}
@@ -1481,41 +1649,49 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E5E0D8",
+    borderColor: "#CBD5E1",
     gap: 8,
   },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   rowGap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  heading: { fontSize: 15, fontWeight: "700", color: "#100D08" },
-  meta: { fontSize: 12, color: "#4A453E" },
+  heading: { fontSize: 15, fontWeight: "700", color: "#0F172A" },
+  meta: { fontSize: 12, color: "#475569" },
   stat: { fontSize: 13, fontWeight: "700", color: "#166534", marginTop: 2 },
   err: { fontSize: 12, color: "#94122C", fontWeight: "600", marginTop: 2 },
-  link: { fontSize: 12, color: "#E32200", fontWeight: "700" },
+  link: { fontSize: 12, color: "#0F766E", fontWeight: "700" },
   input: {
     borderWidth: 1,
-    borderColor: "#D6CFC4",
+    borderColor: "#CBD5E1",
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 13,
-    color: "#100D08",
-    backgroundColor: "#FAF8F5",
+    color: "#0F172A",
+    backgroundColor: "#F8FAFC",
   },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
     borderWidth: 1,
-    borderColor: "#D6CFC4",
+    borderColor: "#CBD5E1",
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   chipActive: {
-    borderColor: "#E32200",
-    backgroundColor: "#E32200",
+    borderColor: "#0F766E",
+    backgroundColor: "#0F766E",
   },
-  chipText: { fontSize: 12, fontWeight: "600", color: "#4A453E" },
+  chipText: { fontSize: 12, fontWeight: "600", color: "#475569" },
   chipTextActive: { color: "#FFFFFF" },
   primaryBtn: {
-    backgroundColor: "#100D08",
+    backgroundColor: "#0F766E",
+    borderRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  dangerBtn: {
+    backgroundColor: "#DC2626",
     borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -1525,10 +1701,10 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   listItem: {
     borderTopWidth: 1,
-    borderTopColor: "#EFECE6",
+    borderTopColor: "#E2E8F0",
     paddingTop: 6,
     gap: 2,
   },
-  itemTitle: { fontSize: 13, fontWeight: "600", color: "#100D08" },
-  itemSub: { fontSize: 11, color: "#6B6560" },
+  itemTitle: { fontSize: 13, fontWeight: "600", color: "#0F172A" },
+  itemSub: { fontSize: 11, color: "#64748B" },
 });

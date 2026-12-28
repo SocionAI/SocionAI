@@ -1,9 +1,26 @@
 export default {
-  name: "GBS AI Customer",
+  name: "SocionAI Workspace",
   slug: "customer-android-app",
-  scheme: "gbsai-customer",
+  scheme: "socionai-customer",
   version: "1.0.0",
-  android: { package: "com.gbsai.customer", adaptiveIcon: { backgroundColor: "#E32200" } },
+  plugins: ["expo-notifications"],
+  android: {
+    package: "com.socionai.customer",
+    adaptiveIcon: { backgroundColor: "#4F46E5" },
+    permissions: [
+      "android.permission.CAMERA",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.POST_NOTIFICATIONS",
+    ],
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "app.socionai.com", pathPrefix: "/integrations/callback" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
+  },
   extra: {
     eas: { projectId: "e7f2e9af-6ae1-4ef8-bef4-d254e33776e9" },
     persona: "customer",

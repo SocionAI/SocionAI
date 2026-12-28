@@ -3,14 +3,18 @@
 import type {
   ConnectionsOverviewDTO,
   WorkspaceSetupReadinessDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
+  Button,
+  ErrorState,
   FormErrorBanner,
   PulseCard,
+  SkeletonLoader,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
+import { Link2, Save } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { AccountSecuritySettingsSection } from "@/components/AccountSecuritySettingsSection";
@@ -27,6 +31,8 @@ export function SetupSettingsHubPanel({
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSavingXByok, setIsSavingXByok] = useState(false);
+  const [isSavingBacklink, setIsSavingBacklink] = useState(false);
 
   // X BYOK state
   const [showXByokEditor, setShowXByokEditor] = useState(false);
@@ -71,12 +77,14 @@ export function SetupSettingsHubPanel({
 
   const handleSaveXByok = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
+    if (isSavingXByok) return;
     setErrorMsg(null);
     setFeedback(null);
     if (!xConnection) {
       setErrorMsg("Connect your X (Twitter) account in the Connected Services section below first, then attach BYOK app credentials.");
       return;
     }
+    setIsSavingXByok(true);
     try {
       await apiRequest(`/api/v1/integrations/x/connections/${xConnection.id}/byok`, {
         method: "PUT",
@@ -96,11 +104,15 @@ export function SetupSettingsHubPanel({
       await queryClient.invalidateQueries({ queryKey: ["integrations-overview"] });
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed saving X BYOK configuration.");
+    } finally {
+      setIsSavingXByok(false);
     }
   };
 
   const handleSaveBacklinkProvider = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
+    if (isSavingBacklink) return;
+    setIsSavingBacklink(true);
     setErrorMsg(null);
     setFeedback(null);
     try {
@@ -122,6 +134,8 @@ export function SetupSettingsHubPanel({
       await queryClient.invalidateQueries({ queryKey: ["workspace-setup-readiness"] });
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed saving SEO backlink provider.");
+    } finally {
+      setIsSavingBacklink(false);
     }
   };
 
@@ -148,18 +162,31 @@ export function SetupSettingsHubPanel({
 
         <FormErrorBanner message={errorMsg} />
         {feedback && (
-          <div className="mb-3 rounded-[6px] border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <div
+            role="status"
+            className="mb-3 rounded-[6px] border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+          >
             {feedback}
           </div>
         )}
 
-        {data ? (
+        {readinessQuery.isLoading ? (
+          <div data-testid="setup-loading-skeleton">
+            <SkeletonLoader lines={4} />
+          </div>
+        ) : readinessQuery.isError ? (
+          <ErrorState
+            title="Unable to load setup readiness"
+            message="Retry loading your workspace setup checklist and connector status."
+            onRetry={() => void readinessQuery.refetch()}
+          />
+        ) : data ? (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             {data.steps.map((step) => (
               <div
                 key={step.step_key}
                 data-testid={`setup-step-${step.step_key}`}
-                className="flex flex-col justify-between rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 text-xs dark:border-[#3A322C] dark:bg-[#1E1813]"
+                className="flex flex-col justify-between rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs dark:border-[#334155] dark:bg-[#111827]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -175,7 +202,7 @@ export function SetupSettingsHubPanel({
                   <button
                     type="button"
                     onClick={() => onNavigateTab(step.target_tab)}
-                    className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
+                    className="min-h-11 rounded bg-[var(--brand-ink)] px-3 py-2 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white dark:focus-visible:ring-[#2DD4BF]"
                   >
                     Open {step.target_tab.replaceAll("_", " ")}
                   </button>
@@ -183,9 +210,7 @@ export function SetupSettingsHubPanel({
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-xs opacity-75">Loading workspace setup checklist...</p>
-        )}
+        ) : null}
       </PulseCard>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -202,8 +227,11 @@ export function SetupSettingsHubPanel({
           <div className="space-y-2 text-xs">
             <p>
               <strong>OAuth Redirect Callback URI:</strong>{" "}
-              <code className="rounded bg-[#FBEEDB] px-1.5 py-0.5 dark:bg-[#26201A]">
-                {data?.callback_url ?? "http://localhost:3001/integrations/callback"}
+              <code className="rounded bg-[#F0FDFA] px-1.5 py-0.5 dark:bg-[#1E293B]">
+                {data?.callback_url ??
+                  (typeof window !== "undefined"
+                    ? `${window.location.origin}/integrations/callback`
+                    : "http://localhost:3000/integrations/callback")}
               </code>
             </p>
             <p>
@@ -224,14 +252,14 @@ export function SetupSettingsHubPanel({
               <button
                 type="button"
                 onClick={() => onNavigateTab("crm")}
-                className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white"
+                className="min-h-11 rounded bg-[var(--brand-primary)] px-4 py-2 font-bold text-white hover:bg-[#134E4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:focus-visible:ring-[#2DD4BF]"
               >
                 Open CRM Settings
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab("whatsapp")}
-                className="rounded border border-[#E5DDD2] px-3 py-1.5 font-bold dark:border-[#3A322C]"
+                className="min-h-11 rounded border border-[#CBD5E1] px-4 py-2 font-bold hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-[#334155] dark:focus-visible:ring-[#2DD4BF]"
               >
                 Manage WhatsApp Templates
               </button>
@@ -260,7 +288,7 @@ export function SetupSettingsHubPanel({
                   type="button"
                   data-testid="setup-toggle-x-byok"
                   onClick={() => setShowXByokEditor((prev) => !prev)}
-                  className="rounded bg-[#100D08] px-3 py-1 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                  className="min-h-11 rounded bg-[var(--brand-ink)] px-4 py-2 font-bold text-white hover:bg-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white dark:focus-visible:ring-[#2DD4BF]"
                 >
                   {showXByokEditor ? "Close X BYOK" : "Configure X BYOK"}
                 </button>
@@ -270,22 +298,25 @@ export function SetupSettingsHubPanel({
                   <div className="grid gap-2 sm:grid-cols-3">
                     <input
                       type="text"
+                      aria-label="X BYOK Client ID"
                       placeholder="X BYOK Client ID"
                       value={xClientId}
                       onChange={(e) => setXClientId(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                     <input
                       type="password"
+                      aria-label="X BYOK Client Secret"
                       placeholder="X BYOK Client Secret"
                       value={xClientSecret}
                       onChange={(e) => setXClientSecret(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                     <select
+                      aria-label="X API Tier"
                       value={xTier}
                       onChange={(e) => setXTier(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     >
                       <option value="FREE">FREE</option>
                       <option value="BASIC">BASIC</option>
@@ -293,18 +324,21 @@ export function SetupSettingsHubPanel({
                       <option value="ENTERPRISE">ENTERPRISE</option>
                     </select>
                   </div>
-                  <button
+                  <Button
                     type="submit"
                     data-testid="setup-save-x-byok"
-                    className="rounded bg-[#100D08] px-3 py-1 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                    loading={isSavingXByok}
+                    loadingLabel="Saving"
+                    icon={<Save />}
+                    variant="dark"
                   >
-                    Save X BYOK
-                  </button>
+                    {isSavingXByok ? "Saving..." : "Save X BYOK"}
+                  </Button>
                 </form>
               )}
             </div>
 
-            <div className="space-y-2 border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+            <div className="space-y-2 border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold">
                   SEO Backlink Provider ({data?.seo_backlinks_configured ? "Configured" : "Encrypted AES-256-GCM"})
@@ -313,7 +347,7 @@ export function SetupSettingsHubPanel({
                   type="button"
                   data-testid="setup-toggle-backlinks"
                   onClick={() => setShowBacklinkEditor((prev) => !prev)}
-                  className="rounded bg-[#E32200] px-3 py-1 font-bold text-white"
+                  className="min-h-11 rounded bg-[var(--brand-primary)] px-4 py-2 font-bold text-white hover:bg-[#134E4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:focus-visible:ring-[#2DD4BF]"
                 >
                   {showBacklinkEditor ? "Close Backlink API" : "Configure Backlink API"}
                 </button>
@@ -323,40 +357,46 @@ export function SetupSettingsHubPanel({
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       type="text"
+                      aria-label="Backlink Provider Key"
                       placeholder="Provider Key (e.g. custom_http / partner_api)"
                       value={blProviderKey}
                       onChange={(e) => setBlProviderKey(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                     <input
                       type="text"
+                      aria-label="Backlink Display Name"
                       placeholder="Display Name"
                       value={blDisplayName}
                       onChange={(e) => setBlDisplayName(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                     <input
                       type="url"
+                      aria-label="Backlink API Base URL"
                       placeholder="API Base URL (HTTPS)"
                       value={blBaseUrl}
                       onChange={(e) => setBlBaseUrl(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                     <input
                       type="password"
+                      aria-label="Backlink API Key"
                       placeholder="Backlink API Key"
                       value={blApiKey}
                       onChange={(e) => setBlApiKey(e.target.value)}
-                      className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="min-h-11 rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
                     />
                   </div>
-                  <button
+                  <Button
                     type="submit"
                     data-testid="setup-save-backlinks"
-                    className="rounded bg-[#E32200] px-3 py-1 font-bold text-white"
+                    loading={isSavingBacklink}
+                    loadingLabel="Saving"
+                    icon={<Link2 />}
                   >
-                    Save Backlink Connector
-                  </button>
+                    {isSavingBacklink ? "Saving..." : "Save Backlink Connector"}
+                  </Button>
                 </form>
               )}
             </div>

@@ -7,7 +7,7 @@ import {
   ResponsiveTrendChart,
 } from "../components/AnalyticsCharts";
 
-describe("@damco/ui AnalyticsCharts", () => {
+describe("@socion/ui AnalyticsCharts", () => {
   it("distinguishes NOT_CONNECTED, PERMISSION_UNAVAILABLE, SYNC_FAILED from numeric metrics", () => {
     const htmlLive = renderToStaticMarkup(
       <AnalyticsMetricCard

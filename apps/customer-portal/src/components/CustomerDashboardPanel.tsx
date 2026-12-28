@@ -1,8 +1,9 @@
 "use client";
 
-import type { CustomerDashboardSummaryDTO } from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { CustomerDashboardSummaryDTO } from "@socion/ts-types";
+import { ErrorState, PulseCard, SkeletonLoader, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
+import { LayoutDashboard, RefreshCw } from "lucide-react";
 import React from "react";
 import { AgentOrchestratorSection } from "@/components/AgentOrchestratorSection";
 import { useCustomerSessionStore } from "@/store/session";
@@ -11,12 +12,37 @@ export interface CustomerDashboardPanelProps {
   onNavigate: (tab: string) => void;
 }
 
+function formatLocalTimestamp(isoString: string | null | undefined): string {
+  if (!isoString) {
+    return "Draft";
+  }
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoString;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(parsed);
+}
+
 export function CustomerDashboardPanel({
   onNavigate,
 }: CustomerDashboardPanelProps): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
   const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
+  const organizations = useCustomerSessionStore((s) => s.organizations);
+
+  const activeOrg = organizations.find((o) => o.organization_id === activeOrgId) ?? organizations[0];
+  const role = activeOrg?.role ?? "VIEWER";
+  const isViewer = role === "VIEWER";
+  const canManageIntegrations = role === "OWNER" || role === "ADMIN";
+  const canViewBilling = role !== "COLLABORATOR";
 
   const dashboardQuery = useQuery({
     queryKey: ["customer-dashboard-summary", activeOrgId, user?.id],
@@ -32,13 +58,41 @@ export function CustomerDashboardPanel({
 
   const data = dashboardQuery.data;
 
+  const handleRefresh = (): void => {
+    if (dashboardQuery.isFetching) {
+      return;
+    }
+    void dashboardQuery.refetch();
+  };
+
+  const liveAnnouncement = dashboardQuery.isFetching
+    ? "Refreshing dashboard metrics..."
+    : dashboardQuery.isError
+      ? "Unable to load dashboard summary. Please retry."
+      : data?.organization?.name
+        ? `${data.organization.name} dashboard loaded.`
+        : "";
+
   return (
-    <div className="space-y-6" data-testid="customer-dashboard-panel">
+    <div className="socion-hero-enter space-y-6" data-testid="customer-dashboard-panel">
+      <div role="status" aria-live="polite" className="sr-only">
+        {liveAnnouncement}
+      </div>
       <AgentOrchestratorSection onNavigate={onNavigate} />
       <PulseCard
         variant="hero"
+        icon={
+          <LayoutDashboard
+            className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]"
+            aria-hidden="true"
+          />
+        }
         eyebrow="COMMAND CENTER OVERVIEW"
-        title={data ? `${data.organization.name} — Growth Dashboard` : "Customer Growth Dashboard"}
+        title={
+          data?.organization?.name
+            ? `${data.organization.name} — Growth Dashboard`
+            : "Customer Growth Dashboard"
+        }
         hint={{
           what: "Tenant-scoped summary of connected channels, scheduled posts, campaign performance, pending approvals, and AI quota usage.",
           when: "Updates automatically after publishing, approvals, channel syncs, or AI generation runs.",
@@ -47,42 +101,68 @@ export function CustomerDashboardPanel({
         }}
         actions={
           <div className="flex flex-wrap gap-2">
+            {!isViewer ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="dash-quick-post-btn"
+                  onClick={() => onNavigate("calendar")}
+                  className="inline-flex min-h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#134E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:focus-visible:outline-[#2DD4BF]"
+                >
+                  Schedule Post
+                </button>
+                <button
+                  type="button"
+                  data-testid="dash-quick-ai-btn"
+                  onClick={() => onNavigate("ai_studio")}
+                  className="inline-flex min-h-11 items-center rounded-[6px] bg-[var(--brand-ink)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
+                >
+                  AI Studio
+                </button>
+              </>
+            ) : null}
+            {canManageIntegrations ? (
+              <button
+                type="button"
+                data-testid="dash-quick-connect-btn"
+                onClick={() => onNavigate("integrations")}
+                className="inline-flex min-h-11 items-center rounded-[6px] border border-[#CBD5E1] bg-[#F0FDFA] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
+              >
+                Connect Social Account
+              </button>
+            ) : null}
             <button
               type="button"
-              data-testid="dash-quick-post-btn"
-              onClick={() => onNavigate("calendar")}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+              data-testid="dash-refresh-btn"
+              onClick={handleRefresh}
+              disabled={dashboardQuery.isFetching}
+              aria-busy={dashboardQuery.isFetching}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#334155] dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-[#2DD4BF] dark:hover:text-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
             >
-              Schedule Post
-            </button>
-            <button
-              type="button"
-              data-testid="dash-quick-ai-btn"
-              onClick={() => onNavigate("ai_studio")}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
-            >
-              AI Studio
-            </button>
-            <button
-              type="button"
-              data-testid="dash-quick-connect-btn"
-              onClick={() => onNavigate("integrations")}
-              className="rounded-[6px] border border-[#100D08]/20 bg-[#FBEEDB] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#100D08] hover:border-[#E32200] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
-            >
-              Connect Social Account
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${dashboardQuery.isFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {dashboardQuery.isFetching ? "Refreshing..." : "Refresh"}
             </button>
           </div>
         }
       >
         {dashboardQuery.isLoading ? (
-          <p className="text-sm opacity-75">Loading operational dashboard metrics...</p>
-        ) : data ? (
+          <SkeletonLoader lines={5} />
+        ) : dashboardQuery.isError || !data ? (
+          <ErrorState
+            title="Unable to load dashboard summary"
+            message="We could not retrieve your workspace overview. Please retry."
+            onRetry={handleRefresh}
+          />
+        ) : (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <button
                 type="button"
                 onClick={() => onNavigate("integrations")}
-                className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 text-left hover:border-[#E32200] dark:border-[#3A322C] dark:bg-[#1E1813]"
+                className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Connected Accounts
@@ -99,7 +179,7 @@ export function CustomerDashboardPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("calendar")}
-                className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 text-left hover:border-[#E32200] dark:border-[#3A322C] dark:bg-[#1E1813]"
+                className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Publishing Pipeline
@@ -115,7 +195,7 @@ export function CustomerDashboardPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("approvals")}
-                className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 text-left hover:border-[#E32200] dark:border-[#3A322C] dark:bg-[#1E1813]"
+                className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Approvals Queue
@@ -131,7 +211,7 @@ export function CustomerDashboardPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("inbox")}
-                className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 text-left hover:border-[#E32200] dark:border-[#3A322C] dark:bg-[#1E1813]"
+                className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Unified Inbox
@@ -146,15 +226,15 @@ export function CustomerDashboardPanel({
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
-                <div className="mb-3 flex items-center justify-between">
+              <div className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold uppercase tracking-wider">
-                    Upcoming & Pending Scheduled Posts
+                    Upcoming &amp; Pending Scheduled Posts
                   </h3>
                   <button
                     type="button"
                     onClick={() => onNavigate("calendar")}
-                    className="text-xs font-bold text-[#E32200] hover:underline"
+                    className="inline-flex min-h-11 items-center rounded px-2.5 py-2 text-xs font-bold text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:text-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
                   >
                     Open Calendar
                   </button>
@@ -166,11 +246,13 @@ export function CustomerDashboardPanel({
                     {data.publishing.upcoming_schedules.map((s) => (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between rounded bg-[#FAF8F5] px-3 py-2 text-xs dark:bg-[#1E1813]"
+                        className="flex items-center justify-between rounded bg-[#F8FAFC] px-3 py-2 text-xs dark:bg-[#111827]"
                       >
                         <div>
                           <p className="font-bold">{s.title}</p>
-                          <p className="opacity-70">{s.scheduled_at_utc || "Draft"} ({s.timezone_name})</p>
+                          <p className="opacity-70">
+                            {formatLocalTimestamp(s.scheduled_at_utc)} ({s.timezone_name})
+                          </p>
                         </div>
                         <StatusBadge status={s.status} />
                       </div>
@@ -179,15 +261,15 @@ export function CustomerDashboardPanel({
                 )}
               </div>
 
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
-                <div className="mb-3 flex items-center justify-between">
+              <div className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold uppercase tracking-wider">
-                    Priority Inbox & Reputation Alerts
+                    Priority Inbox &amp; Reputation Alerts
                   </h3>
                   <button
                     type="button"
                     onClick={() => onNavigate("inbox")}
-                    className="text-xs font-bold text-[#E32200] hover:underline"
+                    className="inline-flex min-h-11 items-center rounded px-2.5 py-2 text-xs font-bold text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:text-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
                   >
                     Open Inbox
                   </button>
@@ -199,7 +281,7 @@ export function CustomerDashboardPanel({
                     {data.inbox.urgent_items.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between rounded bg-[#FAF8F5] px-3 py-2 text-xs dark:bg-[#1E1813]"
+                        className="flex items-center justify-between rounded bg-[#F8FAFC] px-3 py-2 text-xs dark:bg-[#111827]"
                       >
                         <div>
                           <p className="font-bold">{item.subject}</p>
@@ -216,7 +298,7 @@ export function CustomerDashboardPanel({
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
+              <div className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Businesses Managed
                 </p>
@@ -224,12 +306,12 @@ export function CustomerDashboardPanel({
                 <button
                   type="button"
                   onClick={() => onNavigate("businesses")}
-                  className="mt-2 text-xs font-bold text-[#E32200] hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center rounded px-2 py-2 text-xs font-bold text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:text-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
                 >
-                  Manage Profiles & Branches →
+                  Manage Profiles &amp; Branches →
                 </button>
               </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
+              <div className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   AI Studio (30d Usage)
                 </p>
@@ -240,9 +322,9 @@ export function CustomerDashboardPanel({
                   {data.ai_usage.total_requests} generations · {data.ai_usage.total_images} images
                 </p>
               </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
+              <div className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Subscription & Entitlements
+                  Subscription &amp; Entitlements
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-base font-bold">
@@ -250,18 +332,18 @@ export function CustomerDashboardPanel({
                   </span>
                   <StatusBadge status={data.subscription.status} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate("billing")}
-                  className="mt-2 text-xs font-bold text-[#E32200] hover:underline"
-                >
-                  Manage Plan & Quotas →
-                </button>
+                {canViewBilling ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("billing")}
+                    className="mt-2 inline-flex min-h-11 items-center rounded px-2 py-2 text-xs font-bold text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:text-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
+                  >
+                    Manage Plan &amp; Quotas →
+                  </button>
+                ) : null}
               </div>
             </div>
           </div>
-        ) : (
-          <p className="text-sm text-[#E32200]">Unable to load dashboard summary.</p>
         )}
       </PulseCard>
     </div>

@@ -10,8 +10,8 @@ import type {
   LinkedInOrganization,
   LinkedInPost,
   LinkedInStatusSummary,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -35,9 +35,9 @@ export function LinkedInSocialPanel(): React.ReactElement {
     "TEXT" | "ARTICLE" | "IMAGE" | "MULTI_IMAGE" | "VIDEO" | "DOCUMENT" | "POLL"
   >("TEXT");
   const [commentary, setCommentary] = useState("");
-  const [articleUrl, setArticleUrl] = useState("https://www.damcogroup.example.com/insights");
-  const [articleTitle, setArticleTitle] = useState("DAMCO AI Marketing Insights");
-  const [mediaUrl, setMediaUrl] = useState("https://cdn.example.com/damco-linkedin-deck.pdf");
+  const [articleUrl, setArticleUrl] = useState("https://socionai.com/insights");
+  const [articleTitle, setArticleTitle] = useState("SocionAI AI Marketing Insights");
+  const [mediaUrl, setMediaUrl] = useState("https://cdn.socionai.com/linkedin-deck.pdf");
   const [pollOptionsCsv, setPollOptionsCsv] = useState("AI Automation,Analytics,Reputation");
   const [publishNow, setPublishNow] = useState(true);
   const [scheduledFor, setScheduledFor] = useState("");
@@ -186,7 +186,10 @@ export function LinkedInSocialPanel(): React.ReactElement {
           organizationId: activeOrgId,
           body: {
             auth_profile: authProfile,
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri:
+              typeof window !== "undefined"
+                ? `${window.location.origin}/integrations/callback`
+                : "http://localhost:3000/integrations/callback",
           },
         }
       );
@@ -206,7 +209,10 @@ export function LinkedInSocialPanel(): React.ReactElement {
           body: {
             state: authRes.data.state,
             code: `sandbox_linkedin_code_${Date.now()}`,
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri:
+              typeof window !== "undefined"
+                ? `${window.location.origin}/integrations/callback`
+                : "http://localhost:3000/integrations/callback",
           },
         });
         await invalidateLinkedInQueries();
@@ -250,7 +256,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
     setErrorMsg(null);
     setFeedback(null);
     if (!activeMapBusinessId) {
-      setErrorMsg("Create or select a DAMCO Business first before mapping LinkedIn accounts.");
+      setErrorMsg("Create or select a SocionAI Business first before mapping LinkedIn accounts.");
       return;
     }
     try {
@@ -269,7 +275,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
         },
       });
       await invalidateLinkedInQueries();
-      setFeedback("Mapped LinkedIn entity to DAMCO Business/Branch cleanly.");
+      setFeedback("Mapped LinkedIn entity to SocionAI Business/Branch cleanly.");
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to save mapping.");
     }
@@ -356,7 +362,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
       setFeedback(
         res.data.workflow_status === "PUBLISHED"
           ? `Published LinkedIn post (${res.data.external_post_urn ?? res.data.id}).`
-          : `Saved LinkedIn post as ${res.data.workflow_status} in DAMCO scheduler.`
+          : `Saved LinkedIn post as ${res.data.workflow_status} in SocionAI scheduler.`
       );
     } catch (err) {
       setErrorMsg(
@@ -440,7 +446,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               onChange={(e) =>
                 setAuthProfile(e.target.value as "COMMUNITY_MANAGEMENT" | "MEMBER_SHARE_OIDC")
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-bold dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-bold dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="COMMUNITY_MANAGEMENT">Community Management API (Company Pages)</option>
               <option value="MEMBER_SHARE_OIDC">OIDC + Share on LinkedIn (Member Only)</option>
@@ -449,7 +455,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               type="button"
               data-testid="linkedin-connect-btn"
               onClick={() => void handleOAuthConnect()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
             >
               Connect LinkedIn
             </button>
@@ -457,17 +463,17 @@ export function LinkedInSocialPanel(): React.ReactElement {
               type="button"
               data-testid="linkedin-sync-all-btn"
               onClick={() => void handleSyncAll()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Sync All
             </button>
           </div>
         </div>
 
-        <p className="rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB]/50 p-3 text-xs dark:border-white/10 dark:bg-[#26201A]">
+        <p className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F0FDFA]/50 p-3 text-xs dark:border-white/10 dark:bg-[#1E293B]">
           <strong>Platform Policy & Capabilities:</strong>{" "}
           {statusData?.app_review_notice ??
-            "Community Management API requires Development -> Standard Tier review. Native scheduled_at and private InMail are unsupported; DAMCO Celery handles scheduled publishing."}
+            "Community Management API requires Development -> Standard Tier review. Native scheduled_at and private InMail are unsupported; SocionAI Celery handles scheduled publishing."}
         </p>
 
         {feedback && (
@@ -505,7 +511,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                 <div
                   key={org.id}
                   data-testid={`linkedin-org-card-${org.linkedin_org_id}`}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold">{org.localized_name}</span>
@@ -515,7 +521,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                     {org.organization_urn} • {(org.followers_count ?? 0).toLocaleString()} followers
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                    <span className="rounded bg-[#FBEEDB] px-2 py-0.5 text-[#100D08] dark:bg-[#26201A] dark:text-white">
+                    <span className="rounded bg-[#F0FDFA] px-2 py-0.5 text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white">
                       ACL: {org.acl_roles_json.join(", ") || "NONE"}
                     </span>
                     {org.can_publish_org_posts && <StatusBadge status="PUBLISH_READY" />}
@@ -541,7 +547,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               {members.map((m) => (
                 <div
                   key={m.id}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold">{m.full_name}</span>
@@ -564,7 +570,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
       </div>
 
       {/* Business & Branch Mapping */}
-      <PulseCard title="Business & Branch Account Mapping" eyebrow="Bind LinkedIn entities to DAMCO hierarchy"
+      <PulseCard title="Business & Branch Account Mapping" eyebrow="Bind LinkedIn entities to SocionAI hierarchy"
         hint={{
           what: "Displays and manages business & branch account mapping controls, records, and operational status.",
           when: "Updates automatically on load and after mutations or background syncs.",
@@ -577,7 +583,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
             aria-label="Mapping Business"
             value={activeMapBusinessId}
             onChange={(e) => setMapBusinessId(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             {(businessesQuery.data ?? []).map((b) => (
               <option key={b.id} value={b.id}>
@@ -590,7 +596,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
             aria-label="Mapping Branch"
             value={mapBranchId}
             onChange={(e) => setMapBranchId(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="">All Branches (Brand Root)</option>
             {(branchesQuery.data ?? []).map((loc) => (
@@ -604,7 +610,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
             aria-label="Mapping Target Type"
             value={mapTargetType}
             onChange={(e) => setMapTargetType(e.target.value as "ORGANIZATION" | "MEMBER")}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="ORGANIZATION">Organization Page</option>
             <option value="MEMBER">Member Profile</option>
@@ -618,7 +624,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                 ? setSelectedOrgDbId(e.target.value)
                 : setSelectedMemberDbId(e.target.value)
             }
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             {mapTargetType === "ORGANIZATION"
               ? orgs.map((o) => (
@@ -636,7 +642,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
           <button
             type="submit"
             data-testid="linkedin-save-mapping-btn"
-            className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Bind Account
           </button>
@@ -647,7 +653,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
             {mappings.map((m) => (
               <span
                 key={m.id}
-                className="rounded-[6px] border border-[#100D08]/15 px-2.5 py-1 font-semibold dark:border-white/15"
+                className="rounded-[6px] border border-[var(--brand-ink)]/15 px-2.5 py-1 font-semibold dark:border-white/15"
               >
                 {m.target_type} mapped ({m.is_active ? "Active" : "Inactive"})
               </span>
@@ -658,13 +664,13 @@ export function LinkedInSocialPanel(): React.ReactElement {
 
       {/* Multi-Format Post Composer (/rest/posts) */}
       <PulseCard
-        title="LinkedIn Post Composer & DAMCO Scheduler"
+        title="LinkedIn Post Composer & SocionAI Scheduler"
         eyebrow="Publishes via modern /rest/posts (text, article, single/multi-image, video, PDF/PPT document, poll)"
       
         hint={{
-          what: "Displays and manages linkedin post composer & damco scheduler controls, records, and operational status.",
+          what: "Displays and manages LinkedIn post composer & SocionAI scheduler controls, records, and operational status.",
           when: "Updates automatically on load and after mutations or background syncs.",
-          why: "Centralizes linkedin post composer & damco scheduler governance and day-to-day workflow execution.",
+          why: "Centralizes LinkedIn post composer & SocionAI scheduler governance and day-to-day workflow execution.",
         }}
       >
         <form onSubmit={(e) => void handleCreatePost(e)} className="space-y-4">
@@ -673,7 +679,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               aria-label="Post Business"
               value={activePostBusinessId}
               onChange={(e) => setPostBusinessId(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             >
               {(businessesQuery.data ?? []).map((b) => (
                 <option key={b.id} value={b.id}>
@@ -686,7 +692,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               aria-label="Post Author Type"
               value={postTargetType}
               onChange={(e) => setPostTargetType(e.target.value as "ORGANIZATION" | "MEMBER")}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="ORGANIZATION">Publish as Company Page</option>
               <option value="MEMBER">Publish as Member Profile</option>
@@ -700,7 +706,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                   ? setSelectedOrgDbId(e.target.value)
                   : setSelectedMemberDbId(e.target.value)
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             >
               {postTargetType === "ORGANIZATION"
                 ? orgs.map((o) => (
@@ -731,7 +737,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                     | "POLL"
                 )
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="TEXT">Text Commentary</option>
               <option value="ARTICLE">Article / Link Card</option>
@@ -751,7 +757,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
             rows={3}
             maxLength={3000}
             placeholder="Write executive or brand LinkedIn commentary (max 3,000 characters)..."
-            className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#26201A]"
+            className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#1E293B]"
           />
 
           {contentFormat === "ARTICLE" && (
@@ -761,14 +767,14 @@ export function LinkedInSocialPanel(): React.ReactElement {
                 value={articleUrl}
                 onChange={(e) => setArticleUrl(e.target.value)}
                 placeholder="https://example.com/article"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="text"
                 value={articleTitle}
                 onChange={(e) => setArticleTitle(e.target.value)}
                 placeholder="Article preview headline"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
           )}
@@ -782,7 +788,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
               placeholder="HTTPS asset or S3 pre-signed URL"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
           )}
 
@@ -792,7 +798,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               value={pollOptionsCsv}
               onChange={(e) => setPollOptionsCsv(e.target.value)}
               placeholder="Comma-separated poll options (2 to 4)"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
           )}
 
@@ -811,27 +817,27 @@ export function LinkedInSocialPanel(): React.ReactElement {
                   type="datetime-local"
                   value={scheduledFor}
                   onChange={(e) => setScheduledFor(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
               )}
             </div>
             <button
               type="submit"
               data-testid="linkedin-publish-post-btn"
-              className="rounded-[6px] bg-[#E32200] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
             >
-              {publishNow ? "Publish to LinkedIn" : "Schedule via DAMCO Celery"}
+              {publishNow ? "Publish to LinkedIn" : "Schedule via SocionAI Celery"}
             </button>
           </div>
         </form>
 
         {posts.length > 0 && (
-          <div className="mt-5 space-y-2 border-t border-[#100D08]/10 pt-4 dark:border-white/10">
+          <div className="mt-5 space-y-2 border-t border-[var(--brand-ink)]/10 pt-4 dark:border-white/10">
             {posts.slice(0, 6).map((p) => (
               <div
                 key={p.id}
                 data-testid={`linkedin-post-row-${p.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#100D08]/10 p-3 text-xs dark:border-white/10"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10"
               >
                 <div>
                   <span className="font-bold">[{p.content_format}]</span> {p.commentary || p.article_title}
@@ -865,7 +871,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               {comments.slice(0, 8).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{c.author_name}</span>
@@ -873,7 +879,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
                   </div>
                   <p className="mt-1">{c.message_text}</p>
                   {c.replied_text && (
-                    <p className="mt-1.5 rounded bg-[#FBEEDB]/60 p-2 text-[11px] dark:bg-[#26201A]">
+                    <p className="mt-1.5 rounded bg-[#F0FDFA]/60 p-2 text-[11px] dark:bg-[#1E293B]">
                       Reply: {c.replied_text}
                     </p>
                   )}
@@ -885,12 +891,12 @@ export function LinkedInSocialPanel(): React.ReactElement {
                         setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                       }
                       placeholder="Write operator reply..."
-                      className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                      className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                     />
                     <button
                       type="button"
                       onClick={() => void handleReplyComment(c.id)}
-                      className="rounded-[6px] bg-[#100D08] px-3 py-1 font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                      className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1 font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
                     >
                       Reply
                     </button>
@@ -926,7 +932,7 @@ export function LinkedInSocialPanel(): React.ReactElement {
               {snapshots.slice(0, 6).map((snap) => (
                 <div
                   key={snap.id}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{snap.metric_scope}</span>

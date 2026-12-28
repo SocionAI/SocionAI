@@ -470,21 +470,24 @@ async def list_campaigns_paginated(
             stmt = stmt.where(Campaign.status.in_(statuses))
 
     if objective_filter:
-        stmt = stmt.where(Campaign.objective == objective_filter.strip().upper())
+        objectives = [o.strip().upper() for o in objective_filter.split(",") if o.strip()]
+        if objectives:
+            stmt = stmt.where(Campaign.objective.in_(objectives))
 
     if owner_user_id is not None:
         stmt = stmt.where(Campaign.owner_user_id == owner_user_id)
 
     if provider_key:
-        pk = provider_key.strip().lower()
-        stmt = stmt.where(
-            Campaign.id.in_(
-                select(CampaignChannel.campaign_id).where(
-                    CampaignChannel.organization_id == org_id,
-                    CampaignChannel.provider_key == pk,
+        pks = [pk.strip().lower() for pk in provider_key.split(",") if pk.strip()]
+        if pks:
+            stmt = stmt.where(
+                Campaign.id.in_(
+                    select(CampaignChannel.campaign_id).where(
+                        CampaignChannel.organization_id == org_id,
+                        CampaignChannel.provider_key.in_(pks),
+                    )
                 )
             )
-        )
 
     if date_from is not None:
         stmt = stmt.where(or_(Campaign.end_at.is_(None), Campaign.end_at >= date_from))

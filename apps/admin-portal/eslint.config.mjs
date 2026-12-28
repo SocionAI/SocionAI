@@ -1,1 +1,1 @@
-export { default } from "@damco/config/eslint.nextjs.mjs";
+export { default } from "@socion/config/eslint.nextjs.mjs";

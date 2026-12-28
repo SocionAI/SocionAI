@@ -10,8 +10,8 @@ import type {
   PreflightValidationResponseDTO,
   PublishingDestinationDTO,
   PublishingMediaAssetDTO,
-} from "@damco/ts-types";
-import { ApiClientError, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -419,7 +419,7 @@ export function PublishingComposerModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#100D08]/75 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[var(--brand-ink)]/75 p-4"
       role="dialog"
       aria-modal="true"
       data-testid="publishing-composer-modal"
@@ -427,10 +427,10 @@ export function PublishingComposerModal({
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#C8BFB0] bg-white shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712]">
         <div className="flex items-center justify-between border-b border-[#E5DEC9] px-6 py-4 dark:border-[#3E352B]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               Omnichannel Post Composer & Scheduler
             </p>
-            <h2 className="text-lg font-extrabold text-[#100D08] dark:text-white">
+            <h2 className="text-lg font-extrabold text-[var(--brand-ink)] dark:text-white">
               Compose, Validate & Schedule Content
             </h2>
           </div>
@@ -438,7 +438,7 @@ export function PublishingComposerModal({
             type="button"
             data-testid="close-composer-modal"
             onClick={onClose}
-            className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+            className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
           >
             Close
           </button>
@@ -448,7 +448,7 @@ export function PublishingComposerModal({
           {/* Left Form Column */}
           <div className="space-y-4 text-xs lg:col-span-7">
             {errorBanner && (
-              <div className="rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
+              <div className="rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
                 {errorBanner}
               </div>
             )}
@@ -497,7 +497,7 @@ export function PublishingComposerModal({
             </div>
 
             {/* AI Creative Studio Reuse Bar */}
-            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#241E18]">
+            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]">
               <div className="mb-2 font-bold uppercase tracking-wider text-[#4F473E] dark:text-[#C8BFB0]">
                 Import from AI Creative Studio (Optional)
               </div>
@@ -582,7 +582,7 @@ export function PublishingComposerModal({
                   type="url"
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
-                  placeholder="https://damco.example/offer"
+                  placeholder="https://socionai.com/offer"
                   className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
                 />
               </label>
@@ -646,7 +646,7 @@ export function PublishingComposerModal({
                 <span className="font-bold uppercase tracking-wider">
                   Media Attachments ({attachedMedia.length})
                 </span>
-                <label className="cursor-pointer rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200]">
+                <label className="cursor-pointer rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)]">
                   Upload Image / Video / PDF
                   <input
                     type="file"
@@ -661,7 +661,7 @@ export function PublishingComposerModal({
                   {attachedMedia.map((m) => (
                     <span
                       key={m.id}
-                      className="inline-flex items-center gap-2 rounded bg-[#FBEEDB] px-2.5 py-1 font-semibold text-[#100D08] dark:bg-[#2A231B] dark:text-white"
+                      className="inline-flex items-center gap-2 rounded bg-[#F0FDFA] px-2.5 py-1 font-semibold text-[var(--brand-ink)] dark:bg-[#2A231B] dark:text-white"
                     >
                       {m.filename} ({m.media_kind})
                       <button
@@ -669,7 +669,7 @@ export function PublishingComposerModal({
                         onClick={() =>
                           setAttachedMedia((prev) => prev.filter((item) => item.id !== m.id))
                         }
-                        className="text-[#E32200]"
+                        className="text-[var(--brand-primary)]"
                       >
                         ×
                       </button>
@@ -713,14 +713,14 @@ export function PublishingComposerModal({
           <div className="space-y-4 text-xs lg:col-span-5">
             <div className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]">
               <div className="mb-2 flex items-center justify-between">
-                <span className="font-extrabold uppercase tracking-wider text-[#100D08] dark:text-white">
+                <span className="font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
                   Connected Destinations ({dests.length})
                 </span>
                 {onSelectProvider && (
                   <button
                     type="button"
                     onClick={() => onSelectProvider("meta")}
-                    className="font-semibold text-[#E32200] underline"
+                    className="font-semibold text-[var(--brand-primary)] underline"
                   >
                     Connect Accounts
                   </button>
@@ -741,7 +741,7 @@ export function PublishingComposerModal({
                         key={key}
                         className={`rounded border p-2 ${
                           checked
-                            ? "border-[#E32200] bg-[#FFF5F2] dark:bg-[#2A1B18]"
+                            ? "border-[var(--brand-primary)] bg-[#FFF5F2] dark:bg-[#2A1B18]"
                             : "border-[#E5DEC9] dark:border-[#3E352B]"
                         }`}
                       >
@@ -754,7 +754,7 @@ export function PublishingComposerModal({
                               onChange={() => toggleDestination(d)}
                             />
                             <div>
-                              <div className="font-bold text-[#100D08] dark:text-white">
+                              <div className="font-bold text-[var(--brand-ink)] dark:text-white">
                                 {d.destination_label}
                               </div>
                               <div className="text-[10px] uppercase text-[#6B6257]">
@@ -876,7 +876,7 @@ export function PublishingComposerModal({
 
             {/* Live Channel Structural Preview */}
             <div
-              className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#241E18]"
+              className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]"
               data-testid="composer-platform-preview"
             >
               <div className="mb-2 flex items-center justify-between">
@@ -898,26 +898,26 @@ export function PublishingComposerModal({
                 )}
               </div>
               <div className="rounded border border-[#E5DEC9] bg-white p-3 dark:border-[#3E352B] dark:bg-[#14110D]">
-                <div className="mb-1 text-[11px] font-bold text-[#E32200]">
+                <div className="mb-1 text-[11px] font-bold text-[var(--brand-primary)]">
                   {activePreviewDest
                     ? `${activePreviewDest.destination_label} (${activePreviewDest.provider_key})`
                     : "Select a destination to preview"}
                 </div>
-                <div className="font-bold text-[#100D08] dark:text-white">
+                <div className="font-bold text-[var(--brand-ink)] dark:text-white">
                   {title || "Post Headline"}
                 </div>
                 <p className="mt-1 whitespace-pre-wrap text-[#4F473E] dark:text-[#C8BFB0]">
                   {baseBody || "Your formatted post caption will preview here."}
                 </p>
                 {hashtagsRaw && (
-                  <p className="mt-1 font-semibold text-[#E32200]">
+                  <p className="mt-1 font-semibold text-[var(--brand-primary)]">
                     {parseHashtags()
                       .map((h) => `#${h}`)
                       .join(" ")}
                   </p>
                 )}
                 {attachedMedia.length > 0 && (
-                  <div className="mt-2 rounded bg-[#FBEEDB] px-2 py-1 text-[10px] font-bold text-[#4F473E]">
+                  <div className="mt-2 rounded bg-[#F0FDFA] px-2 py-1 text-[10px] font-bold text-[#4F473E]">
                     Attached: {attachedMedia.map((m) => m.filename).join(", ")}
                   </div>
                 )}
@@ -931,7 +931,7 @@ export function PublishingComposerModal({
                 className={`rounded-lg border p-3 ${
                   validationResult.is_valid
                     ? "border-[#16A34A]/50 bg-[#DCFCE7] text-[#166534]"
-                    : "border-[#E32200]/50 bg-[#FEE2E2] text-[#991B1B]"
+                    : "border-[var(--brand-primary)]/50 bg-[#FEE2E2] text-[#991B1B]"
                 }`}
               >
                 <div className="mb-1 font-extrabold uppercase">
@@ -961,7 +961,7 @@ export function PublishingComposerModal({
             disabled={!businessId || selectedDestinations.length === 0 || validateMutation.isPending}
             data-testid="composer-validate-btn"
             onClick={() => validateMutation.mutate()}
-            className="rounded-[6px] border border-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#100D08] hover:bg-[#FBEEDB] disabled:opacity-40 dark:border-white dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-[#F0FDFA] disabled:opacity-40 dark:border-white dark:text-white"
           >
             Pre-Flight Validate
           </button>
@@ -976,7 +976,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-draft-btn"
               onClick={() => submitScheduleMutation.mutate("draft")}
-              className="rounded-[6px] border border-[#C8BFB0] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#100D08] hover:bg-[#FBEEDB] disabled:opacity-40 dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+              className="rounded-[6px] border border-[#C8BFB0] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-[#F0FDFA] disabled:opacity-40 dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
             >
               Save Draft
             </button>
@@ -1003,7 +1003,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-schedule-btn"
               onClick={() => submitScheduleMutation.mutate("schedule")}
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#2B241C] disabled:opacity-40 dark:bg-[#F59E0B] dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#2B241C] disabled:opacity-40 dark:bg-[#F59E0B] dark:text-[var(--brand-ink)]"
             >
               Schedule Post
             </button>
@@ -1016,7 +1016,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-publish-now-btn"
               onClick={() => submitScheduleMutation.mutate("publish_now")}
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#B81C00] disabled:opacity-40"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#B81C00] disabled:opacity-40"
             >
               Publish Now
             </button>

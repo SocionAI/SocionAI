@@ -4,8 +4,9 @@ import type {
   ApprovalInstanceDetailDTO,
   ContentScheduleDTO,
   PublishingTargetDTO,
-} from "@damco/ts-types";
-import { ApiClientError, ConfirmDialog, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, ConfirmDialog, StatusBadge, apiRequest } from "@socion/ui";
+import { Ban, CalendarClock, Copy, FileCheck, Pause, Play, Send } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { ContentReviewDrawer } from "@/components/approvals/ContentReviewDrawer";
@@ -160,7 +161,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex justify-end bg-[#100D08]/60"
+      className="fixed inset-0 z-40 flex justify-end bg-[var(--brand-ink)]/60"
       role="dialog"
       aria-modal="true"
       data-testid="publishing-event-drawer"
@@ -168,10 +169,10 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
       <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#C8BFB0] bg-white p-6 shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712]">
         <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#E5DEC9] pb-3 dark:border-[#3E352B]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               Scheduled Content Inspector
             </p>
-            <h3 className="text-lg font-extrabold text-[#100D08] dark:text-white">
+            <h3 className="text-lg font-extrabold text-[var(--brand-ink)] dark:text-white">
               {sched?.title ?? "Loading schedule..."}
             </h3>
           </div>
@@ -179,14 +180,14 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
             type="button"
             data-testid="close-event-drawer"
             onClick={onClose}
-            className="rounded border border-[#C8BFB0] px-2.5 py-1 text-xs font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+            className="rounded border border-[#C8BFB0] px-2.5 py-1 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
           >
             Close
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
+          <div className="mb-4 rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
             {errorMsg}
           </div>
         )}
@@ -198,13 +199,13 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
               {sched.approval_status && sched.approval_status !== "NONE" && (
                 <StatusBadge status={sched.approval_status} />
               )}
-              <span className="rounded bg-[#FBEEDB] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                 v{sched.current_version_number ?? 1}
               </span>
-              <span className="rounded bg-[#FBEEDB] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                 {sched.content_type}
               </span>
-              <span className="rounded bg-[#FBEEDB] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                 {sched.content_category}
               </span>
               {sched.campaign_label && (
@@ -215,12 +216,12 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
               <span className="text-[#6B6257]">Source: {sched.source_mode}</span>
             </div>
 
-            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#241E18]">
-              <p className="whitespace-pre-wrap text-sm text-[#100D08] dark:text-white">
+            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]">
+              <p className="whitespace-pre-wrap text-sm text-[var(--brand-ink)] dark:text-white">
                 {sched.base_body || "(No base body copy)"}
               </p>
               {sched.hashtags_json.length > 0 && (
-                <p className="mt-2 font-semibold text-[#E32200]">
+                <p className="mt-2 font-semibold text-[var(--brand-primary)]">
                   {sched.hashtags_json.map((h) => `#${h.replace(/^#/, "")}`).join(" ")}
                 </p>
               )}
@@ -258,9 +259,10 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                       ))}
                     </select>
                   </label>
-                  <button
-                    type="button"
-                    disabled={!rescheduleLocal || schedActionMutation.isPending}
+                  <Button
+                    disabled={!rescheduleLocal}
+                    loading={schedActionMutation.isPending}
+                    loadingLabel="Saving"
                     data-testid="reschedule-submit-btn"
                     onClick={() =>
                       schedActionMutation.mutate({
@@ -268,86 +270,98 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                         body: { scheduled_at: rescheduleLocal, timezone: rescheduleTz },
                       })
                     }
-                    className="rounded bg-[#100D08] px-3 py-1.5 font-bold text-white hover:bg-[#E32200]"
+                    icon={<CalendarClock />}
+                    size="sm"
                   >
                     Save New Time
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
 
             <div className="flex flex-wrap gap-2">
               {sched.active_approval_instance_id && (
-                <button
-                  type="button"
+                <Button
                   data-testid="drawer-open-approval-review"
                   onClick={() => setReviewInstanceId(sched.active_approval_instance_id ?? null)}
-                  className="rounded bg-[#330033] px-3 py-1.5 font-bold text-white"
+                  icon={<FileCheck />}
+                  variant="custom"
+                  className="bg-[#330033] text-white"
+                  size="sm"
                 >
                   Open Full Review
-                </button>
+                </Button>
               )}
               {sched.aggregate_status !== "PUBLISHED" &&
                 sched.aggregate_status !== "CANCELLED" &&
                 (!sched.active_approval_instance_id || sched.approval_status === "INVALIDATED") && (
-                  <button
-                    type="button"
-                    disabled={submitApprovalMutation.isPending}
+                  <Button
+                    loading={submitApprovalMutation.isPending}
+                    loadingLabel="Submitting"
                     data-testid="drawer-submit-approval-btn"
                     onClick={() => submitApprovalMutation.mutate()}
-                    className="rounded bg-[#330033] px-3 py-1.5 font-bold text-white"
+                    icon={<Send />}
+                    variant="custom"
+                    className="bg-[#330033] text-white"
+                    size="sm"
                   >
                     Submit for Approval
-                  </button>
+                  </Button>
                 )}
-              <button
-                type="button"
-                disabled={schedActionMutation.isPending}
+              <Button
+                loading={schedActionMutation.isPending}
+                loadingLabel="Duplicating"
                 onClick={() =>
                   schedActionMutation.mutate({
                     action: "duplicate",
                     body: { save_as_draft: true, timezone: sched.timezone },
                   })
                 }
-                className="rounded border border-[#C8BFB0] px-3 py-1.5 font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                icon={<Copy />}
+                variant="outline"
+                size="sm"
               >
                 Duplicate to Draft
-              </button>
+              </Button>
               {(sched.aggregate_status === "SCHEDULED" || sched.aggregate_status === "QUEUED") && (
-                <button
-                  type="button"
-                  disabled={schedActionMutation.isPending}
+                <Button
+                  loading={schedActionMutation.isPending}
+                  loadingLabel="Pausing"
                   onClick={() => schedActionMutation.mutate({ action: "pause" })}
-                  className="rounded border border-[#C8BFB0] px-3 py-1.5 font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                  icon={<Pause />}
+                  variant="outline"
+                  size="sm"
                 >
                   Pause Schedule
-                </button>
+                </Button>
               )}
               {sched.aggregate_status === "PAUSED" && (
-                <button
-                  type="button"
-                  disabled={schedActionMutation.isPending}
+                <Button
+                  loading={schedActionMutation.isPending}
+                  loadingLabel="Resuming"
                   onClick={() => schedActionMutation.mutate({ action: "resume" })}
-                  className="rounded bg-[#100D08] px-3 py-1.5 font-bold text-white"
+                  icon={<Play />}
+                  size="sm"
                 >
                   Resume Schedule
-                </button>
+                </Button>
               )}
               {sched.aggregate_status !== "PUBLISHED" && sched.aggregate_status !== "CANCELLED" && (
-                <button
-                  type="button"
-                  disabled={schedActionMutation.isPending}
+                <Button
                   data-testid="cancel-schedule-btn"
                   onClick={() => setConfirmCancelSchedule(true)}
-                  className="rounded border border-[#E32200] px-3 py-1.5 font-bold text-[#E32200] hover:bg-[#FEE2E2]"
+                  icon={<Ban />}
+                  variant="outline"
+                  size="sm"
+                  className="border-[var(--brand-primary)] text-[var(--brand-primary)] hover:bg-[#FEE2E2]"
                 >
                   Cancel All Pending Targets
-                </button>
+                </Button>
               )}
             </div>
 
             <div className="space-y-2">
-              <h4 className="font-extrabold uppercase tracking-wider text-[#100D08] dark:text-white">
+              <h4 className="font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
                 Independent Channel Targets ({sched.targets.length})
               </h4>
               {sched.targets.map((tgt) => (
@@ -358,7 +372,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-bold text-[#100D08] dark:text-white">
+                      <span className="font-bold text-[var(--brand-ink)] dark:text-white">
                         {tgt.destination_label}
                       </span>
                       <span className="ml-2 text-[10px] uppercase text-[#6B6257]">
@@ -376,7 +390,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                       href={tgt.external_post_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-block font-semibold text-[#E32200] underline"
+                      className="mt-1 inline-block font-semibold text-[var(--brand-primary)] underline"
                     >
                       Open Published Destination
                     </a>
@@ -395,7 +409,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                         onClick={() =>
                           targetActionMutation.mutate({ targetId: tgt.id, action: "retry" })
                         }
-                        className="rounded bg-[#E32200] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="rounded bg-[var(--brand-primary)] px-2.5 py-1 text-[11px] font-bold text-white"
                       >
                         Retry Target
                       </button>
@@ -419,7 +433,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                         onClick={() =>
                           targetActionMutation.mutate({ targetId: tgt.id, action: "resume" })
                         }
-                        className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white"
                       >
                         Resume
                       </button>

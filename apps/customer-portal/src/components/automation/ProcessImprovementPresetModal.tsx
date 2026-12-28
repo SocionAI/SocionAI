@@ -7,8 +7,8 @@ import type {
   SopImprovementSuggestionDTO,
   SopProcedureDTO,
   SopTaskFeedbackDTO,
-} from "@damco/ts-types";
-import { apiRequest, EmptyState } from "@damco/ui";
+} from "@socion/ts-types";
+import { apiRequest, EmptyState } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";

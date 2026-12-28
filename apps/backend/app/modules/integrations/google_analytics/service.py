@@ -1583,7 +1583,7 @@ async def get_google_ads_attribution_comparison(
         "linked_google_ads_customer_ids": sorted(linked_cids),
         "is_google_ads_linked": bool(linked_cids),
         "matched_damco_google_ads_accounts": len(matched_account_ids),
-        "damco_google_ads_campaigns": gads_campaigns,
+        "socionai_google_ads_campaigns": gads_campaigns,
         "ga4_paid_traffic_rows": ga4_report["rows"],
         "attribution_disclaimer": (
             "Metric provenance is kept separate: Google Ads uses ad-click attribution while GA4 "

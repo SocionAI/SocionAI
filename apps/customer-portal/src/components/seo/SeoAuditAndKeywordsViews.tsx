@@ -6,8 +6,9 @@ import type {
   SeoKeywordDTO,
   SeoKeywordGroupDTO,
   SeoWebsiteDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
+  Button,
   DataTable,
   EmptyState,
   PageSizeSelector,
@@ -16,7 +17,8 @@ import {
   SearchInput,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
+import { RefreshCw, Search } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 
@@ -183,7 +185,7 @@ export function SeoAuditAndKeywordsViews({
                 aria-label="Audit Target Website"
                 value={selectedWebsiteId}
                 onChange={(e) => onSelectWebsite(e.target.value)}
-                className="rounded-[6px] border border-[#E5DDD2] bg-white px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
               >
                 <option value="">All Websites</option>
                 {websites.map((w) => (
@@ -192,15 +194,17 @@ export function SeoAuditAndKeywordsViews({
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
+              <Button
                 data-testid="seo-run-audit-btn"
-                disabled={!selectedWebsiteId || runAuditMutation.isPending}
+                disabled={!selectedWebsiteId}
+                loading={runAuditMutation.isPending}
+                loadingLabel="Auditing"
                 onClick={() => runAuditMutation.mutate()}
-                className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                icon={<Search />}
+                size="sm"
               >
                 {runAuditMutation.isPending ? "Auditing..." : "Run Website Audit"}
-              </button>
+              </Button>
             </div>
           }
         
@@ -245,7 +249,7 @@ export function SeoAuditAndKeywordsViews({
                       <button
                         type="button"
                         onClick={() => setSelectedAuditId(r.id)}
-                        className="text-xs font-bold text-[#E32200] underline"
+                        className="text-xs font-bold text-[var(--brand-primary)] underline"
                       >
                         Inspect
                       </button>
@@ -288,7 +292,7 @@ export function SeoAuditAndKeywordsViews({
       >
             <p className="mb-3 text-xs font-semibold opacity-75">
               {detail.result?.score_disclaimer ??
-                "DAMCO Heuristic Site Health Score — not an official Google ranking score."}
+                "SocionAI Heuristic Site Health Score — not an official Google ranking score."}
             </p>
             {detail.result && (
               <div className="mb-4 grid gap-3 sm:grid-cols-4">
@@ -374,15 +378,18 @@ export function SeoAuditAndKeywordsViews({
         title="Keyword Management"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
               data-testid="seo-sync-keywords-btn"
-              disabled={!selectedWebsiteId || syncKeywordsMutation.isPending}
+              disabled={!selectedWebsiteId}
+              loading={syncKeywordsMutation.isPending}
+              loadingLabel="Syncing"
               onClick={() => syncKeywordsMutation.mutate()}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[#100D08]"
+              icon={<RefreshCw />}
+              variant="dark"
+              size="sm"
             >
               {syncKeywordsMutation.isPending ? "Syncing..." : "Sync GSC / GBP Metrics"}
-            </button>
+            </Button>
           </div>
         }
       
@@ -420,7 +427,7 @@ export function SeoAuditAndKeywordsViews({
               data-testid="seo-add-keyword-btn"
               disabled={!selectedWebsiteId || !newKwText.trim()}
               onClick={() => createKeywordMutation.mutate()}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
             >
               Add
             </button>

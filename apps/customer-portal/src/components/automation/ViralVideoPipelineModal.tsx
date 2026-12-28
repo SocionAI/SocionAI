@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiClientError, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -158,7 +158,7 @@ export function ViralVideoPipelineModal({
           accessToken,
           organizationId: activeOrgId,
           headers: { "Idempotency-Key": crypto.randomUUID() },
-          body: JSON.stringify({
+          body: {
             business_id: businessId,
             topic: topic.trim() || "auto",
             niche: niche.trim() || "asmr",
@@ -168,7 +168,7 @@ export function ViralVideoPipelineModal({
             audio_model: audioModel,
             cadence,
             activate_immediately: true,
-          }),
+          },
         });
         setScheduledMessage(
           `Scheduled ${cadence} ASMR YouTube Shorts workflow created and activated.`
@@ -182,7 +182,7 @@ export function ViralVideoPipelineModal({
             accessToken,
             organizationId: activeOrgId,
             headers: { "Idempotency-Key": crypto.randomUUID() },
-            body: JSON.stringify({
+            body: {
               business_id: businessId || null,
               topic: topic.trim() || "auto",
               niche: niche.trim() || "asmr",
@@ -194,7 +194,7 @@ export function ViralVideoPipelineModal({
               privacy_status: privacyStatus,
               use_llm_planner: true,
               audio_model: audioModel,
-            }),
+            },
           }
         );
         setResult(res.data);
@@ -248,7 +248,7 @@ export function ViralVideoPipelineModal({
             onClick={() => applyPreset("asmr_youtube_shorts")}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
               presetMode === "asmr_youtube_shorts"
-                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                ? "border-teal-700 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
                 : "border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300"
             }`}
           >
@@ -259,7 +259,7 @@ export function ViralVideoPipelineModal({
             onClick={() => applyPreset("general")}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
               presetMode === "general"
-                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                ? "border-teal-700 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
                 : "border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300"
             }`}
           >
@@ -345,7 +345,7 @@ export function ViralVideoPipelineModal({
                       onClick={() => togglePlatform(p.key)}
                       className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
                         active
-                          ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                          ? "border-teal-700 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
                           : "border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300"
                       }`}
                     >
@@ -458,7 +458,7 @@ export function ViralVideoPipelineModal({
                       {info.status}
                     </div>
                     {info.external_post_url && (
-                      <div className="mt-1 truncate text-blue-600 dark:text-blue-400">
+                      <div className="mt-1 truncate text-teal-700 dark:text-teal-400">
                         {info.external_post_url}
                       </div>
                     )}

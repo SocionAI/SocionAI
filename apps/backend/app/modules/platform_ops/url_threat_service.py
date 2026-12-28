@@ -378,7 +378,7 @@ def _synthesize_native_verdict(
         )
 
     return {
-        "engine_used": "gbs_ai_native",
+        "engine_used": "socionai_native",
         "risk_score": heuristic_score,
         "verdict": verdict,
         "ai_summary": summary,

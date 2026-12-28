@@ -1,10 +1,24 @@
-﻿export default {
-  name: "GBS AI Admin",
+export default {
+  name: "SocionAI Admin",
   slug: "admin-ios-app",
-  scheme: "gbsai-admin",
+  scheme: "socionai-admin",
   version: "1.0.0",
-  ios: { bundleIdentifier: "com.gbsai.admin", supportsTablet: true },
+  plugins: ["expo-notifications"],
+  ios: {
+    bundleIdentifier: "com.socionai.admin",
+    supportsTablet: true,
+    associatedDomains: ["applinks:admin.socionai.com"],
+    infoPlist: {
+      NSCameraUsageDescription: "Scan verification QR codes and capture incident evidence.",
+      NSPhotoLibraryUsageDescription: "Attach screenshots to platform support incidents.",
+    },
+  },
   extra: {
+    eas: {
+      projectId:
+        process.env.EXPO_PUBLIC_EAS_ADMIN_IOS_PROJECT_ID ||
+        "9a214b19-f113-4f60-b5be-19fe6768f25d",
+    },
     persona: "admin",
     platformTarget: "ios",
   },

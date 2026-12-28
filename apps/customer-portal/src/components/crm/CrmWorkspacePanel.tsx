@@ -8,7 +8,7 @@ import type {
   CrmDuplicateCandidateDTO,
   CrmLeadDTO,
   CrmTimelineItemDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ConfirmDialog,
   DataTable,
@@ -20,7 +20,7 @@ import {
   apiRequest,
   paginatedRequest,
   useTableState,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -31,6 +31,7 @@ import {
   CrmSettingsView,
   CrmSegmentsView,
 } from "./CrmPipelineAndOpsViews";
+import { CrmEnterpriseEnhancements } from "./CrmEnterpriseEnhancements";
 
 type CrmSubView =
   | "dashboard"
@@ -312,7 +313,7 @@ export function CrmWorkspacePanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-[#100D08]/10 pb-2 dark:border-white/10">
+      <div className="flex flex-wrap gap-1.5 border-b border-[var(--brand-ink)]/10 pb-2 dark:border-white/10">
         {subTabs.map((t) => (
           <button
             key={t.id}
@@ -325,14 +326,15 @@ export function CrmWorkspacePanel({
             }}
             className={`min-h-9 rounded-[6px] px-3 text-xs font-bold transition ${
               subView === t.id
-                ? "bg-[#E32200] text-white"
-                : "border border-[#100D08]/15 bg-white text-[#100D08] hover:border-[#E32200] dark:border-white/15 dark:bg-[#1C1813] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "border border-[var(--brand-ink)]/15 bg-white text-[var(--brand-ink)] hover:border-[var(--brand-primary)] dark:border-white/15 dark:bg-[#1C1813] dark:text-white"
             }`}
           >
             {t.label}
           </button>
         ))}
       </div>
+      <CrmEnterpriseEnhancements />
 
       <FormErrorBanner message={errorMsg} />
       {successMsg && (
@@ -423,23 +425,23 @@ export function CrmWorkspacePanel({
               value={newContactName}
               onChange={(e) => setNewContactName(e.target.value)}
               placeholder="Full name..."
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
             <input
               type="email"
               value={newContactEmail}
               onChange={(e) => setNewContactEmail(e.target.value)}
               placeholder="Email..."
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
             <input
               type="text"
               value={newContactPhone}
               onChange={(e) => setNewContactPhone(e.target.value)}
               placeholder="+15550101234"
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
-            <button type="submit" className="min-h-9 rounded-[6px] bg-[#E32200] px-3.5 text-xs font-bold text-white">
+            <button type="submit" className="min-h-9 rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white">
               + Add Contact
             </button>
           </form>
@@ -455,7 +457,7 @@ export function CrmWorkspacePanel({
                     <button
                       type="button"
                       onClick={() => setMergeConfirm(d)}
-                      className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-white dark:text-[#100D08]"
+                      className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                     >
                       Merge
                     </button>
@@ -510,31 +512,31 @@ export function CrmWorkspacePanel({
                     <button
                       type="button"
                       onClick={() => void handleRunAiAssist("interaction_summary")}
-                      className="rounded border border-[#100D08]/20 px-2 py-1 text-[11px] font-bold hover:border-[#E32200]"
+                      className="rounded border border-[var(--brand-ink)]/20 px-2 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)]"
                     >
                       AI Summary
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleRunAiAssist("draft_email")}
-                      className="rounded border border-[#100D08]/20 px-2 py-1 text-[11px] font-bold hover:border-[#E32200]"
+                      className="rounded border border-[var(--brand-ink)]/20 px-2 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)]"
                     >
                       AI Draft Email
                     </button>
                   </div>
                   {aiResult && (
-                    <div className="rounded border border-[#E32200]/30 bg-[#FBEEDB]/60 p-2 dark:bg-[#26201A]">
+                    <div className="rounded border border-[var(--brand-primary)]/30 bg-[#F0FDFA]/60 p-2 dark:bg-[#1E293B]">
                       <p className="font-bold">AI Recommendation (Human Review Required)</p>
                       <p className="mt-1">{aiResult.summary}</p>
                     </div>
                   )}
-                  <form onSubmit={(e) => void handleSendComm(e)} className="space-y-2 border-b border-[#100D08]/10 pb-2 dark:border-white/10">
+                  <form onSubmit={(e) => void handleSendComm(e)} className="space-y-2 border-b border-[var(--brand-ink)]/10 pb-2 dark:border-white/10">
                     <div className="flex items-center gap-2">
                       <select
                         aria-label="Communication Channel"
                         value={commChannel}
                         onChange={(e) => setCommChannel(e.target.value as "EMAIL" | "WHATSAPP")}
-                        className="rounded border border-[#100D08]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
+                        className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 dark:border-white/20 dark:bg-[#1C1813]"
                       >
                         <option value="EMAIL">1:1 Email</option>
                         <option value="WHATSAPP">WhatsApp Template</option>
@@ -549,15 +551,15 @@ export function CrmWorkspacePanel({
                       value={commBody}
                       onChange={(e) => setCommBody(e.target.value)}
                       placeholder="Write consent-gated message..."
-                      className="w-full rounded border border-[#100D08]/20 bg-white p-1.5 dark:border-white/20 dark:bg-[#1C1813]"
+                      className="w-full rounded border border-[var(--brand-ink)]/20 bg-white p-1.5 dark:border-white/20 dark:bg-[#1C1813]"
                     />
-                    <button type="submit" className="rounded bg-[#E32200] px-2.5 py-1 font-bold text-white">
+                    <button type="submit" className="rounded bg-[var(--brand-primary)] px-2.5 py-1 font-bold text-white">
                       Send
                     </button>
                   </form>
                   <div className="max-h-64 space-y-2 overflow-y-auto">
                     {(timelineQuery.data ?? []).map((item) => (
-                      <div key={item.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                      <div key={item.id} className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                         <div className="flex items-center justify-between text-[10px] opacity-70">
                           <span>{item.source}</span>
                           <span>{new Date(item.occurred_at).toLocaleString()}</span>
@@ -584,9 +586,9 @@ export function CrmWorkspacePanel({
               value={newCompanyName}
               onChange={(e) => setNewCompanyName(e.target.value)}
               placeholder="Company name..."
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
-            <button type="submit" className="min-h-9 rounded-[6px] bg-[#E32200] px-3.5 text-xs font-bold text-white">
+            <button type="submit" className="min-h-9 rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white">
               + Add Company
             </button>
           </form>
@@ -613,20 +615,20 @@ export function CrmWorkspacePanel({
               value={newLeadName}
               onChange={(e) => setNewLeadName(e.target.value)}
               placeholder="Lead full name..."
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
             <input
               type="email"
               value={newLeadEmail}
               onChange={(e) => setNewLeadEmail(e.target.value)}
               placeholder="Lead email..."
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             />
             <select
               aria-label="Lead Source"
               value={newLeadSource}
               onChange={(e) => setNewLeadSource(e.target.value)}
-              className="min-h-9 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
+              className="min-h-9 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 text-xs dark:border-white/20 dark:bg-[#1C1813]"
             >
               <option value="WEBSITE_FORM">Website Form</option>
               <option value="LANDING_PAGE">Landing Page</option>
@@ -634,7 +636,7 @@ export function CrmWorkspacePanel({
               <option value="WHATSAPP">WhatsApp</option>
               <option value="MANUAL">Manual</option>
             </select>
-            <button type="submit" className="min-h-9 rounded-[6px] bg-[#E32200] px-3.5 text-xs font-bold text-white">
+            <button type="submit" className="min-h-9 rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white">
               + Capture Lead
             </button>
           </form>
@@ -666,7 +668,7 @@ export function CrmWorkspacePanel({
                         e.stopPropagation();
                         void handleAiScoreLead(r.id);
                       }}
-                      className="rounded border border-[#100D08]/20 px-2 py-0.5 text-[11px] font-bold hover:border-[#E32200]"
+                      className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 text-[11px] font-bold hover:border-[var(--brand-primary)]"
                     >
                       AI Score
                     </button>

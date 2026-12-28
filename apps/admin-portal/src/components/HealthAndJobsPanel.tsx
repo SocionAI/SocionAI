@@ -5,8 +5,8 @@ import type {
   HealthResponse,
   JobStatusResult,
   JobSubmissionResult,
-} from "@damco/ts-types";
-import { apiRequest, PulseCard, StatusBadge } from "@damco/ui";
+} from "@socion/ts-types";
+import { apiRequest, PulseCard, StatusBadge } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 
@@ -69,7 +69,7 @@ export function HealthAndJobsPanel(): React.ReactElement {
               void readinessQuery.refetch();
               void storageQuery.refetch();
             }}
-            className="rounded-[6px] bg-[#100D08] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white"
           >
             Refresh Probes
           </button>
@@ -82,8 +82,8 @@ export function HealthAndJobsPanel(): React.ReactElement {
         }}
       >
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB] p-4 dark:border-white/15 dark:bg-[#1E1812]">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#94122C] dark:text-[#FF9408]">
+          <div className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA] p-4 dark:border-white/15 dark:bg-[#1E1812]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#134E4A] dark:text-[#F59E0B]">
               PostgreSQL 16 + pgvector
             </p>
             <div className="mt-2 flex items-center justify-between">
@@ -97,8 +97,8 @@ export function HealthAndJobsPanel(): React.ReactElement {
             </p>
           </div>
 
-          <div className="rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB] p-4 dark:border-white/15 dark:bg-[#1E1812]">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#94122C] dark:text-[#FF9408]">
+          <div className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA] p-4 dark:border-white/15 dark:bg-[#1E1812]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#134E4A] dark:text-[#F59E0B]">
               Redis 7.2 Broker
             </p>
             <div className="mt-2 flex items-center justify-between">
@@ -110,8 +110,8 @@ export function HealthAndJobsPanel(): React.ReactElement {
             </p>
           </div>
 
-          <div className="rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB] p-4 dark:border-white/15 dark:bg-[#1E1812]">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#94122C] dark:text-[#FF9408]">
+          <div className="rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA] p-4 dark:border-white/15 dark:bg-[#1E1812]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#134E4A] dark:text-[#F59E0B]">
               Silo / MinIO Object Storage
             </p>
             <div className="mt-2 flex items-center justify-between">
@@ -146,7 +146,7 @@ export function HealthAndJobsPanel(): React.ReactElement {
               data-testid="sample-job-name-input"
               value={jobName}
               onChange={(e) => setJobName(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3.5 py-2 text-base text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3.5 py-2 text-base text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
             />
           </div>
           <button
@@ -154,14 +154,14 @@ export function HealthAndJobsPanel(): React.ReactElement {
             disabled={runningJob}
             data-testid="trigger-sample-job-btn"
             onClick={() => void triggerSampleJob()}
-            className="rounded-[6px] bg-[#E32200] px-5 py-2.5 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#94122C] disabled:opacity-50"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#134E4A] disabled:opacity-50"
           >
             {runningJob ? "Executing Task..." : "Dispatch Celery Job"}
           </button>
         </div>
 
         {jobError && (
-          <p className="mt-4 rounded-[6px] bg-[#E32200] px-4 py-2 text-sm font-bold text-white">
+          <p className="mt-4 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-white">
             {jobError}
           </p>
         )}
@@ -169,7 +169,7 @@ export function HealthAndJobsPanel(): React.ReactElement {
         {jobState && (
           <div
             data-testid="sample-job-result"
-            className="mt-4 rounded-[8px] border border-[#100D08]/15 bg-white p-4 dark:border-white/15 dark:bg-[#100D08]"
+            className="mt-4 rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-4 dark:border-white/15 dark:bg-[var(--brand-ink)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-sm">Job ID: {jobState.job_id}</span>
@@ -178,7 +178,7 @@ export function HealthAndJobsPanel(): React.ReactElement {
               </span>
             </div>
             {jobState.result && (
-              <pre className="mt-3 overflow-x-auto rounded bg-[#FBEEDB] p-3 text-xs text-[#100D08] dark:bg-[#1E1812] dark:text-white">
+              <pre className="mt-3 overflow-x-auto rounded bg-[#F0FDFA] p-3 text-xs text-[var(--brand-ink)] dark:bg-[#1E1812] dark:text-white">
                 {JSON.stringify(jobState.result, null, 2)}
               </pre>
             )}

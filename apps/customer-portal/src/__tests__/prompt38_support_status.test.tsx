@@ -12,8 +12,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -128,7 +128,7 @@ describe("Prompt 38 Customer Support & Public Status Page", () => {
 
     const el = mount(<PublicSystemStatusPage />);
     await flush();
-    expect(el.textContent).toContain("Overall Status: OPERATIONAL");
+    expect(el.textContent).toMatch(/Overall Status: Operational/i);
     expect(el.textContent).toContain("API Gateway");
     expect(el.textContent).toContain("99.9%");
   });

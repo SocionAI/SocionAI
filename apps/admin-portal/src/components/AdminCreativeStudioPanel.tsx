@@ -1,7 +1,7 @@
 "use client";
 
-import type { AdminSystemTemplateSummaryDTO, AiAdminOverviewDTO } from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { AdminSystemTemplateSummaryDTO, AiAdminOverviewDTO } from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -130,7 +130,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
               required
               value={templateKey}
               onChange={(e) => setTemplateKey(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -139,7 +139,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -147,7 +147,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {TEMPLATE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -161,7 +161,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
             <input
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -172,7 +172,7 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
               max={8192}
               value={width}
               onChange={(e) => setWidth(Number(e.target.value) || 1200)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -183,14 +183,14 @@ export function AdminCreativeStudioPanel(): React.ReactElement {
               max={8192}
               value={height}
               onChange={(e) => setHeight(Number(e.target.value) || 627)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <div className="md:col-span-3 flex justify-end">
             <button
               type="submit"
               disabled={busy}
-              className="min-h-10 rounded bg-[#E32200] px-5 font-bold text-white"
+              className="min-h-10 rounded bg-[var(--brand-primary)] px-5 font-bold text-white"
             >
               Save System Template
             </button>

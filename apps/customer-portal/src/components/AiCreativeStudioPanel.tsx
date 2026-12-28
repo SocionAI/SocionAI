@@ -13,13 +13,15 @@ import type {
   AiUsageSummaryDTO,
   Business,
   BusinessLocation,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { FileText, Sparkles } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 import { CreativeStudioWorkspace } from "./creative-studio/CreativeStudioWorkspace";
+import { DigitalAssetsLibrarySection } from "./creative-studio/DigitalAssetsLibrarySection";
 import { AiContentTypeGrid } from "./AiContentTypeGrid";
 
 type StudioSubTab =
@@ -681,6 +683,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
   return (
     <div className="space-y-6" data-testid="ai-creative-studio-panel">
+      <DigitalAssetsLibrarySection />
       {/* Studio Context Bar: Strict Customer Business Context + Sub-Nav */}
       <PulseCard
         title="AI Content Generation & Creative Studio"
@@ -706,7 +709,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 setSelectedLocationId("");
               }}
               data-testid="ai-studio-business-select"
-              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[#100D08] dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
             >
               <option value="">-- Select Business --</option>
               {businesses.map((b) => (
@@ -725,7 +728,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               value={selectedLocationId}
               onChange={(e) => setSelectedLocationId(e.target.value)}
               data-testid="ai-studio-location-select"
-              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[#100D08] dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
             >
               <option value="">All / Organization-Wide</option>
               {locations.map((loc) => (
@@ -744,7 +747,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               value={selectedVoiceId}
               onChange={(e) => setSelectedVoiceId(e.target.value)}
               data-testid="ai-studio-voice-select"
-              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[#100D08] dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
             >
               <option value="">Auto / Business Default</option>
               {voices.map((v) => (
@@ -763,7 +766,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               value={selectedProviderKey}
               onChange={(e) => setSelectedProviderKey(e.target.value)}
               data-testid="ai-studio-provider-select"
-              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[#100D08] dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+              className="w-full rounded-[6px] border border-[#D4C8BE] bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
             >
               <option value="">Auto Failover Gateway</option>
               {providers.map((p) => (
@@ -782,10 +785,10 @@ export function AiCreativeStudioPanel(): React.ReactElement {
 
         {brandContextQuery.data && (
           <div
-            className="mt-4 rounded-[6px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 text-xs text-[#4A433D] dark:border-[#3A322C] dark:bg-[#171310] dark:text-[#C8C0B8]"
+            className="mt-4 rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs text-[#4A433D] dark:border-[#334155] dark:bg-[#171310] dark:text-[#C8C0B8]"
             data-testid="ai-brand-context-preview"
           >
-            <span className="font-bold text-[#100D08] dark:text-white">
+            <span className="font-bold text-[var(--brand-ink)] dark:text-white">
               Verified Customer Brand Context:
             </span>{" "}
             <span>{String(brandContextQuery.data.business_name ?? "")}</span> · Voice:{" "}
@@ -816,8 +819,8 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               data-testid={`ai-studio-subtab-${t.id}`}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 subTab === t.id
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               {t.label}
@@ -836,7 +839,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
       )}
       {errorMsg && (
         <div
-          className="rounded-[6px] border border-[#E32200]/40 bg-[#FCE8E6] px-4 py-3 text-sm font-medium text-[#C5221F]"
+          className="rounded-[6px] border border-[var(--brand-primary)]/40 bg-[#FCE8E6] px-4 py-3 text-sm font-medium text-[#C5221F]"
           data-testid="ai-studio-error"
         >
           {errorMsg}
@@ -865,7 +868,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   data-testid="ai-topic-input"
-                  className="w-full rounded-[6px] border border-[#D4C8BE] p-2.5 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] p-2.5 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
 
@@ -882,7 +885,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 <select
                   value={selectedPromptId}
                   onChange={(e) => setSelectedPromptId(e.target.value)}
-                  className="rounded-[6px] border border-[#D4C8BE] px-2 py-1 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="rounded-[6px] border border-[#D4C8BE] px-2 py-1 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 >
                   <option value="">Default System Template</option>
                   {prompts.map((pr) => (
@@ -909,8 +912,8 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                         data-testid={`ai-platform-chip-${p}`}
                         className={`rounded-full px-3 py-1 text-xs font-semibold border ${
                           active
-                            ? "border-[#E32200] bg-[#E32200] text-white"
-                            : "border-[#D4C8BE] text-[#4A433D] dark:border-[#3A322C] dark:text-[#C8C0B8]"
+                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                            : "border-[#D4C8BE] text-[#4A433D] dark:border-[#334155] dark:text-[#C8C0B8]"
                         }`}
                       >
                         {p}
@@ -922,7 +925,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 <select
                   value={primaryPlatform}
                   onChange={(e) => setPrimaryPlatform(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 >
                   {SOCIAL_PLATFORMS.map((p) => (
                     <option key={p} value={p}>
@@ -938,7 +941,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   <select
                     value={toneOverride}
                     onChange={(e) => setToneOverride(e.target.value)}
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   >
                     {VOICE_PRESETS.map((v) => (
                       <option key={v} value={v}>
@@ -952,7 +955,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   <input
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   />
                 </div>
                 <div>
@@ -964,7 +967,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     value={numVariants}
                     onChange={(e) => setNumVariants(Number(e.target.value) || 1)}
                     data-testid="ai-variants-input"
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   />
                 </div>
               </div>
@@ -974,13 +977,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 <input
                   value={ctaInput}
                   onChange={(e) => setCtaInput(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
+              <Button
+                loading={busy}
+                loadingLabel="Generating drafts"
                 onClick={() =>
                   void runCopyGeneration({
                     contentType: "SOCIAL_POST",
@@ -990,10 +993,11 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   })
                 }
                 data-testid="ai-generate-social-btn"
-                className="w-full rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#B81B00] disabled:opacity-50"
+                icon={<Sparkles />}
+                fullWidth
               >
                 {busy ? "Generating Editable Drafts..." : "Generate Social Drafts"}
-              </button>
+              </Button>
             </div>
           </PulseCard>
 
@@ -1010,7 +1014,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
         }}
       >
             {latestCopySummary && (
-              <p className="mb-3 rounded bg-[#FBEEDB] px-3 py-2 text-xs font-medium text-[#100D08]">
+              <p className="mb-3 rounded bg-[#F0FDFA] px-3 py-2 text-xs font-medium text-[var(--brand-ink)]">
                 {latestCopySummary}
               </p>
             )}
@@ -1023,11 +1027,11 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 {latestGenerated.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-[6px] border border-[#E5DDD5] p-3 dark:border-[#3A322C]"
+                    className="rounded-[6px] border border-[#CBD5E1] p-3 dark:border-[#334155]"
                     data-testid={`ai-generated-card-${item.platform}`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm uppercase text-[#E32200]">
+                      <span className="font-bold text-sm uppercase text-[var(--brand-primary)]">
                         {item.platform} · {item.content_type}
                       </span>
                       <div className="flex items-center gap-2">
@@ -1036,11 +1040,11 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       </div>
                     </div>
                     {item.headline && (
-                      <p className="mt-1 font-semibold text-sm text-[#100D08] dark:text-white">
+                      <p className="mt-1 font-semibold text-sm text-[var(--brand-ink)] dark:text-white">
                         {item.headline}
                       </p>
                     )}
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-[#3A332D] dark:text-[#E5DDD5]">
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-[#3A332D] dark:text-[#CBD5E1]">
                       {item.body_text}
                     </p>
                     {item.hashtags_json.length > 0 && (
@@ -1066,7 +1070,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                           setDraftBodyEdit(item.body_text);
                           setSubTab("library");
                         }}
-                        className="rounded bg-[#100D08] px-2.5 py-1 text-xs font-semibold text-white"
+                        className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-xs font-semibold text-white"
                       >
                         Refine & View Versions
                       </button>
@@ -1099,7 +1103,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 data-testid="ai-blog-topic-input"
-                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div>
@@ -1107,14 +1111,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               <input
                 value={seoKeywordsInput}
                 onChange={(e) => setSeoKeywordsInput(e.target.value)}
-                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
           </div>
           <div className="mt-4">
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Generating blog draft"
               onClick={() =>
                 void runCopyGeneration({
                   contentType: "BLOG_ARTICLE",
@@ -1124,24 +1128,24 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 })
               }
               data-testid="ai-generate-blog-btn"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-sm font-bold text-white"
+              icon={<FileText />}
             >
               Generate Structured Blog Draft
-            </button>
+            </Button>
           </div>
           {latestGenerated.some((x) => x.content_type === "BLOG_ARTICLE") && (
-            <div className="mt-4 space-y-3 rounded border border-[#E5DDD5] p-4 dark:border-[#3A322C]">
+            <div className="mt-4 space-y-3 rounded border border-[#CBD5E1] p-4 dark:border-[#334155]">
               {latestGenerated
                 .filter((x) => x.content_type === "BLOG_ARTICLE")
                 .map((b) => (
                   <div key={b.id}>
-                    <h4 className="font-bold text-base text-[#100D08] dark:text-white">{b.title}</h4>
+                    <h4 className="font-bold text-base text-[var(--brand-ink)] dark:text-white">{b.title}</h4>
                     {b.seo_meta_title && (
                       <p className="text-xs text-[#756D65]">
                         Meta Title: {b.seo_meta_title} | Meta Desc: {b.seo_meta_description}
                       </p>
                     )}
-                    <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-[#3A332D] dark:text-[#E5DDD5]">
+                    <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-[#3A332D] dark:text-[#CBD5E1]">
                       {b.body_text}
                     </pre>
                   </div>
@@ -1172,7 +1176,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 value={seoContentType}
                 onChange={(e) => setSeoContentType(e.target.value)}
                 data-testid="ai-seo-type-select"
-                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
               >
                 <option value="SEO_COPY">SEO Metadata & Landing Copy</option>
                 <option value="ADVERTISING_COPY">Google Ads & Paid Social Copy</option>
@@ -1186,7 +1190,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               <input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
           </div>
@@ -1212,7 +1216,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               })
             }
             data-testid="ai-generate-seo-btn"
-            className="mt-4 rounded-[6px] bg-[#E32200] px-4 py-2 text-sm font-bold text-white"
+            className="mt-4 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-white"
           >
             Generate Marketing Draft
           </button>
@@ -1240,14 +1244,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   <input
                     value={imageIdea}
                     onChange={(e) => setImageIdea(e.target.value)}
-                    className="flex-1 rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="flex-1 rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   />
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleEnhanceImagePrompt()}
                     data-testid="ai-enhance-image-prompt-btn"
-                    className="rounded-[6px] bg-[#100D08] px-3 py-2 text-xs font-bold text-white"
+                    className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-2 text-xs font-bold text-white"
                   >
                     Enhance Prompt
                   </button>
@@ -1261,7 +1265,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   value={imagePrompt}
                   onChange={(e) => setImagePrompt(e.target.value)}
                   data-testid="ai-image-prompt-input"
-                  className="w-full rounded-[6px] border border-[#D4C8BE] p-2.5 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] p-2.5 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
 
@@ -1272,7 +1276,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     value={imageFormat}
                     onChange={(e) => setImageFormat(e.target.value)}
                     data-testid="ai-image-format-select"
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   >
                     {IMAGE_FORMATS.map((f) => (
                       <option key={f} value={f}>
@@ -1286,7 +1290,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   <input
                     value={imageStyle}
                     onChange={(e) => setImageStyle(e.target.value)}
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   />
                 </div>
                 <div>
@@ -1297,7 +1301,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     max={3}
                     value={imageVariations}
                     onChange={(e) => setImageVariations(Number(e.target.value) || 1)}
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-2 py-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                   />
                 </div>
               </div>
@@ -1315,7 +1319,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 type="submit"
                 disabled={busy}
                 data-testid="ai-generate-image-btn"
-                className="w-full rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white"
+                className="w-full rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white"
               >
                 {busy ? "Generating Creative Visual..." : "Generate Creative Image"}
               </button>
@@ -1340,7 +1344,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 {mediaAssets.map((m) => (
                   <div
                     key={m.id}
-                    className="rounded-[6px] border border-[#E5DDD5] p-3 text-xs dark:border-[#3A322C]"
+                    className="rounded-[6px] border border-[#CBD5E1] p-3 text-xs dark:border-[#334155]"
                     data-testid={`ai-media-item-${m.id}`}
                   >
                     {m.presigned_url && (
@@ -1350,10 +1354,10 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                         width={m.width}
                         height={m.height}
                         unoptimized
-                        className="mb-2 h-36 w-full rounded object-cover border border-[#E5DDD5]"
+                        className="mb-2 h-36 w-full rounded object-cover border border-[#CBD5E1]"
                       />
                     )}
-                    <p className="font-bold text-[#100D08] dark:text-white">{m.title}</p>
+                    <p className="font-bold text-[var(--brand-ink)] dark:text-white">{m.title}</p>
                     <p className="text-[#756D65]">
                       {m.format_preset} · {m.width}x{m.height} · {m.provider_key}
                     </p>
@@ -1376,7 +1380,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                               }
                             })()
                           }
-                          className="rounded bg-[#100D08] px-2 py-1 font-semibold text-white"
+                          className="rounded bg-[var(--brand-ink)] px-2 py-1 font-semibold text-white"
                         >
                           Save to Brand Kit
                         </button>
@@ -1410,7 +1414,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 <input
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
               <div>
@@ -1421,7 +1425,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   max={180}
                   value={scriptDuration}
                   onChange={(e) => setScriptDuration(Number(e.target.value) || 30)}
-                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
               <button
@@ -1436,7 +1440,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   })
                 }
                 data-testid="ai-generate-video-script-btn"
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-sm font-bold text-white"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-white"
               >
                 Generate Video Script & Storyboard
               </button>
@@ -1463,13 +1467,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 value={videoPrompt}
                 onChange={(e) => setVideoPrompt(e.target.value)}
                 data-testid="ai-video-render-prompt"
-                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
               />
               <button
                 type="submit"
                 disabled={busy}
                 data-testid="ai-request-video-render-btn"
-                className="rounded-[6px] border border-[#100D08] bg-white px-4 py-2 text-sm font-bold text-[#100D08] hover:bg-[#100D08] hover:text-white"
+                className="rounded-[6px] border border-[var(--brand-ink)] bg-white px-4 py-2 text-sm font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white"
               >
                 Check & Request Video Render
               </button>
@@ -1506,7 +1510,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="New folder name..."
-                  className="flex-1 rounded-[6px] border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="flex-1 rounded-[6px] border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
                 <button
                   type="button"
@@ -1530,7 +1534,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     })()
                   }
                   data-testid="ai-create-folder-btn"
-                  className="rounded bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white"
+                  className="rounded bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   Add Folder
                 </button>
@@ -1542,12 +1546,12 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   onChange={(e) => setLibrarySearch(e.target.value)}
                   placeholder="Search drafts..."
                   data-testid="ai-library-search-input"
-                  className="rounded-[6px] border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="rounded-[6px] border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 />
                 <select
                   value={selectedFolderId}
                   onChange={(e) => setSelectedFolderId(e.target.value)}
-                  className="rounded-[6px] border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                  className="rounded-[6px] border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                 >
                   <option value="">All Folders</option>
                   {folders.map((f) => (
@@ -1562,7 +1566,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 <select
                   value={libraryPlatformFilter}
                   onChange={(e) => setLibraryPlatformFilter(e.target.value)}
-                  className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 >
                   <option value="">All Platforms</option>
                   {SOCIAL_PLATFORMS.map((p) => (
@@ -1594,12 +1598,12 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     data-testid={`ai-library-item-${c.id}`}
                     className={`w-full rounded-[6px] border p-2.5 text-left text-xs transition ${
                       activeDraft?.id === c.id
-                        ? "border-[#E32200] bg-[#FCE8E6]/40"
-                        : "border-[#E5DDD5] dark:border-[#3A322C]"
+                        ? "border-[var(--brand-primary)] bg-[#FCE8E6]/40"
+                        : "border-[#CBD5E1] dark:border-[#334155]"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#100D08] dark:text-white truncate">
+                      <span className="font-bold text-[var(--brand-ink)] dark:text-white truncate">
                         {c.is_favorite ? "★ " : ""}
                         {c.title}
                       </span>
@@ -1711,26 +1715,26 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       value={draftTitleEdit}
                       onChange={(e) => setDraftTitleEdit(e.target.value)}
                       data-testid="ai-draft-title-input"
-                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm font-semibold dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm font-semibold dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                     />
                     <textarea
                       rows={5}
                       value={draftBodyEdit}
                       onChange={(e) => setDraftBodyEdit(e.target.value)}
                       data-testid="ai-draft-body-input"
-                      className="w-full rounded-[6px] border border-[#D4C8BE] p-3 text-sm dark:border-[#3A322C] dark:bg-[#100D08] dark:text-white"
+                      className="w-full rounded-[6px] border border-[#D4C8BE] p-3 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)] dark:text-white"
                     />
                     <button
                       type="submit"
                       disabled={busy}
                       data-testid="ai-draft-save-btn"
-                      className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold text-white"
+                      className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold text-white"
                     >
                       Save Manual Edit (New Version)
                     </button>
                   </form>
 
-                  <div className="border-t border-[#E5DDD5] pt-3 dark:border-[#3A322C]">
+                  <div className="border-t border-[#CBD5E1] pt-3 dark:border-[#334155]">
                     <p className="mb-2 text-xs font-bold uppercase text-[#4A433D] dark:text-[#C8C0B8]">
                       AI One-Click Improvement Actions
                     </p>
@@ -1738,7 +1742,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       <select
                         value={translateTargetLang}
                         onChange={(e) => setTranslateTargetLang(e.target.value)}
-                        className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#3A322C] dark:bg-[#100D08]"
+                        className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                       >
                         <option value="es">Translate: Spanish (es)</option>
                         <option value="fr">Translate: French (fr)</option>
@@ -1747,7 +1751,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       <select
                         value={adaptTargetPlatform}
                         onChange={(e) => setAdaptTargetPlatform(e.target.value)}
-                        className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#3A322C] dark:bg-[#100D08]"
+                        className="rounded border border-[#D4C8BE] px-2 py-1 dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                       >
                         {SOCIAL_PLATFORMS.map((p) => (
                           <option key={p} value={p}>
@@ -1764,7 +1768,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                           disabled={busy}
                           onClick={() => void handleRefineActive(a.key)}
                           data-testid={`ai-refine-btn-${a.key}`}
-                          className="rounded bg-[#FBEEDB] px-2.5 py-1 text-xs font-semibold text-[#100D08] hover:bg-[#E32200] hover:text-white"
+                          className="rounded bg-[#F0FDFA] px-2.5 py-1 text-xs font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-primary)] hover:text-white"
                         >
                           {a.label}
                         </button>
@@ -1772,7 +1776,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     </div>
                   </div>
 
-                  <div className="border-t border-[#E5DDD5] pt-3 dark:border-[#3A322C]">
+                  <div className="border-t border-[#CBD5E1] pt-3 dark:border-[#334155]">
                     <p className="mb-2 text-xs font-bold uppercase text-[#4A433D] dark:text-[#C8C0B8]">
                       Immutable Version History
                     </p>
@@ -1780,7 +1784,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       {(contentVersionsQuery.data ?? []).map((v) => (
                         <div
                           key={v.id}
-                          className="flex items-start justify-between gap-2 rounded border border-[#E5DDD5] p-2 text-xs dark:border-[#3A322C]"
+                          className="flex items-start justify-between gap-2 rounded border border-[#CBD5E1] p-2 text-xs dark:border-[#334155]"
                         >
                           <div>
                             <p className="font-bold">
@@ -1793,7 +1797,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                               type="button"
                               onClick={() => void handleRestoreVersion(v.version_number)}
                               data-testid={`ai-restore-version-${v.version_number}`}
-                              className="shrink-0 rounded bg-[#100D08] px-2 py-1 text-[11px] font-bold text-white"
+                              className="shrink-0 rounded bg-[var(--brand-ink)] px-2 py-1 text-[11px] font-bold text-white"
                             >
                               Restore
                             </button>
@@ -1824,19 +1828,19 @@ export function AiCreativeStudioPanel(): React.ReactElement {
         }}
       >
             {canManagePrompts && (
-              <div className="mb-4 space-y-2 rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+              <div className="mb-4 space-y-2 rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                 <input
                   value={promptNameInput}
                   onChange={(e) => setPromptNameInput(e.target.value)}
                   placeholder="Custom template name..."
                   data-testid="ai-prompt-name-input"
-                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={promptCatInput}
                     onChange={(e) => setPromptCatInput(e.target.value)}
-                    className="rounded border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                    className="rounded border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                   >
                     <option value="SOCIAL_POST">SOCIAL_POST</option>
                     <option value="BLOG_ARTICLE">BLOG_ARTICLE</option>
@@ -1871,7 +1875,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       })()
                     }
                     data-testid="ai-create-prompt-btn"
-                    className="rounded bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white"
                   >
                     Save Prompt Template
                   </button>
@@ -1880,7 +1884,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   rows={2}
                   value={promptUserTplInput}
                   onChange={(e) => setPromptUserTplInput(e.target.value)}
-                  className="w-full rounded border border-[#D4C8BE] p-2 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="w-full rounded border border-[#D4C8BE] p-2 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 />
               </div>
             )}
@@ -1890,12 +1894,12 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 value={promptTestTopic}
                 onChange={(e) => setPromptTestTopic(e.target.value)}
                 placeholder="Dry-run test topic..."
-                className="flex-1 rounded border border-[#D4C8BE] px-2.5 py-1 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                className="flex-1 rounded border border-[#D4C8BE] px-2.5 py-1 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
               />
             </div>
 
             {promptTestPreview && (
-              <div className="mb-3 rounded bg-[#FBEEDB] p-2.5 text-xs text-[#100D08]">
+              <div className="mb-3 rounded bg-[#F0FDFA] p-2.5 text-xs text-[var(--brand-ink)]">
                 <p className="font-bold">Dry-Run Output:</p>
                 <p className="mt-1">{promptTestPreview}</p>
               </div>
@@ -1905,7 +1909,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               {prompts.map((pr) => (
                 <div
                   key={pr.id}
-                  className="rounded border border-[#E5DDD5] p-2.5 text-xs dark:border-[#3A322C]"
+                  className="rounded border border-[#CBD5E1] p-2.5 text-xs dark:border-[#334155]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{pr.name}</span>
@@ -1938,7 +1942,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                           }
                         })()
                       }
-                      className="rounded bg-[#100D08] px-2 py-1 text-[11px] font-semibold text-white"
+                      className="rounded bg-[var(--brand-ink)] px-2 py-1 text-[11px] font-semibold text-white"
                     >
                       Dry-Run Test
                     </button>
@@ -1983,19 +1987,19 @@ export function AiCreativeStudioPanel(): React.ReactElement {
         }}
       >
             {canManagePrompts && (
-              <div className="mb-4 space-y-2 rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+              <div className="mb-4 space-y-2 rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     value={voiceNameInput}
                     onChange={(e) => setVoiceNameInput(e.target.value)}
                     placeholder="Voice profile name..."
                     data-testid="ai-voice-name-input"
-                    className="rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                    className="rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                   />
                   <select
                     value={voicePresetInput}
                     onChange={(e) => setVoicePresetInput(e.target.value)}
-                    className="rounded border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                    className="rounded border border-[#D4C8BE] px-2 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                   >
                     {VOICE_PRESETS.map((v) => (
                       <option key={v} value={v}>
@@ -2008,13 +2012,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   value={voiceRestrictedInput}
                   onChange={(e) => setVoiceRestrictedInput(e.target.value)}
                   placeholder="Forbidden words (comma-separated)..."
-                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 />
                 <input
                   value={voiceClaimsInput}
                   onChange={(e) => setVoiceClaimsInput(e.target.value)}
                   placeholder="Approved claims (comma-separated)..."
-                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="w-full rounded border border-[#D4C8BE] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 />
                 <button
                   type="button"
@@ -2048,7 +2052,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     })()
                   }
                   data-testid="ai-create-voice-btn"
-                  className="rounded bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white"
+                  className="rounded bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   Save Brand Voice Profile
                 </button>
@@ -2059,7 +2063,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
               {voices.map((v) => (
                 <div
                   key={v.id}
-                  className="rounded border border-[#E5DDD5] p-2.5 text-xs dark:border-[#3A322C]"
+                  className="rounded border border-[#CBD5E1] p-2.5 text-xs dark:border-[#334155]"
                 >
                   <p className="font-bold">
                     {v.name} ({v.voice_preset})
@@ -2092,21 +2096,21 @@ export function AiCreativeStudioPanel(): React.ReactElement {
           {usage ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                <div className="rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                   <p className="text-xs text-[#756D65]">Settled Tokens ({usage.window_days}d)</p>
                   <p className="text-xl font-bold" data-testid="ai-usage-total-tokens">
                     {usage.total_tokens.toLocaleString()}
                   </p>
                 </div>
-                <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                <div className="rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                   <p className="text-xs text-[#756D65]">Generated Images</p>
                   <p className="text-xl font-bold">{usage.image_count}</p>
                 </div>
-                <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                <div className="rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                   <p className="text-xs text-[#756D65]">AI Requests</p>
                   <p className="text-xl font-bold">{usage.total_requests}</p>
                 </div>
-                <div className="rounded border border-[#E5DDD5] p-3 dark:border-[#3A322C]">
+                <div className="rounded border border-[#CBD5E1] p-3 dark:border-[#334155]">
                   <p className="text-xs text-[#756D65]">Estimated Verified Cost</p>
                   <p className="text-sm font-bold">
                     {usage.verified_cost_usd
@@ -2120,7 +2124,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 {usage.quotas.map((q) => (
                   <div
                     key={q.feature_key}
-                    className="rounded border border-[#E5DDD5] p-2.5 text-xs dark:border-[#3A322C]"
+                    className="rounded border border-[#CBD5E1] p-2.5 text-xs dark:border-[#334155]"
                   >
                     <p className="font-mono font-bold">{q.feature_key}</p>
                     <p className="mt-1 text-[#756D65]">
@@ -2169,7 +2173,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     value={providerKeyToEdit}
                     onChange={(e) => setProviderKeyToEdit(e.target.value)}
                     data-testid="ai-settings-provider-select"
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08]"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                   >
                     {providers.map((p) => (
                       <option key={p.provider_key} value={p.provider_key}>
@@ -2188,7 +2192,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                     onChange={(e) => setProviderSecretInput(e.target.value)}
                     placeholder="sk-... / AIza..."
                     data-testid="ai-settings-apikey-input"
-                    className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08]"
+                    className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -2200,7 +2204,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       max={120}
                       value={providerTimeoutInput}
                       onChange={(e) => setProviderTimeoutInput(Number(e.target.value) || 20)}
-                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08]"
+                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                     />
                   </div>
                   <div>
@@ -2211,7 +2215,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       max={5}
                       value={providerRetriesInput}
                       onChange={(e) => setProviderRetriesInput(Number(e.target.value) || 2)}
-                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08]"
+                      className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                     />
                   </div>
                 </div>
@@ -2219,13 +2223,13 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                   value={providerBaseUrlInput}
                   onChange={(e) => setProviderBaseUrlInput(e.target.value)}
                   placeholder="Optional HTTPS custom gateway base URL..."
-                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#3A322C] dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[#D4C8BE] px-3 py-2 text-sm dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                 />
                 <button
                   type="submit"
                   disabled={busy}
                   data-testid="ai-settings-save-btn"
-                  className="rounded-[6px] bg-[#E32200] px-4 py-2 text-sm font-bold text-white"
+                  className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-white"
                 >
                   Save Encrypted Provider Settings
                 </button>
@@ -2235,7 +2239,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                 {providers.map((p) => (
                   <div
                     key={p.provider_key}
-                    className="flex items-center justify-between gap-2 rounded border border-[#E5DDD5] p-3 text-xs dark:border-[#3A322C]"
+                    className="flex items-center justify-between gap-2 rounded border border-[#CBD5E1] p-3 text-xs dark:border-[#334155]"
                   >
                     <div>
                       <p className="font-bold">
@@ -2259,7 +2263,7 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                         type="button"
                         onClick={() => void handleTestProvider(p.provider_key)}
                         data-testid={`ai-test-provider-${p.provider_key}`}
-                        className="rounded bg-[#100D08] px-2.5 py-1 font-semibold text-white"
+                        className="rounded bg-[var(--brand-ink)] px-2.5 py-1 font-semibold text-white"
                       >
                         Test
                       </button>

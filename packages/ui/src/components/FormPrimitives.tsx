@@ -22,18 +22,18 @@ export function FormField({
     <div className="flex flex-col gap-1">
       <label
         htmlFor={id}
-        className="text-xs font-bold uppercase tracking-wide text-[#100D08] dark:text-white"
+        className="text-xs font-bold uppercase tracking-wide text-[#0F172A] dark:text-white"
       >
         {label}
-        {required ? <span className="ml-1 text-[#E32200]">*</span> : null}
+        {required ? <span className="ml-1 text-[#0F766E]">*</span> : null}
       </label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs font-semibold text-[#E32200]">
+        <p role="alert" className="text-xs font-semibold text-[#0F766E]">
           {error}
         </p>
       ) : helperText ? (
-        <p className="text-xs text-[#100D08]/65 dark:text-white/65">{helperText}</p>
+        <p className="text-xs text-[#0F172A]/65 dark:text-white/65">{helperText}</p>
       ) : null}
     </div>
   );
@@ -60,10 +60,10 @@ export function FormSubmitButton({
 }: FormSubmitButtonProps): React.ReactElement {
   const variantClasses =
     variant === "secondary"
-      ? "bg-[#94122C] text-white hover:bg-[#E32200]"
+      ? "bg-[#134E4A] text-white hover:bg-[#0F766E]"
       : variant === "dark"
-        ? "bg-[#100D08] text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
-        : "bg-[#E32200] text-white hover:bg-[#94122C]";
+        ? "bg-[#0F172A] text-white hover:bg-[#0F766E] dark:bg-white dark:text-[#0F172A] dark:hover:bg-[#0F766E] dark:hover:text-white"
+        : "bg-[#0F766E] text-white hover:bg-[#134E4A]";
 
   return (
     <button
@@ -90,7 +90,7 @@ export function FormErrorBanner({
   return (
     <div
       role="alert"
-      className="rounded-[8px] border border-[#E32200]/50 bg-[#FBEEDB] px-3.5 py-2.5 text-xs font-semibold text-[#94122C] dark:bg-[#1C1813] dark:text-[#FF9408]"
+      className="rounded-[8px] border border-[#0F766E]/50 bg-[#F0FDFA] px-3.5 py-2.5 text-xs font-semibold text-[#134E4A] dark:bg-[#1C1813] dark:text-[#F59E0B]"
     >
       {message}
     </div>

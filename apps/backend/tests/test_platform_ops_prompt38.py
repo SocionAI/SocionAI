@@ -507,13 +507,13 @@ async def test_operational_config_rejects_secrets_and_status_page_sanitized() ->
         detected_at=datetime.now(timezone.utc),
     )
     db.execute.side_effect = [
-        # 5 core services x (latest, total_cnt, healthy_cnt) = 15 queries
+        # 4 customer-facing core services x (latest, total_cnt, healthy_cnt) = 12 queries
         *[
             create_mock_result(scalar=None),
             create_mock_result(scalar=0),
             create_mock_result(scalar=0),
         ]
-        * 5,
+        * 4,
         create_mock_result(scalars=[pub_inc]),  # public incidents
         create_mock_result(scalars=[]),  # maintenance
     ]

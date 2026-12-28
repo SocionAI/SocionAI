@@ -2,7 +2,7 @@
 Brand-Aware Context Assembler for AI Content Generation.
 Reuses Business, BusinessLocation, BusinessProductService, BusinessBrandProfile, and
 BusinessBrandAsset via public business service methods, keeping Customer brand identity strictly
-separate from DAMCO platform branding.
+separate from SocionAI platform branding.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from app.modules.business import services as biz_services
 
 @dataclass(slots=True)
 class AssembledBrandContext:
-    """Structured customer brand context passed safely to AI prompts (never DAMCO branding)."""
+    """Structured customer brand context passed safely to AI prompts (never SocionAI branding)."""
 
     business_id: uuid.UUID
     organization_id: uuid.UUID
@@ -84,7 +84,7 @@ class AssembledBrandContext:
             )
             lines.append(f"Verified Products/Services: {prods}")
         lines.append(
-            "FACTUAL POLICY: Never confuse platform DAMCO branding with this customer's business. "
+            "FACTUAL POLICY: Never confuse platform SocionAI branding with this customer's business. "
             "Never invent prices, discounts, awards, or certifications not present above."
         )
         return "\n".join(lines)

@@ -6,7 +6,7 @@ import type {
   CampaignObjectiveDescriptor,
   CampaignPriority,
   ChannelCapabilityDescriptor,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
   apiRequest,
@@ -14,7 +14,7 @@ import {
   FormField,
   FormSubmitButton,
   useUnsavedChangesWarning,
-} from "@damco/ui";
+} from "@socion/ui";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 
@@ -279,12 +279,12 @@ export function CampaignWizardModal({
       aria-modal="true"
       aria-label="Campaign Creation Wizard"
       data-testid="campaign-wizard-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#100D08]/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--brand-ink)]/70 p-4 backdrop-blur-xs"
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[12px] border-2 border-[#E32200] bg-white p-6 text-[#100D08] shadow-2xl dark:bg-[#181410] dark:text-white">
-        <div className="mb-4 flex items-center justify-between border-b border-[#100D08]/10 pb-3 dark:border-white/10">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[12px] border-2 border-[var(--brand-primary)] bg-white p-6 text-[var(--brand-ink)] shadow-2xl dark:bg-[#090D16] dark:text-white">
+        <div className="mb-4 flex items-center justify-between border-b border-[var(--brand-ink)]/10 pb-3 dark:border-white/10">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               6-Step Omnichannel Campaign Wizard
             </p>
             <h2 className="text-lg font-bold">Launch New Marketing Campaign (Draft)</h2>
@@ -293,7 +293,7 @@ export function CampaignWizardModal({
             type="button"
             onClick={onClose}
             data-testid="wizard-close-btn"
-            className="rounded-[6px] border border-[#100D08]/20 px-3 py-1.5 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-white/10"
           >
             Close
           </button>
@@ -311,10 +311,10 @@ export function CampaignWizardModal({
                 data-testid={`wizard-step-tab-${num}`}
                 className={`rounded-[6px] px-2 py-1.5 text-left text-[11px] font-bold transition ${
                   active
-                    ? "bg-[#E32200] text-white"
+                    ? "bg-[var(--brand-primary)] text-white"
                     : step > num
-                      ? "bg-[#FBEEDB] text-[#100D08] dark:bg-[#2A221A] dark:text-[#FF9408]"
-                      : "bg-[#100D08]/5 text-[#100D08]/60 dark:bg-white/5 dark:text-white/60"
+                      ? "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#2A221A] dark:text-[#F59E0B]"
+                      : "bg-[var(--brand-ink)]/5 text-[var(--brand-ink)]/60 dark:bg-white/5 dark:text-white/60"
                 }`}
               >
                 {label}
@@ -333,7 +333,7 @@ export function CampaignWizardModal({
                 data-testid="wizard-business-select"
                 value={businessId}
                 onChange={(e) => setBusinessId(e.target.value)}
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               >
                 {businesses.length === 0 ? (
                   <option value="">No active businesses found — create one in Businesses tab</option>
@@ -354,7 +354,7 @@ export function CampaignWizardModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Q4 Enterprise Cloud Launch"
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               />
             </FormField>
 
@@ -365,7 +365,7 @@ export function CampaignWizardModal({
                   data-testid="wizard-objective-select"
                   value={objective}
                   onChange={(e) => setObjective(e.target.value as CampaignObjective)}
-                  className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 >
                   {objectives.map((o) => (
                     <option key={o.code} value={o.code}>
@@ -381,7 +381,7 @@ export function CampaignWizardModal({
                   data-testid="wizard-priority-select"
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as CampaignPriority)}
-                  className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 >
                   <option value="LOW">LOW</option>
                   <option value="MEDIUM">MEDIUM</option>
@@ -399,7 +399,7 @@ export function CampaignWizardModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Target audience value proposition and creative direction..."
-                className="rounded-[6px] border border-[#100D08]/25 bg-white p-3 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white p-3 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               />
             </FormField>
           </div>
@@ -407,7 +407,7 @@ export function CampaignWizardModal({
 
         {step === 2 && (
           <div className="mt-4 space-y-3">
-            <p className="text-xs font-semibold text-[#100D08]/75 dark:text-white/75">
+            <p className="text-xs font-semibold text-[var(--brand-ink)]/75 dark:text-white/75">
               Select channels to orchestrate. Honest capability restrictions from platform APIs are displayed automatically.
             </p>
             <div className="grid gap-2.5 sm:grid-cols-2">
@@ -419,8 +419,8 @@ export function CampaignWizardModal({
                     data-testid={`wizard-channel-${ch.provider_key}`}
                     className={`flex cursor-pointer flex-col gap-1 rounded-[8px] border p-3 transition ${
                       checked
-                        ? "border-[#E32200] bg-[#FBEEDB]/60 dark:bg-[#2A2018]"
-                        : "border-[#100D08]/15 dark:border-white/15"
+                        ? "border-[var(--brand-primary)] bg-[#F0FDFA]/60 dark:bg-[#2A2018]"
+                        : "border-[var(--brand-ink)]/15 dark:border-white/15"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -431,7 +431,7 @@ export function CampaignWizardModal({
                         onChange={() => toggleProvider(ch.provider_key)}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-[#94122C] dark:text-[#FF9408]">
+                    <span className="text-[11px] font-semibold text-[#134E4A] dark:text-[#F59E0B]">
                       {ch.supported_modes.join(" · ")}
                     </span>
                     <span className="text-[11px] opacity-75">{ch.notes}</span>
@@ -453,7 +453,7 @@ export function CampaignWizardModal({
                 data-testid="wizard-budget-input"
                 value={plannedBudgetDollars}
                 onChange={(e) => setPlannedBudgetDollars(e.target.value)}
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               />
             </FormField>
             <FormField id="wiz-currency" label="Budget Currency">
@@ -461,7 +461,7 @@ export function CampaignWizardModal({
                 id="wiz-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               >
                 <option value="USD">USD</option>
                 <option value="EUR">EUR</option>
@@ -482,7 +482,7 @@ export function CampaignWizardModal({
                   data-testid="wizard-start-date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </FormField>
               <FormField id="wiz-end" label="Scheduled End Date (UTC)">
@@ -492,11 +492,11 @@ export function CampaignWizardModal({
                   data-testid="wizard-end-date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </FormField>
             </div>
-            <label className="flex items-center gap-2 rounded-[8px] border border-[#100D08]/15 p-3 text-sm font-semibold dark:border-white/15">
+            <label className="flex items-center gap-2 rounded-[8px] border border-[var(--brand-ink)]/15 p-3 text-sm font-semibold dark:border-white/15">
               <input
                 type="checkbox"
                 checked={approvalRequired}
@@ -517,7 +517,7 @@ export function CampaignWizardModal({
                 min="0"
                 value={targetLeads}
                 onChange={(e) => setTargetLeads(e.target.value)}
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               />
             </FormField>
             <FormField id="wiz-tags" label="Campaign Tags (comma-separated)">
@@ -525,14 +525,14 @@ export function CampaignWizardModal({
                 id="wiz-tags"
                 value={tagsRaw}
                 onChange={(e) => setTagsRaw(e.target.value)}
-                className="min-h-[40px] rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                className="min-h-[40px] rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
               />
             </FormField>
           </div>
         )}
 
         {step === 6 && (
-          <div className="mt-4 space-y-2 rounded-[8px] border border-[#100D08]/15 bg-[#FBEEDB]/40 p-4 text-sm dark:border-white/15 dark:bg-[#241E18]">
+          <div className="mt-4 space-y-2 rounded-[8px] border border-[var(--brand-ink)]/15 bg-[#F0FDFA]/40 p-4 text-sm dark:border-white/15 dark:bg-[#1E293B]">
             <p className="font-bold">Summary Review (Saves strictly as DRAFT — zero auto-activation)</p>
             <p><strong>Name:</strong> {name || "—"}</p>
             <p><strong>Objective:</strong> {objective} · <strong>Priority:</strong> {priority}</p>
@@ -542,12 +542,12 @@ export function CampaignWizardModal({
           </div>
         )}
 
-        <div className="mt-6 flex items-center justify-between border-t border-[#100D08]/10 pt-4 dark:border-white/10">
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--brand-ink)]/10 pt-4 dark:border-white/10">
           <button
             type="button"
             disabled={step <= 1}
             onClick={() => setStep((s) => Math.max(1, s - 1))}
-            className="rounded-[6px] border border-[#100D08]/20 px-4 py-2 text-xs font-bold uppercase disabled:opacity-40 dark:border-white/20"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 px-4 py-2 text-xs font-bold uppercase disabled:opacity-40 dark:border-white/20"
           >
             Previous
           </button>
@@ -558,7 +558,7 @@ export function CampaignWizardModal({
                 type="button"
                 data-testid="wizard-next-btn"
                 onClick={() => setStep((s) => Math.min(6, s + 1))}
-                className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Next Step
               </button>

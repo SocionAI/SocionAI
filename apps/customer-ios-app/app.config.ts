@@ -1,10 +1,25 @@
-﻿export default {
-  name: "GBS AI Customer",
+export default {
+  name: "SocionAI Workspace",
   slug: "customer-ios-app",
-  scheme: "gbsai-customer",
+  scheme: "socionai-customer",
   version: "1.0.0",
-  ios: { bundleIdentifier: "com.gbsai.customer", supportsTablet: true },
+  plugins: ["expo-notifications"],
+  ios: {
+    bundleIdentifier: "com.socionai.customer",
+    supportsTablet: true,
+    associatedDomains: ["applinks:app.socionai.com"],
+    infoPlist: {
+      NSCameraUsageDescription: "Capture photos and videos for social media campaigns.",
+      NSPhotoLibraryUsageDescription: "Select media assets for publishing and Creative Studio.",
+      NSMicrophoneUsageDescription: "Record voice notes and video audio for campaigns.",
+    },
+  },
   extra: {
+    eas: {
+      projectId:
+        process.env.EXPO_PUBLIC_EAS_CUSTOMER_IOS_PROJECT_ID ||
+        "e7f2e9af-6ae1-4ef8-bef4-d254e33776e9",
+    },
     persona: "customer",
     platformTarget: "ios",
   },

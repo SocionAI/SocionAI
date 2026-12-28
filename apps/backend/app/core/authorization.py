@@ -258,6 +258,7 @@ class PlatformPermission(str, Enum):
     DR_READ = "platform:dr_read"
     DR_MANAGE = "platform:dr_manage"
     BILLING_ADMIN_READ = "platform:billing_admin_read"
+    BILLING_ADMIN_MANAGE = "platform:billing_admin_manage"
     INTEGRATIONS_ADMIN_READ = "platform:integrations_admin_read"
 
 
@@ -355,6 +356,7 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.ENV_READ.value,
         PlatformPermission.MONITORING_READ.value,
         PlatformPermission.BILLING_ADMIN_READ.value,
+        PlatformPermission.BILLING_ADMIN_MANAGE.value,
         PlatformPermission.ANALYTICS_PLATFORM_VIEW.value,
         PlatformPermission.SUPPORT_READ.value,
         PlatformPermission.AUDIT_READ.value,
@@ -395,9 +397,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.COMMENTS_MODERATE.value,
         Permission.BILLING_VIEW.value,
         Permission.BILLING_MANAGE.value,
-        Permission.PLANS_MANAGE.value,
         Permission.SUBSCRIPTIONS_MANAGE.value,
-        Permission.COUPONS_MANAGE.value,
         Permission.BUSINESS_VIEW.value,
         Permission.BUSINESS_CREATE.value,
         Permission.BUSINESS_UPDATE.value,
@@ -497,9 +497,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.COMMENTS_MODERATE.value,
         Permission.BILLING_VIEW.value,
         Permission.BILLING_MANAGE.value,
-        Permission.PLANS_MANAGE.value,
         Permission.SUBSCRIPTIONS_MANAGE.value,
-        Permission.COUPONS_MANAGE.value,
         Permission.BUSINESS_VIEW.value,
         Permission.BUSINESS_CREATE.value,
         Permission.BUSINESS_UPDATE.value,

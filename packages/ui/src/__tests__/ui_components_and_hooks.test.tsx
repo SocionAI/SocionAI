@@ -16,7 +16,7 @@ async function flushMicrotasks(): Promise<void> {
   });
 }
 
-describe("@damco/ui ConfirmDialog, LazyMedia, Forms & Remaining Hooks", () => {
+describe("@socion/ui ConfirmDialog, LazyMedia, Forms & Remaining Hooks", () => {
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
 

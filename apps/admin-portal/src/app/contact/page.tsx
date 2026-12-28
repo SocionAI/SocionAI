@@ -5,7 +5,7 @@ export default function AdminContactPage() {
     <PublicComplianceLayout title="Platform Operations & Security Contact" eyebrow="Contact">
       <p>
         For SOC escalations, compliance audits, or enterprise release approvals, contact{" "}
-        <strong>ops-security@gbs-ai.example.com</strong>.
+        <strong>ops-security@socionai.com</strong>.
       </p>
     </PublicComplianceLayout>
   );

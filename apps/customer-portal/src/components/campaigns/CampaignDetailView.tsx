@@ -5,16 +5,25 @@ import type {
   CampaignDetail,
   CampaignStatus,
   ChannelCapabilityDescriptor,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
   apiRequest,
+  Button,
   DataTable,
   FormErrorBanner,
   FormSubmitButton,
   PulseCard,
   StatusBadge,
-} from "@damco/ui";
+} from "@socion/ui";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Copy,
+  Pause,
+  Rocket,
+  Send,
+} from "lucide-react";
 import React, { useState } from "react";
 
 export interface CampaignDetailViewProps {
@@ -48,7 +57,7 @@ export function CampaignDetailView({
   const [assetTitle, setAssetTitle] = useState("");
   const [assetKind, setAssetKind] = useState("AI_COPY");
   const [utmLabel, setUtmLabel] = useState("");
-  const [utmBaseUrl, setUtmBaseUrl] = useState("https://damco.example.com/landing");
+  const [utmBaseUrl, setUtmBaseUrl] = useState("https://socionai.example.com/landing");
   const [utmSource, setUtmSource] = useState("linkedin");
   const [utmMedium, setUtmMedium] = useState("organic_social");
   const [selectedAudienceId, setSelectedAudienceId] = useState(availableAudiences[0]?.id ?? "");
@@ -325,19 +334,19 @@ export function CampaignDetailView({
 
   return (
     <div data-testid="campaign-detail-view" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#100D08]/10 bg-white p-4 dark:border-white/10 dark:bg-[#181410]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--brand-ink)]/10 bg-white p-4 dark:border-white/10 dark:bg-[#090D16]">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
             data-testid="campaign-detail-back"
-            className="rounded-[6px] border border-[#100D08]/20 px-3 py-1.5 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-1.5 text-xs font-bold uppercase hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-white/10"
           >
             ← Back to Campaigns
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#94122C] dark:text-[#FF9408]">{campaign.code}</span>
+              <span className="text-xs font-bold text-[#134E4A] dark:text-[#F59E0B]">{campaign.code}</span>
               <StatusBadge status={campaign.status} />
               <StatusBadge status={`APPR: ${campaign.approval_status}`} />
             </div>
@@ -347,80 +356,93 @@ export function CampaignDetailView({
 
         <div className="flex flex-wrap gap-2">
           {campaign.status === "DRAFT" && (
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Updating"
               data-testid="campaign-action-plan"
               onClick={() => void handleTransition("PLANNED")}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+              icon={<ArrowUpRight />}
+              variant="custom"
+              className="bg-[var(--brand-ink)] text-white hover:bg-[var(--brand-primary)]"
             >
               Mark Planned
-            </button>
+            </Button>
           )}
           {(campaign.status === "DRAFT" || campaign.status === "PLANNED") && (
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Submitting"
               data-testid="campaign-action-submit-approval"
               onClick={() => void handleSubmitApproval()}
-              className="rounded-[6px] bg-[#CA3F16] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200]"
+              icon={<Send />}
+              variant="custom"
+              className="bg-[#CA3F16] text-white hover:bg-[var(--brand-primary)]"
             >
               Submit for Approval
-            </button>
+            </Button>
           )}
           {(campaign.status === "PLANNED" || campaign.status === "PENDING_APPROVAL") && (
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Approving"
               data-testid="campaign-action-approve"
               onClick={() => void handleTransition("APPROVED")}
-              className="rounded-[6px] bg-emerald-700 px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-emerald-800"
+              icon={<CheckCircle2 />}
+              variant="custom"
+              className="bg-emerald-700 text-white hover:bg-emerald-800"
             >
               Approve Launch
-            </button>
+            </Button>
           )}
           {(campaign.status === "APPROVED" || campaign.status === "PAUSED") && (
-            <button
-              type="button"
-              disabled={busy}
+            <Button
+              loading={busy}
+              loadingLabel="Launching"
               data-testid="campaign-action-activate"
               onClick={() => void handleTransition("ACTIVE")}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+              icon={<Rocket />}
+              variant="custom"
+              className="bg-[var(--brand-primary)] text-white hover:bg-[#134E4A]"
             >
               Launch Active
-            </button>
+            </Button>
           )}
           {campaign.status === "ACTIVE" && (
             <>
-              <button
-                type="button"
-                disabled={busy}
+              <Button
+                loading={busy}
+                loadingLabel="Pausing"
                 data-testid="campaign-action-pause"
                 onClick={() => void handleTransition("PAUSED")}
-                className="rounded-[6px] bg-[#FF9408] px-3 py-1.5 text-xs font-bold uppercase text-[#100D08]"
+                icon={<Pause />}
+                variant="custom"
+                className="bg-[#F59E0B] text-[var(--brand-ink)]"
               >
                 Pause
-              </button>
-              <button
-                type="button"
-                disabled={busy}
+              </Button>
+              <Button
+                loading={busy}
+                loadingLabel="Completing"
                 data-testid="campaign-action-complete"
                 onClick={() => void handleTransition("COMPLETED")}
-                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white"
+                icon={<CheckCircle2 />}
+                variant="custom"
+                className="bg-[var(--brand-ink)] text-white"
               >
                 Complete
-              </button>
+              </Button>
             </>
           )}
-          <button
-            type="button"
-            disabled={busy}
+          <Button
+            loading={busy}
+            loadingLabel="Cloning"
             data-testid="campaign-action-clone"
             onClick={() => void handleClone()}
-            className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+            icon={<Copy />}
+            variant="outline"
           >
             Clone
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -449,8 +471,8 @@ export function CampaignDetailView({
             onClick={() => setSubTab(id)}
             className={`rounded-[6px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${
               subTab === id
-                ? "bg-[#E32200] text-white"
-                : "bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:bg-[#1C1813] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:bg-[#1C1813] dark:text-white"
             }`}
           >
             {label}
@@ -484,7 +506,7 @@ export function CampaignDetailView({
       >
             <ul className="space-y-2 text-xs">
               {campaign.history.map((h) => (
-                <li key={h.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={h.id} className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <span className="font-bold">{h.from_status ?? "INIT"} → {h.to_status}</span>
                   {h.reason ? <p className="opacity-75">{h.reason}</p> : null}
                 </li>
@@ -508,7 +530,7 @@ export function CampaignDetailView({
               <select
                 value={newProvider}
                 onChange={(e) => setNewProvider(e.target.value)}
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 {channelCapabilities.map((c) => (
                   <option key={c.provider_key} value={c.provider_key}>
@@ -525,7 +547,7 @@ export function CampaignDetailView({
             </div>
             <ul className="space-y-2 text-xs">
               {campaign.channels.map((ch) => (
-                <li key={ch.id} className="rounded border border-[#100D08]/10 p-2.5 dark:border-white/10">
+                <li key={ch.id} className="rounded border border-[var(--brand-ink)]/10 p-2.5 dark:border-white/10">
                   <div className="flex items-center justify-between font-bold">
                     <span>{ch.provider_key} ({ch.publishing_mode})</span>
                     <StatusBadge status={ch.capability_status} />
@@ -547,7 +569,7 @@ export function CampaignDetailView({
               <select
                 value={assetKind}
                 onChange={(e) => setAssetKind(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 <option value="AI_COPY">AI Copy</option>
                 <option value="AI_IMAGE">AI Image</option>
@@ -557,7 +579,7 @@ export function CampaignDetailView({
                 value={assetTitle}
                 onChange={(e) => setAssetTitle(e.target.value)}
                 placeholder="Creative asset title..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <FormSubmitButton
                 type="button"
@@ -568,7 +590,7 @@ export function CampaignDetailView({
             </div>
             <ul className="space-y-2 text-xs">
               {campaign.assets.map((a) => (
-                <li key={a.id} className="flex justify-between rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={a.id} className="flex justify-between rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <span className="font-semibold">{a.title}</span>
                   <span className="opacity-70">{a.asset_kind}</span>
                 </li>
@@ -591,7 +613,7 @@ export function CampaignDetailView({
               <select
                 value={selectedAudienceId}
                 onChange={(e) => setSelectedAudienceId(e.target.value)}
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 {availableAudiences.map((seg) => (
                   <option key={seg.id} value={seg.id}>
@@ -609,7 +631,7 @@ export function CampaignDetailView({
             </div>
             <ul className="space-y-2 text-xs">
               {campaign.audiences.map((seg) => (
-                <li key={seg.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={seg.id} className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <p className="font-bold">{seg.name}</p>
                   <p className="opacity-75">
                     Reach: {seg.estimated_reach} · Opted-In: {seg.opted_in_count} · Suppressed: {seg.suppressed_count}
@@ -632,25 +654,25 @@ export function CampaignDetailView({
                 value={utmLabel}
                 onChange={(e) => setUtmLabel(e.target.value)}
                 placeholder="Link label (e.g., LinkedIn CTA)"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <input
                 value={utmBaseUrl}
                 onChange={(e) => setUtmBaseUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <input
                 value={utmSource}
                 onChange={(e) => setUtmSource(e.target.value)}
                 placeholder="utm_source"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <input
                 value={utmMedium}
                 onChange={(e) => setUtmMedium(e.target.value)}
                 placeholder="utm_medium"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </div>
             <FormSubmitButton
@@ -661,9 +683,9 @@ export function CampaignDetailView({
             />
             <ul className="mt-3 space-y-2 text-xs">
               {campaign.utms.map((u) => (
-                <li key={u.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={u.id} className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <p className="font-bold">{u.label}</p>
-                  <code className="block break-all text-[11px] text-[#94122C] dark:text-[#FF9408]">
+                  <code className="block break-all text-[11px] text-[#134E4A] dark:text-[#F59E0B]">
                     {u.generated_url}
                   </code>
                 </li>
@@ -690,16 +712,16 @@ export function CampaignDetailView({
                 {((bgt?.planned_budget_cents ?? 0) / 100).toFixed(2)} {campaign.currency}
               </span>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-[#100D08]/10 dark:bg-white/10">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--brand-ink)]/10 dark:bg-white/10">
               <div
                 className={`h-full transition-all ${
-                  utilization >= 100 ? "bg-[#E32200]" : utilization >= 80 ? "bg-[#FF9408]" : "bg-emerald-600"
+                  utilization >= 100 ? "bg-[var(--brand-primary)]" : utilization >= 80 ? "bg-[#F59E0B]" : "bg-emerald-600"
                 }`}
                 style={{ width: `${Math.min(100, utilization)}%` }}
               />
             </div>
             {bgt?.alert_80_triggered_at ? (
-              <p className="mt-2 text-xs font-bold text-[#CA3F16] dark:text-[#FF9408]">
+              <p className="mt-2 text-xs font-bold text-[#CA3F16] dark:text-[#F59E0B]">
                 ⚠ Threshold Alert Dispatched ({bgt.alert_threshold_pct}% reached)
               </p>
             ) : null}
@@ -712,7 +734,7 @@ export function CampaignDetailView({
               value={plannedDollars}
               onChange={(e) => setPlannedDollars(e.target.value)}
               aria-label="Planned Budget Dollars"
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#100D08]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <input
               type="number"
@@ -720,7 +742,7 @@ export function CampaignDetailView({
               value={actualDollars}
               onChange={(e) => setActualDollars(e.target.value)}
               aria-label="Actual Spend Dollars"
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[#100D08]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-sm dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
             <FormSubmitButton
               type="button"
@@ -820,7 +842,7 @@ export function CampaignDetailView({
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
                 placeholder="Add launch task..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <FormSubmitButton
                 type="button"
@@ -831,14 +853,14 @@ export function CampaignDetailView({
             </div>
             <ul className="space-y-2 text-xs">
               {campaign.tasks.map((t) => (
-                <li key={t.id} className="flex items-center justify-between rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={t.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <span className={t.status === "DONE" ? "line-through opacity-60" : "font-semibold"}>
                     {t.title}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleToggleTask(t.id, t.status)}
-                    className="rounded bg-[#FBEEDB] px-2 py-1 text-[11px] font-bold text-[#100D08]"
+                    className="rounded bg-[#F0FDFA] px-2 py-1 text-[11px] font-bold text-[var(--brand-ink)]"
                   >
                     {t.status}
                   </button>
@@ -859,7 +881,7 @@ export function CampaignDetailView({
                 value={commentBody}
                 onChange={(e) => setCommentBody(e.target.value)}
                 placeholder="Post internal review note..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#100D08]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
               <FormSubmitButton
                 type="button"
@@ -870,7 +892,7 @@ export function CampaignDetailView({
             </div>
             <ul className="space-y-2 text-xs">
               {campaign.comments.map((c) => (
-                <li key={c.id} className="rounded border border-[#100D08]/10 p-2 dark:border-white/10">
+                <li key={c.id} className="rounded border border-[var(--brand-ink)]/10 p-2 dark:border-white/10">
                   <p>{c.body}</p>
                   <p className="mt-1 text-[10px] opacity-60">{c.created_at.slice(0, 16)}</p>
                 </li>

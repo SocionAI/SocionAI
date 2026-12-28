@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { ADMIN_URL, CUSTOMER_URL } from "./fixtures";
+import { ADMIN_URL, CUSTOMER_URL, openCustomerAuthGate } from "./fixtures";
 import { verifyMobileHeaderLayout } from "./portal-runtime";
 
 test.use({ trace: "off", video: "off" });
@@ -101,7 +101,19 @@ async function mockRuntime(
     const data =
       pathname === "/api/v1/platform/environment"
         ? environmentMetadataFixture
-        : pathname === "/api/v1/health/ready"
+        : pathname === "/api/v1/public/bootstrap"
+          ? {
+              brand: {
+                product_name: "SocionAI",
+                short_name: "SocionAI",
+                tagline: "Socion Agentic Suite",
+              },
+              cms_pages: [],
+              services: [],
+            }
+          : pathname === "/api/v1/plans"
+            ? []
+            : pathname === "/api/v1/health/ready"
           ? {
               status: "ready",
               dependencies: {
@@ -138,6 +150,9 @@ for (const portal of [
       });
       await mockRuntime(page, portal.url);
       await page.goto(portal.url);
+      if (portal.name === "Customer") {
+        await openCustomerAuthGate(page);
+      }
       await expect(page.getByTestId(portal.gate)).toBeVisible();
       await expect(
         page.getByLabel(
@@ -153,7 +168,7 @@ for (const portal of [
         "true",
       );
       await expect(
-        page.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." }).first(),
+        page.getByTestId("socion-brand-logo").first(),
       ).toBeVisible();
       const themeToggle = page.getByTestId("theme-toggle").first();
       await themeToggle.click();
@@ -206,6 +221,7 @@ for (const portal of [
           page.getByLabel("Platform Organization Name", { exact: true }),
         ).toBeVisible();
       } else {
+        await openCustomerAuthGate(page);
         await page.getByTestId("customer-tab-register").click();
         await expect(
           page.getByLabel("Full Name", { exact: true }),
@@ -289,6 +305,7 @@ for (const [name, query] of [
       contentType: "image/png",
     });
     await page.getByRole("button", { name: "Return and try again" }).click();
+    await openCustomerAuthGate(page);
     await expect(page.getByTestId("customer-tab-register")).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -515,7 +532,7 @@ test.describe("Customer OAuth window with authenticated local API fixtures", () 
       await expect.poll(() => authorizeCalls).toBe(1);
       expect(popup.url()).toBe("about:blank");
       await expect(popup.getByRole("status")).toHaveText(
-        "Preparing secure authorization for GBS AI…",
+        "Preparing secure authorization for SocionAI…",
       );
       expect(await popup.evaluate(() => window.opener === null)).toBe(true);
       await expect(popup.locator('meta[name="referrer"]')).toHaveAttribute(
@@ -586,8 +603,8 @@ test.describe("Customer OAuth window with authenticated local API fixtures", () 
     await page.getByTestId("dash-quick-connect-btn").click();
     await page.getByTestId("hub-connect-facebook").click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "Allow popups for GBS AI" }),
-    ).toContainText("Allow popups for GBS AI, then select Connect again");
+      page.getByRole("alert").filter({ hasText: "Allow popups for SocionAI" }),
+    ).toContainText("Allow popups for SocionAI, then select Connect again");
     await expect(page.getByTestId("hub-connect-facebook")).toBeEnabled();
     await expect(
       page.getByText("Opened OAuth authorization for Facebook"),

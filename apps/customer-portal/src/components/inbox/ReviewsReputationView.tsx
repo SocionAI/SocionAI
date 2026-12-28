@@ -1,7 +1,7 @@
 "use client";
 
-import type { InboxReputationAnalyticsDTO } from "@damco/ts-types";
-import { PulseCard } from "@damco/ui";
+import type { InboxReputationAnalyticsDTO } from "@socion/ts-types";
+import { PulseCard } from "@socion/ui";
 import React from "react";
 
 export function ReviewsReputationView({
@@ -26,7 +26,7 @@ export function ReviewsReputationView({
       <div className="rounded-[8px] border border-amber-500/40 bg-amber-50/70 p-3 text-xs font-semibold text-amber-950 dark:bg-amber-950/30 dark:text-amber-200">
         Platform Policy Notice: Google Business Profile API allows reading reviews and posting,
         updating, or deleting verified owner replies. Deleting customer reviews is unsupported by
-        Google&apos;s API and cannot be performed from DAMCO.
+        Google&apos;s API and cannot be performed from SocionAI.
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -49,13 +49,13 @@ export function ReviewsReputationView({
         <PulseCard className="p-4">
           <p className="text-[11px] font-bold uppercase opacity-70">Awaiting Reply</p>
           <div className="mt-1 flex items-center justify-between">
-            <span className="text-2xl font-extrabold text-[#E32200]">
+            <span className="text-2xl font-extrabold text-[var(--brand-primary)]">
               {analytics.pending_reply_count}
             </span>
             <button
               type="button"
               onClick={onFilterPendingReviews}
-              className="rounded-[6px] bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Open Queue
             </button>
@@ -75,9 +75,9 @@ export function ReviewsReputationView({
               return (
                 <div key={stars} className="flex items-center gap-3 text-xs">
                   <span className="w-10 font-bold">{stars} ★</span>
-                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#100D08]/10 dark:bg-white/10">
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--brand-ink)]/10 dark:bg-white/10">
                     <div
-                      className="h-full rounded-full bg-[#E32200]"
+                      className="h-full rounded-full bg-[var(--brand-primary)]"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -99,7 +99,7 @@ export function ReviewsReputationView({
               {analytics.by_location.map((loc) => (
                 <div
                   key={loc.location_ref}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
                 >
                   <div>
                     <p className="font-bold">{loc.location_ref}</p>

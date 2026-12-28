@@ -1,7 +1,7 @@
 "use client";
 
-import type { PublishingAuditLogDTO, PublishingHistoryResponseDTO } from "@damco/ts-types";
-import { DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { PublishingAuditLogDTO, PublishingHistoryResponseDTO } from "@socion/ts-types";
+import { DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -67,7 +67,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
   return (
     <div className="space-y-6" data-testid="publishing-history-view">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#100D08] dark:text-white">
+        <h3 className="text-sm font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
           Publishing Delivery History & Platform Breakdown
         </h3>
         <select
@@ -110,7 +110,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
           why: "Centralizes failed governance and day-to-day workflow execution.",
         }}
       >
-          <div className="text-2xl font-extrabold text-[#E32200]">
+          <div className="text-2xl font-extrabold text-[var(--brand-primary)]">
             {summary?.failed_count ?? 0}
           </div>
         </PulseCard>
@@ -151,7 +151,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
                 key={pkey}
                 className="rounded-md border border-[#E5DEC9] p-3 text-xs dark:border-[#3E352B]"
               >
-                <div className="mb-1 font-extrabold uppercase text-[#100D08] dark:text-white">
+                <div className="mb-1 font-extrabold uppercase text-[var(--brand-ink)] dark:text-white">
                   {pkey.replace(/_/g, " ")}
                 </div>
                 <div className="space-y-0.5 text-[#4F473E] dark:text-[#C8BFB0]">
@@ -217,7 +217,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
                     href={a.external_post_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-[#E32200] underline"
+                    className="font-semibold text-[var(--brand-primary)] underline"
                   >
                     {a.external_post_id || "View Post"}
                   </a>
@@ -250,7 +250,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
                 key={log.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] px-3 py-2 dark:border-[#3E352B]"
               >
-                <div className="font-bold text-[#100D08] dark:text-white">{log.action}</div>
+                <div className="font-bold text-[var(--brand-ink)] dark:text-white">{log.action}</div>
                 <div className="text-[#6B6257]">
                   {log.resource_type} · {new Date(log.created_at).toLocaleString()}
                 </div>

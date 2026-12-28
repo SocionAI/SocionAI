@@ -36,16 +36,16 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
-    const logo = page.getByTestId("damco-brand-logo");
+    const logo = page.getByTestId("socion-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
+    await expect(logo).toContainText("SocionAI");
 
     const toggle = page.getByTestId("theme-toggle").first();
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
+    await expect(logo).toContainText("SocionAI");
 
     await saveEvidenceScreenshot(page, "07-customer-auth-dark.png");
 
@@ -244,7 +244,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.click('[data-testid="youtube-connect-btn"]');
     await expect(page.locator("text=DAMCO Growth Studio").first()).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="youtube-create-video-btn"]');
-    await expect(page.locator("text=DAMCO Q4 AI Marketing Launch").first()).toBeVisible({
+    await expect(page.locator("text=SocionAI Marketing Automation Launch").first()).toBeVisible({
       timeout: 15_000,
     });
     await saveEvidenceScreenshot(page, "10f-customer-youtube.png");
@@ -259,7 +259,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
       timeout: 15_000,
     });
     await page.click('[data-testid="pinterest-create-pin-btn"]');
-    await expect(page.locator("text=DAMCO Q4 Visual Brand Guide").first()).toBeVisible({
+    await expect(page.locator("text=SocionAI Visual Brand Guide").first()).toBeVisible({
       timeout: 15_000,
     });
     await saveEvidenceScreenshot(page, "10f2-customer-pinterest.png");
@@ -374,7 +374,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     // ── Step 4g: Unified Cross-Platform Content Calendar Check ──────────────
     await clickPortalNav(page, "customer-nav", "calendar");
     await expect(page.getByTestId("unified-calendar-panel")).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator("text=DAMCO Q4 AI Marketing Launch").first()).toBeVisible({
+    await expect(page.locator("text=SocionAI Marketing Automation Launch").first()).toBeVisible({
       timeout: 15_000,
     });
     await saveEvidenceScreenshot(page, "10g-customer-unified-calendar.png");

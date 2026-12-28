@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, apiRequest } from "@damco/ui";
+import { PulseCard, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Sparkles, TrendingUp } from "lucide-react";
 import React from "react";
@@ -74,9 +74,9 @@ export function MarketingScorePanel({
           <p className="text-xs opacity-70">Calculating workspace marketing score...</p>
         ) : data ? (
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="flex flex-col justify-between rounded-[10px] border border-[#E32200]/25 bg-[#FBEEDB]/50 p-5 dark:bg-[#26201A]">
+            <div className="flex flex-col justify-between rounded-[10px] border border-[var(--brand-primary)]/25 bg-[#F0FDFA]/50 p-5 dark:bg-[#1E293B]">
               <div>
-                <p className="text-xs font-extrabold tracking-wider text-[#E32200] uppercase">
+                <p className="text-xs font-extrabold tracking-wider text-[var(--brand-primary)] uppercase">
                   Overall Score
                 </p>
                 <div className="mt-2 flex items-baseline gap-2">
@@ -88,9 +88,9 @@ export function MarketingScorePanel({
                   +{data.trend_delta} pts this cycle
                 </p>
               </div>
-              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#100D08]/10 dark:bg-white/10">
+              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--brand-ink)]/10 dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-[#E32200] transition-all"
+                  className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
                   style={{ width: `${Math.min(100, Math.max(0, data.overall_score))}%` }}
                 />
               </div>
@@ -100,17 +100,17 @@ export function MarketingScorePanel({
               {data.pillars.map((pillar) => (
                 <div
                   key={pillar.key}
-                  className="rounded-[10px] border border-[#100D08]/10 bg-white p-4 dark:border-white/10 dark:bg-[#181410]"
+                  className="rounded-[10px] border border-[var(--brand-ink)]/10 bg-white p-4 dark:border-white/10 dark:bg-[#090D16]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-bold">{pillar.label}</p>
-                    <span className="text-sm font-black text-[#E32200]">
+                    <span className="text-sm font-black text-[var(--brand-primary)]">
                       {pillar.score}/{pillar.max_score}
                     </span>
                   </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#100D08]/10 dark:bg-white/10">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--brand-ink)]/10 dark:bg-white/10">
                     <div
-                      className="h-full rounded-full bg-[#E32200]"
+                      className="h-full rounded-full bg-[var(--brand-primary)]"
                       style={{ width: `${Math.min(100, pillar.score)}%` }}
                     />
                   </div>
@@ -130,14 +130,14 @@ export function MarketingScorePanel({
             {data.action_plan.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#100D08]/10 bg-[#FAF8F5] p-4 dark:border-white/10 dark:bg-[#26201A]"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--brand-ink)]/10 bg-[#F8FAFC] p-4 dark:border-white/10 dark:bg-[#1E293B]"
               >
                 <div className="flex items-start gap-3">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#E32200]" aria-hidden="true" />
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold">{item.title}</h3>
-                      <span className="rounded bg-[#E32200]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#E32200] uppercase">
+                      <span className="rounded bg-[var(--brand-primary)]/10 px-2 py-0.5 text-[10px] font-extrabold text-[var(--brand-primary)] uppercase">
                         +{item.impact_points} pts • {item.priority}
                       </span>
                     </div>
@@ -147,7 +147,7 @@ export function MarketingScorePanel({
                 <button
                   type="button"
                   onClick={() => onNavigate(item.target_tab)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08] dark:hover:bg-[#E32200] dark:hover:text-white"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white"
                 >
                   Take Action
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -4,17 +4,21 @@ import type {
   Business,
   ConnectionsOverviewDTO,
   OAuthAuthorizeResponse,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
+  Button,
   ConfirmDialog,
-  ProviderBrandIcon,
+  ErrorState,
   PulseCard,
+  SkeletonLoader,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, HeartPulse, Plug, Unplug } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { CustomerProviderLogo } from "@/components/CustomerProviderLogo";
 import {
   OAUTH_COMPLETION_KEY,
   discardPendingOAuth,
@@ -22,6 +26,16 @@ import {
   rememberPendingOAuth,
 } from "@/utils/oauth-return";
 import { useCustomerSessionStore } from "@/store/session";
+
+function formatLocalTimestamp(iso?: string | null): string {
+  if (!iso) return "Pending";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(parsed);
+}
 
 export interface ConnectedAccountsHubPanelProps {
   onOpenProviderWorkspace: (providerKey: string) => void;
@@ -47,10 +61,10 @@ function reserveAuthorizationPopup(): Window | null {
     policy.name = "referrer";
     policy.content = "no-referrer";
     popup.document.head.appendChild(policy);
-    popup.document.title = "Preparing authorization | GBS AI";
+    popup.document.title = "Preparing authorization | SocionAI";
     const status = popup.document.createElement("p");
     status.setAttribute("role", "status");
-    status.textContent = "Preparing secure authorization for GBS AI…";
+    status.textContent = "Preparing secure authorization for SocionAI…";
     popup.document.body.appendChild(status);
     return popup;
   } catch {
@@ -65,6 +79,9 @@ export function ConnectedAccountsHubPanel({
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
   const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId);
+  const organizations = useCustomerSessionStore((s) => s.organizations);
+  const activeOrg = organizations.find((o) => o.organization_id === activeOrgId) ?? null;
+  const canManageIntegrations = !activeOrg || activeOrg.role === "OWNER" || activeOrg.role === "ADMIN";
   const queryClient = useQueryClient();
   const reservedPopups = useRef(new Set<Window>());
 
@@ -173,7 +190,7 @@ export function ConnectedAccountsHubPanel({
     const startsInSandbox = isSandbox();
     let popup = startsInSandbox ? null : reserveAuthorizationPopup();
     if (!startsInSandbox && !popup) {
-      setErrorMsg("Your browser blocked the authorization window. Allow popups for GBS AI, then select Connect again.");
+      setErrorMsg("Your browser blocked the authorization window. Allow popups for SocionAI, then select Connect again.");
       setBusyKey(null);
       return;
     }
@@ -188,7 +205,7 @@ export function ConnectedAccountsHubPanel({
       const redirectUri =
         typeof window !== "undefined"
           ? `${window.location.origin}/integrations/callback`
-          : "http://localhost:3001/integrations/callback";
+          : "http://localhost:3000/integrations/callback";
       const authRes = await apiRequest<OAuthAuthorizeResponse>(
         `/api/v1/integrations/providers/${providerKey}/authorize`,
         {
@@ -382,7 +399,7 @@ export function ConnectedAccountsHubPanel({
               aria-label="Filter by Business"
               value={selectedBusinessId}
               onChange={(e) => setSelectedBusinessId(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-[#FBEEDB] px-3 py-1.5 text-xs font-bold text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+              className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F0FDFA] px-3 py-2 text-xs font-bold text-[var(--brand-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white dark:focus-visible:ring-[#2DD4BF]"
             >
               <option value="">All Businesses</option>
               {(businessesQuery.data ?? []).map((b) => (
@@ -395,7 +412,7 @@ export function ConnectedAccountsHubPanel({
               aria-label="Filter by Provider Category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-[#FBEEDB] px-3 py-1.5 text-xs font-bold text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+              className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F0FDFA] px-3 py-2 text-xs font-bold text-[var(--brand-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white dark:focus-visible:ring-[#2DD4BF]"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -414,19 +431,39 @@ export function ConnectedAccountsHubPanel({
         }}
       >
         {feedback && (
-          <p role="status" className="mb-4 rounded bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333]">
+          <p
+            role="status"
+            className="mb-4 rounded-[6px] border border-emerald-300 bg-[#E6F4EA] px-3 py-2 text-xs font-bold text-[#137333] dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-200"
+          >
             {feedback}
           </p>
         )}
         {errorMsg && (
-          <p role="alert" className="mb-4 rounded bg-[#E32200] px-3 py-2 text-xs font-bold text-white">
+          <p
+            role="alert"
+            className="mb-4 rounded-[6px] border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-900 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200"
+          >
             {errorMsg}
           </p>
         )}
 
+        {overviewQuery.isLoading && !overview && (
+          <div className="space-y-4" data-testid="integrations-loading-skeleton">
+            <SkeletonLoader lines={4} />
+          </div>
+        )}
+
+        {overviewQuery.isError && !overview && (
+          <ErrorState
+            title="Unable to load connected accounts"
+            message="Check your connection and retry loading your organization's integrations."
+            onRetry={() => void overviewQuery.refetch()}
+          />
+        )}
+
         {overview && (
           <div className="mb-6 grid gap-3 sm:grid-cols-4">
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-[11px] font-bold uppercase opacity-70">
                 Providers Supported
               </p>
@@ -434,7 +471,7 @@ export function ConnectedAccountsHubPanel({
                 {overview.summary.total_providers}
               </p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-[11px] font-bold uppercase opacity-70">
                 Active Connections
               </p>
@@ -445,7 +482,7 @@ export function ConnectedAccountsHubPanel({
                 {overview.summary.connected_accounts_count}
               </p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-[11px] font-bold uppercase opacity-70">
                 Expiring (&lt;7d)
               </p>
@@ -453,7 +490,7 @@ export function ConnectedAccountsHubPanel({
                 {overview.summary.expiring_soon_count}
               </p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-3 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-[11px] font-bold uppercase opacity-70">
                 Needs Attention
               </p>
@@ -467,7 +504,7 @@ export function ConnectedAccountsHubPanel({
         {mapDraft && (
           <form
             onSubmit={(e) => void handleMapAccount(e)}
-            className="mb-6 flex flex-wrap items-end gap-3 rounded-[8px] border border-[#E32200] bg-[#FBEEDB]/60 p-4 dark:bg-[#1E1813]"
+            className="mb-6 flex flex-wrap items-end gap-3 rounded-[8px] border border-[var(--brand-primary)] bg-[#F0FDFA]/60 p-4 dark:bg-[#111827]"
           >
             <div className="flex-1">
               <p className="text-xs font-bold">
@@ -478,7 +515,7 @@ export function ConnectedAccountsHubPanel({
                 value={mapBusinessId}
                 onChange={(e) => setMapBusinessId(e.target.value)}
                 required
-                className="mt-2 w-full rounded border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs text-[#100D08] dark:bg-[#100D08] dark:text-white"
+                className="mt-2 min-h-11 w-full rounded border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs text-[var(--brand-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[var(--brand-ink)] dark:text-white dark:focus-visible:ring-[#2DD4BF]"
               >
                 <option value="">Select Business...</option>
                 {(businessesQuery.data ?? []).map((b) => (
@@ -490,14 +527,14 @@ export function ConnectedAccountsHubPanel({
             </div>
             <button
               type="submit"
-              className="rounded bg-[#E32200] px-3 py-2 text-xs font-bold uppercase text-white"
+              className="min-h-11 rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:focus-visible:ring-[#2DD4BF]"
             >
               Confirm Mapping
             </button>
             <button
               type="button"
               onClick={() => setMapDraft(null)}
-              className="rounded border px-3 py-2 text-xs font-bold"
+              className="min-h-11 rounded border border-[#CBD5E1] px-4 py-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-[#334155] dark:focus-visible:ring-[#2DD4BF]"
             >
               Cancel
             </button>
@@ -509,11 +546,11 @@ export function ConnectedAccountsHubPanel({
             <div
               key={provider.provider_key}
               data-testid={`hub-provider-${provider.provider_key}`}
-              className="rounded-[8px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]"
+              className="rounded-[8px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <ProviderBrandIcon
+                  <CustomerProviderLogo
                     providerKey={provider.provider_key}
                     size="md"
                     className="mt-0.5"
@@ -526,32 +563,36 @@ export function ConnectedAccountsHubPanel({
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    data-testid={`hub-connect-${provider.provider_key}`}
-                    disabled={busyKey === provider.provider_key}
-                    onClick={() =>
-                      void handleConnectOAuth(
-                        provider.provider_key,
-                        provider.name,
-                      )
-                    }
-                    className="rounded bg-[#E32200] px-2.5 py-1 text-[11px] font-bold uppercase text-white hover:bg-[#94122C] disabled:opacity-50"
-                  >
-                    {busyKey === provider.provider_key
-                      ? "Connecting..."
-                      : "Connect"}
-                  </button>
-                  <button
-                    type="button"
+                <div className="flex flex-wrap gap-1.5">
+                  {canManageIntegrations && (
+                    <Button
+                      data-testid={`hub-connect-${provider.provider_key}`}
+                      loading={busyKey === provider.provider_key}
+                      loadingLabel="Connecting"
+                      onClick={() =>
+                        void handleConnectOAuth(
+                          provider.provider_key,
+                          provider.name,
+                        )
+                      }
+                      icon={<Plug />}
+                      size="sm"
+                      fullWidth
+                    >
+                      {busyKey === provider.provider_key ? "Connecting..." : "Connect"}
+                    </Button>
+                  )}
+                  <Button
                     onClick={() =>
                       onOpenProviderWorkspace(provider.provider_key)
                     }
-                    className="rounded bg-[#FBEEDB] px-2.5 py-1 text-[11px] font-bold uppercase text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                    icon={<ExternalLink />}
+                    variant="outline"
+                    size="sm"
+                    fullWidth
                   >
                     Open Tool
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -569,7 +610,7 @@ export function ConnectedAccountsHubPanel({
                 {provider.unsupported_capabilities.slice(0, 2).map((c) => (
                   <span
                     key={c}
-                    className="rounded bg-[#F3EFEA] px-1.5 py-0.5 text-[#756D65]"
+                    className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                   >
                     No {c.replaceAll("_", " ")}
                   </span>
@@ -581,41 +622,47 @@ export function ConnectedAccountsHubPanel({
                   Not connected yet.
                 </p>
               ) : (
-                <div className="mt-3 space-y-2 border-t border-[#E5DDD5] pt-3 dark:border-[#3A322C]">
+                <div className="mt-3 space-y-2 border-t border-[#CBD5E1] pt-3 dark:border-[#334155]">
                   {provider.connections.map((conn) => (
                     <div
                       key={conn.id}
-                      className="rounded bg-[#FAF8F5] p-2.5 text-xs dark:bg-[#1E1813]"
+                      className="rounded bg-[#F8FAFC] p-2.5 text-xs dark:bg-[#111827]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="font-bold">{conn.display_label}</p>
                           <p className="text-[11px] opacity-70">
-                            Sync: {conn.last_sync_success_at || "Pending"}
+                            Sync: {formatLocalTimestamp(conn.last_sync_success_at)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={conn.status} />
-                          <button
-                            type="button"
-                            disabled={busyKey === conn.id}
+                          <Button
+                            loading={busyKey === conn.id}
+                            loadingLabel="Checking"
                             onClick={() => void handleHealthCheck(conn.id)}
-                            className="rounded border px-2 py-0.5 text-[10px] font-bold hover:border-[#E32200]"
+                            icon={<HeartPulse />}
+                            variant="outline"
+                            size="sm"
                           >
                             Health
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDisconnectTarget({
-                                id: conn.id,
-                                label: conn.display_label,
-                              })
-                            }
-                            className="rounded border border-[#E32200]/50 px-2 py-0.5 text-[10px] font-bold text-[#E32200]"
-                          >
-                            Disconnect
-                          </button>
+                          </Button>
+                          {canManageIntegrations && (
+                            <Button
+                              onClick={() =>
+                                setDisconnectTarget({
+                                  id: conn.id,
+                                  label: conn.display_label,
+                                })
+                              }
+                              icon={<Unplug />}
+                              variant="outline"
+                              size="sm"
+                              className="border-[var(--brand-primary)]/50 text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white dark:border-[#2DD4BF]/50 dark:text-[#2DD4BF]"
+                            >
+                              Disconnect
+                            </Button>
+                          )}
                         </div>
                       </div>
 
@@ -624,7 +671,7 @@ export function ConnectedAccountsHubPanel({
                           {conn.external_accounts.map((acc) => (
                             <div
                               key={acc.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DDD5] bg-white px-2 py-1 text-[11px] dark:border-[#3A322C] dark:bg-[#100D08]"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] dark:border-[#334155] dark:bg-[var(--brand-ink)]"
                             >
                               <span>
                                 <strong>{acc.display_name}</strong> (
@@ -632,19 +679,21 @@ export function ConnectedAccountsHubPanel({
                                 {acc.mappings.length > 0 &&
                                   ` · Mapped: ${acc.mappings.map((m) => m.business_name).join(", ")}`}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setMapDraft({
-                                    connectionId: conn.id,
-                                    accountId: acc.id,
-                                    accountLabel: acc.display_name,
-                                  })
-                                }
-                                className="font-bold text-[#E32200] hover:underline"
-                              >
-                                Map Business
-                              </button>
+                              {canManageIntegrations && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setMapDraft({
+                                      connectionId: conn.id,
+                                      accountId: acc.id,
+                                      accountLabel: acc.display_name,
+                                    })
+                                  }
+                                  className="min-h-11 px-2 font-bold text-[var(--brand-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:text-[#2DD4BF] dark:focus-visible:ring-[#2DD4BF]"
+                                >
+                                  Map Business
+                                </button>
+                              )}
                             </div>
                           ))}
                         </div>

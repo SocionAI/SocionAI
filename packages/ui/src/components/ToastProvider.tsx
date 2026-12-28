@@ -58,12 +58,12 @@ export function ToastProvider({
           {toasts.map((toast) => {
             const toneClass =
               toast.tone === "error"
-                ? "border-[#E32200] bg-[#E32200] text-white"
+                ? "border-[#0F766E] bg-[#0F766E] text-white"
                 : toast.tone === "success"
                   ? "border-emerald-700 bg-emerald-700 text-white"
                   : toast.tone === "warning"
-                    ? "border-[#FF9408] bg-[#FF9408] text-[#100D08]"
-                    : "border-[#100D08]/20 bg-[#100D08] text-white dark:border-white/20 dark:bg-white dark:text-[#100D08]";
+                    ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
+                    : "border-[#0F172A]/20 bg-[#0F172A] text-white dark:border-white/20 dark:bg-white dark:text-[#0F172A]";
             return (
               <div
                 key={toast.id}

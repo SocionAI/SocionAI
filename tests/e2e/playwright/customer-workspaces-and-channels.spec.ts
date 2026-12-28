@@ -1,5 +1,6 @@
 import {
   attachRuntimeErrorGuard,
+  clickPortalNav,
   expect,
   registerCustomerPortalAccount,
   sensitivePortalOptions,
@@ -27,6 +28,12 @@ const CUSTOMER_WORKSPACES_AND_CHANNELS = [
   { id: "whatsapp", label: "WhatsApp" },
   { id: "google_ads", label: "Google Ads" },
   { id: "google_analytics", label: "Google Analytics (GA4)" },
+  { id: "marketing_score", label: "Marketing Score" },
+  { id: "ai_assistant", label: "AI Assistant & RAG" },
+  { id: "business_ops", label: "Bookings, Orders & Calls" },
+  { id: "telephony", label: "Cloud Telephony & Live Ops" },
+  { id: "white_label", label: "White-Label & Domain" },
+  { id: "support", label: "Support" },
 ] as const;
 
 test.describe("Customer Portal — Complete Coverage of Workspaces & All 9 Channel Panels", () => {
@@ -46,9 +53,8 @@ test.describe("Customer Portal — Complete Coverage of Workspaces & All 9 Chann
 
     for (const [idx, tab] of CUSTOMER_WORKSPACES_AND_CHANNELS.entries()) {
       await test.step(`${idx + 2}. Navigate to '${tab.label}', verify active nav state, non-empty workspace render, and zero horizontal overflow`, async () => {
+        await clickPortalNav(page, "customer-nav", tab.id);
         const navBtn = page.getByTestId(`customer-nav-${tab.id}`);
-        await expect(navBtn).toBeVisible();
-        await navBtn.click();
         await expect(navBtn).toHaveAttribute("aria-current", "page");
         await expect(page.locator("main")).toBeVisible();
         const noOverflow = await page.evaluate(

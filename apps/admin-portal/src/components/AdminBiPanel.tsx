@@ -1,7 +1,7 @@
 "use client";
 
-import type { AdminPlatformBiResponse } from "@damco/ts-types";
-import { BreakdownBarChart, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { AdminPlatformBiResponse } from "@socion/ts-types";
+import { BreakdownBarChart, DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -36,7 +36,7 @@ export function AdminBiPanel(): React.ReactElement {
             aria-label="Admin BI Period"
             value={preset}
             onChange={(e) => setPreset(e.target.value)}
-            className="rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
           >
             <option value="last_7d">Last 7 Days</option>
             <option value="last_30d">Last 30 Days</option>
@@ -55,21 +55,21 @@ export function AdminBiPanel(): React.ReactElement {
           <p className="text-sm opacity-75">Loading platform BI metrics...</p>
         ) : data ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-xs font-bold uppercase opacity-70">Organizations / Active</p>
               <p className="mt-1 text-2xl font-bold" data-testid="admin-bi-orgs">
                 {data.registered_organizations} / {data.active_tenants}
               </p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-xs font-bold uppercase opacity-70">Active Subscriptions</p>
               <p className="mt-1 text-2xl font-bold">{data.active_subscriptions}</p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-xs font-bold uppercase opacity-70">Connected Accounts</p>
               <p className="mt-1 text-2xl font-bold">{data.connected_social_accounts}</p>
             </div>
-            <div className="rounded-[8px] border border-[#E5DDD5] bg-[#FAF8F5] p-4 dark:border-[#3A322C] dark:bg-[#1E1813]">
+            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 dark:border-[#334155] dark:bg-[#111827]">
               <p className="text-xs font-bold uppercase opacity-70">Total Storage Used</p>
               <p className="mt-1 text-2xl font-bold">
                 {(data.storage_consumption_bytes / 1024).toFixed(1)} KB

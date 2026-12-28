@@ -1,6 +1,6 @@
-# GBS AI — Service Catalogue, Roles, Pages & Module Functional Guide
+# SocionAI — Service Catalogue, Roles, Pages & Module Functional Guide
 
-**Product Identity:** `GBS AI` (DAMCO Enterprise AI Business Growth & Marketing Automation Platform)  
+**Product Identity:** `SocionAI` (Enterprise Agentic AI for Social Marketing, Cloud Telephony & Revenue Growth)  
 **Architecture:** Polyglot Monorepo & Modular Monolith (`PostgreSQL 16` with `FORCE ROW LEVEL SECURITY`, `FastAPI`, `Celery + Redis`, `Next.js 15 / React 19`, `Expo SDK 58`)  
 **Scope:** Local `DEV` & Isolated Verification Reference (`QA` / `PROD` are strictly isolated and require separate release approval).
 
@@ -29,15 +29,15 @@
 > [!IMPORTANT]
 > These accounts exist **only** in `DEV` / `Sandbox` environments. Never use seeded DEV credentials in `QA` or `PROD`.
 
-| Portal | Role | Email | Password | Organization / Scope |
+| Portal / Mobile App | Role | Email | Password | Organization / Scope |
 | :--- | :--- | :--- | :--- | :--- |
-| **Customer Portal (`:3000`)** | `OWNER` (Standard Org) | `owner@damco.example.com` | `OwnerPass123!` | `DAMCO Demo Retail Group` — full tenant owner |
-| **Customer Portal (`:3000`)** | `ADMIN` (Standard Org) | `orgadmin@damco.example.com` | `OrgAdminPass123!` | `DAMCO Demo Retail Group` — org admin |
-| **Customer Portal (`:3000`)** | `MEMBER` (Standard Org) | `member@damco.example.com` | `MemberPass123!` | `DAMCO Demo Retail Group` — standard member |
-| **Customer Portal (`:3000`)** | `COLLABORATOR` (Standard Org) | `collaborator@damco.example.com` | `CollabPass123!` | `DAMCO Demo Retail Group` — external collaborator |
-| **Customer Portal (`:3000`)** | `VIEWER` (Standard Org) | `viewer@damco.example.com` | `ViewerPass123!` | `DAMCO Demo Retail Group` — read-only viewer |
-| **Partner Portal (`:3001`)** | `AGENCY OWNER` (Agency Org) | `agency@damco.example.com` | `AgencyPass123!` | `DAMCO Partner Agency` — multi-client partner/agency owner |
-| **Admin Console (`:3002`)** | `PLATFORM_ADMIN` (`ENTERPRISE OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Platform-wide administration (`is_platform_admin=True`) |
+| **Customer Portal (`:3000`) & `customer-{android,ios}-app`** | `OWNER` (Standard Org) | `owner@socionai.example.com` | `OwnerPass123!` | `SocionAI Demo Retail Group` — full tenant owner |
+| **Customer Portal (`:3000`) & `customer-{android,ios}-app`** | `ADMIN` (Standard Org) | `orgadmin@socionai.example.com` | `OrgAdminPass123!` | `SocionAI Demo Retail Group` — org admin |
+| **Customer Portal (`:3000`) & `customer-{android,ios}-app`** | `MEMBER` (Standard Org) | `member@socionai.example.com` | `MemberPass123!` | `SocionAI Demo Retail Group` — standard member |
+| **Customer Portal (`:3000`) & `customer-{android,ios}-app`** | `COLLABORATOR` (Standard Org) | `collaborator@socionai.example.com` | `CollabPass123!` | `SocionAI Demo Retail Group` — external collaborator |
+| **Customer Portal (`:3000`) & `customer-{android,ios}-app`** | `VIEWER` (Standard Org) | `viewer@socionai.example.com` | `ViewerPass123!` | `SocionAI Demo Retail Group` — read-only viewer |
+| **Partner Portal (`:3001`) & `partner-{android,ios}-app`** | `AGENCY OWNER` (Agency Org) | `agency@socionai.example.com` | `AgencyPass123!` | `SocionAI Partner Agency` — multi-client partner/agency owner |
+| **Admin Console (`:3002`) & `admin-{android,ios}-app`** | `PLATFORM_ADMIN` (`ENTERPRISE OWNER`) | `admin@socionai.example.com` | `AdminPass123!` | Platform-wide administration (`is_platform_admin=True`) |
 
 ---
 
@@ -54,6 +54,9 @@
 | `jobs_integrations` | **Jobs, Integrations & Usage** | Operations | Background job monitor, integration health matrix, and tenant usage metering |
 | `automations` | **Automation Monitoring** | Operations | Cross-tenant workflow/run aggregate counts (`Refresh totals`, no PII leakage) |
 | `ops` | **Monitoring, Tests & Users** | Operations | Platform operational diagnostics, test-run telemetry, and user directory |
+| `brand_studio` | **Brand, Theme & Navigation** | Governance | Centralised Admin Brand Studio (`SocionAI` identity, logos, palette, typography, navigation schema, Draft/Publish/Rollback, IP licenses) |
+| `cms_pages` | **Dynamic Pages & CMS** | Governance | 11 managed pages (`landing`, `pricing`, `features`, `faq`, `contact`, `terms`, `privacy`, `cookies`, `onboarding`, `maintenance`, `announcements`) with SEO & versioning |
+| `service_registry` | **Pluggable Service Registry** | AI & Creative | Live Admin enable/disable/default switching for Telephony, AI, Payment, and Messaging providers |
 | `security_audit` | **Security & Audit** | Governance | Immutable audit logs, RBAC policy verification, token/vault security posture |
 | `releases` | **Releases, Approvals & Deploy** | Governance | Release registration, `DEV`/`QA`/`PROD` promotion gates, environment locks |
 | `support_dr` | **Support, SLA, DR & Config** | Governance | Support ticket queue, SLA tracking, backup/DR readiness, runtime config, and **Dynamic Top Banner** (`PUT /api/v1/platform/banner` for Environment / Notification / Coupon across tiers) |
@@ -90,6 +93,8 @@
 | `calendar` | **Content Calendar** | Studio & Ops | Calendar views, composer modal, publishing queue, publishing history |
 | `approvals` | **Content Approvals** | Studio & Ops | 8-category approval inbox, review drawer, delegations, guarded bulk actions |
 | `inbox` | **Unified Inbox** | Studio & Ops | 3-panel omnichannel inbox, internal notes, AI reply drafts, review analytics |
+| `telephony` | **Cloud Telephony & Live Ops** | Studio & Ops | Floating WebRTC Softphone, call logs with masked numbers & AI sentiment, `User Live Status`, DID & Sticky Agent routing |
+| `white_label` | **White-Label & Domain** | Account | Org-level custom domain, logos, and theme overrides (PostgreSQL RLS isolated) |
 | `gbp` | **Google Business** | Channels | Verified locations, GBP posts, reviews & replies |
 | `meta` | **Meta Social** | Channels | Facebook Pages & Instagram Business publishing, container polling, insights |
 | `linkedin` | **LinkedIn** | Channels | Organization pages, posts, engagement analytics |
@@ -138,7 +143,7 @@ Expo SDK 58 + Expo Router + NativeWind:
 
 ## 7. Backend Modules (`apps/backend/app/modules/`)
 
-`ai_engine`, `analytics`, `approvals`, `automation` (including `agent_orchestrator.py`), `billing`, `business`, `campaigns`, `creative_studio`, `crm`, `health`, `identity`, `inbox`, `integrations`, `notifications`, `platform_ops`, `publishing`, `sample_jobs`, `seo`, `tenancy`.
+`ai_engine`, `analytics`, `approvals`, `automation` (including `agent_orchestrator.py`), `billing`, `branding` (`service_registry.py`), `business`, `campaigns`, `cms`, `creative_studio`, `crm`, `health`, `identity`, `inbox`, `integrations`, `notifications`, `platform_ops`, `publishing`, `sample_jobs`, `seo`, `telephony`, `tenancy`.
 
 ---
 

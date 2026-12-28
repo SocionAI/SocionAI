@@ -6,7 +6,7 @@ import {
   PulseCard,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -79,11 +79,11 @@ export function EngagementOpsPanel(): React.ReactElement {
 
   // IVR queue form
   const [queueName, setQueueName] = useState("");
-  const [greeting, setGreeting] = useState("This call may be recorded. How can we help?");
+  const greeting = "This call may be recorded. How can we help?";
   const [consentRequired, setConsentRequired] = useState(true);
   const [voiceAi, setVoiceAi] = useState(false);
 
-  const enabled = Boolean(user && accessToken && activeOrgId);
+  const enabled = Boolean(user && activeOrgId);
 
   const ticketsQuery = useQuery({
     queryKey: ["eng-tickets", activeOrgId],
@@ -189,7 +189,7 @@ export function EngagementOpsPanel(): React.ReactElement {
                 <option value="NORMAL">Normal</option>
                 <option value="HIGH">High</option>
               </select>
-              <button type="submit" className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white">
+              <button type="submit" className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white">
                 Create Ticket
               </button>
             </div>
@@ -253,7 +253,7 @@ export function EngagementOpsPanel(): React.ReactElement {
               rows={2}
               className="w-full rounded border bg-transparent px-2.5 py-1.5"
             />
-            <button type="submit" className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white">
+            <button type="submit" className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white">
               Publish Article
             </button>
           </form>
@@ -314,7 +314,7 @@ export function EngagementOpsPanel(): React.ReactElement {
                 className="rounded border bg-transparent px-2.5 py-1.5"
               />
             </div>
-            <button type="submit" className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white">
+            <button type="submit" className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white">
               Sync Listing
             </button>
           </form>
@@ -385,7 +385,7 @@ export function EngagementOpsPanel(): React.ReactElement {
                 className="rounded border bg-transparent px-2 py-1.5"
               />
             </div>
-            <button type="submit" className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white">
+            <button type="submit" className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white">
               Add Availability
             </button>
           </form>

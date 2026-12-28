@@ -1,5 +1,5 @@
-import type { AutomationAdminOverviewDTO } from "@damco/ts-types";
-import { ApiClientError, type RequestOptions } from "@damco/ui";
+import type { AutomationAdminOverviewDTO } from "@socion/ts-types";
+import { ApiClientError, type RequestOptions } from "@socion/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

@@ -6,10 +6,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.authorization import Permission, PermissionDeniedException
 from app.core.database import bind_organization_context
 from app.core.exceptions import (
     ResourceNotFoundException,
@@ -17,6 +19,7 @@ from app.core.exceptions import (
 )
 from app.core.security import generate_invitation_token, hash_token
 from app.modules.identity.models import User
+from app.modules.tenancy.grant_policy import require_member_authority, require_role_grant
 from app.modules.tenancy.models import (
     AccessRequestStatus,
     AgencyAccessRequest,
@@ -56,6 +59,54 @@ from app.modules.tenancy.schemas import (
 async def _bind_organization_transaction(db: AsyncSession, organization_id: uuid.UUID) -> None:
     """Bind a trusted organization for the current transaction and later session work."""
     await bind_organization_context(db, organization_id)
+
+
+async def _lock_active_organization(db: AsyncSession, org_id: uuid.UUID) -> Organization:
+    """Serialize grant writes on the organization before locking child rows.
+
+    NO KEY UPDATE still allows ordinary foreign-key references to this organization.
+    Refresh ORM state since authorization dependencies may have read it before the lock.
+    """
+    stmt = (
+        select(Organization)
+        .where(Organization.id == org_id, Organization.is_deleted.is_(False))
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    org = (await db.execute(stmt)).scalar_one_or_none()
+    if org is None or org.status != OrgStatus.ACTIVE.value:
+        raise ValidationException("Organization is no longer active.")
+    return org
+
+
+async def _lock_membership(
+    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID
+) -> OrganizationMembership | None:
+    stmt = (
+        select(OrganizationMembership)
+        .where(
+            OrganizationMembership.organization_id == org_id,
+            OrganizationMembership.user_id == user_id,
+        )
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def _lock_grantor(
+    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID
+) -> OrganizationMembership | None:
+    # The recipient authenticates acceptance, but the issuer must still be an active user.
+    # FOR SHARE prevents account-state updates until the grant commits.
+    user_stmt = (
+        select(User.id)
+        .where(User.id == user_id, User.is_active.is_(True), User.is_deleted.is_(False))
+        .with_for_update(read=True)
+    )
+    if (await db.execute(user_stmt)).scalar_one_or_none() is None:
+        return None
+    return await _lock_membership(db, org_id, user_id)
 
 
 # ── Audit Service Helper ───────────────────────────────────────────────────────
@@ -256,33 +307,22 @@ async def transfer_organization_ownership(
     current_owner: User,
 ) -> Organization:
     """Transfers organization primary ownership to another active member."""
-    org = await get_organization_by_id(db, org_id)
-
-    # 1. Verify target user is an active member
-    target_mem_stmt = select(OrganizationMembership).where(
-        OrganizationMembership.organization_id == org_id,
-        OrganizationMembership.user_id == dto.new_owner_user_id,
-        OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+    org = await _lock_active_organization(db, org_id)
+    curr_mem = require_member_authority(
+        await _lock_grantor(db, org_id, current_owner.id), Permission.ORG_TRANSFER_OWNERSHIP
     )
-    target_mem_res = await db.execute(target_mem_stmt)
-    target_mem = target_mem_res.scalar_one_or_none()
-    if not target_mem:
+    if curr_mem.role != MemberRole.OWNER.value:
+        raise PermissionDeniedException(Permission.ORG_TRANSFER_OWNERSHIP.value)
+    target_mem = await _lock_membership(db, org_id, dto.new_owner_user_id)
+    if target_mem is None or target_mem.status != MembershipStatus.ACTIVE.value:
         raise ValidationException("New owner must be an active member of this organization.")
+    if target_mem.role not in {role.value for role in MemberRole if role != MemberRole.OWNER}:
+        raise ValidationException("New owner must have a known non-owner organization role.")
 
-    # 2. Demote current owner to ADMIN
-    curr_mem_stmt = select(OrganizationMembership).where(
-        OrganizationMembership.organization_id == org_id,
-        OrganizationMembership.user_id == current_owner.id,
-    )
-    curr_mem_res = await db.execute(curr_mem_stmt)
-    curr_mem = curr_mem_res.scalar_one_or_none()
-    if curr_mem:
-        curr_mem.role = MemberRole.ADMIN.value
-
-    # 3. Promote target member to OWNER
+    curr_mem.role = MemberRole.ADMIN.value
     target_mem.role = MemberRole.OWNER.value
 
-    # 4. Record ownership history
+    # Record the ownership swap in the same transaction.
     history = OrganizationOwnershipHistory(
         organization_id=org.id,
         previous_owner_id=current_owner.id,
@@ -353,19 +393,12 @@ async def update_member_role(
     actor: User,
 ) -> OrganizationMembership:
     """Updates the role of an organization member."""
-    stmt = select(OrganizationMembership).where(
-        OrganizationMembership.organization_id == org_id,
-        OrganizationMembership.user_id == target_user_id,
-    )
-    res = await db.execute(stmt)
-    mem = res.scalar_one_or_none()
-    if not mem:
+    await _lock_active_organization(db, org_id)
+    grantor = await _lock_grantor(db, org_id, actor.id)
+    mem = await _lock_membership(db, org_id, target_user_id)
+    require_role_grant(grantor, Permission.MEMBERS_MANAGE, new_role, target=mem)
+    if mem is None:
         raise ResourceNotFoundException("Membership record not found.")
-
-    if mem.role == MemberRole.OWNER.value:
-        raise ValidationException(
-            "Cannot change the role of the organization owner directly. Use ownership transfer."
-        )
 
     old_role = mem.role
     mem.role = new_role
@@ -392,12 +425,9 @@ async def remove_member(
     actor: User,
 ) -> None:
     """Removes a member from an organization."""
-    stmt = select(OrganizationMembership).where(
-        OrganizationMembership.organization_id == org_id,
-        OrganizationMembership.user_id == target_user_id,
-    )
-    res = await db.execute(stmt)
-    mem = res.scalar_one_or_none()
+    await _lock_active_organization(db, org_id)
+    require_member_authority(await _lock_grantor(db, org_id, actor.id), Permission.MEMBERS_REMOVE)
+    mem = await _lock_membership(db, org_id, target_user_id)
     if not mem:
         raise ResourceNotFoundException("Membership not found.")
 
@@ -406,6 +436,17 @@ async def remove_member(
 
     mem.status = MembershipStatus.REVOKED.value
     mem.updated_at = datetime.now(timezone.utc)
+
+    # Removing a grantor invalidates outstanding grants even if they rejoin later.
+    await db.execute(
+        update(OrganizationInvitation)
+        .where(
+            OrganizationInvitation.organization_id == org_id,
+            OrganizationInvitation.invited_by == target_user_id,
+            OrganizationInvitation.status == InvitationStatus.PENDING.value,
+        )
+        .values(status=InvitationStatus.REVOKED.value, updated_at=mem.updated_at)
+    )
 
     # Also remove from any teams within this organization
     team_del_stmt = delete(TeamMembership).where(
@@ -434,6 +475,9 @@ async def create_invitation(
     actor: User,
 ) -> tuple[OrganizationInvitation, str]:
     """Generates a secure cryptographically hashed invitation."""
+    await _lock_active_organization(db, org_id)
+    grantor = await _lock_grantor(db, org_id, actor.id)
+    require_role_grant(grantor, Permission.MEMBERS_INVITE, dto.role)
     email_clean = dto.email.lower().strip()
 
     # Check if user is already an active member
@@ -442,16 +486,12 @@ async def create_invitation(
     existing_user = check_user_res.scalar_one_or_none()
 
     if existing_user:
-        check_mem_stmt = select(OrganizationMembership).where(
-            OrganizationMembership.organization_id == org_id,
-            OrganizationMembership.user_id == existing_user.id,
-            OrganizationMembership.status == MembershipStatus.ACTIVE.value,
-        )
-        mem_res = await db.execute(check_mem_stmt)
-        if mem_res.scalar_one_or_none():
+        target = await _lock_membership(db, org_id, existing_user.id)
+        if target is not None and target.status == MembershipStatus.ACTIVE.value:
             raise ValidationException(
                 f"User {email_clean} is already an active member of this organization."
             )
+        require_role_grant(grantor, Permission.MEMBERS_INVITE, dto.role, target=target)
 
     # Check duplicate pending invitation
     pending_stmt = select(OrganizationInvitation).where(
@@ -515,37 +555,53 @@ async def accept_invitation(
     user: User,
 ) -> OrganizationMembership:
     """Accepts a single-use organization invitation using raw token."""
-    token_hash = hash_token(raw_token)
-    stmt = select(OrganizationInvitation).where(
-        OrganizationInvitation.token_hash == token_hash,
-    )
-    res = await db.execute(stmt)
-    invite = res.scalar_one_or_none()
-
-    if not invite:
+    token_match = OrganizationInvitation.token_hash == hash_token(raw_token)
+    # Discover the tenant without taking a child lock before the organization lock.
+    # Read scalar columns so this lookup cannot reuse a stale ORM invitation.
+    discovery = select(
+        OrganizationInvitation.id,
+        OrganizationInvitation.organization_id,
+        OrganizationInvitation.email,
+        OrganizationInvitation.invited_by,
+        OrganizationInvitation.role,
+    ).where(token_match)
+    original = (await db.execute(discovery)).one_or_none()
+    if original is None:
         raise ResourceNotFoundException("Invalid invitation token.")
+    invite_id, org_id, email, inviter_id, role = original
+    if email.lower() != user.email.lower():
+        raise ValidationException("Invitation was issued to a different email address.")
 
+    await _lock_active_organization(db, org_id)
+    invite = await _lock_invitation(
+        db,
+        token_match,
+        OrganizationInvitation.id == invite_id,
+        OrganizationInvitation.organization_id == org_id,
+    )
+    if invite is None or (invite.email, invite.invited_by, invite.role) != (
+        email,
+        inviter_id,
+        role,
+    ):
+        raise ValidationException("Invitation changed. Request a new invitation.")
     if invite.status != InvitationStatus.PENDING.value:
         raise ValidationException(f"Invitation cannot be accepted. Current status: {invite.status}")
-
-    if invite.expires_at < datetime.now(timezone.utc):
+    # Only the locked pending invitation and its authenticated recipient establish this boundary.
+    await _bind_organization_transaction(db, org_id)
+    grantor = await _lock_grantor(db, org_id, inviter_id)
+    mem = await _lock_membership(db, org_id, user.id)
+    if invite.expires_at <= datetime.now(timezone.utc):
         invite.status = InvitationStatus.EXPIRED.value
         await db.commit()
         raise ValidationException("This invitation has expired.")
 
-    if invite.email.lower() != user.email.lower():
-        raise ValidationException("Invitation was issued to a different email address.")
-
-    # The invitation and authenticated recipient establish this new membership boundary.
-    await _bind_organization_transaction(db, invite.organization_id)
-
-    # Check for existing membership record
-    mem_stmt = select(OrganizationMembership).where(
-        OrganizationMembership.organization_id == invite.organization_id,
-        OrganizationMembership.user_id == user.id,
-    )
-    mem_res = await db.execute(mem_stmt)
-    mem = mem_res.scalar_one_or_none()
+    require_role_grant(grantor, Permission.MEMBERS_INVITE, role, target=mem)
+    if mem is not None and mem.status in (
+        MembershipStatus.ACTIVE.value,
+        MembershipStatus.SUSPENDED.value,
+    ):
+        raise ValidationException("An invitation cannot replace an active or suspended membership.")
 
     if mem:
         mem.status = MembershipStatus.ACTIVE.value
@@ -577,19 +633,31 @@ async def accept_invitation(
     return mem
 
 
+async def _lock_invitation(
+    db: AsyncSession, *criteria: ColumnElement[bool]
+) -> OrganizationInvitation | None:
+    stmt = (
+        select(OrganizationInvitation)
+        .where(*criteria)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
 async def reject_invitation(
     db: AsyncSession,
     raw_token: str,
     user: User,
 ) -> None:
     """Rejects an invitation."""
-    token_hash = hash_token(raw_token)
-    stmt = select(OrganizationInvitation).where(
-        OrganizationInvitation.token_hash == token_hash,
+    # Only this invitation row is locked; rejection does not acquire parent locks.
+    invite = await _lock_invitation(
+        db,
+        OrganizationInvitation.token_hash == hash_token(raw_token),
+        func.lower(OrganizationInvitation.email) == user.email.lower(),
     )
-    res = await db.execute(stmt)
-    invite = res.scalar_one_or_none()
-    if not invite or invite.status != InvitationStatus.PENDING.value:
+    if invite is None or invite.status != InvitationStatus.PENDING.value:
         raise ResourceNotFoundException("Valid pending invitation not found.")
 
     invite.status = InvitationStatus.REJECTED.value
@@ -604,14 +672,17 @@ async def revoke_invitation(
     actor: User,
 ) -> None:
     """Revokes a pending invitation."""
-    stmt = select(OrganizationInvitation).where(
-        OrganizationInvitation.id == invite_id,
-        OrganizationInvitation.organization_id == org_id,
+    await _lock_active_organization(db, org_id)
+    require_member_authority(await _lock_grantor(db, org_id, actor.id), Permission.MEMBERS_INVITE)
+    invite = await _lock_invitation(
+        db, OrganizationInvitation.id == invite_id, OrganizationInvitation.organization_id == org_id
     )
-    res = await db.execute(stmt)
-    invite = res.scalar_one_or_none()
-    if not invite:
+    if invite is None:
         raise ResourceNotFoundException("Invitation not found.")
+    if invite.status == InvitationStatus.REVOKED.value:
+        return
+    if invite.status != InvitationStatus.PENDING.value:
+        raise ValidationException("Only pending invitations can be revoked.")
 
     invite.status = InvitationStatus.REVOKED.value
     invite.updated_at = datetime.now(timezone.utc)
@@ -1208,8 +1279,6 @@ async def ensure_org_owner_or_platform_admin(
     )
     mem = (await db.execute(stmt)).scalar_one_or_none()
     if not mem:
-        from app.core.authorization import PermissionDeniedException
-
         raise PermissionDeniedException("org:suspend")
     await _bind_organization_transaction(db, organization_id)
 

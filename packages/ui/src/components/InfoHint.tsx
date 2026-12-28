@@ -112,7 +112,7 @@ export function InfoHint({
             return next;
           });
         }}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#100D08]/20 bg-[#FAF8F5] text-[11px] font-extrabold text-[#100D08]/75 transition-colors hover:border-[#E32200] hover:bg-[#FBEEDB] hover:text-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] dark:border-white/20 dark:bg-[#26201A] dark:text-white/80 dark:hover:border-[#FF9408] dark:hover:text-[#FF9408]"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#0F172A]/20 bg-[#F8FAFC] text-[11px] font-extrabold text-[#0F172A]/75 transition-colors hover:border-[#0F766E] hover:bg-[#F0FDFA] hover:text-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-white/20 dark:bg-[#1E293B] dark:text-white/80 dark:hover:border-[#F59E0B] dark:hover:text-[#F59E0B]"
       >
         <span aria-hidden="true">?</span>
       </button>
@@ -123,12 +123,12 @@ export function InfoHint({
           role="dialog"
           aria-labelledby={titleId}
           data-testid="info-hint-popover"
-          className="absolute left-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),22rem)] rounded-[10px] border border-[#100D08]/15 bg-white p-3.5 text-left shadow-xl dark:border-white/15 dark:bg-[#181410]"
+          className="absolute left-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),22rem)] rounded-[10px] border border-[#0F172A]/15 bg-white p-3.5 text-left shadow-xl dark:border-white/15 dark:bg-[#090D16]"
         >
-          <div className="flex items-start justify-between gap-2 border-b border-[#100D08]/10 pb-2 dark:border-white/10">
+          <div className="flex items-start justify-between gap-2 border-b border-[#0F172A]/10 pb-2 dark:border-white/10">
             <h3
               id={titleId}
-              className="text-xs font-extrabold tracking-wide text-[#100D08] uppercase dark:text-white"
+              className="text-xs font-extrabold tracking-wide text-[#0F172A] uppercase dark:text-white"
             >
               {label}
             </h3>
@@ -140,30 +140,30 @@ export function InfoHint({
                 setPinned(false);
                 triggerRef.current?.focus();
               }}
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-bold text-[#100D08]/60 hover:bg-[#FBEEDB] hover:text-[#100D08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] dark:text-white/60 dark:hover:bg-[#26201A] dark:hover:text-white"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-bold text-[#0F172A]/60 hover:bg-[#F0FDFA] hover:text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white/60 dark:hover:bg-[#1E293B] dark:hover:text-white"
             >
               ×
             </button>
           </div>
-          <dl className="mt-2.5 space-y-2 text-xs leading-relaxed text-[#100D08]/85 dark:text-white/85">
+          <dl className="mt-2.5 space-y-2 text-xs leading-relaxed text-[#0F172A]/85 dark:text-white/85">
             <div>
-              <dt className="font-bold text-[#94122C] dark:text-[#FF9408]">What</dt>
+              <dt className="font-bold text-[#134E4A] dark:text-[#F59E0B]">What</dt>
               <dd>{spec.what}</dd>
             </div>
             <div>
-              <dt className="font-bold text-[#94122C] dark:text-[#FF9408]">When</dt>
+              <dt className="font-bold text-[#134E4A] dark:text-[#F59E0B]">When</dt>
               <dd>{spec.when}</dd>
             </div>
             <div>
-              <dt className="font-bold text-[#94122C] dark:text-[#FF9408]">Why</dt>
+              <dt className="font-bold text-[#134E4A] dark:text-[#F59E0B]">Why</dt>
               <dd>{spec.why}</dd>
             </div>
             {spec.formula ? (
               <div>
-                <dt className="font-bold text-[#94122C] dark:text-[#FF9408]">
+                <dt className="font-bold text-[#134E4A] dark:text-[#F59E0B]">
                   Calculation / Formula
                 </dt>
-                <dd className="mt-1 rounded-[6px] border border-[#100D08]/10 bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px] text-[#100D08] dark:border-white/10 dark:bg-[#26201A] dark:text-white">
+                <dd className="mt-1 rounded-[6px] border border-[#0F172A]/10 bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-[11px] text-[#0F172A] dark:border-white/10 dark:bg-[#1E293B] dark:text-white">
                   {spec.formula}
                 </dd>
               </div>

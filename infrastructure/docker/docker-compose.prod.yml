@@ -21,10 +21,40 @@ services:
   migrate:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for PROD migrations}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p3
+    container_name: damco_prod_pgbouncer
+    restart: unless-stopped
+    environment:
+      DB_USER: ${APP_POSTGRES_USER:-gbs_app}
+      DB_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-marketing_platform_prod}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "200"
+      DEFAULT_POOL_SIZE: "25"
+      AUTH_TYPE: scram-sha-256
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    networks:
+      - marketing-network
 
   backend:
     container_name: damco_prod_backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2.00"
+          memory: 2G
     environment:
       ENVIRONMENT: production
       RELEASE_CHANNEL: prod
@@ -41,6 +71,11 @@ services:
 
   worker:
     container_name: damco_prod_worker
+    deploy:
+      resources:
+        limits:
+          cpus: "2.00"
+          memory: 2G
     environment:
       ENVIRONMENT: production
       RELEASE_CHANNEL: prod
@@ -55,6 +90,11 @@ services:
 
   beat:
     container_name: damco_prod_beat
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
     environment:
       ENVIRONMENT: production
       RELEASE_CHANNEL: prod
@@ -79,6 +119,14 @@ services:
       args:
         NEXT_PUBLIC_APP_ENV: PROD
     container_name: damco_prod_web_customer
+    environment:
+      NEXT_PUBLIC_APP_ENV: PROD
+
+  partner-portal:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: PROD
+    container_name: damco_prod_partner_portal
     environment:
       NEXT_PUBLIC_APP_ENV: PROD
 

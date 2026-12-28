@@ -1,7 +1,7 @@
 "use client";
 
-import type { AgencyDashboardSummaryDTO } from "@damco/ts-types";
-import { DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { AgencyDashboardSummaryDTO } from "@socion/ts-types";
+import { DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -50,7 +50,7 @@ export function AgencyDashboardPanel({
           <button
             type="button"
             onClick={() => onNavigate("workspace")}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)]"
           >
             Manage Client Requests
           </button>
@@ -74,7 +74,7 @@ export function AgencyDashboardPanel({
             <button
               type="button"
               onClick={() => onNavigate("workspace")}
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white"
             >
               Go to Workspace & Team
             </button>
@@ -82,13 +82,13 @@ export function AgencyDashboardPanel({
         ) : data ? (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[8px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Total Client Relationships
                 </p>
                 <p className="mt-1 text-2xl font-bold">{data.portfolio_totals.total_clients}</p>
               </div>
-              <div className="rounded-[8px] border border-[#E5DDD5] bg-white p-4 dark:border-[#3A322C] dark:bg-[#100D08]">
+              <div className="rounded-[8px] border border-[#CBD5E1] bg-white p-4 dark:border-[#334155] dark:bg-[var(--brand-ink)]">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
                   Active Delegations
                 </p>
@@ -141,7 +141,7 @@ export function AgencyDashboardPanel({
                         <button
                           type="button"
                           onClick={() => void switchToOrg(client.client_org_id)}
-                          className="rounded bg-[#E32200] px-2.5 py-1 text-[11px] font-bold text-white"
+                          className="rounded bg-[var(--brand-primary)] px-2.5 py-1 text-[11px] font-bold text-white"
                         >
                           Switch Context
                         </button>

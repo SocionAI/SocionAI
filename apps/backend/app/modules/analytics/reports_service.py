@@ -810,14 +810,14 @@ async def execute_scheduled_report_now(
     for rec in recipients:
         req = EmailSendRequest(
             to_email=rec.email,
-            subject=f"[GBS AI Report] {sched.name} ({execution.export_format})",
+            subject=f"[SocionAI Report] {sched.name} ({execution.export_format})",
             body_text=(
-                f"Your scheduled GBS AI analytics report '{sched.name}' is attached.\n"
+                f"Your scheduled SocionAI analytics report '{sched.name}' is attached.\n"
                 f"Format: {execution.export_format} | File: {execution.filename}\n"
                 f"SHA-256: {execution.checksum_sha256}"
             ),
             body_html=(
-                f"<p>Your scheduled <strong>GBS AI</strong> analytics report "
+                f"<p>Your scheduled <strong>SocionAI</strong> analytics report "
                 f"<strong>{sched.name}</strong> is attached.</p>"
                 f"<p>Format: {execution.export_format} &middot; Rows: {execution.row_count}</p>"
             ),

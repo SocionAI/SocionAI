@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, apiRequest } from "@damco/ui";
+import { Button, PulseCard, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
@@ -52,13 +52,13 @@ interface AssistantReplyDTO {
 }
 
 const ASSISTANT_MODES = [
-  { id: "help", label: "AI Help Assistant", desc: "General workspace guidance", icon: <Bot className="h-4 w-4 text-[#E32200]" /> },
-  { id: "knowledge_search", label: "AI Knowledge Search", desc: "Query uploaded RAG docs", icon: <BookOpen className="h-4 w-4 text-[#E32200]" /> },
-  { id: "faq", label: "AI FAQ Assistant", desc: "Instant billing & platform FAQ", icon: <HelpCircle className="h-4 w-4 text-[#E32200]" /> },
-  { id: "document_search", label: "AI Document Search", desc: "Scan contracts & briefs", icon: <FileSearch className="h-4 w-4 text-[#E32200]" /> },
-  { id: "recommendations", label: "Recommendation Engine", desc: "Growth & campaign tips", icon: <Sparkles className="h-4 w-4 text-[#E32200]" /> },
-  { id: "appointments", label: "Appointment Assistant", desc: "Schedule & booking help", icon: <Calendar className="h-4 w-4 text-[#E32200]" /> },
-  { id: "support", label: "AI Support Assistant", desc: "Troubleshoot & draft tickets", icon: <LifeBuoy className="h-4 w-4 text-[#E32200]" /> },
+  { id: "help", label: "AI Help Assistant", desc: "General workspace guidance", icon: <Bot className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "knowledge_search", label: "AI Knowledge Search", desc: "Query uploaded RAG docs", icon: <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "faq", label: "AI FAQ Assistant", desc: "Instant billing & platform FAQ", icon: <HelpCircle className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "document_search", label: "AI Document Search", desc: "Scan contracts & briefs", icon: <FileSearch className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "recommendations", label: "Recommendation Engine", desc: "Growth & campaign tips", icon: <Sparkles className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "appointments", label: "Appointment Assistant", desc: "Schedule & booking help", icon: <Calendar className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "support", label: "AI Support Assistant", desc: "Troubleshoot & draft tickets", icon: <LifeBuoy className="h-4 w-4 text-[var(--brand-primary)]" /> },
 ];
 
 export function AiAssistantStudioPanel(): React.ReactElement {
@@ -206,8 +206,8 @@ export function AiAssistantStudioPanel(): React.ReactElement {
               onClick={() => setSection(tab.id)}
               className={`inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 section === tab.id
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               {tab.icon}
@@ -227,11 +227,11 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                 onClick={() => setMode(m.id)}
                 className={`flex flex-col items-start rounded-[10px] border p-3 text-left transition-colors ${
                   mode === m.id
-                    ? "border-[#E32200] bg-[#FBEEDB]/70 dark:bg-[#26201A]"
-                    : "border-[#100D08]/10 bg-white hover:border-[#E32200]/50 dark:border-white/10 dark:bg-[#181410]"
+                    ? "border-[var(--brand-primary)] bg-[#F0FDFA]/70 dark:bg-[#1E293B]"
+                    : "border-[var(--brand-ink)]/10 bg-white hover:border-[var(--brand-primary)]/50 dark:border-white/10 dark:bg-[#090D16]"
                 }`}
               >
-                <div className="rounded-[6px] bg-[#E32200]/10 p-1.5">{m.icon}</div>
+                <div className="rounded-[6px] bg-[var(--brand-primary)]/10 p-1.5">{m.icon}</div>
                 <p className="mt-2 text-xs font-extrabold">{m.label}</p>
                 <p className="mt-0.5 text-[11px] opacity-70">{m.desc}</p>
               </button>
@@ -245,7 +245,7 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                   aria-label="Ground with Knowledge Base"
                   value={selectedKbId}
                   onChange={(e) => setSelectedKbId(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
                 >
                   <option value="">No Knowledge Base (General / FAQ)</option>
                   {kbs.map((kb) => (
@@ -259,20 +259,21 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask a question or search your knowledge base..."
-                  className="min-w-[220px] flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                  className="min-w-[220px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
                 />
-                <button
-                  type="button"
-                  disabled={!question.trim() || chatMutation.isPending}
+                <Button
+                  disabled={!question.trim()}
+                  loading={chatMutation.isPending}
+                  loadingLabel="Asking"
                   onClick={() => chatMutation.mutate()}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold text-white hover:bg-[#94122C] disabled:opacity-50"
+                  icon={<Send />}
+                  size="sm"
                 >
-                  <Send className="h-3.5 w-3.5" />
                   Ask AI
-                </button>
+                </Button>
               </div>
               {chatReply ? (
-                <div className="rounded-[8px] border border-[#100D08]/10 bg-[#FAF8F5] p-4 text-xs whitespace-pre-wrap dark:border-white/10 dark:bg-[#26201A]">
+                <div className="rounded-[8px] border border-[var(--brand-ink)]/10 bg-[#F8FAFC] p-4 text-xs whitespace-pre-wrap dark:border-white/10 dark:bg-[#1E293B]">
                   {chatReply.reply}
                 </div>
               ) : null}
@@ -290,23 +291,25 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                 value={kbName}
                 onChange={(e) => setKbName(e.target.value)}
                 placeholder="Knowledge Base Name (e.g., Product Playbook)"
-                className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
               />
               <input
                 type="text"
                 value={kbDesc}
                 onChange={(e) => setKbDesc(e.target.value)}
                 placeholder="Description"
-                className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
               />
-              <button
-                type="button"
-                disabled={kbName.trim().length < 2 || createKbMutation.isPending}
+              <Button
+                disabled={kbName.trim().length < 2}
+                loading={createKbMutation.isPending}
+                loadingLabel="Creating"
                 onClick={() => createKbMutation.mutate()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold text-white hover:bg-[#94122C] disabled:opacity-50"
+                icon={<Database />}
+                size="sm"
               >
                 Create Knowledge Base
-              </button>
+              </Button>
 
               <div className="space-y-2 pt-2">
                 {kbs.map((kb) => (
@@ -316,8 +319,8 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                     onClick={() => setSelectedKbId(kb.id)}
                     className={`flex w-full items-center justify-between rounded-[8px] border p-3 text-left text-xs ${
                       selectedKbId === kb.id
-                        ? "border-[#E32200] bg-[#FBEEDB]/60 dark:bg-[#26201A]"
-                        : "border-[#100D08]/10 dark:border-white/10"
+                        ? "border-[var(--brand-primary)] bg-[#F0FDFA]/60 dark:bg-[#1E293B]"
+                        : "border-[var(--brand-ink)]/10 dark:border-white/10"
                     }`}
                   >
                     <span className="font-bold">{kb.name}</span>
@@ -338,26 +341,29 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
                   placeholder="Document Title"
-                  className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
                 />
                 <textarea
                   rows={4}
                   value={docText}
                   onChange={(e) => setDocText(e.target.value)}
                   placeholder="Paste document content to chunk and index..."
-                  className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
                 />
-                <button
-                  type="button"
-                  disabled={docTitle.trim().length < 2 || docText.trim().length < 10 || ingestDocMutation.isPending}
+                <Button
+                  disabled={docTitle.trim().length < 2 || docText.trim().length < 10}
+                  loading={ingestDocMutation.isPending}
+                  loadingLabel="Indexing"
                   onClick={() => ingestDocMutation.mutate()}
-                  className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                  icon={<BookOpen />}
+                  variant="dark"
+                  size="sm"
                 >
                   Index Document
-                </button>
+                </Button>
                 <div className="space-y-1.5 pt-2">
                   {(docsQuery.data ?? []).map((doc) => (
-                    <div key={doc.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10">
+                    <div key={doc.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10">
                       <span className="font-semibold">{doc.title}</span>
                       <span className="opacity-65">{doc.chunk_count} chunks • {doc.status}</span>
                     </div>
@@ -382,7 +388,7 @@ export function AiAssistantStudioPanel(): React.ReactElement {
                   className={`inline-flex items-center gap-1 rounded-[6px] px-3 py-1.5 text-xs font-bold ${
                     item.installed
                       ? "border border-emerald-600 text-emerald-700 dark:text-emerald-400"
-                      : "bg-[#E32200] text-white hover:bg-[#94122C]"
+                      : "bg-[var(--brand-primary)] text-white hover:bg-[#134E4A]"
                   }`}
                 >
                   {item.installed ? <><CheckCircle2 className="h-3.5 w-3.5" /> Installed</> : "Install Pack"}

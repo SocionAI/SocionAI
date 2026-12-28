@@ -4,7 +4,7 @@ import type {
   ConsolidatedAuditRecordDTO,
   PlatformSecurityEventDTO,
   UrlThreatAnalysisDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
   ConfirmDialog,
@@ -14,7 +14,7 @@ import {
   SearchInput,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { AdminRoleSimulatorSection } from "@/components/AdminRoleSimulatorSection";
@@ -35,7 +35,7 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
   const [auditSearch, setAuditSearch] = useState("");
   const [auditAction, setAuditAction] = useState("");
   const [threatUrl, setThreatUrl] = useState("");
-  const [threatEngine, setThreatEngine] = useState<"hybrid" | "nixguard_ai" | "gbs_ai_native">(
+  const [threatEngine, setThreatEngine] = useState<"hybrid" | "nixguard_ai" | "socionai_native">(
     "hybrid",
   );
   const [threatScanning, setThreatScanning] = useState(false);
@@ -184,7 +184,7 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
+        <p className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
       <PulseCard eyebrow="SECURITY OPERATIONS CENTER (SOC)" title="Events & Privileged Security Actions"
@@ -200,14 +200,14 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
             value={targetUserId}
             onChange={(e) => setTargetUserId(e.target.value)}
             placeholder="Target User UUID..."
-            className="rounded border px-2.5 py-1.5 font-mono dark:bg-[#100D08]"
+            className="rounded border px-2.5 py-1.5 font-mono dark:bg-[var(--brand-ink)]"
           />
           <input
             type="text"
             value={actionReason}
             onChange={(e) => setActionReason(e.target.value)}
             placeholder="Audit reason (min 4 chars)..."
-            className="rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            className="rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
           />
           <div className="flex flex-wrap gap-2 md:col-span-2">
             <button
@@ -230,7 +230,7 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
               type="button"
               disabled={!targetUserId.trim()}
               onClick={() => setPendingAction("disable")}
-              className="rounded bg-[#E32200] px-2.5 py-1.5 font-bold text-white disabled:opacity-50"
+              className="rounded bg-[var(--brand-primary)] px-2.5 py-1.5 font-bold text-white disabled:opacity-50"
             >
               Disable Account
             </button>
@@ -303,7 +303,7 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
             value={auditAction}
             onChange={(e) => setAuditAction(e.target.value)}
             placeholder="Action filter..."
-            className="rounded border px-2.5 py-2 dark:bg-[#100D08]"
+            className="rounded border px-2.5 py-2 dark:bg-[var(--brand-ink)]"
           />
         </div>
         {(auditQuery.data ?? []).length === 0 ? (
@@ -332,7 +332,7 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
         eyebrow="PHISHING & THREAT SOAR"
         title="Automated URL Threat & NixGuard AI Analysis"
         hint={{
-          what: "Scans suspicious URLs for phishing, malicious redirects, and IOCs using NixGuard AI / Native GBS AI.",
+          what: "Scans suspicious URLs for phishing, malicious redirects, and IOCs using NixGuard AI / Native SocionAI.",
           when: "Runs on demand or via signed SOAR webhooks and auto-escalates HIGH/CRITICAL threats.",
           why: "Eliminates manual link triage and routes verified IOCs to SOC incidents, Slack, and email.",
         }}
@@ -343,24 +343,24 @@ export function AdminSecurityAuditPanel(): React.ReactElement {
             value={threatUrl}
             onChange={(e) => setThreatUrl(e.target.value)}
             placeholder="https://suspicious-link.example/login"
-            className="rounded border px-2.5 py-1.5 font-mono md:col-span-2 dark:bg-[#100D08]"
+            className="rounded border px-2.5 py-1.5 font-mono md:col-span-2 dark:bg-[var(--brand-ink)]"
           />
           <select
             value={threatEngine}
             onChange={(e) =>
-              setThreatEngine(e.target.value as "hybrid" | "nixguard_ai" | "gbs_ai_native")
+              setThreatEngine(e.target.value as "hybrid" | "nixguard_ai" | "socionai_native")
             }
             aria-label="Threat analysis engine"
-            className="rounded border px-2.5 py-1.5 dark:bg-[#100D08]"
+            className="rounded border px-2.5 py-1.5 dark:bg-[var(--brand-ink)]"
           >
-            <option value="hybrid">Hybrid (NixGuard + GBS AI)</option>
+            <option value="hybrid">Hybrid (NixGuard + SocionAI)</option>
             <option value="nixguard_ai">NixGuard AI Only</option>
-            <option value="gbs_ai_native">GBS AI Native</option>
+            <option value="socionai_native">SocionAI Native</option>
           </select>
           <button
             type="submit"
             disabled={threatScanning || !threatUrl.trim()}
-            className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white disabled:opacity-50"
+            className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white disabled:opacity-50"
           >
             {threatScanning ? "Scanning..." : "Analyze URL"}
           </button>

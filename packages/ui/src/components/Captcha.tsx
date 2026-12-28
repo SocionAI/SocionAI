@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { apiRequest } from "../api-client";
 
 export interface CaptchaProps {
@@ -17,6 +17,7 @@ interface ChallengePayload {
 }
 
 export function Captcha({ onValidate, className = "" }: CaptchaProps): React.ReactElement | null {
+  const inputId = useId();
   const isAutomated =
     typeof navigator !== "undefined" && Boolean((navigator as { webdriver?: boolean }).webdriver);
 
@@ -127,10 +128,10 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
 
   return (
     <div
-      className={`rounded-[8px] border border-[#100D08]/15 bg-[#FAF8F5] p-3 text-xs dark:border-white/15 dark:bg-[#1B1713] ${className}`}
+      className={`rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] p-3 text-xs dark:border-white/15 dark:bg-[#1B1713] ${className}`}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-bold uppercase tracking-wider text-[#100D08]/80 dark:text-white/80">
+        <span className="font-bold uppercase tracking-wider text-[#0F172A]/80 dark:text-white/80">
           Security Verification
         </span>
         <div className="flex items-center gap-1.5">
@@ -138,7 +139,7 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
             type="button"
             onClick={handlePlayAudio}
             disabled={loading || !token}
-            className="rounded border border-[#100D08]/20 px-2 py-1 font-semibold hover:border-[#E32200] dark:border-white/20"
+            className="rounded border border-[#0F172A]/20 px-2 py-1 font-semibold hover:border-[#0F766E] dark:border-white/20"
             title="Listen to audio CAPTCHA"
           >
             {playingAudio ? "Stop Audio" : "Listen"}
@@ -147,7 +148,7 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
             type="button"
             onClick={() => void fetchChallenge()}
             disabled={loading}
-            className="rounded border border-[#100D08]/20 px-2 py-1 font-semibold hover:border-[#E32200] dark:border-white/20"
+            className="rounded border border-[#0F172A]/20 px-2 py-1 font-semibold hover:border-[#0F766E] dark:border-white/20"
             title="Refresh CAPTCHA"
           >
             Refresh
@@ -155,9 +156,9 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
         </div>
       </div>
 
-      <div className="mb-2 flex min-h-[64px] items-center justify-center overflow-hidden rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB] p-1">
+      <div className="mb-2 flex min-h-[64px] items-center justify-center overflow-hidden rounded-[6px] border border-[#0F172A]/10 bg-[#F0FDFA] p-1">
         {loading ? (
-          <span className="text-[11px] font-medium text-[#100D08]/60">Loading CAPTCHA...</span>
+          <span className="text-[11px] font-medium text-[#0F172A]/60">Loading CAPTCHA...</span>
         ) : (
           <div
             className="flex items-center justify-center"
@@ -168,27 +169,30 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
 
       <div className="flex items-center gap-2">
         <input
+          id={inputId}
+          name="captcha_code"
           type="text"
+          autoComplete="off"
           value={answer}
           disabled={verified || loading}
           onChange={(e) => setAnswer(e.target.value)}
           placeholder="Type 6 characters"
           aria-label="CAPTCHA verification code"
-          className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-2.5 py-1.5 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+          className="w-full rounded-[6px] border border-[#0F172A]/25 bg-white px-2.5 py-1.5 text-sm text-[#0F172A] dark:border-white/25 dark:bg-[#0F172A] dark:text-white"
         />
         <button
           type="button"
           disabled={verifying || verified || loading || !answer.trim()}
           onClick={() => void handleVerify()}
           className={`shrink-0 rounded-[6px] px-3 py-1.5 font-bold text-white ${
-            verified ? "bg-emerald-600" : "bg-[#E32200] hover:bg-[#94122C]"
+            verified ? "bg-emerald-600" : "bg-[#0F766E] hover:bg-[#134E4A]"
           } disabled:opacity-50`}
         >
           {verified ? "Verified ✓" : verifying ? "..." : "Verify"}
         </button>
       </div>
 
-      {errorMsg && <p className="mt-1.5 font-semibold text-[#94122C] dark:text-[#FF9408]">{errorMsg}</p>}
+      {errorMsg && <p className="mt-1.5 font-semibold text-[#134E4A] dark:text-[#F59E0B]">{errorMsg}</p>}
     </div>
   );
 }

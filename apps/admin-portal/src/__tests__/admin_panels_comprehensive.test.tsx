@@ -15,8 +15,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -136,6 +136,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
       return { success: true, data: {} };
     });
 
+    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
     const el = mount(<AdminAuthGate />);
     await waitForText(el, "READY");
     expect(el.textContent).toContain("Administrator Sign In");

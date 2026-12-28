@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiUsageSummaryDTO } from "@damco/ts-types";
+import type { AiUsageSummaryDTO } from "@socion/ts-types";
 import {
   Camera,
   Coins,
@@ -48,7 +48,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Visual poster with brand logo & SEO tags",
     platform: "Design",
     targetSubTab: "creative_studio",
-    icon: <ImageIcon className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <ImageIcon className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "SOCIAL_CAPTION",
@@ -56,7 +56,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Instagram / Facebook / LinkedIn copy",
     platform: "Social",
     targetSubTab: "social",
-    icon: <Camera className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Camera className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "GOOGLE_POST",
@@ -64,7 +64,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "GBP update & local offer post",
     platform: "GBP",
     targetSubTab: "social",
-    icon: <MapPin className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <MapPin className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "REVIEW_REPLY",
@@ -72,7 +72,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Professional customer review response",
     platform: "Reviews",
     targetSubTab: "social",
-    icon: <Star className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Star className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "BLOG_ARTICLE",
@@ -80,7 +80,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Long-form SEO article with headings",
     platform: "Blog",
     targetSubTab: "blog",
-    icon: <FileText className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <FileText className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "EMAIL_CAMPAIGN",
@@ -88,7 +88,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Marketing email with subject & CTA",
     platform: "Email",
     targetSubTab: "seo",
-    icon: <Mail className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Mail className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "SMS_WHATSAPP",
@@ -96,7 +96,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Short promotional messaging copy",
     platform: "Messaging",
     targetSubTab: "seo",
-    icon: <MessageSquare className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "AD_COPY",
@@ -104,7 +104,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Google / Meta paid ad copy variants",
     platform: "Ads",
     targetSubTab: "seo",
-    icon: <Megaphone className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Megaphone className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "LANDING_PAGE",
@@ -112,7 +112,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Conversion-focused web copy",
     platform: "Web",
     targetSubTab: "blog",
-    icon: <Globe className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Globe className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "PRODUCT_DESC",
@@ -120,7 +120,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Catalogue & e-commerce listing copy",
     platform: "Shop",
     targetSubTab: "seo",
-    icon: <ShoppingBag className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <ShoppingBag className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "SEO_META",
@@ -128,7 +128,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Title, description & keyword tags",
     platform: "SEO",
     targetSubTab: "seo",
-    icon: <Search className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Search className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
   {
     id: "VIDEO_SCRIPT",
@@ -136,7 +136,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "YouTube / Reel script & hooks",
     platform: "Video",
     targetSubTab: "video",
-    icon: <Video className="h-4 w-4 text-[#E32200]" aria-hidden="true" />,
+    icon: <Video className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
   },
 ];
 
@@ -158,36 +158,36 @@ export function AiContentTypeGrid({
     <div className="space-y-4" data-testid="ai-content-type-grid">
       {/* 3 FinOps KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-[10px] border border-[#100D08]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#181410]">
+        <div className="flex items-center justify-between rounded-[10px] border border-[var(--brand-ink)]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#090D16]">
           <div>
             <p className="text-[11px] font-bold tracking-wider uppercase opacity-65">
               Generations
             </p>
             <p className="mt-0.5 text-xl font-black">{totalGenerations}</p>
           </div>
-          <div className="rounded-[8px] bg-[#E32200]/10 p-2 text-[#E32200]">
+          <div className="rounded-[8px] bg-[var(--brand-primary)]/10 p-2 text-[var(--brand-primary)]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="flex items-center justify-between rounded-[10px] border border-[#100D08]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#181410]">
+        <div className="flex items-center justify-between rounded-[10px] border border-[var(--brand-ink)]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#090D16]">
           <div>
             <p className="text-[11px] font-bold tracking-wider uppercase opacity-65">
               Total Tokens Used
             </p>
             <p className="mt-0.5 text-xl font-black">{totalTokens.toLocaleString()}</p>
           </div>
-          <div className="rounded-[8px] bg-[#E32200]/10 p-2 text-[#E32200]">
+          <div className="rounded-[8px] bg-[var(--brand-primary)]/10 p-2 text-[var(--brand-primary)]">
             <Hash className="h-4 w-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="flex items-center justify-between rounded-[10px] border border-[#100D08]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#181410]">
+        <div className="flex items-center justify-between rounded-[10px] border border-[var(--brand-ink)]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#090D16]">
           <div>
             <p className="text-[11px] font-bold tracking-wider uppercase opacity-65">
               Estimated Cost
             </p>
             <p className="mt-0.5 text-xl font-black">${estimatedCost.toFixed(4)}</p>
           </div>
-          <div className="rounded-[8px] bg-[#E32200]/10 p-2 text-[#E32200]">
+          <div className="rounded-[8px] bg-[var(--brand-primary)]/10 p-2 text-[var(--brand-primary)]">
             <Coins className="h-4 w-4" aria-hidden="true" />
           </div>
         </div>
@@ -208,13 +208,13 @@ export function AiContentTypeGrid({
               }}
               className={`flex flex-col items-start rounded-[10px] border p-3 text-left transition-colors ${
                 active
-                  ? "border-[#E32200] bg-[#FBEEDB]/70 dark:bg-[#26201A]"
-                  : "border-[#100D08]/10 bg-white hover:border-[#E32200]/60 dark:border-white/10 dark:bg-[#181410]"
+                  ? "border-[var(--brand-primary)] bg-[#F0FDFA]/70 dark:bg-[#1E293B]"
+                  : "border-[var(--brand-ink)]/10 bg-white hover:border-[var(--brand-primary)]/60 dark:border-white/10 dark:bg-[#090D16]"
               }`}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="rounded-[6px] bg-[#E32200]/10 p-1.5">{card.icon}</span>
-                <span className="rounded bg-[#100D08]/5 px-1.5 py-0.5 text-[10px] font-bold uppercase opacity-70 dark:bg-white/10">
+                <span className="rounded-[6px] bg-[var(--brand-primary)]/10 p-1.5">{card.icon}</span>
+                <span className="rounded bg-[var(--brand-ink)]/5 px-1.5 py-0.5 text-[10px] font-bold uppercase opacity-70 dark:bg-white/10">
                   {card.platform}
                 </span>
               </div>

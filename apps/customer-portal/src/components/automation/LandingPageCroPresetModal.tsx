@@ -1,7 +1,7 @@
 "use client";
 
-import type { AutomationWorkflowDTO, Business } from "@damco/ts-types";
-import { apiRequest } from "@damco/ui";
+import type { AutomationWorkflowDTO, Business } from "@socion/ts-types";
+import { apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -98,7 +98,7 @@ export function LandingPageCroPresetModal({
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+            <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-400">
               Workflow Preset · OpenAI CRO
             </p>
             <h2

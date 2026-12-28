@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "GBS AI — Admin Console",
-    short_name: "GBS Admin",
-    description: "GBS AI enterprise platform governance, monitoring, and release console",
+    name: "SocionAI — Admin Console",
+    short_name: "SocionAI Admin",
+    description: "SocionAI enterprise platform governance, monitoring, and release console",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",
-    theme_color: "#E32200",
+    theme_color: "#0F766E",
     icons: [
       {
         src: "/icon.svg",

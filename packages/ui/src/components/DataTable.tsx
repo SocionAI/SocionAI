@@ -1,4 +1,4 @@
-import type { SortDirection } from "@damco/ts-types";
+import type { SortDirection } from "@socion/ts-types";
 import React from "react";
 import { STANDARD_PAGE_SIZES } from "../hooks/usePagination";
 import { EmptyState, ErrorState, TableSkeleton } from "./LoadingStates";
@@ -17,14 +17,14 @@ export function PageSizeSelector({
   testId = "page-size-selector",
 }: PageSizeSelectorProps): React.ReactElement {
   return (
-    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#100D08]/80 dark:text-white/80">
+    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A]/80 dark:text-white/80">
       <span>Rows:</span>
       <select
         aria-label="Rows per page"
         data-testid={testId}
         value={pageSize}
         onChange={(e) => onPageSizeChange(Number.parseInt(e.target.value, 10))}
-        className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1 text-xs font-bold text-[#100D08] focus:border-[#E32200] focus:outline-none dark:border-white/20 dark:bg-[#1C1813] dark:text-white"
+        className="min-h-[40px] rounded-[6px] border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-bold text-[#0F172A] focus:border-[#0F766E] focus:outline-none dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC]"
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>
@@ -73,10 +73,10 @@ export function Pagination({
     <nav
       aria-label="Pagination Controls"
       data-testid="pagination-controls"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#100D08]/10 bg-white px-4 py-3 text-xs dark:border-white/10 dark:bg-[#100D08]"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#0F172A]/10 bg-white px-4 py-3 text-xs dark:border-white/10 dark:bg-[#0F172A]"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <span data-testid="pagination-summary" className="font-semibold text-[#100D08]/80 dark:text-white/80">
+        <span data-testid="pagination-summary" className="font-semibold text-[#0F172A]/80 dark:text-white/80">
           Showing {start}-{end} of {totalItems} ({totalPages} {totalPages === 1 ? "page" : "pages"})
         </span>
         {onPageSizeChange ? (
@@ -94,7 +94,7 @@ export function Pagination({
           disabled={!hasPrevious}
           onClick={() => onPageChange(1)}
           aria-label="First page"
-          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#0F172A]/20 px-2.5 py-1 font-bold text-[#0F172A] transition hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           First
         </button>
@@ -103,7 +103,7 @@ export function Pagination({
           disabled={!hasPrevious}
           onClick={() => onPageChange(page - 1)}
           aria-label="Previous page"
-          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#0F172A]/20 px-2.5 py-1 font-bold text-[#0F172A] transition hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Prev
         </button>
@@ -113,10 +113,10 @@ export function Pagination({
             type="button"
             onClick={() => onPageChange(p)}
             aria-current={p === page ? "page" : undefined}
-            className={`min-h-[40px] min-w-[40px] rounded-[6px] px-2.5 py-1 font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${
+            className={`min-h-[40px] min-w-[40px] rounded-[6px] px-2.5 py-1 font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
               p === page
-                ? "bg-[#E32200] text-white"
-                : "border border-[#100D08]/20 text-[#100D08] hover:border-[#E32200] dark:border-white/20 dark:text-white"
+                ? "bg-[#0F766E] text-white"
+                : "border border-[#0F172A]/20 text-[#0F172A] hover:border-[#0F766E] dark:border-white/20 dark:text-white"
             }`}
           >
             {p}
@@ -127,7 +127,7 @@ export function Pagination({
           disabled={!hasNext}
           onClick={() => onPageChange(page + 1)}
           aria-label="Next page"
-          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#0F172A]/20 px-2.5 py-1 font-bold text-[#0F172A] transition hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Next
         </button>
@@ -136,7 +136,7 @@ export function Pagination({
           disabled={!hasNext}
           onClick={() => onPageChange(totalPages)}
           aria-label="Last page"
-          className="min-h-[40px] rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold text-[#100D08] transition hover:border-[#E32200] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
+          className="min-h-[40px] rounded-[6px] border border-[#0F172A]/20 px-2.5 py-1 font-bold text-[#0F172A] transition hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-white"
         >
           Last
         </button>
@@ -162,10 +162,10 @@ export function TableToolbar({
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         {title ? (
-          <h3 className="text-base font-bold text-[#100D08] dark:text-white">{title}</h3>
+          <h3 className="text-base font-bold text-[#0F172A] dark:text-white">{title}</h3>
         ) : null}
         {subtitle ? (
-          <p className="text-xs text-[#100D08]/70 dark:text-white/70">{subtitle}</p>
+          <p className="text-xs text-[#0F172A]/70 dark:text-white/70">{subtitle}</p>
         ) : null}
         {leftSlot}
       </div>
@@ -179,6 +179,7 @@ export interface DataTableColumn<T> {
   header: string;
   sortable?: boolean;
   align?: "left" | "right" | "center";
+  hideOnMobile?: boolean;
   render: (row: T) => React.ReactNode;
   exportValue?: (row: T) => string | number | boolean | null | undefined;
 }
@@ -236,6 +237,7 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   rowTestId?: (row: T) => string;
   exportFilename?: string;
+  mobileCardMode?: boolean;
   testId?: string;
 }
 
@@ -259,6 +261,7 @@ export function DataTable<T>({
   onRowClick,
   rowTestId,
   exportFilename,
+  mobileCardMode = true,
   testId = "data-table",
 }: DataTableProps<T>): React.ReactElement {
   if (isLoading) {
@@ -282,27 +285,111 @@ export function DataTable<T>({
   const selectable = Array.isArray(selectedKeys) && Boolean(onToggleRowSelection);
   const allKeys = rows.map((r) => rowKey(r));
   const allChecked = selectable && allKeys.length > 0 && allKeys.every((k) => selectedKeys!.includes(k));
+  const mobileColumns = columns.filter((col) => !col.hideOnMobile);
 
   return (
     <div
       data-testid={testId}
-      className="w-full overflow-x-auto rounded-[10px] border border-[#100D08]/10 bg-white dark:border-white/10 dark:bg-[#100D08]"
+      className="w-full overflow-hidden rounded-[10px] border border-[#CBD5E1] bg-white dark:border-[#334155] dark:bg-[#111827]"
     >
       {exportFilename ? (
-        <div className="flex items-center justify-end border-b border-[#100D08]/10 px-3 py-2 dark:border-white/10">
+        <div className="flex items-center justify-end border-b border-[#CBD5E1] px-3 py-2 dark:border-[#334155]">
           <button
             type="button"
             data-testid={`${testId}-export-csv`}
             onClick={() => exportRowsToCsv(exportFilename, columns, rows)}
-            className="inline-flex min-h-8 items-center rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-2.5 text-xs font-bold text-[#100D08] hover:border-[#E32200] hover:bg-[#FBEEDB] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            className="inline-flex min-h-9 items-center rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-bold text-[#0F172A] hover:border-[#0F766E] hover:bg-[#F0FDFA] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC]"
           >
             Export CSV
           </button>
         </div>
       ) : null}
+
+      {mobileCardMode ? (
+        <div
+          data-testid={`${testId}-mobile-cards`}
+          className="divide-y divide-[#CBD5E1] md:hidden dark:divide-[#334155]"
+        >
+          {selectable ? (
+            <div className="flex items-center gap-2 bg-[#F0FDFA] px-4 py-2.5 text-xs font-bold text-[#0F172A] dark:bg-[#1E293B] dark:text-[#F8FAFC]">
+              <input
+                type="checkbox"
+                aria-label="Select all visible rows (mobile)"
+                checked={allChecked}
+                onChange={(e) => onToggleSelectAll?.(e.target.checked)}
+                className="h-4 w-4 accent-[#0F766E]"
+              />
+              <span>Select all ({rows.length})</span>
+            </div>
+          ) : null}
+          {rows.map((row) => {
+            const key = rowKey(row);
+            const checked = selectable ? selectedKeys!.includes(key) : false;
+            return (
+              <div
+                key={key}
+                data-testid={rowTestId ? `${rowTestId(row)}-card` : undefined}
+                role={onRowClick ? "button" : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
+                className={`space-y-2.5 p-4 text-sm transition ${
+                  onRowClick
+                    ? "cursor-pointer hover:bg-[#F0FDFA]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:bg-[#1E293B]"
+                    : ""
+                }`}
+              >
+                {selectable ? (
+                  <div
+                    className="flex items-center justify-between border-b border-[#CBD5E1]/60 pb-2 dark:border-[#334155]/60"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select row ${key} (mobile)`}
+                        checked={checked}
+                        onChange={() => onToggleRowSelection!(key)}
+                        className="h-4 w-4 accent-[#0F766E]"
+                      />
+                      <span>Select</span>
+                    </label>
+                  </div>
+                ) : null}
+                <dl className="grid grid-cols-1 gap-2">
+                  {mobileColumns.map((col) => (
+                    <div
+                      key={col.key}
+                      className="flex items-baseline justify-between gap-3"
+                    >
+                      <dt className="shrink-0 text-[11px] font-bold tracking-wider text-[#475569] uppercase dark:text-[#94A3B8]">
+                        {col.header}
+                      </dt>
+                      <dd className="min-w-0 text-right font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                        {col.render(row)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <div className={mobileCardMode ? "hidden overflow-x-auto md:block" : "overflow-x-auto"}>
       <table className="min-w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#FBEEDB] text-xs font-bold uppercase tracking-wider text-[#100D08] dark:bg-[#1C1813] dark:text-white">
+          <tr className="bg-[#F0FDFA] text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:bg-[#1E293B] dark:text-[#F8FAFC]">
             {selectable ? (
               <th className="w-10 px-3 py-3">
                 <input
@@ -328,7 +415,7 @@ export function DataTable<T>({
                       type="button"
                       onClick={() => onSort(col.key)}
                       data-testid={`sort-col-${col.key}`}
-                      className="inline-flex items-center gap-1 font-bold hover:text-[#E32200]"
+                      className="inline-flex items-center gap-1 font-bold hover:text-[#0F766E]"
                     >
                       <span>{col.header}</span>
                       <span aria-hidden="true">
@@ -343,7 +430,7 @@ export function DataTable<T>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#100D08]/10 dark:divide-white/10">
+        <tbody className="divide-y divide-[#0F172A]/10 dark:divide-white/10">
           {rows.map((row) => {
             const key = rowKey(row);
             const checked = selectable ? selectedKeys!.includes(key) : false;
@@ -352,7 +439,7 @@ export function DataTable<T>({
                 key={key}
                 data-testid={rowTestId ? rowTestId(row) : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`transition hover:bg-[#FBEEDB]/35 dark:hover:bg-[#1C1813] ${
+                className={`transition hover:bg-[#F0FDFA]/35 dark:hover:bg-[#1E293B] ${
                   onRowClick ? "cursor-pointer" : ""
                 }`}
               >
@@ -379,7 +466,7 @@ export function DataTable<T>({
                   return (
                     <td
                       key={col.key}
-                      className={`px-4 py-3 text-[#100D08] dark:text-white ${alignClass}`}
+                      className={`px-4 py-3 text-[#0F172A] dark:text-white ${alignClass}`}
                     >
                       {col.render(row)}
                     </td>
@@ -390,6 +477,7 @@ export function DataTable<T>({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

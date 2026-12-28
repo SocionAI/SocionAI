@@ -36,9 +36,10 @@ describe("Admin Session Store", () => {
     const state = useAdminSessionStore.getState();
     expect(state.accessToken).toBeNull();
     expect(state.refreshToken).toBeNull();
-    expect(window.localStorage.getItem("damco_admin_session")).toBe(
+    expect(window.localStorage.getItem("socionai_admin_session")).toBe(
       JSON.stringify({ activeOrgId: "org-1" }),
     );
+    expect(window.localStorage.getItem("damco_admin_session")).toBeNull();
     expect(state.user?.is_platform_admin).toBe(true);
     expect(state.activeOrgId).toBe("org-1");
 

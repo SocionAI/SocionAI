@@ -130,7 +130,7 @@ async def test_dev_mail_server_captures_smtp_and_exposes_mailpit_api(
             f"http://127.0.0.1:{server.web_port}/api/v1/message/{msg_summary['ID']}"
         )
         assert detail["Subject"] == subject
-        assert "GBS AI" in detail["HTML"]
+        assert "SocionAI" in detail["HTML"]
 
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(

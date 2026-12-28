@@ -5,8 +5,9 @@ import type {
   ApprovalInstanceDetailDTO,
   ApprovalMentionCandidateDTO,
   ContentVersionDiffResponseDTO,
-} from "@damco/ts-types";
-import { ApiClientError, ConfirmDialog, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, ConfirmDialog, StatusBadge, apiRequest } from "@socion/ui";
+import { CheckCircle2, RotateCcw, Send, Undo2, XCircle } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -271,7 +272,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#100D08]/65"
+      className="fixed inset-0 z-50 flex justify-end bg-[var(--brand-ink)]/65"
       role="dialog"
       aria-modal="true"
       data-testid="content-review-drawer"
@@ -279,19 +280,19 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
       <div className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-[#C8BFB0] bg-white p-6 shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712]">
         <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#E5DEC9] pb-3 dark:border-[#3E352B]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               Content Review & Collaboration Workspace
             </p>
-            <h3 className="text-lg font-extrabold text-[#100D08] dark:text-white">
+            <h3 className="text-lg font-extrabold text-[var(--brand-ink)] dark:text-white">
               {detail ? snapTitle : "Loading review details..."}
             </h3>
             {detail && (
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 <StatusBadge status={detail.status} />
-                <span className="rounded bg-[#FBEEDB] px-2 py-0.5 font-bold text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+                <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                   Stage {detail.current_stage_order}/{detail.total_stages}
                 </span>
-                <span className="rounded bg-[#FBEEDB] px-2 py-0.5 font-bold text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+                <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                   v{detail.submitted_version_number} (Current: v{detail.current_content_version_number})
                 </span>
                 {detail.business_name && (
@@ -307,14 +308,14 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
             type="button"
             data-testid="close-review-drawer"
             onClick={onClose}
-            className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+            className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
           >
             Close
           </button>
         </div>
 
         {bannerError && (
-          <div className="mb-3 rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
+          <div className="mb-3 rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
             {bannerError}
           </div>
         )}
@@ -339,7 +340,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
         {detail && !detail.publish_gate_allowed && detail.publish_gate_reason && (
           <div
             data-testid="publish-gate-blocked-banner"
-            className="mb-3 rounded border border-[#E32200]/30 bg-[#FDF9F1] p-2.5 text-xs font-semibold text-[#E32200] dark:bg-[#241E18]"
+            className="mb-3 rounded border border-[var(--brand-primary)]/30 bg-[#FDF9F1] p-2.5 text-xs font-semibold text-[var(--brand-primary)] dark:bg-[#1E293B]"
           >
             Publishing Gate Enforced: {detail.publish_gate_reason}
           </div>
@@ -361,8 +362,8 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
               onClick={() => setTab(key)}
               className={`rounded px-3 py-1.5 text-xs font-bold uppercase ${
                 tab === key
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#2A231B] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#2A231B] dark:text-white"
               }`}
             >
               {label}
@@ -372,18 +373,18 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
 
         {detail && tab === "review" && (
           <div className="space-y-5 text-xs">
-            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-4 dark:border-[#3E352B] dark:bg-[#241E18]">
+            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-4 dark:border-[#3E352B] dark:bg-[#1E293B]">
               <div className="mb-2 flex flex-wrap justify-between gap-2 text-[11px] font-bold uppercase text-[#6B6257]">
                 <span>Target Platforms: {snapPlatforms.join(", ") || "General"}</span>
                 {typeof snap.scheduled_at_utc === "string" && (
                   <span>Scheduled / Reserved: {new Date(snap.scheduled_at_utc).toLocaleString()}</span>
                 )}
               </div>
-              <p className="whitespace-pre-wrap text-sm font-medium text-[#100D08] dark:text-white">
+              <p className="whitespace-pre-wrap text-sm font-medium text-[var(--brand-ink)] dark:text-white">
                 {snapBody || "No caption copy provided."}
               </p>
               {snapHashtags.length > 0 && (
-                <p className="mt-2 font-bold text-[#E32200]">
+                <p className="mt-2 font-bold text-[var(--brand-primary)]">
                   {snapHashtags.map((h) => `#${h.replace(/^#/, "")}`).join(" ")}
                 </p>
               )}
@@ -399,7 +400,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                     {snapMedia.map((m) => (
                       <span
                         key={m}
-                        className="rounded bg-[#FBEEDB] px-2 py-1 font-semibold text-[#100D08]"
+                        className="rounded bg-[#F0FDFA] px-2 py-1 font-semibold text-[var(--brand-ink)]"
                       >
                         Media Asset · {m.slice(0, 8)}...
                       </span>
@@ -420,10 +421,10 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                       key={`${String(tgt.provider_key)}-${idx}`}
                       className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]"
                     >
-                      <div className="mb-1 text-[11px] font-bold uppercase text-[#E32200]">
+                      <div className="mb-1 text-[11px] font-bold uppercase text-[var(--brand-primary)]">
                         {String(tgt.provider_key)} · {String(tgt.destination_label ?? "Destination")}
                       </div>
-                      <p className="font-bold text-[#100D08] dark:text-white">{snapTitle}</p>
+                      <p className="font-bold text-[var(--brand-ink)] dark:text-white">{snapTitle}</p>
                       <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-[#4F473E] dark:text-[#C8BFB0]">
                         {snapBody}
                       </p>
@@ -450,12 +451,12 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                       {t.assigned_user_name || t.assigned_team_name || t.assigned_role || t.assignment_type}
                     </span>
                     {t.is_optional_reviewer && (
-                      <span className="ml-1 rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px]">
+                      <span className="ml-1 rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px]">
                         Optional
                       </span>
                     )}
                     {t.is_mandatory_final && (
-                      <span className="ml-1 rounded bg-[#E32200]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#E32200]">
+                      <span className="ml-1 rounded bg-[var(--brand-primary)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                         Mandatory Final
                       </span>
                     )}
@@ -485,33 +486,39 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                   <div className="flex flex-wrap gap-2">
                     {detail.status !== "REVISION_REQUESTED" && (
                       <>
-                        <button
-                          type="button"
-                          disabled={decisionMutation.isPending}
+                        <Button
+                          loading={decisionMutation.isPending}
+                          loadingLabel="Saving decision"
                           data-testid="review-approve-btn"
                           onClick={() => decisionMutation.mutate("APPROVE")}
-                          className="rounded bg-[#16A34A] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#15803D]"
+                          icon={<CheckCircle2 />}
+                          variant="custom"
+                          className="bg-[#16A34A] text-white hover:bg-[#15803D]"
                         >
                           Approve v{detail.submitted_version_number}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={decisionMutation.isPending}
+                        </Button>
+                        <Button
+                          loading={decisionMutation.isPending}
+                          loadingLabel="Saving decision"
                           data-testid="review-request-revision-btn"
                           onClick={() => decisionMutation.mutate("REQUEST_REVISION")}
-                          className="rounded bg-[#F59E0B] px-4 py-2 text-xs font-bold uppercase text-[#100D08]"
+                          icon={<RotateCcw />}
+                          variant="custom"
+                          className="bg-[#F59E0B] text-[var(--brand-ink)]"
                         >
                           Request Revisions
-                        </button>
-                        <button
-                          type="button"
-                          disabled={decisionMutation.isPending}
+                        </Button>
+                        <Button
+                          loading={decisionMutation.isPending}
+                          loadingLabel="Saving decision"
                           data-testid="review-reject-btn"
                           onClick={() => decisionMutation.mutate("REJECT")}
-                          className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white"
+                          icon={<XCircle />}
+                          variant="custom"
+                          className="bg-[var(--brand-primary)] text-white"
                         >
                           Reject Content
-                        </button>
+                        </Button>
                       </>
                     )}
                     {detail.status === "REVISION_REQUESTED" && (
@@ -523,26 +530,30 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                           data-testid="resubmit-notes-input"
                           className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#14110D]"
                         />
-                        <button
-                          type="button"
-                          disabled={resubmitMutation.isPending}
+                        <Button
+                          loading={resubmitMutation.isPending}
+                          loadingLabel="Resubmitting"
                           data-testid="review-resubmit-btn"
                           onClick={() => resubmitMutation.mutate()}
-                          className="rounded bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white"
+                          icon={<Send />}
+                          variant="custom"
+                          className="bg-[var(--brand-ink)] text-white"
+                          fullWidth
                         >
                           Resubmit Updated Version (v{detail.current_content_version_number})
-                        </button>
+                        </Button>
                       </div>
                     )}
-                    <button
-                      type="button"
-                      disabled={withdrawMutation.isPending}
+                    <Button
+                      loading={withdrawMutation.isPending}
+                      loadingLabel="Withdrawing"
                       data-testid="review-withdraw-btn"
                       onClick={() => withdrawMutation.mutate()}
-                      className="rounded border border-[#C8BFB0] px-3 py-2 text-xs font-bold uppercase"
+                      icon={<Undo2 />}
+                      variant="outline"
                     >
                       Withdraw
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -588,7 +599,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                           key={f.field}
                           className="rounded border border-[#E5DEC9] bg-[#FDF9F1] p-2 dark:border-[#3E352B] dark:bg-[#14110D]"
                         >
-                          <p className="font-bold uppercase text-[#E32200]">{f.field}</p>
+                          <p className="font-bold uppercase text-[var(--brand-primary)]">{f.field}</p>
                           {f.unified_diff.length > 0 ? (
                             <pre className="mt-1 overflow-x-auto text-[11px]">
                               {f.unified_diff.join("\n")}
@@ -628,7 +639,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                       type="button"
                       onClick={() => setRestoreConfirmVer(v.version_number)}
                       data-testid={`restore-ver-${v.version_number}`}
-                      className="shrink-0 rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white"
+                      className="shrink-0 rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white"
                     >
                       Restore
                     </button>
@@ -658,7 +669,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                   <button
                     type="button"
                     onClick={() => setReplyParentId(null)}
-                    className="rounded bg-[#FBEEDB] px-2 py-1 text-[10px] font-bold"
+                    className="rounded bg-[#F0FDFA] px-2 py-1 text-[10px] font-bold"
                   >
                     Replying to thread ×
                   </button>
@@ -690,8 +701,8 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                         }
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                           active
-                            ? "border-[#E32200] bg-[#E32200] text-white"
-                            : "border-[#C8BFB0] bg-white text-[#100D08] dark:bg-[#14110D] dark:text-white"
+                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                            : "border-[#C8BFB0] bg-white text-[var(--brand-ink)] dark:bg-[#14110D] dark:text-white"
                         }`}
                       >
                         @{cand.full_name}
@@ -705,7 +716,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                 disabled={!commentText.trim() || commentMutation.isPending}
                 data-testid="collaboration-comment-submit"
                 onClick={() => commentMutation.mutate()}
-                className="rounded bg-[#100D08] px-4 py-1.5 font-bold uppercase text-white hover:bg-[#E32200]"
+                className="rounded bg-[var(--brand-ink)] px-4 py-1.5 font-bold uppercase text-white hover:bg-[var(--brand-primary)]"
               >
                 Post Comment
               </button>
@@ -716,13 +727,13 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                 <div
                   key={c.id}
                   className={`rounded border p-3 ${
-                    c.parent_comment_id ? "ml-6 border-l-4 border-l-[#E32200]" : ""
+                    c.parent_comment_id ? "ml-6 border-l-4 border-l-[var(--brand-primary)]" : ""
                   } border-[#E5DEC9] dark:border-[#3E352B]`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-bold">
                       {c.author_name || c.author_email || "Member"}{" "}
-                      <span className="rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px]">
+                      <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px]">
                         {c.comment_type}
                       </span>
                       {c.is_resolved && (
@@ -749,7 +760,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                           onClick={() =>
                             commentEditMutation.mutate({ cid: c.id, body: editingBody })
                           }
-                          className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white"
+                          className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white"
                         >
                           Save
                         </button>
@@ -763,7 +774,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-1 whitespace-pre-wrap text-[#100D08] dark:text-[#EAE2D6]">
+                    <p className="mt-1 whitespace-pre-wrap text-[var(--brand-ink)] dark:text-[#EAE2D6]">
                       {c.body}
                     </p>
                   )}
@@ -772,7 +783,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                       <button
                         type="button"
                         onClick={() => setReplyParentId(c.id)}
-                        className="text-[#E32200] underline"
+                        className="text-[var(--brand-primary)] underline"
                       >
                         Reply
                       </button>
@@ -800,7 +811,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                           <button
                             type="button"
                             onClick={() => commentDeleteMutation.mutate(c.id)}
-                            className="text-[#E32200] underline"
+                            className="text-[var(--brand-primary)] underline"
                           >
                             Delete
                           </button>
@@ -822,7 +833,7 @@ export function ContentReviewDrawer({ instanceId, onClose }: Props) {
                 className="flex items-start justify-between gap-3 rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
               >
                 <div>
-                  <p className="font-bold text-[#100D08] dark:text-white">{ev.title}</p>
+                  <p className="font-bold text-[var(--brand-ink)] dark:text-white">{ev.title}</p>
                   <p className="text-[#4F473E] dark:text-[#C8BFB0]">{ev.description}</p>
                   {ev.actor_name && (
                     <p className="text-[10px] text-[#6B6257]">Actor: {ev.actor_name}</p>

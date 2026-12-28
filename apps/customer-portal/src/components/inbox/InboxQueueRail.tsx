@@ -5,7 +5,7 @@ import type {
   InboxConversationSummaryDTO,
   InboxLabelDTO,
   InboxSavedViewDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import React from "react";
 
 export type QueuePreset =
@@ -102,13 +102,13 @@ export function InboxQueueRail({
   return (
     <aside
       data-testid="inbox-queue-rail"
-      className="flex flex-col gap-3 rounded-[8px] border border-[#100D08]/15 bg-white p-3.5 shadow-sm dark:border-white/15 dark:bg-[#181410]"
+      className="flex flex-col gap-3 rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-3.5 shadow-sm dark:border-white/15 dark:bg-[#090D16]"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#100D08] dark:text-white">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
           Queues & Filters
         </h3>
-        <span className="rounded-full bg-[#E32200] px-2 py-0.5 text-[11px] font-bold text-white">
+        <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[11px] font-bold text-white">
           {unreadTotal} Unread
         </span>
       </div>
@@ -122,8 +122,8 @@ export function InboxQueueRail({
             onClick={() => onSelectPreset(preset.id)}
             className={`rounded-[6px] px-2.5 py-1.5 text-left text-[11px] font-bold transition-colors ${
               activePreset === preset.id
-                ? "bg-[#E32200] text-white"
-                : "bg-[#FBEEDB]/70 text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-[#F0FDFA]/70 text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
             }`}
           >
             {preset.label}
@@ -131,14 +131,14 @@ export function InboxQueueRail({
         ))}
       </div>
 
-      <div className="space-y-2 border-t border-[#100D08]/10 pt-2.5 dark:border-white/10">
+      <div className="space-y-2 border-t border-[var(--brand-ink)]/10 pt-2.5 dark:border-white/10">
         <input
           type="search"
           data-testid="inbox-search-input"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search customer, text, handle..."
-          className="w-full rounded-[6px] border border-[#100D08]/20 bg-[#FBEEDB]/30 px-2.5 py-1.5 text-xs text-[#100D08] placeholder:text-[#100D08]/50 dark:border-white/20 dark:bg-[#26201A] dark:text-white dark:placeholder:text-white/50"
+          className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F0FDFA]/30 px-2.5 py-1.5 text-xs text-[var(--brand-ink)] placeholder:text-[var(--brand-ink)]/50 dark:border-white/20 dark:bg-[#1E293B] dark:text-white dark:placeholder:text-white/50"
         />
 
         <div className="grid grid-cols-2 gap-1.5">
@@ -147,7 +147,7 @@ export function InboxQueueRail({
             data-testid="inbox-platform-filter"
             value={platformFilter}
             onChange={(e) => onPlatformChange(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs text-[var(--brand-ink)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
           >
             <option value="">All Platforms</option>
             <option value="whatsapp_business">WhatsApp</option>
@@ -164,7 +164,7 @@ export function InboxQueueRail({
             data-testid="inbox-status-filter"
             value={statusFilter}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs text-[var(--brand-ink)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
           >
             <option value="">All Statuses</option>
             <option value="NEW">New</option>
@@ -183,7 +183,7 @@ export function InboxQueueRail({
             aria-label="Filter by Business"
             value={businessFilter}
             onChange={(e) => onBusinessChange(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs text-[var(--brand-ink)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
           >
             <option value="">All Businesses</option>
             {businesses.map((b) => (
@@ -197,7 +197,7 @@ export function InboxQueueRail({
             aria-label="Filter by Label"
             value={labelFilter}
             onChange={(e) => onLabelChange(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs text-[#100D08] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs text-[var(--brand-ink)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
           >
             <option value="">All Labels</option>
             {labels.map((lbl) => (
@@ -210,7 +210,7 @@ export function InboxQueueRail({
       </div>
 
       {savedViews.length > 0 && (
-        <div className="space-y-1 border-t border-[#100D08]/10 pt-2 dark:border-white/10">
+        <div className="space-y-1 border-t border-[var(--brand-ink)]/10 pt-2 dark:border-white/10">
           <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">Saved Views</p>
           <div className="flex flex-wrap gap-1">
             {savedViews.map((sv) => (
@@ -218,7 +218,7 @@ export function InboxQueueRail({
                 key={sv.id}
                 type="button"
                 onClick={() => onApplySavedView(sv)}
-                className="rounded border border-[#100D08]/20 px-2 py-0.5 text-[11px] font-semibold hover:bg-[#FBEEDB] dark:border-white/20 dark:hover:bg-[#26201A]"
+                className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 text-[11px] font-semibold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
               >
                 {sv.name}
               </button>
@@ -233,17 +233,17 @@ export function InboxQueueRail({
           value={newViewName}
           onChange={(e) => setNewViewName(e.target.value)}
           placeholder="Save filter as view..."
-          className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#26201A] dark:text-white"
+          className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
         />
         <button
           type="submit"
-          className="rounded-[6px] bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+          className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
         >
           Save
         </button>
       </form>
 
-      <div className="flex items-center justify-between border-t border-[#100D08]/10 pt-2 dark:border-white/10">
+      <div className="flex items-center justify-between border-t border-[var(--brand-ink)]/10 pt-2 dark:border-white/10">
         <span className="text-xs font-bold opacity-80">Conversations ({totalCount})</span>
       </div>
 
@@ -252,7 +252,7 @@ export function InboxQueueRail({
         className="flex max-h-[520px] flex-col gap-1.5 overflow-y-auto pr-1"
       >
         {conversations.length === 0 ? (
-          <div className="rounded-[6px] border border-dashed border-[#100D08]/20 p-4 text-center text-xs opacity-70 dark:border-white/20">
+          <div className="rounded-[6px] border border-dashed border-[var(--brand-ink)]/20 p-4 text-center text-xs opacity-70 dark:border-white/20">
             No conversations match these filters. Try syncing connected channels.
           </div>
         ) : (
@@ -266,12 +266,12 @@ export function InboxQueueRail({
                 onClick={() => onSelectConversation(conv.id)}
                 className={`w-full rounded-[6px] border p-2.5 text-left transition-colors ${
                   active
-                    ? "border-[#E32200] bg-[#FBEEDB]/60 dark:bg-[#2E1E18]"
-                    : "border-[#100D08]/10 bg-white hover:bg-[#FBEEDB]/30 dark:border-white/10 dark:bg-[#1E1A15] dark:hover:bg-[#26201A]"
+                    ? "border-[var(--brand-primary)] bg-[#F0FDFA]/60 dark:bg-[#2E1E18]"
+                    : "border-[var(--brand-ink)]/10 bg-white hover:bg-[#F0FDFA]/30 dark:border-white/10 dark:bg-[#1E1A15] dark:hover:bg-[#1E293B]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="rounded bg-[#100D08]/10 px-1.5 py-0.5 text-[10px] font-extrabold uppercase dark:bg-white/10">
+                  <span className="rounded bg-[var(--brand-ink)]/10 px-1.5 py-0.5 text-[10px] font-extrabold uppercase dark:bg-white/10">
                     {PLATFORM_LABELS[conv.platform] || conv.platform}
                   </span>
                   <div className="flex items-center gap-1">
@@ -281,7 +281,7 @@ export function InboxQueueRail({
                       </span>
                     ) : null}
                     {conv.unread_count > 0 && (
-                      <span className="rounded-full bg-[#E32200] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-[var(--brand-primary)] px-1.5 py-0.5 text-[10px] font-bold text-white">
                         {conv.unread_count}
                       </span>
                     )}
@@ -292,7 +292,7 @@ export function InboxQueueRail({
                     )}
                   </div>
                 </div>
-                <p className="mt-1 truncate text-xs font-bold text-[#100D08] dark:text-white">
+                <p className="mt-1 truncate text-xs font-bold text-[var(--brand-ink)] dark:text-white">
                   {conv.primary_contact?.display_name || conv.subject_title || conv.external_conversation_id}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-[11px] opacity-75">

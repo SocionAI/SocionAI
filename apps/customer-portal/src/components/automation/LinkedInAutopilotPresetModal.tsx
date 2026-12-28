@@ -6,8 +6,8 @@ import type {
   LinkedInMemberProfile,
   LinkedInOrganization,
   LinkedInStatusSummary,
-} from "@damco/ts-types";
-import { apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -230,12 +230,12 @@ export function LinkedInAutopilotPresetModal({
       aria-labelledby="linkedin-autopilot-modal-title"
       data-testid="linkedin-autopilot-modal"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[var(--gbs-radius-lg)] border border-[var(--gbs-border-subtle)] bg-[var(--gbs-surface-card)] p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[var(--socion-radius-lg)] border border-[var(--socion-border-subtle)] bg-[var(--socion-surface-card)] p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
               id="linkedin-autopilot-modal-title"
-              className="text-xl font-semibold text-[var(--gbs-text-primary)]"
+              className="text-xl font-semibold text-[var(--socion-text-primary)]"
             >
               LinkedIn AI Autopilot Setup
             </h2>
@@ -256,13 +256,13 @@ export function LinkedInAutopilotPresetModal({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full border border-[var(--gbs-border-subtle)] px-2.5 py-1">
+          <span className="rounded-full border border-[var(--socion-border-subtle)] px-2.5 py-1">
             LinkedIn:{" "}
             {statusQuery.data?.connected
               ? `Connected (${destinations.length} destination${destinations.length === 1 ? "" : "s"})`
               : "Not connected"}
           </span>
-          <span className="rounded-full border border-[var(--gbs-border-subtle)] px-2.5 py-1">
+          <span className="rounded-full border border-[var(--socion-border-subtle)] px-2.5 py-1">
             AI Pipeline: Topic Research → GPT-4o → GPT Image → LinkedIn Schedule
           </span>
         </div>
@@ -270,7 +270,7 @@ export function LinkedInAutopilotPresetModal({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Workflow name</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Workflow name</span>
               <input
                 type="text"
                 className={styles.input}
@@ -280,7 +280,7 @@ export function LinkedInAutopilotPresetModal({
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Business profile</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Business profile</span>
               <select
                 className={styles.input}
                 value={businessId}
@@ -298,7 +298,7 @@ export function LinkedInAutopilotPresetModal({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-sm font-medium text-[var(--gbs-text-primary)]">LinkedIn publishing destination</span>
+            <span className="text-sm font-medium text-[var(--socion-text-primary)]">LinkedIn publishing destination</span>
             <select
               className={styles.input}
               value={destinationKey}
@@ -317,7 +317,7 @@ export function LinkedInAutopilotPresetModal({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Schedule cadence</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Schedule cadence</span>
               <select
                 className={styles.input}
                 value={cadence}
@@ -331,7 +331,7 @@ export function LinkedInAutopilotPresetModal({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Post time</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Post time</span>
               <input
                 type="time"
                 className={styles.input}
@@ -340,7 +340,7 @@ export function LinkedInAutopilotPresetModal({
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Time zone</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Time zone</span>
               <input
                 type="text"
                 className={styles.input}
@@ -353,7 +353,7 @@ export function LinkedInAutopilotPresetModal({
 
           {cadence === "weekly" && (
             <div className="space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Days of week</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Days of week</span>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => {
                   const active = daysOfWeek.includes(day.value);
@@ -375,7 +375,7 @@ export function LinkedInAutopilotPresetModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Industry focus (optional)</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Industry focus (optional)</span>
               <input
                 type="text"
                 className={styles.input}
@@ -385,7 +385,7 @@ export function LinkedInAutopilotPresetModal({
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Target audience (optional)</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Target audience (optional)</span>
               <input
                 type="text"
                 className={styles.input}
@@ -398,7 +398,7 @@ export function LinkedInAutopilotPresetModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Tone</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Tone</span>
               <select
                 className={styles.input}
                 value={tone}
@@ -411,7 +411,7 @@ export function LinkedInAutopilotPresetModal({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium text-[var(--gbs-text-primary)]">Visual image style</span>
+              <span className="text-sm font-medium text-[var(--socion-text-primary)]">Visual image style</span>
               <select
                 className={styles.input}
                 value={imageStyle}
@@ -425,7 +425,7 @@ export function LinkedInAutopilotPresetModal({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-sm font-medium text-[var(--gbs-text-primary)]">
+            <span className="text-sm font-medium text-[var(--socion-text-primary)]">
               Custom voice & prompt instructions (optional)
             </span>
             <textarea
@@ -460,7 +460,7 @@ export function LinkedInAutopilotPresetModal({
           {errorMsg && (
             <p
               role="alert"
-              className="rounded-[var(--gbs-radius-md)] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-[var(--socion-radius-md)] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
               {errorMsg}
             </p>

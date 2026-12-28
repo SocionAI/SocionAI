@@ -50,7 +50,7 @@ export function AutomationLiteralEditor({
   const complex = kind === "group" || kind === "list";
   return (
     <fieldset
-      className="min-w-0 space-y-3 rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] p-3"
+      className="min-w-0 space-y-3 rounded-[var(--socion-radius-control)] border border-[var(--socion-border)] p-3"
       disabled={disabled}
     >
       <legend className="px-1 text-sm font-semibold">{label}</legend>

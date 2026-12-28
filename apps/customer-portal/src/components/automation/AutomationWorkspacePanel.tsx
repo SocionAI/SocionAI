@@ -5,7 +5,7 @@ import type {
   AutomationDashboardDTO,
   AutomationRunDTO,
   AutomationWorkflowDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
   ConfirmDialog,
@@ -19,7 +19,7 @@ import {
   apiRequest,
   usePaginatedQuery,
   type DataTableColumn,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -337,7 +337,7 @@ function AutomationWorkspaceContent({
   const table = section === "workflows" ? workflows : runs;
   return (
     <div
-      className="min-w-0 space-y-6 text-[var(--gbs-text-primary)]"
+      className="min-w-0 space-y-6 text-[var(--socion-text-primary)]"
       data-testid="automation-workspace-panel"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">

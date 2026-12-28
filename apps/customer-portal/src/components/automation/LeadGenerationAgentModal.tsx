@@ -1,7 +1,7 @@
 "use client";
 
-import type { AutomationWorkflowDTO } from "@damco/ts-types";
-import { ApiClientError, StatusBadge, apiRequest } from "@damco/ui";
+import type { AutomationWorkflowDTO } from "@socion/ts-types";
+import { ApiClientError, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -83,7 +83,7 @@ export function LeadGenerationAgentModal({
 
   const businessesQuery = useQuery({
     queryKey: ["lead-gen-businesses", activeOrgId, user?.id],
-    enabled: Boolean(open && accessToken && activeOrgId),
+    enabled: Boolean(open && user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<{ items?: BusinessOption[] } | BusinessOption[]>("/api/v1/businesses", {
@@ -95,7 +95,7 @@ export function LeadGenerationAgentModal({
 
   const apifyStatusQuery = useQuery({
     queryKey: ["lead-gen-apify-status", activeOrgId, user?.id],
-    enabled: Boolean(open && accessToken && activeOrgId),
+    enabled: Boolean(open && user && activeOrgId),
     queryFn: async () =>
       (
         await apiRequest<ApifyStatus>("/api/v1/automations/lead-gen/apify-status", {
@@ -131,7 +131,7 @@ export function LeadGenerationAgentModal({
         method: "POST",
         accessToken,
         organizationId: activeOrgId,
-        body: JSON.stringify({
+        body: {
           business_id: businessId,
           industry: industry.trim(),
           location: location.trim(),
@@ -139,7 +139,7 @@ export function LeadGenerationAgentModal({
           email_tone: emailTone,
           value_proposition: valueProposition.trim() || null,
           auto_send: autoSend,
-        }),
+        },
       });
       setResult(res.data);
     } catch (err) {
@@ -166,7 +166,7 @@ export function LeadGenerationAgentModal({
           accessToken,
           organizationId: activeOrgId,
           headers: { "Idempotency-Key": crypto.randomUUID() },
-          body: JSON.stringify({
+          body: {
             business_id: businessId,
             name: `Lead Gen: ${industry.trim()} (${location.trim()})`,
             industry: industry.trim(),
@@ -177,7 +177,7 @@ export function LeadGenerationAgentModal({
             auto_send: autoSend,
             cadence: "once",
             activate_immediately: true,
-          }),
+          },
         },
       );
       onWorkflowCreated?.(res.data);
@@ -209,7 +209,7 @@ export function LeadGenerationAgentModal({
           method: "POST",
           accessToken,
           organizationId: activeOrgId,
-          body: JSON.stringify({ communication_log_ids: pendingIds }),
+          body: { communication_log_ids: pendingIds },
         },
       );
       setResult((prev) =>
@@ -247,7 +247,7 @@ export function LeadGenerationAgentModal({
         method: "PUT",
         accessToken,
         organizationId: activeOrgId,
-        body: JSON.stringify({ apify_api_token: apifyTokenInput.trim() }),
+        body: { apify_api_token: apifyTokenInput.trim() },
       });
       setApifyTokenInput("");
       setApifyMessage("Apify BYOK token encrypted and saved.");
@@ -269,10 +269,10 @@ export function LeadGenerationAgentModal({
       aria-labelledby="lead-gen-modal-title"
       data-testid="lead-generation-agent-modal"
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[12px] border border-[#E5DDD5] bg-white p-6 shadow-xl dark:border-[#3A322C] dark:bg-[#181410]">
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5DDD5] pb-4 dark:border-[#3A322C]">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[12px] border border-[#CBD5E1] bg-white p-6 shadow-xl dark:border-[#334155] dark:bg-[#090D16]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#CBD5E1] pb-4 dark:border-[#334155]">
           <div>
-            <p className="text-[11px] font-bold tracking-widest text-[#E32200] uppercase">
+            <p className="text-[11px] font-bold tracking-widest text-[var(--brand-primary)] uppercase">
               N8N #7423 PARITY WORKFLOW
             </p>
             <h2 id="lead-gen-modal-title" className="text-lg font-semibold">
@@ -384,7 +384,7 @@ export function LeadGenerationAgentModal({
             Auto-send outreach emails immediately (uncheck to review &amp; approve drafts first)
           </label>
 
-          <details className="rounded-[8px] border border-[#E5DDD5] p-3 text-xs dark:border-[#3A322C]">
+          <details className="rounded-[8px] border border-[#CBD5E1] p-3 text-xs dark:border-[#334155]">
             <summary className="cursor-pointer font-semibold">
               Apify Scraper Connector (
               {apifyStatusQuery.data?.apify_configured
@@ -439,7 +439,7 @@ export function LeadGenerationAgentModal({
         </form>
 
         {result && (
-          <div className="mt-6 space-y-3 border-t border-[#E5DDD5] pt-4 dark:border-[#3A322C]">
+          <div className="mt-6 space-y-3 border-t border-[#CBD5E1] pt-4 dark:border-[#334155]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <StatusBadge status={result.source_mode} />
@@ -464,9 +464,9 @@ export function LeadGenerationAgentModal({
               )}
             </div>
 
-            <div className="max-h-64 overflow-y-auto rounded-[8px] border border-[#E5DDD5] dark:border-[#3A322C]">
+            <div className="max-h-64 overflow-y-auto rounded-[8px] border border-[#CBD5E1] dark:border-[#334155]">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF8F5] dark:bg-[#26201A]">
+                <thead className="bg-[#F8FAFC] dark:bg-[#1E293B]">
                   <tr>
                     <th className="p-2">Company</th>
                     <th className="p-2">Email</th>
@@ -478,7 +478,7 @@ export function LeadGenerationAgentModal({
                   {result.leads.map((lead) => (
                     <tr
                       key={lead.lead_id}
-                      className="border-t border-[#E5DDD5] dark:border-[#3A322C]"
+                      className="border-t border-[#CBD5E1] dark:border-[#334155]"
                     >
                       <td className="p-2 font-medium">{lead.company_name}</td>
                       <td className="p-2">{lead.email ?? "Not found"}</td>

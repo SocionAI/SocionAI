@@ -1,13 +1,13 @@
 "use client";
 
-import type { AutomationAdminOverviewDTO } from "@damco/ts-types";
+import type { AutomationAdminOverviewDTO } from "@socion/ts-types";
 import {
   ApiClientError,
   ErrorState,
   LoadingState,
   PulseCard,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -63,7 +63,7 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
             type="button"
             disabled={overview.isFetching}
             onClick={() => void overview.refetch()}
-            className="min-h-[var(--gbs-control-height)] rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] bg-[var(--gbs-surface-secondary)] px-3 py-2 text-sm font-semibold text-[var(--gbs-text-primary)] focus-visible:outline focus-visible:outline-[var(--gbs-focus)] disabled:opacity-60"
+            className="min-h-[var(--socion-control-height)] rounded-[var(--socion-radius-control)] border border-[var(--socion-border)] bg-[var(--socion-surface-secondary)] px-3 py-2 text-sm font-semibold text-[var(--socion-text-primary)] focus-visible:outline focus-visible:outline-[var(--socion-focus)] disabled:opacity-60"
           >
             Refresh totals
           </button>
@@ -75,7 +75,7 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
           why: "Centralizes automation oversight governance and day-to-day workflow execution.",
         }}
       >
-        <p className="mb-4 text-sm text-[var(--gbs-text-secondary)]">
+        <p className="mb-4 text-sm text-[var(--socion-text-secondary)]">
           Aggregate execution health across the platform. Customer workflow
           configuration and run details remain available only inside authorized
           workspaces.
@@ -83,7 +83,7 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
         {data.partial && (
           <p
             role="status"
-            className="mb-4 rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] bg-[var(--gbs-surface-secondary)] p-3 text-sm font-semibold text-[var(--gbs-text-primary)]"
+            className="mb-4 rounded-[var(--socion-radius-control)] border border-[var(--socion-border)] bg-[var(--socion-surface-secondary)] p-3 text-sm font-semibold text-[var(--socion-text-primary)]"
           >
             Partial platform totals: {data.organizations_scanned} organizations
             were scanned. Additional organizations are not included in these
@@ -107,9 +107,9 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
           ).map(([label, value]) => (
             <div
               key={label}
-              className="min-w-0 rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] bg-[var(--gbs-surface)] p-4 text-[var(--gbs-text-primary)]"
+              className="min-w-0 rounded-[var(--socion-radius-control)] border border-[var(--socion-border)] bg-[var(--socion-surface)] p-4 text-[var(--socion-text-primary)]"
             >
-              <dt className="text-sm text-[var(--gbs-text-secondary)]">
+              <dt className="text-sm text-[var(--socion-text-secondary)]">
                 {label}
               </dt>
               <dd className="mt-2 text-2xl font-semibold">{value}</dd>
@@ -118,7 +118,7 @@ export function AdminAutomationMonitorPanel(): React.ReactElement {
         </dl>
         <p
           role="status"
-          className="mt-4 text-sm text-[var(--gbs-text-secondary)]"
+          className="mt-4 text-sm text-[var(--socion-text-secondary)]"
         >
           Last checked {new Date(overview.dataUpdatedAt).toLocaleTimeString()}.
           Totals refresh while this page is visible.

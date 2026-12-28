@@ -7,8 +7,9 @@ import type {
   ApprovalMetricsResponseDTO,
   ApprovalTaskResponseDTO,
   Business,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -146,10 +147,10 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
     <div className="space-y-6" data-testid="approvals-panel">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
             Enterprise Governance & Team Collaboration
           </p>
-          <h2 className="text-2xl font-extrabold text-[#100D08] dark:text-white">
+          <h2 className="text-2xl font-extrabold text-[var(--brand-ink)] dark:text-white">
             Content Approval Workflows
           </h2>
         </div>
@@ -202,7 +203,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
           why: "Centralizes overdue tasks governance and day-to-day workflow execution.",
         }}
       >
-          <div className="text-2xl font-extrabold text-[#E32200]">
+          <div className="text-2xl font-extrabold text-[var(--brand-primary)]">
             {m?.overdue_tasks_count ?? 0}
           </div>
         </PulseCard>
@@ -254,8 +255,8 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             onClick={() => setSectionTab(key)}
             className={`rounded px-3.5 py-2 text-xs font-bold uppercase tracking-wider ${
               sectionTab === key
-                ? "bg-[#E32200] text-white"
-                : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#26201A] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white"
             }`}
           >
             {label}
@@ -264,7 +265,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
       </div>
 
       {bannerError && (
-        <div className="rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
+        <div className="rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
           {bannerError}
         </div>
       )}
@@ -281,7 +282,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
           {bulkResult.results
             .filter((r) => !r.success)
             .map((r) => (
-              <p key={r.task_id} className="text-[#E32200]">
+              <p key={r.task_id} className="text-[var(--brand-primary)]">
                 Task {r.task_id.slice(0, 8)}: [{r.error_code}] {r.error_message}
               </p>
             ))}
@@ -302,8 +303,8 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                 }}
                 className={`rounded border px-2.5 py-1 text-xs font-bold ${
                   taskCategory === cat.id
-                    ? "border-[#100D08] bg-[#100D08] text-white"
-                    : "border-[#C8BFB0] bg-white text-[#100D08] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                    ? "border-[var(--brand-ink)] bg-[var(--brand-ink)] text-white"
+                    : "border-[#C8BFB0] bg-white text-[var(--brand-ink)] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
                 }`}
               >
                 {cat.label}
@@ -312,7 +313,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
           </div>
 
           {selectedTaskIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E5DEC9] bg-[#FBEEDB]/60 p-3 text-xs dark:border-[#3E352B] dark:bg-[#241E18]">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E5DEC9] bg-[#F0FDFA]/60 p-3 text-xs dark:border-[#3E352B] dark:bg-[#1E293B]">
               <span className="font-bold">{selectedTaskIds.length} selected</span>
               <input
                 value={bulkComment}
@@ -320,24 +321,29 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                 placeholder="Bulk rationale (required for Reject)..."
                 className="flex-1 rounded border border-[#C8BFB0] bg-white px-2.5 py-1 dark:bg-[#14110D]"
               />
-              <button
-                type="button"
-                disabled={bulkMutation.isPending}
+              <Button
+                loading={bulkMutation.isPending}
+                loadingLabel="Approving"
                 data-testid="bulk-approve-btn"
                 onClick={() => bulkMutation.mutate("APPROVE")}
-                className="rounded bg-[#16A34A] px-3 py-1 font-bold text-white"
+                icon={<CheckCircle2 />}
+                size="sm"
+                variant="custom"
+                className="bg-[#16A34A] text-white"
               >
                 Bulk Approve
-              </button>
-              <button
-                type="button"
-                disabled={!bulkComment.trim() || bulkMutation.isPending}
+              </Button>
+              <Button
+                disabled={!bulkComment.trim()}
+                loading={bulkMutation.isPending}
+                loadingLabel="Rejecting"
                 data-testid="bulk-reject-btn"
                 onClick={() => bulkMutation.mutate("REJECT")}
-                className="rounded bg-[#E32200] px-3 py-1 font-bold text-white disabled:opacity-40"
+                icon={<XCircle />}
+                size="sm"
               >
                 Bulk Reject
-              </button>
+              </Button>
             </div>
           )}
 
@@ -377,11 +383,11 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                         />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-[#100D08] dark:text-white">
+                            <span className="font-bold text-[var(--brand-ink)] dark:text-white">
                               {t.content_title}
                             </span>
                             <StatusBadge status={t.is_overdue ? "OVERDUE" : t.approval_status} />
-                            <span className="rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px] font-bold">
+                            <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-bold">
                               Stage {t.stage_order}: {t.stage_name}
                             </span>
                           </div>
@@ -403,7 +409,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                         type="button"
                         data-testid={`open-review-btn-${t.instance_id}`}
                         onClick={() => setActiveInstanceId(t.instance_id)}
-                        className="rounded bg-[#100D08] px-3 py-1.5 font-bold text-white hover:bg-[#E32200]"
+                        className="rounded bg-[var(--brand-ink)] px-3 py-1.5 font-bold text-white hover:bg-[var(--brand-primary)]"
                       >
                         Review Content
                       </button>
@@ -449,7 +455,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                 <button
                   type="button"
                   onClick={() => setActiveInstanceId(inst.id)}
-                  className="rounded bg-[#100D08] px-3 py-1.5 font-bold text-white hover:bg-[#E32200]"
+                  className="rounded bg-[var(--brand-ink)] px-3 py-1.5 font-bold text-white hover:bg-[var(--brand-primary)]"
                 >
                   Open Review
                 </button>
@@ -479,7 +485,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             </div>
             <div className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]">
               <p className="font-bold text-[#6B6257]">Rejection Rate</p>
-              <p className="text-xl font-extrabold text-[#E32200]">
+              <p className="text-xl font-extrabold text-[var(--brand-primary)]">
                 {m?.rejection_rate_percent ?? 0}%
               </p>
             </div>
@@ -497,7 +503,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                 className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-2.5 dark:border-[#3E352B]"
               >
                 <div>
-                  <span className="font-bold text-[#100D08] dark:text-white">{row.action}</span>{" "}
+                  <span className="font-bold text-[var(--brand-ink)] dark:text-white">{row.action}</span>{" "}
                   <span className="text-[#6B6257]">
                     ({row.resource_type}) · {JSON.stringify(row.details_json)}
                   </span>

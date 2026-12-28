@@ -9,8 +9,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@damco/mobile-core": "workspace:*",
-    "@damco/ts-types": "workspace:*",
+    "@socion/mobile-core": "workspace:*",
+    "@socion/ts-types": "workspace:*",
     "expo": "58.1.0",
     "expo-router": "~58.0.33",
     "expo-secure-store": "~58.0.3",
@@ -19,7 +19,7 @@
     "react-native": "0.88.1"
   },
   "devDependencies": {
-    "@damco/config": "workspace:*",
+    "@socion/config": "workspace:*",
     "@types/react": "^19.3.0",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   }

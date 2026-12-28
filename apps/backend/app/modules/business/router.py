@@ -1360,7 +1360,7 @@ async def list_integration_placeholders_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
     location_id: uuid.UUID | None = Query(None),
 ) -> StandardResponseEnvelope[list[IntegrationPlaceholderResponseDTO]]:
-    await services.authorize_business_access(
+    allowed_location_ids = await services.authorize_business_access(
         db, tenant_context, business_id, Permission.BUSINESS_VIEW.value, location_id=location_id
     )
     records = await services.list_integration_placeholders(
@@ -1368,6 +1368,7 @@ async def list_integration_placeholders_endpoint(
         business_id=business_id,
         location_id=location_id,
         organization_id=tenant_context.organization.id,
+        allowed_location_ids=allowed_location_ids,
     )
     return StandardResponseEnvelope(
         data=[IntegrationPlaceholderResponseDTO.model_validate(r) for r in records]

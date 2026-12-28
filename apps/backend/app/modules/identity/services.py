@@ -8,6 +8,7 @@ from asyncio import to_thread
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.authorization import ROLE_PERMISSIONS
 from app.core.config import get_settings
 from app.core.exceptions import BasePlatformException, ConflictException
 from app.core.security import (
@@ -57,6 +58,7 @@ async def list_user_organization_summaries(
             org_type=org.org_type,
             role=mem.role,
             status=org.status,
+            effective_permissions=sorted(ROLE_PERMISSIONS.get(mem.role, set())),
         )
         for org, mem in rows
     ]

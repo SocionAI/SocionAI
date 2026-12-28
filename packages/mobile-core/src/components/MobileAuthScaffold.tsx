@@ -9,7 +9,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { MobileApiError, type MobilePersona, type MobilePlatformTarget } from "../apiClient";
+import {
+  MobileApiError,
+  configureMobileAuthRefresh,
+  mobileApiRequest,
+  type MobilePersona,
+  type MobilePlatformTarget,
+} from "../apiClient";
+import {
+  clearStoredMobileSession,
+  getStoredMobileSession,
+  saveStoredMobileSession,
+} from "../secureSession";
 import {
   type MobileAuthSession,
   type MobileCaptchaChallenge,
@@ -54,12 +65,12 @@ function getPublicPageContent(persona: MobilePersona, key: PublicPageKey): { tit
     case "privacy":
       return {
         title: `${personaName} Privacy Policy`,
-        body: "GBS AI adheres to the Google API Services User Data Policy (including Limited Use). OAuth tokens are encrypted with AES-256-GCM and all tenant records are isolated via PostgreSQL FORCE ROW LEVEL SECURITY.",
+        body: "SocionAI adheres to the Google API Services User Data Policy (including Limited Use). OAuth tokens are encrypted with AES-256-GCM and all tenant records are isolated via PostgreSQL FORCE ROW LEVEL SECURITY.",
       };
     case "terms":
       return {
         title: `${personaName} Terms of Service`,
-        body: "Use of GBS AI requires compliance with Google Business Profile, Meta, LinkedIn, X, YouTube, and WhatsApp policies, including manual approval for <3-star review replies and explicit messaging opt-in.",
+        body: "Use of SocionAI requires compliance with Google Business Profile, Meta, LinkedIn, X, YouTube, and WhatsApp policies, including manual approval for <3-star review replies and explicit messaging opt-in.",
       };
     case "refund-policy":
       return {
@@ -93,18 +104,18 @@ function getPublicPageContent(persona: MobilePersona, key: PublicPageKey): { tit
       };
     case "about":
       return {
-        title: `About GBS AI (${personaName})`,
-        body: "Enterprise omnichannel marketing, CRM, bookings, partner operations, and AI automation suite engineered by DAMCO.",
+        title: `About SocionAI (${personaName})`,
+        body: "Enterprise omnichannel marketing, CRM, bookings, partner operations, and AI automation suite by SocionAI.",
       };
     case "contact":
       return {
         title: `${personaName} Contact & Support`,
-        body: "Reach support via the in-app Help Desk tickets or email support@gbs-ai.example.com (partners@gbs-ai.example.com for vendor onboarding).",
+        body: "Reach support via the in-app Help Desk tickets or email support@socionai.com (partners@socionai.com for vendor onboarding).",
       };
     case "status":
       return {
         title: "Service & API Status",
-        body: "All GBS AI portals, FastAPI Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
+        body: "All SocionAI portals, FastAPI Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
       };
   }
 }
@@ -157,9 +168,48 @@ export function MobileAuthScaffold({
   };
 
   useEffect(() => {
+    let active = true;
+    void (async () => {
+      const stored = await getStoredMobileSession(persona);
+      if (active && stored) {
+        setSession(stored);
+      }
+    })();
     refreshCaptcha();
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiBaseUrl]);
+  }, [apiBaseUrl, persona]);
+
+  useEffect(() => {
+    if (!session?.refresh_token) {
+      configureMobileAuthRefresh(null);
+      return;
+    }
+    configureMobileAuthRefresh(async () => {
+      try {
+        const refreshed = await mobileApiRequest<MobileAuthSession>(
+          apiBaseUrl,
+          "/api/v1/auth/refresh",
+          {
+            method: "POST",
+            body: { refresh_token: session.refresh_token },
+          },
+        );
+        setSession(refreshed);
+        await saveStoredMobileSession(persona, refreshed);
+        return refreshed.access_token;
+      } catch {
+        setSession(null);
+        await clearStoredMobileSession(persona);
+        return null;
+      }
+    });
+    return () => {
+      configureMobileAuthRefresh(null);
+    };
+  }, [apiBaseUrl, persona, session?.refresh_token]);
 
   const handleVerifyCaptcha = async (): Promise<void> => {
     if (!captcha || !captchaAnswer.trim()) {
@@ -221,6 +271,7 @@ export function MobileAuthScaffold({
             });
 
       setSession(data);
+      await saveStoredMobileSession(persona, data);
       setNeedsMfa(false);
     } catch (err) {
       if (err instanceof MobileApiError && err.code === "MFA_REQUIRED") {
@@ -240,7 +291,7 @@ export function MobileAuthScaffold({
         <ScrollView contentContainerStyle={styles.authScroll}>
           <View style={styles.authCard}>
             <Text style={styles.eyebrow}>
-              GBS AI · {persona.toUpperCase()} · {platform.toUpperCase()}
+              SocionAI · {persona.toUpperCase()} · {platform.toUpperCase()}
             </Text>
             <Text style={styles.title}>{title}</Text>
 
@@ -433,7 +484,18 @@ export function MobileAuthScaffold({
           </Text>
           <Text style={styles.headerTitle}>{session.user.full_name}</Text>
         </View>
-        <TouchableOpacity style={styles.signOutBtn} onPress={() => setSession(null)}>
+        <TouchableOpacity
+          style={styles.signOutBtn}
+          onPress={() => {
+            const activeToken = session.access_token;
+            setSession(null);
+            void clearStoredMobileSession(persona);
+            void mobileApiRequest(apiBaseUrl, "/api/v1/auth/logout", {
+              method: "POST",
+              accessToken: activeToken,
+            }).catch(() => undefined);
+          }}
+        >
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
       </View>
@@ -463,15 +525,15 @@ export function MobileAuthScaffold({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8F5" },
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
   authScroll: { flexGrow: 1, justifyContent: "center", padding: 20 },
-  shell: { flex: 1, backgroundColor: "#FAF8F5" },
+  shell: { flex: 1, backgroundColor: "#F8FAFC" },
   authCard: {
     padding: 20,
     borderRadius: 12,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E5E0D8",
+    borderColor: "#CBD5E1",
     gap: 10,
   },
   modeRow: { flexDirection: "row", gap: 8, marginBottom: 4 },
@@ -480,22 +542,22 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#D6CFC4",
+    borderColor: "#CBD5E1",
   },
   captchaBox: {
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E5E0D8",
-    backgroundColor: "#FAF8F5",
+    borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
     gap: 6,
   },
   captchaHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  captchaLabel: { fontSize: 11, fontWeight: "700", color: "#100D08" },
-  captchaLink: { fontSize: 11, fontWeight: "700", color: "#E32200" },
-  captchaHint: { fontSize: 10, color: "#4A453E" },
+  captchaLabel: { fontSize: 11, fontWeight: "700", color: "#0F172A" },
+  captchaLink: { fontSize: 11, fontWeight: "700", color: "#0F766E" },
+  captchaHint: { fontSize: 10, color: "#475569" },
   captchaRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  verifyBtn: { backgroundColor: "#E32200", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  verifyBtn: { backgroundColor: "#0F766E", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -504,11 +566,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E0D8",
+    borderBottomColor: "#CBD5E1",
   },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: "#100D08" },
-  signOutBtn: { borderWidth: 1, borderColor: "#D6CFC4", borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
-  signOutText: { fontSize: 12, fontWeight: "600", color: "#100D08" },
+  headerTitle: { fontSize: 17, fontWeight: "700", color: "#0F172A" },
+  signOutBtn: { borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
+  signOutText: { fontSize: 12, fontWeight: "600", color: "#0F172A" },
   tabBar: { maxHeight: 48, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#FFFFFF" },
   tabPill: {
     marginRight: 8,
@@ -516,47 +578,47 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#D6CFC4",
+    borderColor: "#CBD5E1",
   },
-  tabPillActive: { backgroundColor: "#E32200", borderColor: "#E32200" },
-  tabText: { fontSize: 12, fontWeight: "600", color: "#100D08" },
+  tabPillActive: { backgroundColor: "#0F766E", borderColor: "#0F766E" },
+  tabText: { fontSize: 12, fontWeight: "600", color: "#0F172A" },
   tabTextActive: { color: "#FFFFFF" },
   content: { padding: 16, gap: 12 },
-  eyebrow: { fontSize: 11, fontWeight: "700", color: "#E32200" },
-  title: { fontSize: 20, fontWeight: "700", color: "#100D08", marginBottom: 4 },
+  eyebrow: { fontSize: 11, fontWeight: "700", color: "#0F766E" },
+  title: { fontSize: 20, fontWeight: "700", color: "#0F172A", marginBottom: 4 },
   error: { fontSize: 12, color: "#94122C", fontWeight: "600" },
   info: { fontSize: 12, color: "#166534", fontWeight: "600" },
-  input: { borderWidth: 1, borderColor: "#D6CFC4", borderRadius: 8, padding: 10, fontSize: 14, backgroundColor: "#FFFFFF" },
-  button: { backgroundColor: "#E32200", borderRadius: 8, padding: 12, alignItems: "center" },
+  input: { borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 8, padding: 10, fontSize: 14, backgroundColor: "#FFFFFF" },
+  button: { backgroundColor: "#0F766E", borderRadius: 8, padding: 12, alignItems: "center" },
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
   publicFooter: {
     marginTop: 8,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#E5E0D8",
+    borderTopColor: "#CBD5E1",
     gap: 8,
   },
-  publicFooterLabel: { fontSize: 11, fontWeight: "700", color: "#4A453E" },
+  publicFooterLabel: { fontSize: 11, fontWeight: "700", color: "#475569" },
   publicLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   publicPill: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#D6CFC4",
-    backgroundColor: "#FAF8F5",
+    borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
   },
-  publicPillActive: { backgroundColor: "#E32200", borderColor: "#E32200" },
-  publicPillText: { fontSize: 11, fontWeight: "600", color: "#100D08" },
+  publicPillActive: { backgroundColor: "#0F766E", borderColor: "#0F766E" },
+  publicPillText: { fontSize: 11, fontWeight: "600", color: "#0F172A" },
   publicPillTextActive: { color: "#FFFFFF" },
   publicPageCard: {
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E5E0D8",
-    backgroundColor: "#FAF8F5",
+    borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
     gap: 4,
   },
-  publicPageTitle: { fontSize: 13, fontWeight: "700", color: "#100D08" },
-  publicPageBody: { fontSize: 12, color: "#4A453E", lineHeight: 17 },
+  publicPageTitle: { fontSize: 13, fontWeight: "700", color: "#0F172A" },
+  publicPageBody: { fontSize: 12, color: "#475569", lineHeight: 17 },
 });

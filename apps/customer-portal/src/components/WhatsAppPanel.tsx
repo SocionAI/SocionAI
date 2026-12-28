@@ -15,8 +15,8 @@ import type {
   WhatsAppTemplate,
   WhatsAppWalletAccount,
   WhatsAppWalletTransaction,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -373,7 +373,7 @@ export function WhatsAppPanel(): React.ReactElement {
           whatsapp_phone_db_id: primaryPhone.id,
           to_phone_e164: targetPhone,
           message_type: "text",
-          text_body: replyText || "Thanks for messaging DAMCO Support! How can we help today?",
+          text_body: replyText || "Thanks for messaging SocionAI Support! How can we help today?",
           simulate_inbound_open_window: simulateWindowOpen,
         },
       });
@@ -433,7 +433,7 @@ export function WhatsAppPanel(): React.ReactElement {
         <div
           role="alert"
           data-testid="whatsapp-error-banner"
-          className="rounded-[8px] border border-[#E32200] bg-[#E32200]/10 px-4 py-3 text-sm font-semibold text-[#9E1600] dark:text-[#FF8A75]"
+          className="rounded-[8px] border border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 px-4 py-3 text-sm font-semibold text-[#9E1600] dark:text-[#FF8A75]"
         >
           {errorMsg}
         </div>
@@ -460,36 +460,36 @@ export function WhatsAppPanel(): React.ReactElement {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={statusQuery.data?.latest_connection_status ?? "DISCONNECTED"} />
-            <span className="rounded bg-[#100D08]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
+            <span className="rounded bg-[var(--brand-ink)]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
               {statusQuery.data?.sandbox_mode ? "SANDBOX" : "LIVE"}
             </span>
           </div>
         }
       >
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Connected WABAs</p>
             <p className="text-xl font-black">{statusQuery.data?.connected_wabas_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Phone Numbers</p>
             <p className="text-xl font-black">{statusQuery.data?.registered_phones_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Approved Templates</p>
             <p className="text-xl font-black">{statusQuery.data?.approved_templates_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Open 24h Windows</p>
             <p className="text-xl font-black">{statusQuery.data?.active_windows_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Prepaid Wallet</p>
             <p className="text-xl font-black" data-testid="whatsapp-wallet-balance">
               ${Number(statusQuery.data?.wallet_available_usd ?? 0).toFixed(2)}
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Unread Alerts</p>
             <p className="text-xl font-black">{statusQuery.data?.unread_notifications_count ?? 0}</p>
           </div>
@@ -518,11 +518,11 @@ export function WhatsAppPanel(): React.ReactElement {
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs font-bold">
-                Target DAMCO Business
+                Target SocionAI Business
                 <select
                   value={selectedBusinessId}
                   onChange={(e) => setSelectedBusinessId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 >
                   <option value="">-- Optional Business Mapping --</option>
                   {(businessesQuery.data ?? []).map((b) => (
@@ -540,7 +540,7 @@ export function WhatsAppPanel(): React.ReactElement {
                   data-testid="whatsapp-pin-input"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
               </label>
             </div>
@@ -549,7 +549,7 @@ export function WhatsAppPanel(): React.ReactElement {
                 type="button"
                 data-testid="whatsapp-connect-btn"
                 onClick={() => void handleEmbeddedSignupConnect()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-ink)]"
               >
                 Complete Embedded Signup
               </button>
@@ -557,7 +557,7 @@ export function WhatsAppPanel(): React.ReactElement {
                 type="button"
                 onClick={() => void handleTopUpWallet()}
                 data-testid="whatsapp-wallet-topup-btn"
-                className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Top Up Wallet (+$25)
               </button>
@@ -569,7 +569,7 @@ export function WhatsAppPanel(): React.ReactElement {
                 {(wabasQuery.data ?? []).map((w) => (
                   <div
                     key={w.id}
-                    className="rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+                    className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold">{w.name}</span>
@@ -584,7 +584,7 @@ export function WhatsAppPanel(): React.ReactElement {
                       {w.phone_numbers.map((p) => (
                         <div
                           key={p.id}
-                          className="flex flex-wrap items-center justify-between rounded bg-[#FBEEDB]/50 px-2.5 py-1.5 dark:bg-white/5"
+                          className="flex flex-wrap items-center justify-between rounded bg-[#F0FDFA]/50 px-2.5 py-1.5 dark:bg-white/5"
                         >
                           <span>
                             <strong>{p.verified_name}</strong> ({p.display_phone_number}) —{" "}
@@ -621,7 +621,7 @@ export function WhatsAppPanel(): React.ReactElement {
                   data-testid="whatsapp-contact-phone-input"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
               </label>
               <label className="block text-xs font-bold">
@@ -630,7 +630,7 @@ export function WhatsAppPanel(): React.ReactElement {
                   type="text"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
               </label>
               <label className="block text-xs font-bold">
@@ -638,7 +638,7 @@ export function WhatsAppPanel(): React.ReactElement {
                 <select
                   value={contactOptIn}
                   onChange={(e) => setContactOptIn(e.target.value as "OPTED_IN" | "OPTED_OUT")}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 >
                   <option value="OPTED_IN">OPTED_IN</option>
                   <option value="OPTED_OUT">OPTED_OUT</option>
@@ -648,7 +648,7 @@ export function WhatsAppPanel(): React.ReactElement {
             <button
               type="submit"
               data-testid="whatsapp-contact-upsert-btn"
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Save Contact Consent
             </button>
@@ -658,7 +658,7 @@ export function WhatsAppPanel(): React.ReactElement {
             {(contactsQuery.data ?? []).map((c) => (
               <div
                 key={c.id}
-                className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
               >
                 <span>
                   <strong>{c.profile_name || c.phone_e164}</strong> ({c.phone_e164})
@@ -696,8 +696,8 @@ export function WhatsAppPanel(): React.ReactElement {
                   onClick={() => setActiveConvId(c.id)}
                   className={`w-full rounded-[6px] border p-2.5 text-left text-xs ${
                     activeConversation?.id === c.id
-                      ? "border-[#E32200] bg-[#E32200]/10"
-                      : "border-[#100D08]/15 dark:border-white/15"
+                      ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10"
+                      : "border-[var(--brand-ink)]/15 dark:border-white/15"
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -722,14 +722,14 @@ export function WhatsAppPanel(): React.ReactElement {
           </div>
 
           <div className="space-y-4 lg:col-span-2">
-            <div className="max-h-48 space-y-2 overflow-y-auto rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+            <div className="max-h-48 space-y-2 overflow-y-auto rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
               {(messagesQuery.data ?? []).map((m) => (
                 <div
                   key={m.id}
                   className={`rounded-[6px] p-2.5 text-xs ${
                     m.direction === "INBOUND"
-                      ? "bg-[#FBEEDB] dark:bg-white/10"
-                      : "bg-[#100D08]/5 dark:bg-white/5"
+                      ? "bg-[#F0FDFA] dark:bg-white/10"
+                      : "bg-[var(--brand-ink)]/5 dark:bg-white/5"
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -744,12 +744,12 @@ export function WhatsAppPanel(): React.ReactElement {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-2 rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+              <div className="space-y-2 rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
                 <p className="text-xs font-bold uppercase opacity-75">Send Approved Template</p>
                 <select
                   value={sendTemplateId}
                   onChange={(e) => setSendTemplateId(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 >
                   <option value="">-- First Approved Template --</option>
                   {approvedTemplates.map((t) => (
@@ -764,27 +764,27 @@ export function WhatsAppPanel(): React.ReactElement {
                     value={sendVar1}
                     onChange={(e) => setSendVar1(e.target.value)}
                     placeholder="Var {{1}}"
-                    className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                    className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                   />
                   <input
                     type="text"
                     value={sendVar2}
                     onChange={(e) => setSendVar2(e.target.value)}
                     placeholder="Var {{2}}"
-                    className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                    className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                   />
                 </div>
                 <button
                   type="button"
                   data-testid="whatsapp-send-template-btn"
                   onClick={() => void handleSendTemplateMessage()}
-                  className="w-full rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#100D08]"
+                  className="w-full rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
                 >
                   Send Approved Template
                 </button>
               </div>
 
-              <div className="space-y-2 rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+              <div className="space-y-2 rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
                 <p className="text-xs font-bold uppercase opacity-75">
                   24h Window Service Reply
                 </p>
@@ -794,14 +794,14 @@ export function WhatsAppPanel(): React.ReactElement {
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Free-form reply (only allowed while 24h CSW is open)"
-                  className="w-full rounded-[6px] border border-[#100D08]/20 bg-white p-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white p-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     data-testid="whatsapp-send-text-btn"
                     onClick={() => void handleSendTextReply(false)}
-                    className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                    className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Send Reply
                   </button>
@@ -809,7 +809,7 @@ export function WhatsAppPanel(): React.ReactElement {
                     type="button"
                     data-testid="whatsapp-send-text-sim-btn"
                     onClick={() => void handleSendTextReply(true)}
-                    className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/25"
+                    className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/25"
                   >
                     Reply (Open 24h Sandbox Window)
                   </button>
@@ -830,7 +830,7 @@ export function WhatsAppPanel(): React.ReactElement {
               type="button"
               data-testid="whatsapp-sync-templates-btn"
               onClick={() => void handleSyncTemplates()}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Sync Templates
             </button>
@@ -850,14 +850,14 @@ export function WhatsAppPanel(): React.ReactElement {
                 value={tplName}
                 onChange={(e) => setTplName(e.target.value)}
                 placeholder="template_slug_name"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
               <select
                 value={tplCategory}
                 onChange={(e) =>
                   setTplCategory(e.target.value as "UTILITY" | "MARKETING" | "AUTHENTICATION")
                 }
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="UTILITY">UTILITY</option>
                 <option value="MARKETING">MARKETING</option>
@@ -869,19 +869,19 @@ export function WhatsAppPanel(): React.ReactElement {
               data-testid="whatsapp-template-body-input"
               value={tplBody}
               onChange={(e) => setTplBody(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white p-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white p-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
             <input
               type="text"
               value={tplFooter}
               onChange={(e) => setTplFooter(e.target.value)}
               placeholder="Footer text (optional)"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
             <button
               type="submit"
               data-testid="whatsapp-create-template-btn"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
             >
               Create Template
             </button>
@@ -891,7 +891,7 @@ export function WhatsAppPanel(): React.ReactElement {
             {(templatesQuery.data ?? []).map((t) => (
               <div
                 key={t.id}
-                className="rounded-[6px] border border-[#100D08]/10 p-2.5 text-xs dark:border-white/10"
+                className="rounded-[6px] border border-[var(--brand-ink)]/10 p-2.5 text-xs dark:border-white/10"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold">
@@ -913,7 +913,7 @@ export function WhatsAppPanel(): React.ReactElement {
               type="button"
               data-testid="whatsapp-analytics-query-btn"
               onClick={() => void handleQueryPricingAnalytics()}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Query pricing_analytics
             </button>
@@ -933,12 +933,12 @@ export function WhatsAppPanel(): React.ReactElement {
                 data-testid="whatsapp-campaign-name-input"
                 value={campaignName}
                 onChange={(e) => setCampaignName(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
               <select
                 value={campaignTplId}
                 onChange={(e) => setCampaignTplId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="">-- Use First Approved Template --</option>
                 {approvedTemplates.map((t) => (
@@ -951,7 +951,7 @@ export function WhatsAppPanel(): React.ReactElement {
             <button
               type="submit"
               data-testid="whatsapp-create-campaign-btn"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
             >
               Launch Consent-Gated Campaign
             </button>
@@ -962,7 +962,7 @@ export function WhatsAppPanel(): React.ReactElement {
               {(campaignsQuery.data ?? []).map((camp) => (
                 <div
                   key={camp.id}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
                 >
                   <span>
                     <strong>{camp.name}</strong> ({camp.sent_count}/{camp.total_recipients} sent ·{" "}
@@ -978,7 +978,7 @@ export function WhatsAppPanel(): React.ReactElement {
           {analyticsData && (
             <div
               data-testid="whatsapp-analytics-summary"
-              className="mt-4 rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+              className="mt-4 rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
             >
               <p className="font-bold">
                 Model: {analyticsData.pricing_model} | Volume: {analyticsData.total_volume} | Cost:
@@ -993,7 +993,7 @@ export function WhatsAppPanel(): React.ReactElement {
               {(notificationsQuery.data ?? []).slice(0, 5).map((n) => (
                 <div
                   key={n.id}
-                  className="flex items-center justify-between rounded bg-[#FBEEDB]/50 px-2.5 py-1.5 text-xs dark:bg-white/5"
+                  className="flex items-center justify-between rounded bg-[#F0FDFA]/50 px-2.5 py-1.5 text-xs dark:bg-white/5"
                 >
                   <span>
                     <strong>[{n.notification_type}]</strong> {n.title}

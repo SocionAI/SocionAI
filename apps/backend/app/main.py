@@ -12,7 +12,11 @@ from app.core.config import get_settings
 from app.core.database import assert_application_database_role
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import CorrelationIdMiddleware, RequestSizeLimitMiddleware
+from app.core.middleware import (
+    CorrelationIdMiddleware,
+    RateLimitMiddleware,
+    RequestSizeLimitMiddleware,
+)
 from app.core.redis import close_redis_pool
 from app.modules.ai_engine.router import router as ai_engine_router
 from app.modules.analytics.router import (
@@ -23,9 +27,12 @@ from app.modules.analytics.router import (
 from app.modules.approvals.router import router as approvals_router
 from app.modules.automation.router import router as automation_router
 from app.modules.billing.router import router as billing_router
+from app.modules.branding.router import router as branding_router
+from app.modules.branding.service_registry import registry_router as service_registry_router
 from app.modules.business.router import router as business_router
 from app.modules.business_ops.router import router as business_ops_router
 from app.modules.campaigns.router import router as campaigns_router
+from app.modules.cms.router import router as cms_router
 from app.modules.creative_studio.router import (
     admin_creative_router,
 )
@@ -54,6 +61,7 @@ from app.modules.platform_ops.router import support_router as support_ops_router
 from app.modules.publishing.router import router as publishing_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
 from app.modules.seo.router import admin_seo_router, seo_router
+from app.modules.telephony.router import router as telephony_router
 from app.modules.tenancy.router import router as tenancy_router
 
 settings = get_settings()
@@ -114,6 +122,9 @@ def create_application() -> FastAPI:
     # 3. Register Request Size Limit Defense Middleware (10MB default)
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES)
 
+    # 3b. Register Redis Rate Limiting Middleware (5 req/min auth, 120 req/min API)
+    app.add_middleware(RateLimitMiddleware)
+
     # 4. Register Request Correlation ID & Performance Middleware
     app.add_middleware(CorrelationIdMiddleware)
 
@@ -129,6 +140,8 @@ def create_application() -> FastAPI:
     app.include_router(sample_jobs_router, prefix=settings.API_V1_PREFIX)
     app.include_router(tenancy_router, prefix=settings.API_V1_PREFIX)
     app.include_router(billing_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(branding_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(service_registry_router, prefix=settings.API_V1_PREFIX)
     app.include_router(business_router, prefix=settings.API_V1_PREFIX)
     app.include_router(business_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(integrations_router, prefix=settings.API_V1_PREFIX)
@@ -149,6 +162,7 @@ def create_application() -> FastAPI:
     app.include_router(approvals_router, prefix=settings.API_V1_PREFIX)
     app.include_router(inbox_router, prefix=settings.API_V1_PREFIX)
     app.include_router(campaigns_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(cms_router, prefix=settings.API_V1_PREFIX)
     app.include_router(crm_router, prefix=settings.API_V1_PREFIX)
     app.include_router(automation_router, prefix=settings.API_V1_PREFIX)
     app.include_router(analytics_router, prefix=settings.API_V1_PREFIX)
@@ -156,6 +170,7 @@ def create_application() -> FastAPI:
     app.include_router(admin_bi_router, prefix=settings.API_V1_PREFIX)
     app.include_router(seo_router, prefix=settings.API_V1_PREFIX)
     app.include_router(admin_seo_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(telephony_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(engagement_router, prefix=settings.API_V1_PREFIX)

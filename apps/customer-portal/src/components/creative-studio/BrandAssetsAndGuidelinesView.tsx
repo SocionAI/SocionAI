@@ -6,8 +6,9 @@ import type {
   BrandAssetVersionDTO,
   BrandGuidelineDTO,
   Business,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { FolderPlus, Save, Upload } from "lucide-react";
 import React, { useState } from "react";
 
 interface BrandAssetsAndGuidelinesViewProps {
@@ -227,7 +228,7 @@ export function BrandAssetsAndGuidelinesView({
         },
       });
       setGBrandName("");
-      setNotice("Saved customer brand guideline kit (kept strictly separate from DAMCO branding).");
+      setNotice("Saved customer brand guideline kit (kept strictly separate from SocionAI branding).");
       await onRefreshStudio();
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to save brand kit.");
@@ -277,7 +278,7 @@ export function BrandAssetsAndGuidelinesView({
               <select
                 value={activeBizId}
                 onChange={(e) => setBizId(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 {businesses.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -293,7 +294,7 @@ export function BrandAssetsAndGuidelinesView({
                 value={gBrandName}
                 onChange={(e) => setGBrandName(e.target.value)}
                 placeholder="e.g. Seasonal Retail Brand Kit"
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -301,7 +302,7 @@ export function BrandAssetsAndGuidelinesView({
               <input
                 value={gVisualStyle}
                 onChange={(e) => setGVisualStyle(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <div className="flex items-center gap-3">
@@ -339,12 +340,12 @@ export function BrandAssetsAndGuidelinesView({
                 <input
                   value={gHeadingFont}
                   onChange={(e) => setGHeadingFont(e.target.value)}
-                  className="min-h-10 w-1/2 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                  className="min-h-10 w-1/2 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                 />
                 <input
                   value={gBodyFont}
                   onChange={(e) => setGBodyFont(e.target.value)}
-                  className="min-h-10 w-1/2 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                  className="min-h-10 w-1/2 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                 />
               </div>
             </label>
@@ -353,7 +354,7 @@ export function BrandAssetsAndGuidelinesView({
               <input
                 value={gLogoRule}
                 onChange={(e) => setGLogoRule(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -364,7 +365,7 @@ export function BrandAssetsAndGuidelinesView({
                   setGVoice(e.target.value);
                   setGTone(e.target.value);
                 }}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -372,7 +373,7 @@ export function BrandAssetsAndGuidelinesView({
               <input
                 value={gMessaging}
                 onChange={(e) => setGMessaging(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -380,7 +381,7 @@ export function BrandAssetsAndGuidelinesView({
               <input
                 value={gRestrictions}
                 onChange={(e) => setGRestrictions(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <div className="flex items-center justify-between md:col-span-3">
@@ -392,13 +393,15 @@ export function BrandAssetsAndGuidelinesView({
                 />
                 Set as Default Brand Kit for Business
               </label>
-              <button
+              <Button
                 type="submit"
-                disabled={busy || !activeBizId}
-                className="min-h-10 rounded bg-[#E32200] px-5 font-bold text-white"
+                disabled={!activeBizId}
+                loading={busy}
+                loadingLabel="Saving"
+                icon={<Save />}
               >
                 Save Brand Kit
-              </button>
+              </Button>
             </div>
           </form>
         </PulseCard>
@@ -460,7 +463,7 @@ export function BrandAssetsAndGuidelinesView({
             <select
               value={activeBizId}
               onChange={(e) => setBizId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -476,7 +479,7 @@ export function BrandAssetsAndGuidelinesView({
               value={assetName}
               onChange={(e) => setAssetName(e.target.value)}
               placeholder="e.g. Primary Dark Logo"
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -484,7 +487,7 @@ export function BrandAssetsAndGuidelinesView({
             <select
               value={assetCategory}
               onChange={(e) => setAssetCategory(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {ASSET_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -498,7 +501,7 @@ export function BrandAssetsAndGuidelinesView({
             <select
               value={assetCollectionId}
               onChange={(e) => setAssetCollectionId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">Unassigned</option>
               {collections.map((c) => (
@@ -513,7 +516,7 @@ export function BrandAssetsAndGuidelinesView({
             <input
               value={assetTags}
               onChange={(e) => setAssetTags(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
           <label className="block">
@@ -532,24 +535,29 @@ export function BrandAssetsAndGuidelinesView({
                 placeholder="New folder name..."
                 value={newCollectionName}
                 onChange={(e) => setNewCollectionName(e.target.value)}
-                className="min-h-9 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="min-h-9 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
-              <button
-                type="button"
-                disabled={busy || !newCollectionName.trim()}
+              <Button
+                disabled={!newCollectionName.trim()}
+                loading={busy}
+                loadingLabel="Creating"
                 onClick={() => void handleCreateCollection()}
-                className="min-h-9 rounded border border-black/15 px-3 font-bold dark:border-white/20"
+                icon={<FolderPlus />}
+                variant="outline"
+                size="sm"
               >
                 + Folder
-              </button>
+              </Button>
             </div>
-            <button
+            <Button
               type="submit"
-              disabled={busy || !selectedFile || !assetName.trim()}
-              className="min-h-10 rounded bg-[#E32200] px-5 font-bold text-white"
+              disabled={!selectedFile || !assetName.trim()}
+              loading={busy}
+              loadingLabel="Uploading"
+              icon={<Upload />}
             >
               Upload Brand Asset
-            </button>
+            </Button>
           </div>
         </form>
       </PulseCard>
@@ -561,13 +569,13 @@ export function BrandAssetsAndGuidelinesView({
             placeholder="Search name or tag..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[#100D08]"
+            className="min-h-10 rounded border border-black/15 px-3 dark:border-white/20 dark:bg-[var(--brand-ink)]"
           />
           <select
             aria-label="Filter asset category"
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
-            className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+            className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
           >
             <option value="">All Categories</option>
             {ASSET_CATEGORIES.map((c) => (
@@ -580,7 +588,7 @@ export function BrandAssetsAndGuidelinesView({
             aria-label="Filter asset collection"
             value={collFilter}
             onChange={(e) => setCollFilter(e.target.value)}
-            className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+            className="min-h-10 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
           >
             <option value="">All Folders</option>
             {collections.map((c) => (
@@ -652,7 +660,7 @@ export function BrandAssetsAndGuidelinesView({
         )}
 
         {versionsAssetId && assetVersions.length > 0 && (
-          <div className="mt-4 rounded border border-black/15 bg-[#FBEEDB] p-3 text-xs dark:border-white/20 dark:bg-[#26201A]">
+          <div className="mt-4 rounded border border-black/15 bg-[#F0FDFA] p-3 text-xs dark:border-white/20 dark:bg-[#1E293B]">
             <div className="flex items-center justify-between font-bold">
               <span>Asset Version History</span>
               <button type="button" onClick={() => setVersionsAssetId(null)} className="underline">

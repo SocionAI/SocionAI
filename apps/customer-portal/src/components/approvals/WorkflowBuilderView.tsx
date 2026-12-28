@@ -6,8 +6,9 @@ import type {
   OrganizationMember,
   Team,
   WorkflowTemplateDTO,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { CheckCircle2, FilePlus2, LayoutTemplate } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -258,7 +259,7 @@ export function WorkflowBuilderView() {
   return (
     <div className="space-y-6 text-xs" data-testid="workflow-builder-view">
       {errorMsg && (
-        <div className="rounded border border-[#E32200]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
+        <div className="rounded border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 font-semibold text-[#991B1B]">
           {errorMsg}
         </div>
       )}
@@ -285,21 +286,23 @@ export function WorkflowBuilderView() {
               className="flex flex-col justify-between rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#14110D]"
             >
               <div>
-                <p className="text-[10px] font-extrabold uppercase text-[#E32200]">
+                <p className="text-[10px] font-extrabold uppercase text-[var(--brand-primary)]">
                   {tpl.category} · {tpl.stages.length} Stage(s)
                 </p>
-                <h4 className="mt-0.5 font-bold text-[#100D08] dark:text-white">{tpl.name}</h4>
+                <h4 className="mt-0.5 font-bold text-[var(--brand-ink)] dark:text-white">{tpl.name}</h4>
                 <p className="mt-1 text-[11px] text-[#6B6257]">{tpl.description}</p>
               </div>
-              <button
-                type="button"
-                disabled={instantiateTplMutation.isPending}
+              <Button
+                loading={instantiateTplMutation.isPending}
+                loadingLabel="Loading template"
                 data-testid={`instantiate-tpl-${tpl.template_key}`}
                 onClick={() => instantiateTplMutation.mutate(tpl.template_key)}
-                className="mt-3 rounded bg-[#100D08] px-3 py-1.5 font-bold text-white hover:bg-[#E32200]"
+                icon={<LayoutTemplate />}
+                size="sm"
+                className="mt-3"
               >
                 Use Template
-              </button>
+              </Button>
             </div>
           ))}
         </div>
@@ -409,7 +412,7 @@ export function WorkflowBuilderView() {
                   },
                 ])
               }
-              className="rounded border border-[#100D08] px-3 py-1 font-bold hover:bg-[#FBEEDB]"
+              className="rounded border border-[var(--brand-ink)] px-3 py-1 font-bold hover:bg-[#F0FDFA]"
             >
               + Add Stage
             </button>
@@ -549,7 +552,7 @@ export function WorkflowBuilderView() {
                 <button
                   type="button"
                   onClick={() => setStages((prev) => prev.filter((_, i) => i !== idx))}
-                  className="rounded border border-[#E32200] px-2 py-1 font-bold text-[#E32200]"
+                  className="rounded border border-[var(--brand-primary)] px-2 py-1 font-bold text-[var(--brand-primary)]"
                 >
                   Remove Stage
                 </button>
@@ -559,24 +562,26 @@ export function WorkflowBuilderView() {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={validateMutation.isPending}
+          <Button
+            loading={validateMutation.isPending}
+            loadingLabel="Validating"
             data-testid="wf-validate-btn"
             onClick={() => validateMutation.mutate()}
-            className="rounded border border-[#100D08] px-4 py-2 font-bold uppercase hover:bg-[#FBEEDB]"
+            icon={<CheckCircle2 />}
+            variant="outline"
           >
             Validate Config
-          </button>
-          <button
-            type="button"
-            disabled={!name.trim() || createMutation.isPending}
+          </Button>
+          <Button
+            disabled={!name.trim()}
+            loading={createMutation.isPending}
+            loadingLabel="Saving workflow"
             data-testid="wf-create-btn"
             onClick={() => createMutation.mutate()}
-            className="rounded bg-[#E32200] px-4 py-2 font-bold uppercase text-white hover:bg-[#B81C00] disabled:opacity-40"
+            icon={<FilePlus2 />}
           >
             Save & Activate Workflow
-          </button>
+          </Button>
         </div>
       </PulseCard>
 
@@ -596,10 +601,10 @@ export function WorkflowBuilderView() {
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-[#100D08] dark:text-white">{wf.name}</span>
+                  <span className="font-bold text-[var(--brand-ink)] dark:text-white">{wf.name}</span>
                   <StatusBadge status={wf.is_active ? "ACTIVE" : "PAUSED"} />
                   {wf.is_default && (
-                    <span className="rounded bg-[#FBEEDB] px-2 py-0.5 text-[10px] font-bold">
+                    <span className="rounded bg-[#F0FDFA] px-2 py-0.5 text-[10px] font-bold">
                       DEFAULT
                     </span>
                   )}
@@ -614,7 +619,7 @@ export function WorkflowBuilderView() {
                 onClick={() =>
                   toggleActiveMutation.mutate({ id: wf.id, isActive: !wf.is_active })
                 }
-                className="rounded border border-[#C8BFB0] px-3 py-1 font-bold hover:bg-[#FBEEDB]"
+                className="rounded border border-[#C8BFB0] px-3 py-1 font-bold hover:bg-[#F0FDFA]"
               >
                 {wf.is_active ? "Pause Workflow" : "Activate"}
               </button>

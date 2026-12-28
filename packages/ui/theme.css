@@ -1,111 +1,141 @@
 :root {
-  --gbs-surface: #ffffff;
-  --gbs-surface-secondary: #f0f4f9;
-  --gbs-surface-hover: #e2eaf5;
-  --gbs-text-primary: #172b47;
-  --gbs-text-secondary: #425874;
-  --gbs-border: #a9b9cc;
-  --gbs-primary: #185ec9;
-  --gbs-focus: #185ec9;
-  --gbs-space-1: 4px;
-  --gbs-space-2: 8px;
-  --gbs-space-3: 12px;
-  --gbs-radius-control: 8px;
-  --gbs-control-height: 40px;
-  --gbs-font-control: 0.875rem;
-  --gbs-font-weight-control: 600;
-  --gbs-logo-height: 40px;
-  --gbs-logo-height-large: 60px;
-  --gbs-transition: 150ms ease;
-  --gbs-focus-width: 2px;
-  --gbs-focus-offset: 2px;
+  /* Canonical SocionAI semantic tokens */
+  --socion-canvas: #f8fafc;
+  --socion-surface: #ffffff;
+  --socion-surface-secondary: #f1f5f9;
+  --socion-surface-hover: #e2e8f0;
+  --socion-surface-card: #ffffff;
+  --socion-text-primary: #0f172a;
+  --socion-text-secondary: #475569;
+  --socion-border: #cbd5e1;
+  --socion-border-subtle: #e2e8f0;
+  --socion-primary: #4f46e5;
+  --socion-primary-hover: #4338ca;
+  --socion-secondary: #0d9488;
+  --socion-focus: #4f46e5;
+
+  --socion-space-1: 4px;
+  --socion-space-2: 8px;
+  --socion-space-3: 12px;
+  --socion-radius-control: 8px;
+  --socion-radius-md: 8px;
+  --socion-radius-lg: 12px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  /* Dark accent pairs with mobile-core dark primary #14B8A6 (socionTheme.ts). */
+  --brand-accent-dark: #2DD4BF;
+  --socion-control-height: 40px;
+  --socion-font-control: 0.875rem;
+  --socion-font-weight-control: 600;
+  --socion-logo-height: 40px;
+  --socion-logo-height-large: 60px;
+  --socion-transition: 150ms ease;
+  --socion-focus-width: 2px;
+  --socion-focus-offset: 2px;
 }
 
 :root.dark,
 :root[data-theme="dark"] {
-  --gbs-surface: #142035;
-  --gbs-surface-secondary: #1d2d46;
-  --gbs-surface-hover: #293e5d;
-  --gbs-text-primary: #f0f5fd;
-  --gbs-text-secondary: #b9cbe2;
-  --gbs-border: #7188a6;
-  --gbs-primary: #88b9ff;
-  --gbs-focus: #a9ceff;
+  --socion-canvas: #090d16;
+  --socion-surface: #111827;
+  --socion-surface-secondary: #1e293b;
+  --socion-surface-hover: #334155;
+  --socion-surface-card: #111827;
+  --socion-text-primary: #f8fafc;
+  --socion-text-secondary: #94a3b8;
+  --socion-border: #334155;
+  --socion-border-subtle: #1e293b;
+  --socion-primary: #6366f1;
+  --socion-primary-hover: #818cf8;
+  --socion-secondary: #14b8a6;
+  --socion-focus: #818cf8;
 }
 
-.gbs-theme-control {
+@keyframes socion-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.socion-theme-control {
   display: inline-flex;
   align-items: center;
-  gap: var(--gbs-space-1);
-  color: var(--gbs-text-primary);
+  gap: var(--socion-space-1);
+  color: var(--socion-text-primary);
 }
 
-.gbs-theme-toggle,
-.gbs-theme-select {
-  min-height: var(--gbs-control-height);
-  border: 1px solid var(--gbs-border);
-  border-radius: var(--gbs-radius-control);
-  background: var(--gbs-surface-secondary);
-  color: var(--gbs-text-primary);
-  font-size: var(--gbs-font-control);
-  font-weight: var(--gbs-font-weight-control);
+.socion-theme-toggle,
+.socion-theme-select {
+  min-height: var(--socion-control-height);
+  border: 1px solid var(--socion-border);
+  border-radius: var(--socion-radius-control);
+  background: var(--socion-surface-secondary);
+  color: var(--socion-text-primary);
+  font-size: var(--socion-font-control);
+  font-weight: var(--socion-font-weight-control);
   cursor: pointer;
   transition:
-    background-color var(--gbs-transition),
-    border-color var(--gbs-transition);
+    background-color var(--socion-transition),
+    border-color var(--socion-transition);
 }
 
-.gbs-theme-toggle {
+.socion-theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: var(--gbs-space-2);
-  padding: var(--gbs-space-2) var(--gbs-space-3);
+  gap: var(--socion-space-2);
+  padding: var(--socion-space-2) var(--socion-space-3);
 }
 
-.gbs-theme-select {
+.socion-theme-select {
   max-width: 100%;
-  padding-inline: var(--gbs-space-2);
+  padding-inline: var(--socion-space-2);
 }
 
-.gbs-theme-toggle:hover,
-.gbs-theme-select:hover {
-  background: var(--gbs-surface-hover);
-  border-color: var(--gbs-primary);
+.socion-theme-toggle:hover,
+.socion-theme-select:hover {
+  background: var(--socion-surface-hover);
+  border-color: var(--socion-primary);
 }
 
-.gbs-theme-toggle:focus-visible,
-.gbs-theme-select:focus-visible {
-  outline: var(--gbs-focus-width) solid var(--gbs-focus);
-  outline-offset: var(--gbs-focus-offset);
+.socion-theme-toggle:focus-visible,
+.socion-theme-select:focus-visible {
+  outline: var(--socion-focus-width) solid var(--socion-focus);
+  outline-offset: var(--socion-focus-offset);
 }
 
-.gbs-theme-indicator {
-  width: var(--gbs-space-2);
-  height: var(--gbs-space-2);
+.socion-theme-indicator {
+  width: var(--socion-space-2);
+  height: var(--socion-space-2);
   border-radius: 50%;
-  background: var(--gbs-primary);
+  background: var(--socion-primary);
 }
 
-.gbs-brand-logo {
+.socion-brand-logo {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  padding: var(--gbs-space-2);
+  padding: var(--socion-space-2);
   user-select: none;
 }
 
-.gbs-brand-logo img {
-  height: var(--gbs-logo-height);
+.socion-brand-logo img {
+  height: var(--socion-logo-height);
   width: auto;
   object-fit: contain;
 }
 
-.gbs-brand-logo[data-logo-size="large"] img {
-  height: var(--gbs-logo-height-large);
+.socion-brand-logo[data-logo-size="large"] img {
+  height: var(--socion-logo-height-large);
 }
 
 /* Keep the server-rendered automatic mark legible before React hydrates. */
-:root[data-theme="dark"] .gbs-brand-logo[data-logo-auto="true"][data-logo-variant="light-primary"] img {
+:root[data-theme="dark"] .socion-brand-logo[data-logo-auto="true"][data-logo-variant="light-primary"] img {
   filter: brightness(0) invert(1);
 }
 
@@ -118,8 +148,8 @@
     scroll-behavior: auto !important;
   }
 
-  .gbs-theme-toggle,
-  .gbs-theme-select {
+  .socion-theme-toggle,
+  .socion-theme-select {
     transition: none;
   }
 }

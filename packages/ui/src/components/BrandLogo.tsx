@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useBrand } from "./BrandContext";
 
 export interface BrandLogoProps {
   variant?: "auto" | "light" | "dark";
@@ -10,11 +11,9 @@ export interface BrandLogoProps {
 }
 
 /**
- * Official DAMCO Corporate Brand Logo.
- * Uses primary full-color mark on light surfaces (`/branding/logo.png`)
- * and knockout white mark on dark surfaces (`/branding/damco-logo-white.png`).
- * Automatically syncs with `<html class="dark">` when `variant="auto"`
- * and no explicit `theme` prop is supplied.
+ * Original SocionAI "Synaptic Orbit" SVG Brand Mark & Dynamic White-Label Logo.
+ * Uses Admin-configured logo URLs when uploaded, or renders the original
+ * geometric Synaptic Orbit SVG mark + wordmark with zero external/legacy assets.
  */
 export function BrandLogo({
   variant = "auto",
@@ -22,16 +21,13 @@ export function BrandLogo({
   size = "standard",
   className = "",
 }: BrandLogoProps) {
+  const { brand } = useBrand();
   const [domDark, setDomDark] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setHydrated(true);
-    if (
-      variant !== "auto" ||
-      theme !== undefined ||
-      typeof document === "undefined"
-    ) {
+    if (variant !== "auto" || theme !== undefined || typeof document === "undefined") {
       return;
     }
     const root = document.documentElement;
@@ -40,37 +36,78 @@ export function BrandLogo({
     };
     sync();
     const observer = new MutationObserver(sync);
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
+    observer.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
     return () => observer.disconnect();
   }, [variant, theme]);
 
   const effectiveTheme = theme ?? (domDark ? "dark" : "light");
-  const useWhiteLogo =
-    variant === "dark" || (variant === "auto" && effectiveTheme === "dark");
-  const src = useWhiteLogo ? "/branding/damco-logo-white.png" : "/branding/logo.png";
-  const heightClass = size === "hero" || size === "lg" ? "h-[60px]" : "h-10";
-
-  const shouldRenderImg = variant !== "auto" || theme !== undefined || hydrated;
+  const isDark = variant === "dark" || (variant === "auto" && effectiveTheme === "dark");
+  const customSrc = isDark ? brand.logo_dark_url : brand.logo_light_url;
+  const heightClass = size === "hero" || size === "lg" ? "h-[52px]" : "h-9";
+  const rawPrimary = isDark
+    ? brand.palette_tokens?.primary_dark
+    : brand.palette_tokens?.primary;
+  const isLegacyIndigo = rawPrimary === "#4F46E5" || rawPrimary === "#6366F1";
+  const primaryColor =
+    rawPrimary && (!isLegacyIndigo || brand.is_white_labeled)
+      ? rawPrimary
+      : isDark
+        ? "#0D9488"
+        : "#0F766E";
+  const rawAccent = brand.palette_tokens?.accent;
+  const accentColor =
+    rawAccent && (rawAccent !== "#0D9488" || brand.is_white_labeled)
+      ? rawAccent
+      : "#2DD4BF";
+  const shouldRender = variant !== "auto" || theme !== undefined || hydrated;
 
   return (
     <div
-      className={`inline-flex items-center p-1 select-none ${className}`}
-      data-testid="damco-brand-logo"
+      className={`inline-flex items-center gap-2.5 p-1 select-none ${className}`}
+      data-testid="socion-brand-logo"
       data-logo-auto={variant === "auto" && theme === undefined ? "true" : undefined}
       data-logo-size={size === "hero" || size === "lg" ? "large" : "standard"}
-      data-logo-variant={useWhiteLogo ? "dark-knockout" : "light-primary"}
+      data-logo-variant={isDark ? "dark-knockout" : "light-primary"}
     >
-      {shouldRenderImg ? (
+      {!shouldRender ? (
+        <span aria-hidden="true" className={`${heightClass} inline-block w-32`} />
+      ) : customSrc ? (
         <img
-          src={src}
-          alt="DAMCO — Ensuring Your Success, Always."
+          src={customSrc}
+          alt={brand.product_name}
           className={`${heightClass} w-auto object-contain`}
         />
       ) : (
-        <span aria-hidden="true" className={`${heightClass} inline-block w-32`} />
+        <div className="inline-flex items-center gap-2.5">
+          <svg
+            viewBox="0 0 40 40"
+            className={size === "hero" || size === "lg" ? "h-10 w-10" : "h-8 w-8"}
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="40" height="40" rx="10" fill={primaryColor} />
+            <circle cx="20" cy="20" r="11" stroke="#FFFFFF" strokeWidth="2.2" strokeDasharray="24 8" />
+            <circle cx="20" cy="20" r="6" stroke={accentColor} strokeWidth="2.2" />
+            <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
+            <circle cx="30" cy="11" r="2.2" fill={accentColor} />
+          </svg>
+          <div className="flex flex-col leading-none">
+            <span
+              className={`font-bold tracking-tight ${
+                size === "hero" || size === "lg" ? "text-xl" : "text-base"
+              } ${isDark ? "text-white" : "text-slate-900"}`}
+            >
+              {brand.product_name}
+            </span>
+            <span
+              className={`text-[10px] font-medium tracking-wide ${
+                isDark ? "text-slate-300" : "text-slate-500"
+              }`}
+            >
+              Social Media Marketing AI
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );

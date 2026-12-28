@@ -12,7 +12,7 @@ import type {
   ReportTemplateDTO,
   ScheduledReportDTO,
   UnifiedDashboardResponse,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   AnalyticsMetricCard,
   BreakdownBarChart,
@@ -24,10 +24,11 @@ import {
   StatusBadge,
   apiRequest,
   resolveApiBaseUrl,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
+import { AnalyticsCommandCenter } from "./AnalyticsCommandCenter";
 
 type SubView =
   | "unified"
@@ -485,6 +486,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
 
   return (
     <div className="space-y-6" data-testid="analytics-bi-workspace">
+      <AnalyticsCommandCenter />
       <PulseCard
         variant="hero"
         eyebrow="ENTERPRISE INTELLIGENCE"
@@ -496,7 +498,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               data-testid="analytics-preset-select"
               value={preset}
               onChange={(e) => setPreset(e.target.value)}
-              className="rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
             >
               <option value="last_7d">Last 7 Days</option>
               <option value="last_14d">Last 14 Days</option>
@@ -512,7 +514,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               data-testid="analytics-tz-select"
               value={timezoneName}
               onChange={(e) => setTimezoneName(e.target.value)}
-              className="rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
             >
               {TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -533,7 +535,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               data-testid="analytics-sync-btn"
               disabled={actionBusy === "sync"}
               onClick={() => void handleSyncNow()}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#134E4A]"
             >
               {actionBusy === "sync" ? "Syncing..." : "Sync Metrics"}
             </button>
@@ -548,14 +550,14 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
         }}
       >
         {preset === "custom" && (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[8px] border border-[#E5DDD2] bg-[#FAF8F5] p-3 text-xs dark:border-[#3A2E25] dark:bg-[#1E1813]">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs dark:border-[#334155] dark:bg-[#111827]">
             <label className="font-bold">
               Start:
               <input
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="ml-2 rounded border px-2 py-1 dark:bg-[#26201A]"
+                className="ml-2 rounded border px-2 py-1 dark:bg-[#1E293B]"
               />
             </label>
             <label className="font-bold">
@@ -564,13 +566,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="ml-2 rounded border px-2 py-1 dark:bg-[#26201A]"
+                className="ml-2 rounded border px-2 py-1 dark:bg-[#1E293B]"
               />
             </label>
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 border-b border-[#E5DDD2] pb-3 dark:border-[#2E2720]">
+        <div className="flex flex-wrap gap-2 border-b border-[#CBD5E1] pb-3 dark:border-[#334155]">
           {(
             [
               ["unified", "Unified Overview"],
@@ -588,8 +590,8 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               onClick={() => setSubView(id)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
                 subView === id
-                  ? "bg-[#100D08] text-white dark:bg-white dark:text-[#100D08]"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:border-[#E32200] dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-ink)] text-white dark:bg-white dark:text-[var(--brand-ink)]"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:border-[var(--brand-primary)] dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               {label}
@@ -624,8 +626,8 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   }
                   className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                     active
-                      ? "border-[#E32200] bg-[#E32200] text-white"
-                      : "border-[#E5DDD2] bg-[#FFFFFF] dark:border-[#3A2E25] dark:bg-[#1E1813]"
+                      ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                      : "border-[#CBD5E1] bg-[#FFFFFF] dark:border-[#334155] dark:bg-[#111827]"
                   }`}
                 >
                   {p.label}
@@ -636,7 +638,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
               <button
                 type="button"
                 onClick={() => setSelectedPlatforms([])}
-                className="text-xs font-bold text-[#E32200] underline"
+                className="text-xs font-bold text-[var(--brand-primary)] underline"
               >
                 Reset
               </button>
@@ -668,7 +670,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                       aria-label="Trend Metric"
                       value={trendMetric}
                       onChange={(e) => setTrendMetric(e.target.value)}
-                      className="rounded border border-[#E5DDD2] px-2 py-1 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                      className="rounded border border-[#CBD5E1] px-2 py-1 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
                     >
                       <option value="impressions">Impressions</option>
                       <option value="engagement">Engagements</option>
@@ -717,7 +719,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                         actionBusy === "ai-gen" || settingsQuery.data?.ai_insights_enabled === false
                       }
                       onClick={() => void handleGenerateInsight()}
-                      className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                      className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
                     >
                       {actionBusy === "ai-gen" ? "Analyzing..." : "Generate AI Insight"}
                     </button>
@@ -740,10 +742,10 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                     {(insightsQuery.data || []).slice(0, 2).map((ins) => (
                       <div
                         key={ins.id}
-                        className="rounded-[8px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#3A2E25] dark:bg-[#181410]"
+                        className="rounded-[8px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#94122C] dark:text-[#FF9408]">
+                          <span className="text-xs font-bold text-[#134E4A] dark:text-[#F59E0B]">
                             Period: {ins.period_start} to {ins.period_end}
                           </span>
                           <span className="text-[11px] opacity-70">
@@ -855,8 +857,8 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 onClick={() => setActivePlatform(p.key)}
                 className={`rounded-[6px] border px-3 py-1.5 text-xs font-bold ${
                   activePlatform === p.key
-                    ? "border-[#E32200] bg-[#E32200] text-white"
-                    : "border-[#E5DDD2] bg-[#FFFFFF] dark:border-[#3A2E25] dark:bg-[#1E1813]"
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                    : "border-[#CBD5E1] bg-[#FFFFFF] dark:border-[#334155] dark:bg-[#111827]"
                 }`}
               >
                 {p.label}
@@ -1070,19 +1072,19 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
           ) : contentQuery.data ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]">
+                <div className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]">
                   <p className="text-xs font-bold uppercase opacity-70">Total Scheduled Items</p>
                   <p className="mt-1 text-2xl font-extrabold">{contentQuery.data.total_posts}</p>
                 </div>
-                <div className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]">
+                <div className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]">
                   <p className="text-xs font-bold uppercase opacity-70">Published Posts</p>
                   <p className="mt-1 text-2xl font-extrabold">{contentQuery.data.published_posts}</p>
                 </div>
-                <div className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]">
+                <div className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]">
                   <p className="text-xs font-bold uppercase opacity-70">Approved Items</p>
                   <p className="mt-1 text-2xl font-extrabold">{contentQuery.data.approved_posts}</p>
                 </div>
-                <div className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]">
+                <div className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]">
                   <p className="text-xs font-bold uppercase opacity-70">Reuse Candidates</p>
                   <p className="mt-1 text-2xl font-extrabold">
                     {contentQuery.data.reuse_candidates.length}
@@ -1172,7 +1174,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                               });
                             })
                           }
-                          className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
+                          className="rounded border border-[#CBD5E1] px-2 py-1 font-bold hover:border-[var(--brand-primary)]"
                         >
                           {item.is_reuse_candidate ? "Marked for Reuse" : "Mark Reuse"}
                         </button>
@@ -1330,7 +1332,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   data-testid="bi-template-select"
                   value={selectedTemplate}
                   onChange={(e) => handleApplyTemplate(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#E5DDD2] px-3 py-2 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[#CBD5E1] px-3 py-2 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
                 >
                   {(templatesQuery.data || []).map((t) => (
                     <option key={t.template_key} value={t.template_key}>
@@ -1346,7 +1348,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   data-testid="bi-report-name-input"
                   value={reportName}
                   onChange={(e) => setReportName(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#E5DDD2] px-3 py-2 text-xs dark:border-[#3A2E25] dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#334155] dark:bg-[#1E293B]"
                 />
               </div>
               <div>
@@ -1357,7 +1359,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   aria-label="Primary Visualization"
                   value={builderViz}
                   onChange={(e) => setBuilderViz(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#E5DDD2] px-3 py-2 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[#CBD5E1] px-3 py-2 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
                 >
                   <option value="metric_cards">Metric Cards</option>
                   <option value="line_chart">Line Trend Chart</option>
@@ -1375,7 +1377,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   return (
                     <label
                       key={p.key}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#E5DDD2] px-2 py-1 text-xs dark:border-[#3A2E25]"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] px-2 py-1 text-xs dark:border-[#334155]"
                     >
                       <input
                         type="checkbox"
@@ -1401,7 +1403,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                   return (
                     <label
                       key={mk}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#E5DDD2] px-2 py-1 text-xs dark:border-[#3A2E25]"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] px-2 py-1 text-xs dark:border-[#334155]"
                     >
                       <input
                         type="checkbox"
@@ -1424,7 +1426,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 type="button"
                 data-testid="bi-preview-btn"
                 onClick={() => void handlePreviewReport()}
-                className="rounded-[6px] border border-[#100D08] px-3 py-1.5 text-xs font-bold uppercase dark:border-white"
+                className="rounded-[6px] border border-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase dark:border-white"
               >
                 Preview Report
               </button>
@@ -1432,7 +1434,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 type="button"
                 data-testid="bi-save-report-btn"
                 onClick={() => void handleSaveReport()}
-                className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
               >
                 Save Report Definition
               </button>
@@ -1441,7 +1443,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
             {previewData && (
               <div
                 data-testid="bi-report-preview-box"
-                className="mt-4 rounded-[8px] border border-[#E5DDD2] bg-[#FAF8F5] p-3 text-xs dark:border-[#3A2E25] dark:bg-[#1E1813]"
+                className="mt-4 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs dark:border-[#334155] dark:bg-[#111827]"
               >
                 <p className="font-bold">
                   Preview: {previewData.title} ({previewData.start_date} to {previewData.end_date})
@@ -1490,7 +1492,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                           type="button"
                           data-testid={`bi-export-${fmt.toLowerCase()}-${rep.id}`}
                           onClick={() => void handleExportReport(rep.id, fmt)}
-                          className="rounded border border-[#E5DDD2] px-2 py-1 font-bold hover:border-[#E32200]"
+                          className="rounded border border-[#CBD5E1] px-2 py-1 font-bold hover:border-[var(--brand-primary)]"
                         >
                           {fmt}
                         </button>
@@ -1538,7 +1540,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                         <button
                           type="button"
                           onClick={() => void handleDownloadExecution(ex)}
-                          className="font-bold text-[#E32200] underline"
+                          className="font-bold text-[var(--brand-primary)] underline"
                         >
                           Download
                         </button>
@@ -1563,7 +1565,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 aria-label="Report for Schedule"
                 value={schedReportId || savedReportsQuery.data?.[0]?.id || ""}
                 onChange={(e) => setSchedReportId(e.target.value)}
-                className="rounded border border-[#E5DDD2] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
               >
                 {(savedReportsQuery.data || []).map((r) => (
                   <option key={r.id} value={r.id}>
@@ -1576,13 +1578,13 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 placeholder="Schedule Name"
                 value={schedName}
                 onChange={(e) => setSchedName(e.target.value)}
-                className="rounded border border-[#E5DDD2] px-2.5 py-1.5 text-xs dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#1E293B]"
               />
               <select
                 aria-label="Schedule Frequency"
                 value={schedFreq}
                 onChange={(e) => setSchedFreq(e.target.value)}
-                className="rounded border border-[#E5DDD2] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
               >
                 <option value="DAILY">Daily</option>
                 <option value="WEEKLY">Weekly</option>
@@ -1592,7 +1594,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 aria-label="Schedule Format"
                 value={schedFormat}
                 onChange={(e) => setSchedFormat(e.target.value)}
-                className="rounded border border-[#E5DDD2] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
               >
                 <option value="PDF">PDF</option>
                 <option value="XLSX">XLSX</option>
@@ -1603,7 +1605,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 placeholder="Authorized member email"
                 value={schedEmail}
                 onChange={(e) => setSchedEmail(e.target.value)}
-                className="rounded border border-[#E5DDD2] px-2.5 py-1.5 text-xs dark:border-[#3A2E25] dark:bg-[#26201A]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#1E293B]"
               />
             </div>
             <div className="mt-3">
@@ -1611,7 +1613,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                 type="button"
                 data-testid="bi-create-schedule-btn"
                 onClick={() => void handleCreateSchedule()}
-                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Create Delivery Schedule
               </button>
@@ -1668,7 +1670,7 @@ export function AnalyticsWorkspacePanel(): React.ReactElement {
                               setActionSuccess(`Executed schedule '${sc.name}'.`);
                             })
                           }
-                          className="font-bold text-[#E32200] underline"
+                          className="font-bold text-[var(--brand-primary)] underline"
                         >
                           Send Now
                         </button>

@@ -10,8 +10,8 @@ import { LinkedInAutopilotPresetModal } from "../components/automation/LinkedInA
 
 const mockApiRequest = vi.fn();
 
-vi.mock("@damco/ui", async () => {
-  const actual = await vi.importActual<typeof import("@damco/ui")>("@damco/ui");
+vi.mock("@socion/ui", async () => {
+  const actual = await vi.importActual<typeof import("@socion/ui")>("@socion/ui");
   return {
     ...actual,
     apiRequest: (...args: unknown[]) => mockApiRequest(...args),

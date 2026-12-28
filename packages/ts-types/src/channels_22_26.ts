@@ -1017,7 +1017,7 @@ export interface GA4GoogleAdsAttributionComparison {
   is_google_ads_linked: boolean;
   attribution_disclaimer: string;
   linked_google_ads_customer_ids: string[];
-  damco_google_ads_campaigns: Array<Record<string, unknown>>;
+  socionai_google_ads_campaigns: Array<Record<string, unknown>>;
 }
 
 export interface CrossPlatformAnalyticsSummary {

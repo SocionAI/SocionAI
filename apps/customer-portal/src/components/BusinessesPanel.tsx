@@ -5,8 +5,8 @@ import type {
   Business,
   BusinessLocation,
   VerificationHistoryEntry,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -32,7 +32,7 @@ export function BusinessesPanel({
   const [branchCity, setBranchCity] = useState("New York");
   const [branchAddress, setBranchAddress] = useState("350 Fifth Avenue");
 
-  const [brandColor, setBrandColor] = useState("#E32200");
+  const [brandColor, setBrandColor] = useState("#0F766E");
   const [brandVoice, setBrandVoice] = useState("Confident, helpful, enterprise-grade");
 
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -186,7 +186,7 @@ export function BusinessesPanel({
         accessToken,
         organizationId: activeOrgId,
         body: {
-          submission_notes: "Submitted via Customer Portal E2E flow.",
+          submission_notes: "Submitted via SocionAI Workspace E2E flow.",
           documents: [{ type: "business_registration", reference: "REG-2026-001" }],
         },
       });
@@ -203,7 +203,7 @@ export function BusinessesPanel({
       {feedback && (
         <div
           data-testid="business-feedback"
-          className="rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]"
+          className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#F0FDFA] dark:text-[var(--brand-ink)]"
         >
           {feedback}
         </div>
@@ -211,14 +211,14 @@ export function BusinessesPanel({
       {errorMsg && (
         <div
           data-testid="business-error"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white"
         >
           <span>{errorMsg}</span>
           {needsPlan && (
             <button
               type="button"
               onClick={onNavigateBilling}
-              className="rounded-[6px] bg-white px-3 py-1 text-xs font-bold uppercase text-[#E32200]"
+              className="rounded-[6px] bg-white px-3 py-1 text-xs font-bold uppercase text-[var(--brand-primary)]"
             >
               Subscribe in Billing
             </button>
@@ -247,7 +247,7 @@ export function BusinessesPanel({
                 value={bizName}
                 onChange={(e) => setBizName(e.target.value)}
                 placeholder="Apex Coffee Roasters"
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div>
@@ -258,7 +258,7 @@ export function BusinessesPanel({
                 type="url"
                 value={bizWebsite}
                 onChange={(e) => setBizWebsite(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div>
@@ -270,7 +270,7 @@ export function BusinessesPanel({
                 maxLength={2}
                 value={bizCountry}
                 onChange={(e) => setBizCountry(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div>
@@ -281,7 +281,7 @@ export function BusinessesPanel({
                 type="text"
                 value={bizTimezone}
                 onChange={(e) => setBizTimezone(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div>
@@ -292,14 +292,14 @@ export function BusinessesPanel({
                 type="text"
                 value={bizTagline}
                 onChange={(e) => setBizTagline(e.target.value)}
-                className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
             </div>
             <div className="sm:col-span-2">
               <button
                 type="submit"
                 data-testid="business-create-submit"
-                className="w-full rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+                className="w-full rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-white hover:bg-[#134E4A]"
               >
                 Create Business Profile
               </button>
@@ -319,7 +319,7 @@ export function BusinessesPanel({
               <div
                 key={biz.id}
                 data-testid={`business-card-${biz.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#100D08]/15 bg-white p-3.5 dark:border-white/15 dark:bg-[#100D08]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--brand-ink)]/15 bg-white p-3.5 dark:border-white/15 dark:bg-[var(--brand-ink)]"
               >
                 <div>
                   <div className="font-heading text-base font-bold">{biz.name}</div>
@@ -334,7 +334,7 @@ export function BusinessesPanel({
                     type="button"
                     data-testid={`select-business-${biz.id}`}
                     onClick={() => setSelectedBiz(biz)}
-                    className="rounded-[6px] bg-[#100D08] px-3 py-1 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                    className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Manage
                   </button>
@@ -382,7 +382,7 @@ export function BusinessesPanel({
                 value={branchName}
                 onChange={(e) => setBranchName(e.target.value)}
                 placeholder="Branch Name"
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
               <input
                 type="text"
@@ -391,7 +391,7 @@ export function BusinessesPanel({
                 value={branchCity}
                 onChange={(e) => setBranchCity(e.target.value)}
                 placeholder="City"
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
               <div className="flex gap-2">
                 <input
@@ -402,12 +402,12 @@ export function BusinessesPanel({
                   value={branchAddress}
                   onChange={(e) => setBranchAddress(e.target.value)}
                   placeholder="Address"
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
                 />
                 <button
                   type="submit"
                   data-testid="branch-create-submit"
-                  className="shrink-0 rounded-[6px] bg-[#E32200] px-3 py-2 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+                  className="shrink-0 rounded-[6px] bg-[var(--brand-primary)] px-3 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
                 >
                   Add
                 </button>
@@ -418,7 +418,7 @@ export function BusinessesPanel({
               {(locationsQuery.data ?? []).map((loc) => (
                 <li
                   key={loc.id}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/15 px-3 py-2 dark:border-white/15"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/15 px-3 py-2 dark:border-white/15"
                 >
                   <div>
                     <span className="font-bold">{loc.name}</span>
@@ -449,7 +449,7 @@ export function BusinessesPanel({
                   data-testid="brand-primary-color"
                   value={brandColor}
                   onChange={(e) => setBrandColor(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm font-mono text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm font-mono text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
               <div>
@@ -461,20 +461,20 @@ export function BusinessesPanel({
                   data-testid="brand-voice-input"
                   value={brandVoice}
                   onChange={(e) => setBrandVoice(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
                 />
               </div>
               <button
                 type="submit"
                 data-testid="brand-save-btn"
-                className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-[#E32200]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-[var(--brand-primary)]"
               >
                 Save Customer Brand
               </button>
             </form>
 
             {brandQuery.data && (
-              <div className="mt-4 rounded-[6px] bg-white p-3 text-xs dark:bg-[#100D08]">
+              <div className="mt-4 rounded-[6px] bg-white p-3 text-xs dark:bg-[var(--brand-ink)]">
                 Active Brand Color:{" "}
                 <span className="font-mono font-bold">
                   {brandQuery.data.primary_color || "default"}

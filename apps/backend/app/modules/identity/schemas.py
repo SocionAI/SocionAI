@@ -40,6 +40,7 @@ class UserOrganizationSummaryDTO(BaseModel):
     org_type: str
     role: str
     status: str
+    effective_permissions: list[str] = Field(default_factory=list)
 
 
 class UserResponseDTO(BaseModel):
@@ -86,6 +87,12 @@ class AuthSessionResponseDTO(BaseModel):
 
 class UserMeResponseDTO(BaseModel):
     user: UserResponseDTO
+    organizations: list[UserOrganizationSummaryDTO] = Field(default_factory=list)
+
+
+class AuthSessionCheckDTO(BaseModel):
+    authenticated: bool
+    user: UserResponseDTO | None = None
     organizations: list[UserOrganizationSummaryDTO] = Field(default_factory=list)
 
 

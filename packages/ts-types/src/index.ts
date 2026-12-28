@@ -10,6 +10,8 @@ export interface UserOrganizationSummary {
   org_type: string;
   role: string;
   status: string;
+  /** Server-derived effective permissions; an empty array means no permissions. */
+  effective_permissions?: string[];
 }
 
 export interface UserProfile {
@@ -385,7 +387,7 @@ export interface GBPLocation {
 export interface GBPFieldDiffItem {
   field_key: string;
   label: string;
-  damco_value: unknown;
+  socionai_value: unknown;
   gbp_value: unknown;
   has_conflict: boolean;
   is_writable_to_google: boolean;
@@ -1107,3 +1109,4 @@ export * from "./crm";
 export * from "./seo";
 export * from "./creative_studio";
 export * from "./setup";
+export * from "./customerExperience";

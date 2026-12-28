@@ -11,8 +11,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -202,7 +202,7 @@ describe("AiCreativeStudioPanel Multi-Tenant Studio Workflows", () => {
         };
       }
       if (path === "/api/v1/ai/generate/video" && opts?.method === "POST") {
-        const { ApiClientError } = await import("@damco/ui");
+        const { ApiClientError } = await import("@socion/ui");
         throw new ApiClientError(
           422,
           "AI_VIDEO_CAPABILITY_UNAVAILABLE",

@@ -104,7 +104,7 @@ class GBPLocationMapRequestDTO(BaseModel):
 class GBPFieldDiffItemDTO(BaseModel):
     field_key: str
     label: str
-    damco_value: Any = None
+    socionai_value: Any = None
     gbp_value: Any = None
     has_conflict: bool
     is_writable_to_google: bool
@@ -123,7 +123,7 @@ class GBPLocationDiffResponseDTO(BaseModel):
 
 
 class GBPProfileSyncRequestDTO(BaseModel):
-    mode: Literal["import_to_damco", "push_to_google"]
+    mode: Literal["import_to_socionai", "import_to_damco", "push_to_google"]
     fields: list[str] | None = None
     validate_only: bool = False
     resolve_conflicts_with: Literal["damco", "google"] = "damco"

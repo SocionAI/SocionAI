@@ -298,6 +298,7 @@ async def reserve_quota(
         )
         .order_by(CustomerSubscription.created_at.desc())
         .limit(1)
+        .with_for_update()
     )
     sub = (await db.execute(sub_stmt)).scalar_one_or_none()
     if not sub:
@@ -309,6 +310,32 @@ async def reserve_quota(
 
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(minutes=ttl_minutes)
+
+    # Lock UsageAggregate row (or serialize via locked CustomerSubscription above) and re-check quota
+    agg_stmt = (
+        select(UsageAggregate)
+        .where(
+            UsageAggregate.subscription_id == sub.id,
+            UsageAggregate.feature_key == feature_key,
+            UsageAggregate.billing_period_start <= now,
+            UsageAggregate.billing_period_end >= now,
+        )
+        .with_for_update()
+    )
+    aggregate = (await db.execute(agg_stmt)).scalar_one_or_none()
+    if not decision.is_unlimited and decision.allowance is not None:
+        locked_consumed = aggregate.units_consumed if aggregate else 0
+        locked_reserved = aggregate.units_reserved if aggregate else 0
+        if locked_consumed + locked_reserved + units > decision.allowance:
+            raise QuotaExhaustedException(
+                message=(
+                    f"Usage quota for '{feature_key}' exceeded. "
+                    f"Allowance: {decision.allowance}, Consumed: {locked_consumed}."
+                ),
+                feature_key=feature_key,
+                allowance=decision.allowance,
+                consumed=locked_consumed,
+            )
 
     reservation = UsageReservation(
         id=uuid.uuid4(),
@@ -322,14 +349,6 @@ async def reserve_quota(
     )
     db.add(reservation)
 
-    # Update or create UsageAggregate reserved counter
-    agg_stmt = select(UsageAggregate).where(
-        UsageAggregate.subscription_id == sub.id,
-        UsageAggregate.feature_key == feature_key,
-        UsageAggregate.billing_period_start <= now,
-        UsageAggregate.billing_period_end >= now,
-    )
-    aggregate = (await db.execute(agg_stmt)).scalar_one_or_none()
     if not aggregate:
         aggregate = UsageAggregate(
             organization_id=organization_id,

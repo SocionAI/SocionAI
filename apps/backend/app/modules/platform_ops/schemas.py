@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class TopBannerConfigDTO(BaseModel):
@@ -472,3 +472,18 @@ from app.modules.platform_ops.ops_schemas import (  # noqa: E402, F401
     UrlThreatAnalyzeRequestDTO,
     UrlThreatWebhookPayloadDTO,
 )
+
+
+class PublicContactInquiryDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    topic: Literal["support", "enterprise", "billing", "security"] = "support"
+    message: str = Field(min_length=10, max_length=4000)
+
+
+class PublicContactInquiryResponseDTO(BaseModel):
+    inquiry_id: str
+    status: Literal["RECEIVED"] = "RECEIVED"
+    message: str

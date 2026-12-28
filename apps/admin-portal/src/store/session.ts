@@ -1,12 +1,12 @@
 "use client";
 
-import type { UserOrganizationSummary, UserProfile } from "@damco/ts-types";
+import type { UserOrganizationSummary, UserProfile } from "@socion/ts-types";
 import { create } from "zustand";
 import {
   persistBrowserSessionOrganization,
   readBrowserSessionOrganization,
   restoreCookieSessionProfile,
-} from "@damco/ui";
+} from "@socion/ui";
 
 interface AdminSessionState {
   accessToken: string | null;
@@ -27,7 +27,24 @@ interface AdminSessionState {
   hydrateFromStorage: () => Promise<void>;
 }
 
-const STORAGE_KEY = "damco_admin_session";
+const STORAGE_KEY = "socionai_admin_session";
+const LEGACY_STORAGE_KEY = "damco_admin_session";
+
+function persistPreferredOrg(activeOrgId: string | null): void {
+  persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
+  persistBrowserSessionOrganization(LEGACY_STORAGE_KEY, null);
+}
+
+function readPreferredOrgId(): string | null {
+  const preferred = readBrowserSessionOrganization(STORAGE_KEY);
+  if (preferred) return preferred;
+  const legacy = readBrowserSessionOrganization(LEGACY_STORAGE_KEY);
+  if (legacy) {
+    persistPreferredOrg(legacy);
+    return legacy;
+  }
+  return null;
+}
 
 let sessionRevision = 0;
 let pendingHydration: Promise<void> | null = null;
@@ -50,7 +67,7 @@ export const useAdminSessionStore = create<AdminSessionState>((set) => ({
         ?.organization_id ??
       organizations[0]?.organization_id ??
       null;
-    persistBrowserSessionOrganization(STORAGE_KEY, chosenOrg);
+    persistPreferredOrg(chosenOrg);
     set({
       ...anonymousSession,
       user,
@@ -60,25 +77,25 @@ export const useAdminSessionStore = create<AdminSessionState>((set) => ({
     });
   },
   setActiveOrgId: (activeOrgId) => {
-    persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
+    persistPreferredOrg(activeOrgId);
     set({ activeOrgId });
   },
   clearSession: () => {
     sessionRevision += 1;
-    persistBrowserSessionOrganization(STORAGE_KEY, null);
+    persistPreferredOrg(null);
     set({ ...anonymousSession, hydrated: true });
   },
   hydrateFromStorage: () => {
     if (typeof window === "undefined") return Promise.resolve();
     if (pendingHydration) return pendingHydration;
     const revision = sessionRevision;
-    const preferredOrgId = readBrowserSessionOrganization(STORAGE_KEY);
+    const preferredOrgId = readPreferredOrgId();
     set({ hydrated: false });
     const operation = restoreCookieSessionProfile()
       .then(({ user, organizations }) => {
         if (revision !== sessionRevision) return;
         if (!user.is_active || !user.is_platform_admin) {
-          persistBrowserSessionOrganization(STORAGE_KEY, null);
+          persistPreferredOrg(null);
           set({ ...anonymousSession, hydrated: true });
           return;
         }
@@ -87,7 +104,7 @@ export const useAdminSessionStore = create<AdminSessionState>((set) => ({
             ?.organization_id ??
           organizations[0]?.organization_id ??
           null;
-        persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
+        persistPreferredOrg(activeOrgId);
         set({
           ...anonymousSession,
           user,
@@ -98,7 +115,7 @@ export const useAdminSessionStore = create<AdminSessionState>((set) => ({
       })
       .catch(() => {
         if (revision !== sessionRevision) return;
-        persistBrowserSessionOrganization(STORAGE_KEY, null);
+        persistPreferredOrg(null);
         set({ ...anonymousSession, hydrated: true });
       })
       .finally(() => {

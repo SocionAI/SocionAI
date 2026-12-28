@@ -1,5 +1,5 @@
-﻿import React from "react";
-import { PartnerMobileApp } from "@damco/mobile-core";
+import React from "react";
+import { PartnerMobileApp } from "@socion/mobile-core";
 
 const API_BASE_URL =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env

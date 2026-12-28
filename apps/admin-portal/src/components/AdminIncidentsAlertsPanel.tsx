@@ -4,8 +4,8 @@ import type {
   PlatformAlertRuleDTO,
   PlatformIncidentDTO,
   PlatformMaintenanceAnnouncementDTO,
-} from "@damco/ts-types";
-import { ApiClientError, EmptyState, PulseCard, SearchableSelect, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, EmptyState, PulseCard, SearchableSelect, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -15,6 +15,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
   const user = useAdminSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
+  const [environmentKey, setEnvironmentKey] = useState<"DEV" | "QA" | "PROD">("DEV");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("API_FAILURE");
   const [severity, setSeverity] = useState("SEV3_MEDIUM");
@@ -67,7 +68,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
           accessToken,
           includeIdempotencyKey: true,
           body: {
-            environment_key: "DEV",
+            environment_key: environmentKey,
             title,
             category,
             severity,
@@ -117,7 +118,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
         accessToken,
         includeIdempotencyKey: true,
         body: {
-          environment_key: "DEV",
+          environment_key: environmentKey,
           title: maintTitle,
           message: maintMsg,
           status: "SCHEDULED",
@@ -144,7 +145,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
+        <p className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
       <PulseCard eyebrow="INCIDENT MANAGEMENT" title="Declare & Track Operational Incidents"
@@ -162,7 +163,18 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Incident title..."
-            className="rounded border px-3 py-2 dark:bg-[#100D08]"
+            className="rounded border px-3 py-2 dark:bg-[var(--brand-ink)]"
+          />
+          <SearchableSelect
+            label="Environment"
+            value={environmentKey}
+            onChange={(v) => setEnvironmentKey(v as "DEV" | "QA" | "PROD")}
+            testId="admin-incident-env-select"
+            options={[
+              { value: "DEV", label: "DEV" },
+              { value: "QA", label: "QA" },
+              { value: "PROD", label: "PROD" },
+            ]}
           />
           <SearchableSelect
             label="Category"
@@ -199,7 +211,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="Impact summary..."
-            className="rounded border px-3 py-2 md:col-span-2 dark:bg-[#100D08]"
+            className="rounded border px-3 py-2 md:col-span-2 dark:bg-[var(--brand-ink)]"
           />
           <div className="flex flex-col justify-between gap-2">
             <label className="inline-flex items-center gap-2 font-bold">
@@ -212,7 +224,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
             </label>
             <button
               type="submit"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 font-bold uppercase text-white"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 font-bold uppercase text-white"
             >
               Create Incident
             </button>
@@ -267,7 +279,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleTransitionIncident(inc.id, "CLOSED")}
-                      className="rounded bg-[#100D08] px-2 py-1 font-bold text-white"
+                      className="rounded bg-[var(--brand-ink)] px-2 py-1 font-bold text-white"
                     >
                       Close
                     </button>
@@ -322,7 +334,7 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
               value={maintTitle}
               onChange={(e) => setMaintTitle(e.target.value)}
               placeholder="Maintenance title..."
-              className="w-full rounded border px-3 py-2 dark:bg-[#100D08]"
+              className="w-full rounded border px-3 py-2 dark:bg-[var(--brand-ink)]"
             />
             <textarea
               required
@@ -331,11 +343,11 @@ export function AdminIncidentsAlertsPanel(): React.ReactElement {
               value={maintMsg}
               onChange={(e) => setMaintMsg(e.target.value)}
               placeholder="Customer-safe notice..."
-              className="w-full rounded border px-3 py-2 dark:bg-[#100D08]"
+              className="w-full rounded border px-3 py-2 dark:bg-[var(--brand-ink)]"
             />
             <button
               type="submit"
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 font-bold uppercase text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 font-bold uppercase text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Schedule Public Maintenance
             </button>

@@ -11,8 +11,8 @@ import type {
   GoogleAdsKeyword,
   GoogleAdsReportSummary,
   GoogleAdsStatusSummary,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -48,7 +48,7 @@ export function GoogleAdsPanel(): React.ReactElement {
 
   // Ad Group & RSA Creative form
   const [adGroupName, setAdGroupName] = useState("Core Intent Group");
-  const [headline1, setHeadline1] = useState("DAMCO AI Marketing");
+  const [headline1, setHeadline1] = useState("SocionAI AI Marketing");
   const [headline2, setHeadline2] = useState("Scale Verified Leads");
   const [headline3, setHeadline3] = useState("Enterprise Growth Suite");
   const [desc1, setDesc1] = useState(
@@ -57,7 +57,7 @@ export function GoogleAdsPanel(): React.ReactElement {
   const [desc2, setDesc2] = useState(
     "Start with multi-tenant Google Ads management built for modern teams."
   );
-  const [finalUrl, setFinalUrl] = useState("https://damcogrowth.example.com/solutions");
+  const [finalUrl, setFinalUrl] = useState("https://socionaigrowth.example.com/solutions");
 
   // Keyword form
   const [keywordText, setKeywordText] = useState("enterprise marketing automation");
@@ -234,7 +234,10 @@ export function GoogleAdsPanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
           body: {
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri:
+              typeof window !== "undefined"
+                ? `${window.location.origin}/integrations/callback`
+                : "http://localhost:3000/integrations/callback",
             business_id: selectedBusinessId || businessesQuery.data?.[0]?.id || undefined,
           },
         }
@@ -258,7 +261,7 @@ export function GoogleAdsPanel(): React.ReactElement {
   const handleMapBusiness = async (): Promise<void> => {
     const bizId = selectedBusinessId || businessesQuery.data?.[0]?.id;
     if (!activeAccount || !bizId) {
-      setErrorMsg("Select both a Google Ads account and a DAMCO Business.");
+      setErrorMsg("Select both a Google Ads account and a SocionAI Business.");
       return;
     }
     await runAction(async () => {
@@ -271,7 +274,7 @@ export function GoogleAdsPanel(): React.ReactElement {
           business_id: bizId,
         },
       });
-      setFeedback(`Mapped Google Ads customer ${activeAccount.customer_id} to DAMCO Business.`);
+      setFeedback(`Mapped Google Ads customer ${activeAccount.customer_id} to SocionAI Business.`);
     });
   };
 
@@ -466,7 +469,7 @@ export function GoogleAdsPanel(): React.ReactElement {
         <div
           role="alert"
           data-testid="google-ads-error-banner"
-          className="rounded-[8px] border border-[#E32200] bg-[#E32200]/10 px-4 py-3 text-sm font-semibold text-[#9E1600] dark:text-[#FF8A75]"
+          className="rounded-[8px] border border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 px-4 py-3 text-sm font-semibold text-[#9E1600] dark:text-[#FF8A75]"
         >
           {errorMsg}
         </div>
@@ -496,38 +499,38 @@ export function GoogleAdsPanel(): React.ReactElement {
             <StatusBadge
               status={statusQuery.data?.latest_connection_status ?? "DISCONNECTED"}
             />
-            <span className="rounded bg-[#100D08]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
+            <span className="rounded bg-[var(--brand-ink)]/10 px-2.5 py-1 text-xs font-bold dark:bg-white/10">
               Tier: {statusQuery.data?.project_access_level ?? "TEST"}
             </span>
           </div>
         }
       >
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Ads Accounts</p>
             <p className="text-xl font-black">
               {statusQuery.data?.connected_accounts_count ?? 0}
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">MCC Managers</p>
             <p className="text-xl font-black">{statusQuery.data?.manager_accounts_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Campaigns</p>
             <p className="text-xl font-black">{statusQuery.data?.campaigns_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Enabled</p>
             <p className="text-xl font-black">{statusQuery.data?.active_campaigns_count ?? 0}</p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Pending Approval</p>
             <p className="text-xl font-black">
               {statusQuery.data?.pending_approval_campaigns_count ?? 0}
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#100D08]/10 p-3 dark:border-white/10">
+          <div className="rounded-[6px] border border-[var(--brand-ink)]/10 p-3 dark:border-white/10">
             <p className="text-[11px] font-bold uppercase opacity-70">Conversions</p>
             <p className="text-xl font-black">
               {statusQuery.data?.conversion_actions_count ?? 0}
@@ -561,15 +564,15 @@ export function GoogleAdsPanel(): React.ReactElement {
                   value={loginCustomerIdInput}
                   onChange={(e) => setLoginCustomerIdInput(e.target.value)}
                   placeholder="e.g. 123-456-7890"
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
               </label>
               <label className="block text-xs font-bold">
-                Bind to DAMCO Business
+                Bind to SocionAI Business
                 <select
                   value={selectedBusinessId}
                   onChange={(e) => setSelectedBusinessId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 >
                   <option value="">-- First Active Business --</option>
                   {(businessesQuery.data ?? []).map((b) => (
@@ -585,7 +588,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                 type="button"
                 data-testid="google-ads-connect-btn"
                 onClick={() => void handleOAuthConnect()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-ink)]"
               >
                 Connect Google Ads (OAuth PKCE)
               </button>
@@ -593,7 +596,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                 type="button"
                 data-testid="google-ads-map-btn"
                 onClick={() => void handleMapBusiness()}
-                className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Map Account to Business
               </button>
@@ -610,8 +613,8 @@ export function GoogleAdsPanel(): React.ReactElement {
                     onClick={() => setSelectedAccountId(a.id)}
                     className={`cursor-pointer rounded-[6px] border p-2.5 text-xs ${
                       activeAccount?.id === a.id
-                        ? "border-[#E32200] bg-[#E32200]/10"
-                        : "border-[#100D08]/15 dark:border-white/15"
+                        ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10"
+                        : "border-[var(--brand-ink)]/15 dark:border-white/15"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -642,7 +645,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                 type="button"
                 data-testid="google-ads-sync-conversions-btn"
                 onClick={() => void handleSyncConversions()}
-                className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold hover:bg-[#FBEEDB] dark:border-white/25"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-white/25"
               >
                 Sync Conversions
               </button>
@@ -650,7 +653,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                 type="button"
                 data-testid="google-ads-run-report-btn"
                 onClick={() => void handleRunReport()}
-                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Run GAQL Report
               </button>
@@ -672,7 +675,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                   e.target.value as "ACCOUNT" | "CAMPAIGN" | "AD_GROUP" | "AD" | "KEYWORD"
                 )
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="ACCOUNT">Account</option>
               <option value="CAMPAIGN">Campaign</option>
@@ -684,20 +687,20 @@ export function GoogleAdsPanel(): React.ReactElement {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
           </div>
 
           {reportData && (
             <div
               data-testid="google-ads-report-summary"
-              className="mt-3 rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+              className="mt-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
             >
               <p className="font-bold">
                 Currency: {reportData.currency_code} | Impressions: {reportData.total_impressions} |
@@ -711,7 +714,7 @@ export function GoogleAdsPanel(): React.ReactElement {
             {(conversionsQuery.data ?? []).map((ca) => (
               <div
                 key={ca.id}
-                className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
               >
                 <span>
                   <strong>{ca.name}</strong> ({ca.category} · {ca.action_type})
@@ -748,7 +751,7 @@ export function GoogleAdsPanel(): React.ReactElement {
             value={campName}
             onChange={(e) => setCampName(e.target.value)}
             placeholder="Campaign name"
-            className="md:col-span-2 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="md:col-span-2 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           />
           <select
             data-testid="google-ads-channel-select"
@@ -764,7 +767,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                   | "DEMAND_GEN"
               )
             }
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="SEARCH">SEARCH</option>
             <option value="DISPLAY">DISPLAY</option>
@@ -787,7 +790,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                   | "MANUAL_CPM"
               )
             }
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="MAXIMIZE_CONVERSIONS">MAXIMIZE_CONVERSIONS</option>
             <option value="MAXIMIZE_CONVERSION_VALUE">MAXIMIZE_CONVERSION_VALUE</option>
@@ -803,12 +806,12 @@ export function GoogleAdsPanel(): React.ReactElement {
             min="1"
             value={dailyBudgetDollars}
             onChange={(e) => setDailyBudgetDollars(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           />
           <button
             type="submit"
             data-testid="google-ads-create-campaign-btn"
-            className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
           >
             Create (Paused)
           </button>
@@ -825,7 +828,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                   | "CONTAINS_EU_POLITICAL_ADVERTISING"
               )
             }
-            className="rounded border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING">
               DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
@@ -843,8 +846,8 @@ export function GoogleAdsPanel(): React.ReactElement {
               onClick={() => setSelectedCampaignId(c.id)}
               className={`flex flex-wrap items-center justify-between gap-2 rounded-[6px] border p-3 text-xs ${
                 activeCampaign?.id === c.id
-                  ? "border-[#E32200] bg-[#E32200]/5"
-                  : "border-[#100D08]/10 dark:border-white/10"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/5"
+                  : "border-[var(--brand-ink)]/10 dark:border-white/10"
               }`}
             >
               <div>
@@ -867,7 +870,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                       setConfirmModalCamp(c);
                       setConfirmAckChecked(false);
                     }}
-                    className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                    className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Activate (Confirm Spend)
                   </button>
@@ -878,7 +881,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                       ev.stopPropagation();
                       void handlePauseCampaign(c);
                     }}
-                    className="rounded border border-[#100D08]/25 px-2.5 py-1 text-[11px] font-bold dark:border-white/25"
+                    className="rounded border border-[var(--brand-ink)]/25 px-2.5 py-1 text-[11px] font-bold dark:border-white/25"
                   >
                     Pause
                   </button>
@@ -891,9 +894,9 @@ export function GoogleAdsPanel(): React.ReactElement {
         {confirmModalCamp && (
           <div
             data-testid="google-ads-spend-confirm-modal"
-            className="mt-4 rounded-[8px] border-2 border-[#E32200] bg-[#FBEEDB] p-4 text-xs dark:bg-[#26201A]"
+            className="mt-4 rounded-[8px] border-2 border-[var(--brand-primary)] bg-[#F0FDFA] p-4 text-xs dark:bg-[#1E293B]"
           >
-            <p className="font-black uppercase text-[#E32200]">
+            <p className="font-black uppercase text-[var(--brand-primary)]">
               Spend-Affecting Action Confirmation Required
             </p>
             <p className="mt-1">
@@ -918,14 +921,14 @@ export function GoogleAdsPanel(): React.ReactElement {
                 disabled={!confirmAckChecked}
                 data-testid="google-ads-confirm-activate-btn"
                 onClick={() => void handleConfirmActivate()}
-                className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white disabled:opacity-50"
+                className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white disabled:opacity-50"
               >
                 Confirm & Activate Campaign
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmModalCamp(null)}
-                className="rounded border border-[#100D08]/25 px-3 py-1.5 font-bold dark:border-white/25"
+                className="rounded border border-[var(--brand-ink)]/25 px-3 py-1.5 font-bold dark:border-white/25"
               >
                 Cancel
               </button>
@@ -952,7 +955,7 @@ export function GoogleAdsPanel(): React.ReactElement {
               value={adGroupName}
               onChange={(e) => setAdGroupName(e.target.value)}
               placeholder="Ad Group name"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
             <div className="grid grid-cols-3 gap-2">
               <input
@@ -960,21 +963,21 @@ export function GoogleAdsPanel(): React.ReactElement {
                 maxLength={30}
                 value={headline1}
                 onChange={(e) => setHeadline1(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="text"
                 maxLength={30}
                 value={headline2}
                 onChange={(e) => setHeadline2(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="text"
                 maxLength={30}
                 value={headline3}
                 onChange={(e) => setHeadline3(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             <input
@@ -982,26 +985,26 @@ export function GoogleAdsPanel(): React.ReactElement {
               maxLength={90}
               value={desc1}
               onChange={(e) => setDesc1(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
             <input
               type="text"
               maxLength={90}
               value={desc2}
               onChange={(e) => setDesc2(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
             <input
               type="url"
               value={finalUrl}
               onChange={(e) => setFinalUrl(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
             />
             <button
               type="button"
               data-testid="google-ads-create-adgroup-rsa-btn"
               onClick={() => void handleCreateAdGroupAndRsa()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-1.5 font-bold uppercase text-white hover:bg-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 font-bold uppercase text-white hover:bg-[var(--brand-ink)]"
             >
               Create Ad Group & RSA Creative
             </button>
@@ -1010,7 +1013,7 @@ export function GoogleAdsPanel(): React.ReactElement {
             {(adsQuery.data ?? []).map((ad) => (
               <div
                 key={ad.id}
-                className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10"
+                className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10"
               >
                 <span>
                   {ad.ad_type} ({ad.headlines_json.length} headlines)
@@ -1043,12 +1046,12 @@ export function GoogleAdsPanel(): React.ReactElement {
                 data-testid="google-ads-keyword-input"
                 value={keywordText}
                 onChange={(e) => setKeywordText(e.target.value)}
-                className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
               />
               <select
                 value={matchType}
                 onChange={(e) => setMatchType(e.target.value as "EXACT" | "PHRASE" | "BROAD")}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="EXACT">EXACT</option>
                 <option value="PHRASE">PHRASE</option>
@@ -1058,7 +1061,7 @@ export function GoogleAdsPanel(): React.ReactElement {
                 type="button"
                 data-testid="google-ads-add-keyword-btn"
                 onClick={() => void handleAddKeyword()}
-                className="rounded-[6px] bg-[#100D08] px-3 py-1.5 font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 font-bold text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 Add Keyword
               </button>
@@ -1068,7 +1071,7 @@ export function GoogleAdsPanel(): React.ReactElement {
             {(keywordsQuery.data ?? []).map((kw) => (
               <div
                 key={kw.id}
-                className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10"
+                className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10"
               >
                 <span>
                   {kw.is_negative ? "[NEG] " : ""}

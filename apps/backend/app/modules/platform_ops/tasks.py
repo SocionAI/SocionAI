@@ -7,7 +7,7 @@ import uuid
 from typing import Any
 
 from app.core.celery_app import celery_app
-from app.core.database import async_session_factory
+from app.core.database import AsyncSessionLocal
 from app.modules.platform_ops import url_threat_service
 
 
@@ -20,7 +20,7 @@ async def _run_url_threat_analysis_async(
     engine_mode: str,
     auto_escalate: bool,
 ) -> dict[str, Any]:
-    async with async_session_factory() as db:
+    async with AsyncSessionLocal() as db:
         row = await url_threat_service.analyze_url_threat(
             db,
             url=url,

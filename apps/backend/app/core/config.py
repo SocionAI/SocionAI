@@ -30,13 +30,13 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     DEBUG: bool = True
     ENABLE_SANDBOX_MODE: bool = True
-    APP_NAME: str = "GBS AI"
+    APP_NAME: str = "SocionAI"
     APP_VERSION: str = "1.31.0"
     APP_COMMIT_SHA: str = "local-dev"
     APP_RELEASE_ID: str | None = None
     RELEASE_CHANNEL: Literal["dev", "qa", "prod", "sandbox"] = "dev"
-    NEXT_PUBLIC_ADMIN_URL: str = "http://localhost:3000"
-    NEXT_PUBLIC_CUSTOMER_URL: str = "http://localhost:3001"
+    NEXT_PUBLIC_ADMIN_URL: str = "http://localhost:3002"
+    NEXT_PUBLIC_CUSTOMER_URL: str = "http://localhost:3000"
     GITHUB_DISPATCH_REPO: str | None = None
     GITHUB_WORKFLOW_DISPATCH_TOKEN: str | None = None
     API_V1_PREFIX: str = "/api/v1"
@@ -78,8 +78,8 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 1025
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM_EMAIL: str = "no-reply@damco-platform.local"
-    SMTP_FROM_NAME: str = "GBS AI"
+    SMTP_FROM_EMAIL: str = "no-reply@socionai.example.com"
+    SMTP_FROM_NAME: str = "SocionAI"
     EMAIL_USE_TLS: bool = False
     MAILPIT_WEB_URL: str = "http://localhost:8025"
     OTP_EXPIRY_MINUTES: int = 10

@@ -1,8 +1,9 @@
 "use client";
 
-import type { EmailVerificationSendResult, UserProfile } from "@damco/ts-types";
-import { ApiClientError, apiRequest } from "@damco/ui";
+import type { EmailVerificationSendResult, UserProfile } from "@socion/ts-types";
+import { ApiClientError, apiRequest, Button } from "@socion/ui";
 import React, { useState } from "react";
+import { Mail, ShieldCheck } from "lucide-react";
 import { useCustomerSessionStore } from "@/store/session";
 
 export function EmailVerificationBanner(): React.ReactElement | null {
@@ -64,10 +65,10 @@ export function EmailVerificationBanner(): React.ReactElement | null {
       data-testid="email-verification-banner"
       className="mt-4 w-full px-4 md:px-6"
     >
-      <div className="rounded-[8px] border-2 border-[#FF9408] bg-[#FBEEDB] p-4 text-[#100D08] dark:border-[#FF9408]/60 dark:bg-[#241C14] dark:text-white">
+      <div className="rounded-[8px] border-2 border-[#F59E0B] bg-[#F0FDFA] p-4 text-[var(--brand-ink)] dark:border-[#F59E0B]/60 dark:bg-[#241C14] dark:text-white">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#94122C] dark:text-[#FF9408]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#134E4A] dark:text-[#F59E0B]">
               Action Recommended · Verify Account Email
             </p>
             <p className="text-sm font-medium">
@@ -77,15 +78,17 @@ export function EmailVerificationBanner(): React.ReactElement | null {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
-              disabled={busy}
+              loading={busy}
+              loadingLabel="Sending code"
               data-testid="send-verification-otp-btn"
               onClick={() => void handleSendOtp()}
-              className="rounded-[6px] bg-[#100D08] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-[#E32200]"
+              icon={<Mail />}
+              variant="dark"
             >
               {otpSentInfo ? "Resend OTP" : "Send Verification OTP"}
-            </button>
+            </Button>
 
             <form onSubmit={(e) => void handleConfirmOtp(e)} className="flex items-center gap-2">
               <input
@@ -99,22 +102,24 @@ export function EmailVerificationBanner(): React.ReactElement | null {
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
                 placeholder="6-digit OTP"
-                className="w-32 rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-1.5 text-sm font-bold tracking-widest text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="w-32 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-1.5 text-sm font-bold tracking-widest text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
-              <button
+              <Button
                 type="submit"
-                disabled={busy || otpCode.trim().length !== 6}
+                disabled={otpCode.trim().length !== 6}
+                loading={busy}
+                loadingLabel="Confirming OTP"
                 data-testid="verify-otp-confirm-btn"
-                className="rounded-[6px] bg-[#E32200] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C] disabled:opacity-50"
+                icon={<ShieldCheck />}
               >
                 Confirm OTP
-              </button>
+              </Button>
             </form>
           </div>
         </div>
 
         {errorMsg && (
-          <p role="alert" data-testid="verify-otp-error" className="mt-2 text-xs font-bold text-[#E32200]">
+          <p role="alert" data-testid="verify-otp-error" className="mt-2 text-xs font-bold text-[var(--brand-primary)]">
             {errorMsg}
           </p>
         )}

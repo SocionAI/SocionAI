@@ -1,5 +1,5 @@
 {
-  "name": "@damco/ts-types",
+  "name": "@socion/ts-types",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
@@ -13,7 +13,7 @@
     "test": "node -e \"console.log('ts-types ok')\""
   },
   "devDependencies": {
-    "@damco/config": "workspace:*",
+    "@socion/config": "workspace:*",
     "eslint": "10.16.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-native": "npm:typescript@7.0.2"

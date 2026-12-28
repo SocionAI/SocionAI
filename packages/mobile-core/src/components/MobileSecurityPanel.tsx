@@ -190,15 +190,15 @@ export function MobileSecurityPanel({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, borderWidth: 1, borderColor: "#E5E0D8", gap: 8 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, borderWidth: 1, borderColor: "#CBD5E1", gap: 8 },
   stack: { gap: 8 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  heading: { fontSize: 15, fontWeight: "700", color: "#100D08" },
-  meta: { fontSize: 12, color: "#4A453E" },
+  heading: { fontSize: 15, fontWeight: "700", color: "#0F172A" },
+  meta: { fontSize: 12, color: "#475569" },
   err: { fontSize: 12, color: "#94122C", fontWeight: "600" },
   ok: { fontSize: 12, color: "#166534", fontWeight: "600" },
-  input: { borderWidth: 1, borderColor: "#D6CFC4", borderRadius: 8, padding: 9, fontSize: 13 },
-  btn: { backgroundColor: "#E32200", borderRadius: 8, padding: 10, alignItems: "center" },
+  input: { borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 8, padding: 9, fontSize: 13 },
+  btn: { backgroundColor: "#0F766E", borderRadius: 8, padding: 10, alignItems: "center" },
   btnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
-  link: { color: "#E32200", fontWeight: "700", fontSize: 12 },
+  link: { color: "#0F766E", fontWeight: "700", fontSize: 12 },
 });

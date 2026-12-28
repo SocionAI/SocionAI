@@ -13,8 +13,8 @@ import type {
   YouTubeSyncLog,
   YouTubeUploadSession,
   YouTubeVideo,
-} from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -42,11 +42,11 @@ export function YouTubePanel(): React.ReactElement {
 
   // Video composer state
   const [videoBusinessId, setVideoBusinessId] = useState<string>("");
-  const [videoTitle, setVideoTitle] = useState("DAMCO Q4 AI Marketing Launch");
+  const [videoTitle, setVideoTitle] = useState("SocionAI Marketing Automation Launch");
   const [videoDescription, setVideoDescription] = useState(
     "Unified omnichannel publishing, YouTube analytics, and brand governance walkthrough."
   );
-  const [videoTagsText, setVideoTagsText] = useState("damco,marketing,youtube");
+  const [videoTagsText, setVideoTagsText] = useState("socionai,marketing,youtube");
   const [videoCategory, setVideoCategory] = useState("22");
   const [videoPrivacy, setVideoPrivacy] = useState<"private" | "unlisted" | "public">("public");
   const [videoAspectRatio, setVideoAspectRatio] = useState("16:9");
@@ -60,7 +60,7 @@ export function YouTubePanel(): React.ReactElement {
   // Video confirm deletion & inline metadata edit
   const [confirmDeleteVideoId, setConfirmDeleteVideoId] = useState<string | null>(null);
   const [captionVideoId, setCaptionVideoId] = useState<string>("");
-  const [captionText, setCaptionText] = useState("1\n00:00:00,000 --> 00:00:03,000\nWelcome to DAMCO.");
+  const [captionText, setCaptionText] = useState("1\n00:00:00,000 --> 00:00:03,000\nWelcome to SocionAI.");
 
   // Comments & replies
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -330,7 +330,7 @@ export function YouTubePanel(): React.ReactElement {
 
   const handleMapChannel = async (): Promise<void> => {
     if (!activeChannelId || !activeMapBizId) {
-      setErrorMsg("Select both a YouTube channel and a DAMCO Business to map.");
+      setErrorMsg("Select both a YouTube channel and a SocionAI Business to map.");
       return;
     }
     setErrorMsg(null);
@@ -346,7 +346,7 @@ export function YouTubePanel(): React.ReactElement {
         },
       });
       await invalidateYouTubeQueries();
-      setFeedback("Mapped YouTube channel to DAMCO Business.");
+      setFeedback("Mapped YouTube channel to SocionAI Business.");
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to map channel.");
     }
@@ -391,7 +391,7 @@ export function YouTubePanel(): React.ReactElement {
 
   const handleCreateVideo = async (): Promise<void> => {
     if (!activeChannelId || !activeVideoBizId) {
-      setErrorMsg("Channel and DAMCO Business are required to create a video.");
+      setErrorMsg("Channel and SocionAI Business are required to create a video.");
       return;
     }
     setErrorMsg(null);
@@ -665,7 +665,7 @@ export function YouTubePanel(): React.ReactElement {
               type="button"
               data-testid="youtube-connect-btn"
               onClick={() => void handleOAuthConnect()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
             >
               Connect YouTube
             </button>
@@ -673,14 +673,14 @@ export function YouTubePanel(): React.ReactElement {
               type="button"
               data-testid="youtube-sync-all-btn"
               onClick={() => void handleSyncAll()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Sync All
             </button>
           </div>
         </div>
 
-        <p className="rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB]/50 p-3 text-xs dark:border-white/10 dark:bg-[#26201A]">
+        <p className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F0FDFA]/50 p-3 text-xs dark:border-white/10 dark:bg-[#1E293B]">
           <strong>API Governance & Verification:</strong> Google OAuth uses PKCE +{" "}
           <code>prompt=consent select_account</code> for Brand Account channel selection. Unverified
           Google Cloud API projects have uploaded videos locked to <code>private</code> by YouTube
@@ -729,7 +729,7 @@ export function YouTubePanel(): React.ReactElement {
                 <div
                   key={ch.id}
                   data-testid={`youtube-channel-card-${ch.channel_id}`}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -755,7 +755,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => setSelectedChannelDbId(ch.id)}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[#E32200] dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)] dark:border-white/20"
                     >
                       {activeChannelId === ch.id ? "Selected" : "Select"}
                     </button>
@@ -768,7 +768,7 @@ export function YouTubePanel(): React.ReactElement {
                           organizationId: activeOrgId,
                         }).then(() => invalidateYouTubeQueries());
                       }}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Sync Metadata
                     </button>
@@ -780,7 +780,7 @@ export function YouTubePanel(): React.ReactElement {
                           { method: "POST", accessToken, organizationId: activeOrgId }
                         ).then(() => invalidateYouTubeQueries());
                       }}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Subscribe WebSub
                     </button>
@@ -803,7 +803,7 @@ export function YouTubePanel(): React.ReactElement {
               aria-label="YouTube Channel to Map"
               value={activeChannelId}
               onChange={(e) => setSelectedChannelDbId(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="">Select YouTube Channel...</option>
               {channels.map((ch) => (
@@ -813,12 +813,12 @@ export function YouTubePanel(): React.ReactElement {
               ))}
             </select>
             <select
-              aria-label="DAMCO Business to Map"
+              aria-label="SocionAI Business to Map"
               value={activeMapBizId}
               onChange={(e) => setMapBusinessId(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             >
-              <option value="">Select DAMCO Business...</option>
+              <option value="">Select SocionAI Business...</option>
               {(businessesQuery.data ?? []).map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -837,7 +837,7 @@ export function YouTubePanel(): React.ReactElement {
               type="button"
               data-testid="youtube-map-channel-btn"
               onClick={() => void handleMapChannel()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Map Channel to Business
             </button>
@@ -846,7 +846,7 @@ export function YouTubePanel(): React.ReactElement {
               {mappings.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
                 >
                   <span>
                     Business <code>{m.business_id.slice(0, 8)}</code> → Channel{" "}
@@ -862,7 +862,7 @@ export function YouTubePanel(): React.ReactElement {
                         organizationId: activeOrgId,
                       }).then(() => invalidateYouTubeQueries());
                     }}
-                    className="font-bold text-[#94122C] hover:underline"
+                    className="font-bold text-[#134E4A] hover:underline"
                   >
                     Unmap
                   </button>
@@ -886,7 +886,7 @@ export function YouTubePanel(): React.ReactElement {
       >
         <div className="grid gap-6 md:grid-cols-2">
           {/* Media Pre-sign */}
-          <div className="space-y-3 rounded-[6px] border border-[#100D08]/15 p-4 dark:border-white/15">
+          <div className="space-y-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-4 dark:border-white/15">
             <h4 className="text-xs font-bold uppercase tracking-wider">
               1. Media Validation & S3 Upload Session
             </h4>
@@ -896,21 +896,21 @@ export function YouTubePanel(): React.ReactElement {
                 value={mediaFilename}
                 onChange={(e) => setMediaFilename(e.target.value)}
                 placeholder="video.mp4"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="number"
                 value={mediaSizeBytes}
                 onChange={(e) => setMediaSizeBytes(Number(e.target.value))}
                 placeholder="Size bytes"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={mediaMimeType}
                 onChange={(e) => setMediaMimeType(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="video/mp4">video/mp4</option>
                 <option value="video/quicktime">video/quicktime</option>
@@ -943,7 +943,7 @@ export function YouTubePanel(): React.ReactElement {
           </div>
 
           {/* Video Composer */}
-          <div className="space-y-3 rounded-[6px] border border-[#100D08]/15 p-4 dark:border-white/15">
+          <div className="space-y-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-4 dark:border-white/15">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider">
                 2. Video Metadata & Publish Lifecycle
@@ -957,7 +957,7 @@ export function YouTubePanel(): React.ReactElement {
               onChange={(e) => setVideoTitle(e.target.value)}
               maxLength={100}
               placeholder="Video title (max 100 chars)"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
             <textarea
               data-testid="youtube-video-description-input"
@@ -965,13 +965,13 @@ export function YouTubePanel(): React.ReactElement {
               onChange={(e) => setVideoDescription(e.target.value)}
               rows={2}
               placeholder="Video description"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
             <div className="grid gap-2 sm:grid-cols-3">
               <select
                 value={activeVideoBizId}
                 onChange={(e) => setVideoBusinessId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 {(businessesQuery.data ?? []).map((b) => (
                   <option key={b.id} value={b.id}>
@@ -983,7 +983,7 @@ export function YouTubePanel(): React.ReactElement {
                 aria-label="YouTube Video Category"
                 value={videoCategory}
                 onChange={(e) => setVideoCategory(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="22">Category 22: People & Blogs</option>
                 <option value="28">Category 28: Science & Tech</option>
@@ -995,7 +995,7 @@ export function YouTubePanel(): React.ReactElement {
                 onChange={(e) =>
                   setVideoPrivacy(e.target.value as "private" | "unlisted" | "public")
                 }
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="public">Public</option>
                 <option value="unlisted">Unlisted</option>
@@ -1008,7 +1008,7 @@ export function YouTubePanel(): React.ReactElement {
                     e.target.value as "PUBLISH_NOW" | "SCHEDULE" | "DRAFT" | "APPROVAL"
                   )
                 }
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="PUBLISH_NOW">Upload & Verify Now</option>
                 <option value="SCHEDULE">Schedule Release</option>
@@ -1020,7 +1020,7 @@ export function YouTubePanel(): React.ReactElement {
               <select
                 value={videoAspectRatio}
                 onChange={(e) => setVideoAspectRatio(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="16:9">16:9 Landscape</option>
                 <option value="9:16">9:16 Vertical (Short)</option>
@@ -1032,23 +1032,23 @@ export function YouTubePanel(): React.ReactElement {
                 value={videoDurationSec}
                 onChange={(e) => setVideoDurationSec(Number(e.target.value))}
                 placeholder="Duration sec"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="text"
                 value={videoTagsText}
                 onChange={(e) => setVideoTagsText(e.target.value)}
                 placeholder="Tags CSV"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             {publishMode === "SCHEDULE" && (
-              <div className="space-y-2 rounded-[6px] border border-[#100D08]/10 p-2 text-xs dark:border-white/10">
+              <div className="space-y-2 rounded-[6px] border border-[var(--brand-ink)]/10 p-2 text-xs dark:border-white/10">
                 <input
                   type="datetime-local"
                   value={scheduledAtInput}
                   onChange={(e) => setScheduledAtInput(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
                 <label className="flex items-center gap-2">
                   <input
@@ -1057,7 +1057,7 @@ export function YouTubePanel(): React.ReactElement {
                     onChange={(e) => setUseNativePublishAt(e.target.checked)}
                   />
                   Use YouTube native <code>publishAt</code> (requires initial <code>private</code>{" "}
-                  status; uncheck for DAMCO Celery worker release)
+                  status; uncheck for SocionAI Celery worker release)
                 </label>
               </div>
             )}
@@ -1065,7 +1065,7 @@ export function YouTubePanel(): React.ReactElement {
               type="button"
               data-testid="youtube-create-video-btn"
               onClick={() => void handleCreateVideo()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
             >
               Execute Video Workflow
             </button>
@@ -1081,7 +1081,7 @@ export function YouTubePanel(): React.ReactElement {
               <div
                 key={v.id}
                 data-testid={`youtube-video-row-${v.id}`}
-                className="rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1103,7 +1103,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleVideoAction(v.id, "/submit-approval")}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 font-bold dark:border-white/20"
                     >
                       Submit Approval
                     </button>
@@ -1112,7 +1112,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleVideoAction(v.id, "/approve")}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 font-bold dark:border-white/20"
                     >
                       Approve
                     </button>
@@ -1121,7 +1121,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleVideoAction(v.id, "/publish-now")}
-                      className="rounded-[6px] bg-[#100D08] px-2.5 py-1 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                      className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                     >
                       Publish Now
                     </button>
@@ -1131,7 +1131,7 @@ export function YouTubePanel(): React.ReactElement {
                       <button
                         type="button"
                         onClick={() => void handleVideoAction(v.id, "/refresh-status")}
-                        className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold dark:border-white/20"
+                        className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 font-bold dark:border-white/20"
                       >
                         Verify Processing
                       </button>
@@ -1143,14 +1143,14 @@ export function YouTubePanel(): React.ReactElement {
                             file_size_bytes: 120000,
                           })
                         }
-                        className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold dark:border-white/20"
+                        className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 font-bold dark:border-white/20"
                       >
                         Upload Thumbnail
                       </button>
                       <button
                         type="button"
                         onClick={() => setCaptionVideoId(captionVideoId === v.id ? "" : v.id)}
-                        className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 font-bold dark:border-white/20"
+                        className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 font-bold dark:border-white/20"
                       >
                         Attach Captions
                       </button>
@@ -1160,7 +1160,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handleVideoAction(v.id, "/retry")}
-                      className="rounded-[6px] bg-[#FF9408] px-2.5 py-1 font-bold text-[#100D08]"
+                      className="rounded-[6px] bg-[#F59E0B] px-2.5 py-1 font-bold text-[var(--brand-ink)]"
                     >
                       Retry Upload
                     </button>
@@ -1170,7 +1170,7 @@ export function YouTubePanel(): React.ReactElement {
                       type="button"
                       data-testid={`youtube-confirm-delete-${v.id}`}
                       onClick={() => void handleVideoAction(v.id, "?confirm=true", "DELETE")}
-                      className="rounded-[6px] bg-[#94122C] px-2.5 py-1 font-bold text-white"
+                      className="rounded-[6px] bg-[#134E4A] px-2.5 py-1 font-bold text-white"
                     >
                       Confirm Permanent Delete
                     </button>
@@ -1178,7 +1178,7 @@ export function YouTubePanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteVideoId(v.id)}
-                      className="rounded-[6px] border border-[#94122C]/40 px-2.5 py-1 font-bold text-[#94122C]"
+                      className="rounded-[6px] border border-[#134E4A]/40 px-2.5 py-1 font-bold text-[#134E4A]"
                     >
                       Delete Video...
                     </button>
@@ -1190,12 +1190,12 @@ export function YouTubePanel(): React.ReactElement {
                       type="text"
                       value={captionText}
                       onChange={(e) => setCaptionText(e.target.value)}
-                      className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                      className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                     />
                     <button
                       type="button"
                       onClick={() => void handleUploadCaption(v.id)}
-                      className="rounded-[6px] bg-[#E32200] px-3 py-1 text-xs font-bold text-white"
+                      className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1 text-xs font-bold text-white"
                     >
                       Save EN Caption
                     </button>
@@ -1231,7 +1231,7 @@ export function YouTubePanel(): React.ReactElement {
                   body: { channel_db_id: activeChannelId },
                 }).then(() => invalidateYouTubeQueries());
               }}
-              className="rounded-[6px] border border-[#100D08]/20 px-3 py-1 text-xs font-bold dark:border-white/20"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-1 text-xs font-bold dark:border-white/20"
             >
               Sync Comments
             </button>
@@ -1243,7 +1243,7 @@ export function YouTubePanel(): React.ReactElement {
               comments.slice(0, 6).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <strong>{c.author_display_name}</strong>
@@ -1251,7 +1251,7 @@ export function YouTubePanel(): React.ReactElement {
                   </div>
                   <p className="mt-1">{c.text_original}</p>
                   {c.ai_suggested_reply && (
-                    <p className="mt-1 rounded bg-[#FBEEDB] p-2 text-[11px] text-[#100D08]">
+                    <p className="mt-1 rounded bg-[#F0FDFA] p-2 text-[11px] text-[var(--brand-ink)]">
                       AI Draft (Pending Approval): {c.ai_suggested_reply}
                     </p>
                   )}
@@ -1265,7 +1265,7 @@ export function YouTubePanel(): React.ReactElement {
                             setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                           }
                           placeholder="Write manual operator reply..."
-                          className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                          className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                         />
                         <button
                           type="button"
@@ -1279,7 +1279,7 @@ export function YouTubePanel(): React.ReactElement {
                               body: { reply_text: txt, manual_confirm: true },
                             }).then(() => invalidateYouTubeQueries());
                           }}
-                          className="rounded-[6px] bg-[#E32200] px-2.5 py-1 font-bold text-white"
+                          className="rounded-[6px] bg-[var(--brand-primary)] px-2.5 py-1 font-bold text-white"
                         >
                           Reply
                         </button>
@@ -1315,7 +1315,7 @@ export function YouTubePanel(): React.ReactElement {
                               }
                             ).then(() => invalidateYouTubeQueries());
                           }}
-                          className="font-bold text-[#94122C] hover:underline"
+                          className="font-bold text-[#134E4A] hover:underline"
                         >
                           Hold for Review
                         </button>
@@ -1341,14 +1341,14 @@ export function YouTubePanel(): React.ReactElement {
               value={playlistTitle}
               onChange={(e) => setPlaylistTitle(e.target.value)}
               placeholder="New playlist title"
-              className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
             <select
               value={playlistPrivacy}
               onChange={(e) =>
                 setPlaylistPrivacy(e.target.value as "private" | "unlisted" | "public")
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="public">Public</option>
               <option value="unlisted">Unlisted</option>
@@ -1358,7 +1358,7 @@ export function YouTubePanel(): React.ReactElement {
               type="button"
               data-testid="youtube-create-playlist-btn"
               onClick={() => void handleCreatePlaylist()}
-              className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Create Playlist
             </button>
@@ -1367,7 +1367,7 @@ export function YouTubePanel(): React.ReactElement {
             {playlists.map((pl) => (
               <div
                 key={pl.id}
-                className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 dark:border-white/10"
+                className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 dark:border-white/10"
               >
                 <div>
                   <strong>{pl.title}</strong> ({pl.privacy_status}, {pl.item_count} videos)
@@ -1375,7 +1375,7 @@ export function YouTubePanel(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => setSelectedPlaylistId(pl.id)}
-                  className="font-bold text-[#E32200] hover:underline"
+                  className="font-bold text-[var(--brand-primary)] hover:underline"
                 >
                   {activePlaylistId === pl.id ? "Viewing" : "Inspect Items"}
                 </button>
@@ -1383,14 +1383,14 @@ export function YouTubePanel(): React.ReactElement {
             ))}
           </div>
           {activePlaylistId && (
-            <div className="mt-4 space-y-2 border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+            <div className="mt-4 space-y-2 border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={playlistVideoIdInput}
                   onChange={(e) => setPlaylistVideoIdInput(e.target.value)}
                   placeholder="YouTube Video ID (e.g. yt_...)"
-                  className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#26201A]"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-xs dark:border-white/20 dark:bg-[#1E293B]"
                 />
                 <button
                   type="button"
@@ -1403,7 +1403,7 @@ export function YouTubePanel(): React.ReactElement {
               {playlistItems.map((pi) => (
                 <div
                   key={pi.id}
-                  className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 text-[11px] dark:border-white/10"
+                  className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 text-[11px] dark:border-white/10"
                 >
                   <span>
                     #{pi.position + 1}: {pi.title ?? pi.youtube_video_id}
@@ -1419,7 +1419,7 @@ export function YouTubePanel(): React.ReactElement {
                         void invalidateYouTubeQueries();
                       });
                     }}
-                    className="font-bold text-[#94122C] hover:underline"
+                    className="font-bold text-[#134E4A] hover:underline"
                   >
                     Remove
                   </button>
@@ -1447,18 +1447,18 @@ export function YouTubePanel(): React.ReactElement {
             type="date"
             value={analyticsStartDate}
             onChange={(e) => setAnalyticsStartDate(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           />
           <input
             type="date"
             value={analyticsEndDate}
             onChange={(e) => setAnalyticsEndDate(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           />
           <select
             value={analyticsVideoDbId}
             onChange={(e) => setAnalyticsVideoDbId(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="">Channel-Wide Report</option>
             {videos
@@ -1473,20 +1473,20 @@ export function YouTubePanel(): React.ReactElement {
             type="button"
             data-testid="youtube-query-analytics-btn"
             onClick={() => void handleQueryAnalytics()}
-            className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white"
           >
             Query Analytics
           </button>
           <button
             type="button"
             onClick={() => void handleCompareVideos()}
-            className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[#100D08]"
+            className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
           >
             Compare Uploaded Videos
           </button>
         </div>
 
-        <p className="mb-3 rounded-[6px] border border-[#FF9408]/40 bg-[#FF9408]/10 p-2.5 text-xs">
+        <p className="mb-3 rounded-[6px] border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-2.5 text-xs">
           <strong>Unavailable Metrics Notice:</strong>{" "}
           <code>videoThumbnailImpressions</code> and{" "}
           <code>videoThumbnailImpressionsClickRate</code> are unavailable via YouTube Analytics API
@@ -1499,7 +1499,7 @@ export function YouTubePanel(): React.ReactElement {
             {analyticsRows.slice(0, 6).map((row) => (
               <div
                 key={row.id}
-                className="rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15"
+                className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15"
               >
                 <div className="flex justify-between font-bold">
                   <span>
@@ -1521,7 +1521,7 @@ export function YouTubePanel(): React.ReactElement {
         )}
 
         {comparisonResults.length > 0 && (
-          <div className="mt-4 space-y-2 rounded-[6px] border border-[#100D08]/15 p-3 text-xs dark:border-white/15">
+          <div className="mt-4 space-y-2 rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-xs dark:border-white/15">
             <h4 className="font-bold uppercase tracking-wider">Video Comparison Matrix</h4>
             <DataTable
               testId="youtube-comparison-table"

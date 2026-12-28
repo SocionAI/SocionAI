@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, FileText, FolderKanban, MessageSquare, Sparkles } from "lucide-react";
 import React, { useState } from "react";
@@ -72,10 +72,10 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
     <div className="space-y-4 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
             Partner Operations Expansion
           </p>
-          <h3 className="text-base font-bold text-[#100D08] dark:text-white">
+          <h3 className="text-base font-bold text-[var(--brand-ink)] dark:text-white">
             Partner CRM, Unified Inbox Channels, File Manager & AI Assistant
           </h3>
         </div>
@@ -94,8 +94,8 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
               onClick={() => setSection(id)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition ${
                 section === id
-                  ? "bg-[#E32200] text-white"
-                  : "border border-[#100D08]/15 text-[#100D08] dark:border-white/15 dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "border border-[var(--brand-ink)]/15 text-[var(--brand-ink)] dark:border-white/15 dark:text-white"
               }`}
             >
               {label}
@@ -105,7 +105,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
       </div>
 
       {statusMsg && (
-        <div className="rounded-[6px] border border-[#E32200]/30 bg-[#E32200]/5 px-3 py-2 text-xs font-medium text-[#100D08] dark:text-white">
+        <div className="rounded-[6px] border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 px-3 py-2 text-xs font-medium text-[var(--brand-ink)] dark:text-white">
           {statusMsg}
         </div>
       )}
@@ -126,19 +126,19 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 value={leadEmail}
                 onChange={(e) => setLeadEmail(e.target.value)}
                 placeholder="client@company.com"
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
               />
               <input
                 type="text"
                 value={planTitle}
                 onChange={(e) => setPlanTitle(e.target.value)}
                 placeholder="Onboarding / renewal plan title..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
               />
               <button
                 type="submit"
                 disabled={!leadEmail.trim() || !planTitle.trim() || createPlan.isPending}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 <Briefcase className="h-3.5 w-3.5" />
                 Save Plan
@@ -146,7 +146,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
             </form>
             <div className="max-h-40 space-y-1.5 overflow-y-auto text-xs">
               {(plansQ.data ?? []).map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                <div key={p.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                   <span className="font-semibold">{p.plan_title} · {p.customer_email}</span>
                   <StatusBadge status={p.status} />
                 </div>
@@ -160,13 +160,13 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
         <PulseCard title="Partner Inbox Provider Channels" eyebrow="UNIFIED INBOX">
           <div className="space-y-2 text-xs">
             {(inboxQ.data ?? []).length === 0 ? (
-              <p className="text-[#6B6560]">
-                <MessageSquare className="mr-1.5 inline h-3.5 w-3.5 text-[#E32200]" />
+              <p className="text-[#475569]">
+                <MessageSquare className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
                 No external inbox provider channels connected yet.
               </p>
             ) : (
               (inboxQ.data ?? []).map((ch) => (
-                <div key={ch.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                <div key={ch.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                   <span className="font-semibold">{ch.provider} · {ch.channel_address}</span>
                   <StatusBadge status={ch.is_active ? "ACTIVE" : "PAUSED"} />
                 </div>
@@ -192,19 +192,19 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
                 placeholder="Document title..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
               />
               <input
                 type="url"
                 value={docUrl}
                 onChange={(e) => setDocUrl(e.target.value)}
                 placeholder="https://storage.example.com/proposal.pdf"
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
               />
               <button
                 type="submit"
                 disabled={!docTitle.trim() || !docUrl.trim() || createDoc.isPending}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
               >
                 <FolderKanban className="h-3.5 w-3.5" />
                 Save File
@@ -212,9 +212,9 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
             </form>
             <div className="max-h-40 space-y-1.5 overflow-y-auto text-xs">
               {(docsQ.data ?? []).map((d) => (
-                <div key={d.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                <div key={d.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                   <span className="font-semibold">
-                    <FileText className="mr-1.5 inline h-3.5 w-3.5 text-[#E32200]" />
+                    <FileText className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
                     {d.title}
                   </span>
                   <StatusBadge status={d.doc_type} />
@@ -226,7 +226,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
       )}
 
       {section === "ai" && (
-        <PulseCard title="Partner AI Assistant" eyebrow="GBS AI">
+        <PulseCard title="Partner AI Assistant" eyebrow="SocionAI">
           <div className="space-y-3">
             <form
               onSubmit={(e) => {
@@ -240,19 +240,19 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 type="text"
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="Ask GBS AI for partner onboarding or booking optimization..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                placeholder="Ask SocionAI for partner onboarding or booking optimization..."
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Ask AI
               </button>
             </form>
             {aiReply && (
-              <div className="rounded-[6px] border border-[#100D08]/10 bg-[#FAF8F5] p-3 text-xs dark:border-white/10 dark:bg-[#161412]">
+              <div className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F8FAFC] p-3 text-xs dark:border-white/10 dark:bg-[#161412]">
                 {aiReply}
               </div>
             )}

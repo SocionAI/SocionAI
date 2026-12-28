@@ -377,18 +377,27 @@ async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() ->
             },
         }
     ).encode("utf-8")
-    sig_hex = hmac.new(b"whsec_stripe", b"1700000000." + payload_s, hashlib.sha256).hexdigest()
-    good_hdr = f"t=1700000000,v1={sig_hex}"
+    import time
+
+    ts_now = str(int(time.time()))
+    sig_hex = hmac.new(
+        b"whsec_stripe", f"{ts_now}.".encode("utf-8") + payload_s, hashlib.sha256
+    ).hexdigest()
+    good_hdr = f"t={ts_now},v1={sig_hex}"
     assert stripe_gw.verify_webhook_signature(payload_s, good_hdr) is True
-    assert stripe_gw.verify_webhook_signature(payload_s, "t=1700000000,v1=deadbeef") is False
+    assert stripe_gw.verify_webhook_signature(payload_s, f"t={ts_now},v1=deadbeef") is False
 
     parsed_s = await stripe_gw.process_webhook_event(payload_s, good_hdr)
     assert parsed_s.is_valid is True
     assert parsed_s.amount_paid == Decimal("99.00")
     assert parsed_s.currency == "USD"
 
-    bad_json_sig = hmac.new(b"whsec_stripe", b"1700000000.{bad", hashlib.sha256).hexdigest()
-    bad_json_res = await stripe_gw.process_webhook_event(b"{bad", f"t=1700000000,v1={bad_json_sig}")
+    bad_json_sig = hmac.new(
+        b"whsec_stripe", f"{ts_now}.".encode("utf-8") + b"{bad", hashlib.sha256
+    ).hexdigest()
+    bad_json_res = await stripe_gw.process_webhook_event(
+        b"{bad", f"t={ts_now},v1={bad_json_sig}"
+    )
     assert bad_json_res.status == "MALFORMED_PAYLOAD"
 
     refund_s = await stripe_gw.initiate_refund("tx_1", Decimal("25.00"), reason="duplicate")

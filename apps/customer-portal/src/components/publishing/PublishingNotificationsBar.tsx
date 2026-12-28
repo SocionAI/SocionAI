@@ -1,7 +1,7 @@
 "use client";
 
-import type { PublishingNotificationsResponseDTO } from "@damco/ts-types";
-import { ApiClientError, apiRequest } from "@damco/ui";
+import type { PublishingNotificationsResponseDTO } from "@socion/ts-types";
+import { ApiClientError, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -83,13 +83,13 @@ export function PublishingNotificationsBar({ businessId }: Props) {
           <span
             className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
               unread > 0
-                ? "bg-[#E32200] text-white"
+                ? "bg-[var(--brand-primary)] text-white"
                 : "bg-[#E5DEC9] text-[#4F473E] dark:bg-[#2F271E] dark:text-[#C8BFB0]"
             }`}
           >
             {unread}
           </span>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#100D08] dark:text-white">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
             Publishing Alerts & Lifecycle Notices
           </span>
         </div>
@@ -100,7 +100,7 @@ export function PublishingNotificationsBar({ businessId }: Props) {
               disabled={markAllMutation.isPending}
               data-testid="publishing-mark-all-read"
               onClick={() => markAllMutation.mutate()}
-              className="rounded border border-[#C8BFB0] px-2.5 py-1 text-[11px] font-bold text-[#100D08] hover:bg-[#FBEEDB] dark:border-[#3E352B] dark:text-white dark:hover:bg-[#2A231B]"
+              className="rounded border border-[#C8BFB0] px-2.5 py-1 text-[11px] font-bold text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:text-white dark:hover:bg-[#2A231B]"
             >
               Mark All Read
             </button>
@@ -109,7 +109,7 @@ export function PublishingNotificationsBar({ businessId }: Props) {
             type="button"
             data-testid="publishing-toggle-notifications"
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#2A231B] dark:bg-[#E32200]"
+            className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#2A231B] dark:bg-[var(--brand-primary)]"
           >
             {expanded ? "Hide Feed" : `View Feed (${payload.items.length})`}
           </button>
@@ -117,7 +117,7 @@ export function PublishingNotificationsBar({ businessId }: Props) {
       </div>
 
       {actionError && (
-        <p className="mt-2 text-xs font-semibold text-[#E32200]">{actionError}</p>
+        <p className="mt-2 text-xs font-semibold text-[var(--brand-primary)]">{actionError}</p>
       )}
 
       {expanded && (
@@ -133,13 +133,13 @@ export function PublishingNotificationsBar({ businessId }: Props) {
                 className={`flex items-start justify-between gap-3 rounded-md border p-2.5 text-xs ${
                   n.is_read
                     ? "border-[#E5DEC9] bg-white/60 opacity-75 dark:border-[#3E352B] dark:bg-[#16120E]"
-                    : "border-[#E32200]/40 bg-white dark:border-[#E32200]/50 dark:bg-[#241E18]"
+                    : "border-[var(--brand-primary)]/40 bg-white dark:border-[var(--brand-primary)]/50 dark:bg-[#1E293B]"
                 }`}
               >
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#100D08] dark:text-white">{n.title}</span>
-                    <span className="rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+                    <span className="font-bold text-[var(--brand-ink)] dark:text-white">{n.title}</span>
+                    <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                       {n.notification_type}
                     </span>
                     {n.approval_instance_id && (
@@ -155,7 +155,7 @@ export function PublishingNotificationsBar({ businessId }: Props) {
                     type="button"
                     disabled={markReadMutation.isPending}
                     onClick={() => markReadMutation.mutate(n.id)}
-                    className="shrink-0 rounded border border-[#C8BFB0] px-2 py-1 text-[10px] font-bold uppercase text-[#100D08] hover:bg-[#FBEEDB] dark:border-[#3E352B] dark:text-white"
+                    className="shrink-0 rounded border border-[#C8BFB0] px-2 py-1 text-[10px] font-bold uppercase text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:text-white"
                   >
                     Mark Read
                   </button>

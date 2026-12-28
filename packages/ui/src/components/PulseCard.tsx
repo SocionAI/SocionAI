@@ -34,8 +34,8 @@ export function PulseCard({
   const radiusClass = "rounded-[10px]";
   const surfaceClass =
     variant === "cream"
-      ? "bg-[#FBEEDB] text-[#100D08] dark:bg-[#1E1813] dark:text-[#FFFFFF] border-[#E8D5B9] dark:border-[#3A2E25]"
-      : "bg-[#FFFFFF] text-[#100D08] dark:bg-[#181410] dark:text-[#FFFFFF] border-[#E5DDD2] dark:border-[#2E2720]";
+      ? "bg-[#F0FDFA] text-[#0F172A] dark:bg-[#111827] dark:text-[#FFFFFF] border-[#E8D5B9] dark:border-[#334155]"
+      : "bg-[#FFFFFF] text-[#0F172A] dark:bg-[#090D16] dark:text-[#FFFFFF] border-[#CBD5E1] dark:border-[#334155]";
 
   const resolvedIcon =
     icon !== undefined ? (
@@ -60,19 +60,19 @@ export function PulseCard({
   return (
     <section
       data-testid={testId}
-      className={`relative border shadow-sm transition-colors ${radiusClass} ${surfaceClass} ${className}`}
+      className={`relative border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${radiusClass} ${surfaceClass} ${className}`}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-[4px] bg-[#E32200]"
+        className="pointer-events-none absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-[4px] bg-[#0F766E]"
       />
       {(eyebrow || title || resolvedIcon || hint || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5DDD2] dark:border-[#2E2720] px-6 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#CBD5E1] dark:border-[#334155] px-6 py-4">
           <div className="flex min-w-0 items-start gap-3">
             {resolvedIcon ? (
               <span
                 aria-hidden="true"
-                className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E32200]/10 text-[#E32200] dark:bg-[#E32200]/20 dark:text-[#FF9408]"
+                className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#0F766E]/20 dark:text-[#2DD4BF]"
               >
                 {resolvedIcon}
               </span>
@@ -80,7 +80,7 @@ export function PulseCard({
             <div className="min-w-0">
               {eyebrow && (
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#94122C] dark:text-[#FF9408]">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F766E] dark:text-[#2DD4BF]">
                     {eyebrow}
                   </p>
                   {!title && hint ? (

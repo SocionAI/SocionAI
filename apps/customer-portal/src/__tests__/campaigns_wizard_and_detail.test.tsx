@@ -1,4 +1,4 @@
-import type { CampaignDetail } from "@damco/ts-types";
+import type { CampaignDetail } from "@socion/ts-types";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,8 +11,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,

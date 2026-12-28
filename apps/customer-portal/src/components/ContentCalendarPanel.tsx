@@ -7,8 +7,8 @@ import type {
   PublishingCalendarResponseDTO,
   PublishingDestinationDTO,
   UnifiedCalendarItem,
-} from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { PublishingComposerModal } from "@/components/publishing/PublishingComposerModal";
@@ -351,8 +351,8 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               onClick={() => setSectionTab("calendar")}
               className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider ${
                 sectionTab === "calendar"
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               Calendar Views
@@ -363,8 +363,8 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               onClick={() => setSectionTab("queue")}
               className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider ${
                 sectionTab === "queue"
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               Publishing Queue
@@ -375,8 +375,8 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               onClick={() => setSectionTab("history")}
               className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider ${
                 sectionTab === "history"
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               History & Failures
@@ -387,7 +387,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             type="button"
             data-testid="open-publishing-composer"
             onClick={() => setComposerOpen(true)}
-            className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#B81C00]"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#B81C00]"
           >
             + Compose / Schedule Post
           </button>
@@ -582,8 +582,8 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                   onClick={() => setViewMode(vm)}
                   className={`rounded px-3 py-1.5 text-xs font-bold uppercase ${
                     viewMode === vm
-                      ? "bg-[#100D08] text-white dark:bg-[#E32200]"
-                      : "border border-[#C8BFB0] bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                      ? "bg-[var(--brand-ink)] text-white dark:bg-[var(--brand-primary)]"
+                      : "border border-[#C8BFB0] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
                   }`}
                 >
                   {vm}
@@ -595,21 +595,21 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               <button
                 type="button"
                 onClick={() => shiftAnchor(-1)}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
               >
                 Prev
               </button>
               <button
                 type="button"
                 onClick={() => setAnchorDate(todayIsoDate())}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
               >
                 Today ({anchorDate})
               </button>
               <button
                 type="button"
                 onClick={() => shiftAnchor(1)}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
               >
                 Next
               </button>
@@ -657,13 +657,13 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                                 if (it.schedule_id) setInspectedScheduleId(it.schedule_id);
                                 else if (onSelectProvider) onSelectProvider(it.provider);
                               }}
-                              className="block w-full truncate rounded bg-[#FBEEDB] px-1.5 py-0.5 text-left text-[10px] font-bold text-[#100D08] hover:bg-[#E32200] hover:text-white dark:bg-[#2A231B] dark:text-white"
+                              className="block w-full truncate rounded bg-[#F0FDFA] px-1.5 py-0.5 text-left text-[10px] font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-primary)] hover:text-white dark:bg-[#2A231B] dark:text-white"
                             >
                               [{it.provider.slice(0, 3).toUpperCase()}] {it.title || "Post"}
                             </button>
                           ))}
                           {dayItems.length > 3 && (
-                            <span className="block text-[10px] font-semibold text-[#E32200]">
+                            <span className="block text-[10px] font-semibold text-[var(--brand-primary)]">
                               +{dayItems.length - 3} more
                             </span>
                           )}
@@ -686,20 +686,20 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                         key={dayIso}
                         className="min-h-[180px] rounded-lg border border-[#C8BFB0] bg-white p-2.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
                       >
-                        <div className="mb-2 border-b border-[#E5DEC9] pb-1 font-extrabold text-[#100D08] dark:border-[#3E352B] dark:text-white">
+                        <div className="mb-2 border-b border-[#E5DEC9] pb-1 font-extrabold text-[var(--brand-ink)] dark:border-[#3E352B] dark:text-white">
                           {dayIso}
                         </div>
                         <div className="space-y-1.5">
                           {dayItems.map((it) => (
                             <div
                               key={it.id}
-                              className="cursor-pointer rounded border border-[#E5DEC9] bg-[#FDF9F1] p-2 hover:border-[#E32200] dark:border-[#3E352B] dark:bg-[#241E18]"
+                              className="cursor-pointer rounded border border-[#E5DEC9] bg-[#FDF9F1] p-2 hover:border-[var(--brand-primary)] dark:border-[#3E352B] dark:bg-[#1E293B]"
                               onClick={() => {
                                 if (it.schedule_id) setInspectedScheduleId(it.schedule_id);
                                 else if (onSelectProvider) onSelectProvider(it.provider);
                               }}
                             >
-                              <div className="font-bold text-[#100D08] dark:text-white">
+                              <div className="font-bold text-[var(--brand-ink)] dark:text-white">
                                 {it.title || "Scheduled Item"}
                               </div>
                               <div className="text-[10px] uppercase text-[#6B6257]">
@@ -739,7 +739,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                               <button
                                 type="button"
                                 onClick={() => setInspectedScheduleId(it.schedule_id ?? null)}
-                                className="rounded bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white"
+                                className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white"
                               >
                                 Manage
                               </button>
@@ -769,14 +769,14 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                     {items.map((it) => (
                       <div
                         key={it.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DEC9] p-3 text-xs hover:border-[#E32200] dark:border-[#3E352B]"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DEC9] p-3 text-xs hover:border-[var(--brand-primary)] dark:border-[#3E352B]"
                       >
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-extrabold text-[#100D08] dark:text-white">
+                            <span className="font-extrabold text-[var(--brand-ink)] dark:text-white">
                               {it.title || "Untitled Post"}
                             </span>
-                            <span className="rounded bg-[#FBEEDB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+                            <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
                               {it.provider.replace(/_/g, " ")}
                             </span>
                             {it.destination_label && (
@@ -802,7 +802,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                               type="button"
                               data-testid={`inspect-schedule-${it.schedule_id}`}
                               onClick={() => setInspectedScheduleId(it.schedule_id ?? null)}
-                              className="rounded bg-[#100D08] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#E32200]"
+                              className="rounded bg-[var(--brand-ink)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--brand-primary)]"
                             >
                               Details / Reschedule
                             </button>

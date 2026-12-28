@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface AppShellNavItem {
   id: string;
@@ -33,6 +34,7 @@ export interface AppShellProps {
   navTestIdPrefix: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
+  showThemeToggle?: boolean;
   banner?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -104,6 +106,7 @@ export function AppShell({
   navTestIdPrefix,
   leading,
   trailing,
+  showThemeToggle = true,
   banner,
   children,
 }: AppShellProps): React.ReactElement {
@@ -256,10 +259,10 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#FBEEDB]/40 pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-[#100D08] md:flex md:flex-col md:pb-0 dark:bg-[#100D08] dark:text-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F0FDFA]/40 pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-[#0F172A] md:flex md:flex-col md:pb-0 dark:bg-[#0F172A] dark:text-white">
       {banner}
 
-      <header className="sticky top-0 z-30 w-full border-b-2 border-[#E32200] bg-white/95 px-3 py-2.5 shadow-xs backdrop-blur-md md:px-6 dark:bg-[#181410]/95">
+      <header className="sticky top-0 z-30 w-full border-b-2 border-[#0F766E] bg-white/95 px-3 py-2.5 shadow-xs backdrop-blur-md md:px-6 dark:bg-[#090D16]/95">
         <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
           <div
             data-testid="app-shell-context"
@@ -273,13 +276,13 @@ export function AppShell({
               data-testid="app-shell-command-trigger"
               onClick={openPalette}
               aria-label="Open command palette (Ctrl+K)"
-              className="flex min-h-10 w-full max-w-md min-w-0 items-center justify-between gap-3 rounded-[8px] border border-[#100D08]/15 bg-[#FAF8F5] px-3 text-xs font-medium text-[#100D08]/75 transition-colors hover:border-[#E32200] hover:text-[#100D08] dark:border-white/15 dark:bg-[#26201A] dark:text-white/75 dark:hover:border-[#E32200] dark:hover:text-white"
+              className="flex min-h-10 w-full max-w-md min-w-0 items-center justify-between gap-3 rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A]/75 transition-colors hover:border-[#0F766E] hover:text-[#0F172A] dark:border-white/15 dark:bg-[#1E293B] dark:text-white/75 dark:hover:border-[#0F766E] dark:hover:text-white"
             >
               <span className="flex min-w-0 items-center gap-2 truncate">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
-                  className="h-3.5 w-3.5 shrink-0 text-[#E32200]"
+                  className="h-3.5 w-3.5 shrink-0 text-[#0F766E]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -291,7 +294,7 @@ export function AppShell({
                 </svg>
                 <span className="truncate">Search workspaces, channels, or settings...</span>
               </span>
-              <kbd className="shrink-0 rounded border border-[#100D08]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#100D08]/70 dark:border-white/20 dark:bg-[#181410] dark:text-white/70">
+              <kbd className="shrink-0 rounded border border-[#0F172A]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#0F172A]/70 dark:border-white/20 dark:bg-[#090D16] dark:text-white/70">
                 Ctrl+K
               </kbd>
             </button>
@@ -300,17 +303,18 @@ export function AppShell({
             data-testid="app-shell-actions"
             className="order-2 flex min-w-0 shrink-0 items-center gap-2 md:order-3 md:gap-3"
           >
+            {showThemeToggle ? <ThemeToggle /> : null}
             {trailing}
           </div>
         </div>
       </header>
 
       <div className="flex w-full flex-1 md:items-stretch">
-        <aside className="shrink-0 md:w-64 md:border-r md:border-[#100D08]/10 md:bg-white dark:md:border-white/10 dark:md:bg-[#14100C]">
+        <aside className="shrink-0 md:w-64 md:border-r md:border-[#0F172A]/10 md:bg-white dark:md:border-white/10 dark:md:bg-[#14100C]">
           <nav
             aria-label={navAriaLabel}
             data-testid="app-shell-nav"
-            className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-[#E5DDD2] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:static md:z-auto md:flex md:h-full md:flex-col md:border-t-0 md:bg-transparent md:pb-0 md:backdrop-blur-none dark:border-[#3A322C] dark:bg-[#181410]/95 md:dark:bg-transparent"
+            className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-[#CBD5E1] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:static md:z-auto md:flex md:h-full md:flex-col md:border-t-0 md:bg-transparent md:pb-0 md:backdrop-blur-none dark:border-[#334155] dark:bg-[#090D16]/95 md:dark:bg-transparent"
           >
             {/* Desktop grouped expandable sidebar */}
             <div className="hidden w-full space-y-2.5 overflow-y-auto px-3 py-4 md:block">
@@ -324,11 +328,11 @@ export function AppShell({
                       data-testid={`${navTestIdPrefix}-group-${section.slug}`}
                       aria-expanded={expanded}
                       onClick={() => toggleGroup(section.group)}
-                      className="flex min-h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-left text-[11px] font-extrabold tracking-wider text-[#100D08]/75 uppercase transition-colors hover:bg-[#FBEEDB]/70 hover:text-[#100D08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] dark:text-white/75 dark:hover:bg-[#26201A] dark:hover:text-white"
+                      className="flex min-h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-left text-[11px] font-extrabold tracking-wider text-[#0F172A]/75 uppercase transition-colors hover:bg-[#F0FDFA]/70 hover:text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white/75 dark:hover:bg-[#1E293B] dark:hover:text-white"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {groupIcon ? (
-                          <span aria-hidden="true" className="shrink-0 text-[#E32200]">
+                          <span aria-hidden="true" className="shrink-0 text-[#0F766E]">
                             {groupIcon}
                           </span>
                         ) : null}
@@ -362,10 +366,10 @@ export function AppShell({
                               data-testid={`${navTestIdPrefix}-${item.id}`}
                               aria-current={active ? "page" : undefined}
                               onClick={() => onNavigate(item.id)}
-                              className={`flex min-h-10 w-full items-center justify-start gap-2.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-bold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E32200] ${
+                              className={`flex min-h-10 w-full items-center justify-start gap-2.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-bold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
                                 active
-                                  ? "bg-[#E32200] text-white shadow-sm"
-                                  : "text-[#100D08] hover:bg-[#FBEEDB] dark:text-white dark:hover:bg-[#26201A]"
+                                  ? "bg-[#0F766E] text-white shadow-sm"
+                                  : "text-[#0F172A] hover:bg-[#F0FDFA] dark:text-white dark:hover:bg-[#1E293B]"
                               }`}
                             >
                               {item.icon ? (
@@ -403,10 +407,10 @@ export function AppShell({
                       setMoreOpen(false);
                       onNavigate(item.id);
                     }}
-                    className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] ${
+                    className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] ${
                       active
-                        ? "bg-[#E32200] text-white shadow-sm"
-                        : "text-[#100D08]/85 hover:bg-[#FBEEDB] dark:text-white/85 dark:hover:bg-[#26201A]"
+                        ? "bg-[#0F766E] text-white shadow-sm"
+                        : "text-[#0F172A]/85 hover:bg-[#F0FDFA] dark:text-white/85 dark:hover:bg-[#1E293B]"
                     }`}
                   >
                     <span aria-hidden="true" className="shrink-0">
@@ -423,10 +427,10 @@ export function AppShell({
                 aria-expanded={moreOpen}
                 aria-label="More workspaces"
                 onClick={() => setMoreOpen((prev) => !prev)}
-                className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E32200] ${
+                className={`flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] ${
                   moreOpen
-                    ? "bg-[#E32200] text-white shadow-sm"
-                    : "text-[#100D08]/85 hover:bg-[#FBEEDB] dark:text-white/85 dark:hover:bg-[#26201A]"
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "text-[#0F172A]/85 hover:bg-[#F0FDFA] dark:text-white/85 dark:hover:bg-[#1E293B]"
                 }`}
               >
                 <svg
@@ -463,16 +467,16 @@ export function AppShell({
             aria-modal="true"
             aria-label="All Workspaces"
             data-testid={`${navTestIdPrefix}-more-sheet`}
-            className="max-h-[78vh] w-full overflow-y-auto rounded-t-[16px] border-t-2 border-[#E32200] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:bg-[#181410]"
+            className="max-h-[78vh] w-full overflow-y-auto rounded-t-[16px] border-t-2 border-[#0F766E] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:bg-[#090D16]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-3 flex items-center justify-between border-b border-[#100D08]/10 pb-2.5 dark:border-white/10">
+            <div className="mb-3 flex items-center justify-between border-b border-[#0F172A]/10 pb-2.5 dark:border-white/10">
               <p className="text-sm font-extrabold">All Workspaces</p>
               <button
                 type="button"
                 data-testid={`${navTestIdPrefix}-more-close`}
                 onClick={() => setMoreOpen(false)}
-                className="min-h-9 rounded-[6px] border border-[#100D08]/15 px-2.5 text-xs font-bold hover:border-[#E32200] dark:border-white/15"
+                className="min-h-9 rounded-[6px] border border-[#0F172A]/15 px-2.5 text-xs font-bold hover:border-[#0F766E] dark:border-white/15"
               >
                 Close
               </button>
@@ -489,11 +493,11 @@ export function AppShell({
                       data-testid={`${navTestIdPrefix}-more-group-${section.slug}`}
                       aria-expanded={expanded}
                       onClick={() => toggleGroup(section.group)}
-                      className="flex min-h-9 w-full items-center justify-between rounded-[6px] bg-[#FAF8F5] px-2.5 text-xs font-extrabold tracking-wider text-[#100D08] uppercase dark:bg-[#26201A] dark:text-white"
+                      className="flex min-h-9 w-full items-center justify-between rounded-[6px] bg-[#F8FAFC] px-2.5 text-xs font-extrabold tracking-wider text-[#0F172A] uppercase dark:bg-[#1E293B] dark:text-white"
                     >
                       <span className="flex items-center gap-2">
                         {groupIcon ? (
-                          <span aria-hidden="true" className="text-[#E32200]">
+                          <span aria-hidden="true" className="text-[#0F766E]">
                             {groupIcon}
                           </span>
                         ) : null}
@@ -516,8 +520,8 @@ export function AppShell({
                               }}
                               className={`flex min-h-10 items-center gap-2 rounded-[8px] px-2.5 text-left text-xs font-bold transition-colors ${
                                 active
-                                  ? "bg-[#E32200] text-white"
-                                  : "bg-[#FBEEDB]/60 text-[#100D08] hover:bg-[#FBEEDB] dark:bg-[#26201A]/80 dark:text-white"
+                                  ? "bg-[#0F766E] text-white"
+                                  : "bg-[#F0FDFA]/60 text-[#0F172A] hover:bg-[#F0FDFA] dark:bg-[#1E293B]/80 dark:text-white"
                               }`}
                             >
                               {item.icon ? (
@@ -549,10 +553,10 @@ export function AppShell({
             aria-modal="true"
             aria-label="Workspace Command Palette"
             data-testid="app-shell-command-palette"
-            className="w-full max-w-lg overflow-hidden rounded-[12px] border border-[#100D08]/15 bg-white shadow-2xl dark:border-white/15 dark:bg-[#181410]"
+            className="w-full max-w-lg overflow-hidden rounded-[12px] border border-[#0F172A]/15 bg-white shadow-2xl dark:border-white/15 dark:bg-[#090D16]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2 border-b border-[#100D08]/10 px-4 py-3 dark:border-white/10">
+            <div className="flex items-center gap-2 border-b border-[#0F172A]/10 px-4 py-3 dark:border-white/10">
               <input
                 ref={searchInputRef}
                 type="text"
@@ -561,12 +565,12 @@ export function AppShell({
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handlePaletteKeyDown}
                 placeholder="Type a workspace, channel, or setting..."
-                className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#100D08]/45 dark:placeholder:text-white/45"
+                className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#0F172A]/45 dark:placeholder:text-white/45"
               />
               <button
                 type="button"
                 onClick={closePalette}
-                className="rounded border border-[#100D08]/15 px-2 py-0.5 text-[11px] font-bold opacity-70 hover:opacity-100 dark:border-white/15"
+                className="rounded border border-[#0F172A]/15 px-2 py-0.5 text-[11px] font-bold opacity-70 hover:opacity-100 dark:border-white/15"
               >
                 ESC
               </button>
@@ -590,8 +594,8 @@ export function AppShell({
                           onMouseEnter={() => setHighlightedIndex(idx)}
                           className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
                             isHighlighted
-                              ? "bg-[#E32200] text-white"
-                              : "hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                              ? "bg-[#0F766E] text-white"
+                              : "hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
                           }`}
                         >
                           <span className="flex items-center gap-2 font-semibold">
@@ -619,7 +623,7 @@ export function AppShell({
                     </li>
                   ) : null}
                   {entityResults.length > 0 ? (
-                    <li className="mt-2 border-t border-[#100D08]/10 px-3 pt-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase opacity-55 dark:border-white/10">
+                    <li className="mt-2 border-t border-[#0F172A]/10 px-3 pt-2 pb-1 text-[10px] font-extrabold tracking-wider uppercase opacity-55 dark:border-white/10">
                       Matching Records
                     </li>
                   ) : null}
@@ -629,7 +633,7 @@ export function AppShell({
                         type="button"
                         data-testid={`command-entity-${hit.type}-${hit.id}`}
                         onClick={() => handleSelectItem(hit.target_tab)}
-                        className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors hover:bg-[#FBEEDB] dark:hover:bg-[#26201A]"
+                        className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
                       >
                         <span className="min-w-0 truncate">
                           <span className="block truncate font-semibold">{hit.title}</span>
@@ -639,7 +643,7 @@ export function AppShell({
                             </span>
                           ) : null}
                         </span>
-                        <span className="ml-2 shrink-0 rounded bg-[#E32200]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#E32200] uppercase">
+                        <span className="ml-2 shrink-0 rounded bg-[#0F766E]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#0F766E] uppercase">
                           {hit.type}
                         </span>
                       </button>

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, Header, Request, status
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization import (
@@ -22,6 +22,7 @@ from app.modules.identity.models import User
 from app.modules.tenancy.models import (
     AgencyClientRelationship,
     AgencyEmployeeAssignment,
+    MembershipStatus,
     Organization,
     OrganizationMembership,
 )
@@ -42,10 +43,10 @@ class TenantContext:
 
     def has_permission(self, permission: str) -> bool:
         """Evaluates whether the caller holds the requested permission in this tenant context."""
-        if permission in self.delegated_permissions:
-            return True
         if self.is_agency_delegate:
-            return role_has_permission(self.role, permission)
+            return permission in self.delegated_permissions and role_has_permission(
+                self.role, permission
+            )
         return role_has_permission(self.role, permission)
 
     def allows_business(self, business_id: uuid.UUID) -> bool:
@@ -262,6 +263,14 @@ async def resolve_tenant_context_for_user(
         .join(
             AgencyClientRelationship,
             AgencyEmployeeAssignment.relationship_id == AgencyClientRelationship.id,
+        )
+        .join(
+            OrganizationMembership,
+            and_(
+                OrganizationMembership.organization_id == AgencyClientRelationship.agency_org_id,
+                OrganizationMembership.user_id == AgencyEmployeeAssignment.agency_user_id,
+                OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+            ),
         )
         .where(
             AgencyClientRelationship.client_org_id == target_org_id,

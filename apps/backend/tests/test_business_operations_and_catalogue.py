@@ -407,3 +407,27 @@ def test_integration_placeholders_reject_plaintext_secrets(client: TestClient) -
 
         list_resp = client.get(f"/api/v1/businesses/{business.id}/integrations")
         assert list_resp.status_code == 200
+
+
+def test_integration_listing_applies_branch_scope(client: TestClient) -> None:
+    user = create_mock_user()
+    org = create_mock_organization()
+    business = create_mock_business(org.id)
+    branch = create_mock_location(business.id, org.id)
+    assignment = create_mock_member_assignment(
+        business.id, user.id, location_id=branch.id, role=BusinessRole.BRANCH_MANAGER
+    )
+    mock_db = create_mock_db_session()
+    mock_db.execute.side_effect = [
+        create_mock_result(scalars=[assignment]),
+        create_mock_result(scalar=business),
+        create_mock_result(scalars=[]),
+    ]
+
+    with fastapi_dependency_overrides(app, user=user, org=org, role="MEMBER", mock_db=mock_db):
+        response = client.get(f"/api/v1/businesses/{business.id}/integrations")
+
+    assert response.status_code == 200
+    statement = mock_db.execute.await_args_list[-1].args[0].compile()
+    assert "location_id IN" in str(statement)
+    assert [branch.id] in statement.params.values()

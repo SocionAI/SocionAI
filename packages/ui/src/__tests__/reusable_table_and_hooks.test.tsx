@@ -7,6 +7,7 @@ import {
   ActiveFilterChips,
   FilterBar,
   FilterDropdown,
+  MultiSelectDropdown,
   SearchInput,
 } from "../components/FilterControls";
 import { FormField, FormSubmitButton } from "../components/FormPrimitives";
@@ -54,6 +55,18 @@ function setSelectValue(select: HTMLSelectElement, value: string): void {
   select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+function clickElement(el: Element): void {
+  act(() => {
+    (el as HTMLElement).click();
+  });
+}
+
+function setInputValue(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 afterEach(() => {
   if (activeRoot) {
     act(() => {
@@ -68,7 +81,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("@damco/ui reusable query, table, filter, loading, and form primitives", () => {
+describe("@socion/ui reusable query, table, filter, loading, and form primitives", () => {
   it("buildQueryString serializes parameters and ignores empty entries", () => {
     const qs = buildQueryString({
       page: 2,
@@ -298,6 +311,88 @@ describe("@damco/ui reusable query, table, filter, loading, and form primitives"
       getByText(container, "size50").click();
     });
     expect(getByTestId(container, "s").textContent).toBe("50");
+  });
+
+  it("renders DataTable mobile card stack with row selection and click support", () => {
+    const onRowClick = vi.fn();
+    const onToggle = vi.fn();
+    const container = mountElement(
+      <DataTable<{ id: string; name: string; status: string }>
+        columns={[
+          { key: "name", header: "Campaign", render: (r) => r.name },
+          { key: "status", header: "Status", render: (r) => r.status },
+        ]}
+        rows={[{ id: "c-1", name: "Launch", status: "ACTIVE" }]}
+        rowKey={(r) => r.id}
+        rowTestId={(r) => `row-${r.id}`}
+        selectedKeys={[]}
+        onToggleRowSelection={onToggle}
+        onRowClick={onRowClick}
+      />
+    );
+
+    const mobileCards = getByTestId(container, "data-table-mobile-cards");
+    expect(mobileCards.textContent).toContain("Campaign");
+    expect(mobileCards.textContent).toContain("Launch");
+
+    const card = getByTestId(container, "row-c-1-card");
+    act(() => {
+      card.click();
+    });
+    expect(onRowClick).toHaveBeenCalledWith({ id: "c-1", name: "Launch", status: "ACTIVE" });
+
+    const mobileCheckbox = mobileCards.querySelector<HTMLInputElement>(
+      'input[aria-label="Select row c-1 (mobile)"]'
+    );
+    expect(mobileCheckbox).not.toBeNull();
+    act(() => {
+      mobileCheckbox!.click();
+    });
+    expect(onToggle).toHaveBeenCalledWith("c-1");
+  });
+
+  it("MultiSelectDropdown opens with pop animation, filters by search, and multi-selects with checkboxes", () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: "facebook", label: "Facebook" },
+      { value: "instagram", label: "Instagram" },
+      { value: "linkedin", label: "LinkedIn" },
+    ];
+    const container = mountElement(
+      <MultiSelectDropdown
+        label="Channels"
+        options={options}
+        selectedValues={[]}
+        onChange={onChange}
+        testId="channel-multiselect"
+      />
+    );
+
+    const trigger = getByTestId(container, "channel-multiselect").querySelector("button")!;
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    clickElement(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    const listbox = container.querySelector('[role="listbox"]')!;
+    expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
+    // Pop-in animation class is present on the dropdown panel.
+    expect(listbox.className).toContain("animate-[socion-pop-in");
+    // All three options render as checkbox options.
+    expect(listbox.querySelectorAll('[role="option"]').length).toBe(3);
+
+    // Multi-select: pick two values and confirm onChange receives both.
+    const optionButtons = Array.from(listbox.querySelectorAll<HTMLButtonElement>("li button"));
+    expect(optionButtons.length).toBe(3);
+    clickElement(optionButtons[0]!);
+    expect(onChange).toHaveBeenLastCalledWith(["facebook"]);
+    clickElement(optionButtons[2]!);
+
+    // Search filters the option list.
+    const search = listbox.querySelector<HTMLInputElement>('input[type="search"]')!;
+    setInputValue(search, "linked");
+    const filteredOptions = listbox.querySelectorAll('[role="option"]');
+    expect(filteredOptions.length).toBe(1);
+    expect(filteredOptions[0]!.textContent).toContain("LinkedIn");
   });
 });
 

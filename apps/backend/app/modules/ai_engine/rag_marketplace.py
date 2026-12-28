@@ -79,7 +79,7 @@ _FAQ_ENTRIES: list[dict[str, str]] = [
     },
     {
         "q": "How do agencies manage multiple client workspaces?",
-        "a": "Agency accounts use the Organization Switcher in the GBS AI Workspace header to switch client contexts.",
+        "a": "Agency accounts use the Organization Switcher in the SocionAI Workspace header to switch client contexts.",
         "category": "Workspaces",
     },
 ]

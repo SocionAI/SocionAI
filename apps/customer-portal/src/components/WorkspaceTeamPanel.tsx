@@ -8,8 +8,8 @@ import type {
   OrganizationMember,
   Team,
   UserMeData,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -198,7 +198,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
       {feedback && (
         <div
           data-testid="workspace-feedback"
-          className="rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]"
+          className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#F0FDFA] dark:text-[var(--brand-ink)]"
         >
           {feedback}
         </div>
@@ -206,7 +206,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
       {errorMsg && (
         <div
           data-testid="workspace-error"
-          className="rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white"
+          className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white"
         >
           {errorMsg}
         </div>
@@ -245,7 +245,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
 
           <form
             onSubmit={handleCreateOrg}
-            className="mt-5 border-t border-[#100D08]/10 pt-4 dark:border-white/10"
+            className="mt-5 border-t border-[var(--brand-ink)]/10 pt-4 dark:border-white/10"
           >
             <p className="mb-2 text-xs font-bold uppercase tracking-wider">
               Create Additional Tenant Workspace
@@ -259,12 +259,12 @@ export function WorkspaceTeamPanel(): React.ReactElement {
                 value={newOrgName}
                 onChange={(e) => setNewOrgName(e.target.value)}
                 placeholder="Second Brand Workspace"
-                className="min-w-[180px] flex-1 rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="min-w-[180px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               />
               <select
                 value={newOrgType}
                 onChange={(e) => setNewOrgType(e.target.value as "STANDARD" | "AGENCY")}
-                className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+                className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
               >
                 <option value="STANDARD">STANDARD</option>
                 <option value="AGENCY">AGENCY</option>
@@ -272,7 +272,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               <button
                 type="submit"
                 data-testid="create-org-submit"
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
               >
                 Create Org
               </button>
@@ -295,13 +295,13 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.com"
-              className="min-w-[180px] flex-1 rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+              className="min-w-[180px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
             />
             <select
               data-testid="invite-role-select"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+              className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
             >
               <option value="ADMIN">ADMIN</option>
               <option value="MEMBER">MEMBER</option>
@@ -311,7 +311,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
             <button
               type="submit"
               data-testid="invite-submit-btn"
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#E32200] dark:bg-[#E32200]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[var(--brand-primary)] dark:bg-[var(--brand-primary)]"
             >
               Invite
             </button>
@@ -320,7 +320,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
           {lastInviteToken && (
             <div
               data-testid="last-invite-token"
-              className="mb-3 rounded-[6px] bg-white p-2.5 font-mono text-xs text-[#100D08] dark:bg-[#100D08] dark:text-white"
+              className="mb-3 rounded-[6px] bg-white p-2.5 font-mono text-xs text-[var(--brand-ink)] dark:bg-[var(--brand-ink)] dark:text-white"
             >
               Invitation Token: {lastInviteToken}
             </div>
@@ -330,7 +330,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
             {(membersQuery.data ?? []).map((m) => (
               <div
                 key={m.id}
-                className="flex items-center justify-between rounded-[6px] bg-white px-3 py-2 dark:bg-[#100D08]"
+                className="flex items-center justify-between rounded-[6px] bg-white px-3 py-2 dark:bg-[var(--brand-ink)]"
               >
                 <div>
                   <span className="font-bold">{m.user_full_name || m.user_email || m.user_id}</span>
@@ -342,7 +342,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
           </div>
 
           {(invitationsQuery.data ?? []).length > 0 && (
-            <div className="mt-4 border-t border-[#100D08]/10 pt-3 text-xs dark:border-white/10">
+            <div className="mt-4 border-t border-[var(--brand-ink)]/10 pt-3 text-xs dark:border-white/10">
               <p className="mb-1.5 font-bold uppercase opacity-75">Sent Invitations</p>
               {invitationsQuery.data?.map((inv) => (
                 <div key={inv.id} className="flex justify-between py-1">
@@ -372,7 +372,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               placeholder="Social Creative Pod"
-              className="min-w-[160px] flex-1 rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+              className="min-w-[160px] flex-1 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
             />
             <input
               type="text"
@@ -380,12 +380,12 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               value={teamDept}
               onChange={(e) => setTeamDept(e.target.value)}
               placeholder="Department"
-              className="w-36 rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm text-[#100D08] dark:border-white/25 dark:bg-[#100D08] dark:text-white"
+              className="w-36 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm text-[var(--brand-ink)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:text-white"
             />
             <button
               type="submit"
               data-testid="team-create-btn"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
             >
               Add Team
             </button>
@@ -394,7 +394,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
             {(teamsQuery.data ?? []).map((team) => (
               <li
                 key={team.id}
-                className="flex items-center justify-between rounded-[6px] border border-[#100D08]/15 px-3 py-2 dark:border-white/15"
+                className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/15 px-3 py-2 dark:border-white/15"
               >
                 <span className="font-bold">{team.name}</span>
                 <span className="text-xs opacity-75">{team.department ?? "General"}</span>
@@ -430,7 +430,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
               )}
             </div>
 
-            <div className="border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+            <div className="border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
               <h3 className="mb-2 text-xs font-bold uppercase tracking-wider opacity-75">
                 Agency Access Requests
               </h3>
@@ -440,7 +440,7 @@ export function WorkspaceTeamPanel(): React.ReactElement {
                 agencyRequestsQuery.data?.map((req) => (
                   <div
                     key={req.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#100D08]/15 p-2.5 dark:border-white/15"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--brand-ink)]/15 p-2.5 dark:border-white/15"
                   >
                     <span className="font-mono text-xs">{req.agency_org_id}</span>
                     <div className="flex gap-2">
@@ -450,14 +450,14 @@ export function WorkspaceTeamPanel(): React.ReactElement {
                           <button
                             type="button"
                             onClick={() => void handleRespondAgencyRequest(req.id, true)}
-                            className="rounded bg-[#100D08] px-2 py-1 text-xs font-bold text-white"
+                            className="rounded bg-[var(--brand-ink)] px-2 py-1 text-xs font-bold text-white"
                           >
                             Approve
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleRespondAgencyRequest(req.id, false)}
-                            className="rounded bg-[#E32200] px-2 py-1 text-xs font-bold text-white"
+                            className="rounded bg-[var(--brand-primary)] px-2 py-1 text-xs font-bold text-white"
                           >
                             Reject
                           </button>

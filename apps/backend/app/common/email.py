@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.logging import get_logger
 
-logger = get_logger("damco.email")
+logger = get_logger("SocionAI.email")
 
 
 class _CaptureTransportRefused(ValueError):
@@ -91,21 +91,21 @@ class EmailSendResult:
     error_message: str | None = None
 
 
-def _wrap_damco_html(*, eyebrow: str, heading: str, body_html: str) -> str:
+def _wrap_SocionAI_html(*, eyebrow: str, heading: str, body_html: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <body style="margin:0;padding:24px;background:#FBEEDB;font-family:'Calibri','Segoe UI',Arial,sans-serif;color:#100D08;">
   <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:10px;border:1px solid #e6d7c3;overflow:hidden;">
     <div style="background:#100D08;padding:18px 24px;border-bottom:4px solid #E32200;">
       <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#FF9408;text-transform:uppercase;">{html.escape(eyebrow)}</div>
-      <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin-top:4px;">GBS AI</div>
+      <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin-top:4px;">SocionAI</div>
     </div>
     <div style="padding:24px;">
       <h1 style="margin:0 0 12px;font-size:20px;color:#100D08;">{html.escape(heading)}</h1>
       <div style="font-size:15px;line-height:1.55;color:#100D08;">{body_html}</div>
     </div>
     <div style="background:#FBEEDB;padding:14px 24px;font-size:12px;color:#6b5c4d;">
-      GBS AI · Automated platform notification.
+      SocionAI · Automated platform notification.
     </div>
   </div>
 </body>
@@ -118,12 +118,12 @@ def render_otp_email(
     """Renders (subject, text_body, html_body) for OTP verification or password reset."""
     safe_name = full_name.strip() or "there"
     if purpose == "PASSWORD_RESET":
-        subject = "GBS AI Password Reset Verification Code"
+        subject = "SocionAI Password Reset Verification Code"
         eyebrow = "ACCOUNT SECURITY"
         heading = "Reset Your Password"
         action_copy = "Use the single-use verification code below to authorize your password reset:"
     else:
-        subject = "Verify Your Email Address — GBS AI"
+        subject = "Verify Your Email Address — SocionAI"
         eyebrow = "EMAIL VERIFICATION"
         heading = "Confirm Your Email Address"
         action_copy = "Enter this single-use verification code to verify your email address:"
@@ -135,7 +135,7 @@ def render_otp_email(
         f"This code expires in {expires_minutes} minutes and can only be used once.\n"
         "If you did not request this code, you can safely ignore this message.\n"
     )
-    html_body = _wrap_damco_html(
+    html_body = _wrap_SocionAI_html(
         eyebrow=eyebrow,
         heading=heading,
         body_html=(
@@ -155,9 +155,9 @@ def render_notification_email(
     *, title: str, message: str, category: str = "NOTIFICATION", severity: str = "INFO"
 ) -> tuple[str, str, str]:
     """Renders (subject, text_body, html_body) for workflow, campaign, billing, or security alerts."""
-    subject = f"[GBS AI {severity}] {title}"
+    subject = f"[SocionAI {severity}] {title}"
     text_body = f"{title}\n\n{message}\n\nCategory: {category}\nSeverity: {severity}\n"
-    html_body = _wrap_damco_html(
+    html_body = _wrap_SocionAI_html(
         eyebrow=f"{category} · {severity}",
         heading=title,
         body_html=f"<p>{html.escape(message)}</p>",
@@ -170,15 +170,15 @@ def render_welcome_email(
 ) -> tuple[str, str, str]:
     """Renders welcome onboarding email."""
     org_line = f" for {organization_name}" if organization_name else ""
-    subject = "Welcome to GBS AI"
+    subject = "Welcome to SocionAI"
     text_body = (
         f"Welcome {full_name}{org_line}!\n\n"
         "Your workspace is ready. Connect social accounts, collaborate on approvals, "
         "and launch omnichannel campaigns from one control center.\n"
     )
-    html_body = _wrap_damco_html(
+    html_body = _wrap_SocionAI_html(
         eyebrow="WELCOME",
-        heading="Welcome to GBS AI",
+        heading="Welcome to SocionAI",
         body_html=(
             f"<p>Hello {html.escape(full_name)},</p>"
             f"<p>Your workspace{html.escape(org_line)} has been provisioned cleanly.</p>"
@@ -250,7 +250,7 @@ class EmailService:
         domain_part = (
             settings.SMTP_FROM_EMAIL.split("@", 1)[-1]
             if "@" in settings.SMTP_FROM_EMAIL
-            else "damco.local"
+            else "SocionAI.local"
         )
         msg_id = make_msgid(domain=domain_part)
         recipients = [addr.strip().lower() for addr in req.to_emails if addr and addr.strip()]

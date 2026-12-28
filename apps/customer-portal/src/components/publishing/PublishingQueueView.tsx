@@ -1,7 +1,8 @@
 "use client";
 
-import type { PublishingQueueResponseDTO, PublishingTargetDTO } from "@damco/ts-types";
-import { ApiClientError, ConfirmDialog, DataTable, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import type { PublishingQueueResponseDTO, PublishingTargetDTO } from "@socion/ts-types";
+import { ApiClientError, Button, ConfirmDialog, DataTable, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { Ban, Pause, Play, RotateCcw, Search } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -106,8 +107,8 @@ export function PublishingQueueView({
               onClick={() => setStatusTab(st)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 statusTab === st
-                  ? "bg-[#E32200] text-white"
-                  : "border border-[#C8BFB0] bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "border border-[#C8BFB0] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
               }`}
             >
               {st || "All Queue"} ({count})
@@ -117,7 +118,7 @@ export function PublishingQueueView({
       </div>
 
       {bannerError && (
-        <div className="rounded-lg border border-[#E32200]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
+        <div className="rounded-lg border border-[var(--brand-primary)]/40 bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
           {bannerError}
         </div>
       )}
@@ -150,7 +151,7 @@ export function PublishingQueueView({
               exportValue: (tgt) => `${tgt.destination_label} (${tgt.provider_key})`,
               render: (tgt) => (
                 <div>
-                  <div className="font-bold text-[#100D08] dark:text-white">
+                  <div className="font-bold text-[var(--brand-ink)] dark:text-white">
                     {tgt.destination_label}
                   </div>
                   <div className="text-[11px] uppercase text-[#6B6257] dark:text-[#A89E90]">
@@ -199,7 +200,7 @@ export function PublishingQueueView({
                     href={tgt.external_post_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-[#E32200] underline"
+                    className="font-semibold text-[var(--brand-primary)] underline"
                   >
                     View Published Link
                   </a>
@@ -218,58 +219,69 @@ export function PublishingQueueView({
               exportValue: () => "",
               render: (tgt) => (
                 <div className="flex flex-wrap justify-end gap-1.5">
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => onInspectSchedule(tgt.schedule_id)}
-                    className="rounded border border-[#C8BFB0] px-2 py-1 text-[11px] font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                    icon={<Search />}
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px]"
                   >
                     Inspect
-                  </button>
+                  </Button>
                   {(tgt.status === "SCHEDULED" || tgt.status === "QUEUED") && (
-                    <button
-                      type="button"
-                      disabled={targetActionMutation.isPending}
+                    <Button
+                      loading={targetActionMutation.isPending}
+                      loadingLabel="Pausing"
                       onClick={() =>
                         targetActionMutation.mutate({ targetId: tgt.id, action: "pause" })
                       }
-                      className="rounded border border-[#C8BFB0] px-2 py-1 text-[11px] font-bold hover:bg-[#FBEEDB] dark:border-[#3E352B]"
+                      icon={<Pause />}
+                      variant="outline"
+                      size="sm"
+                      className="text-[11px]"
                     >
                       Pause
-                    </button>
+                    </Button>
                   )}
                   {tgt.status === "PAUSED" && (
-                    <button
-                      type="button"
-                      disabled={targetActionMutation.isPending}
+                    <Button
+                      loading={targetActionMutation.isPending}
+                      loadingLabel="Resuming"
                       onClick={() =>
                         targetActionMutation.mutate({ targetId: tgt.id, action: "resume" })
                       }
-                      className="rounded bg-[#100D08] px-2 py-1 text-[11px] font-bold text-white"
+                      icon={<Play />}
+                      size="sm"
+                      className="bg-[var(--brand-ink)] text-white text-[11px]"
+                      variant="custom"
                     >
                       Resume
-                    </button>
+                    </Button>
                   )}
                   {(tgt.status === "FAILED" || tgt.status === "REQUIRES_ATTENTION") && (
-                    <button
-                      type="button"
-                      disabled={targetActionMutation.isPending}
+                    <Button
+                      loading={targetActionMutation.isPending}
+                      loadingLabel="Retrying"
                       onClick={() =>
                         targetActionMutation.mutate({ targetId: tgt.id, action: "retry" })
                       }
-                      className="rounded bg-[#E32200] px-2 py-1 text-[11px] font-bold text-white"
+                      icon={<RotateCcw />}
+                      size="sm"
+                      className="text-[11px]"
                     >
                       Retry
-                    </button>
+                    </Button>
                   )}
                   {tgt.status !== "PUBLISHED" && tgt.status !== "CANCELLED" && (
-                    <button
-                      type="button"
-                      disabled={targetActionMutation.isPending}
+                    <Button
                       onClick={() => setPendingCancelTarget(tgt)}
-                      className="rounded border border-[#E32200]/50 px-2 py-1 text-[11px] font-bold text-[#E32200] hover:bg-[#FEE2E2]"
+                      icon={<Ban />}
+                      variant="outline"
+                      size="sm"
+                      className="border-[var(--brand-primary)]/50 text-[var(--brand-primary)] hover:bg-[#FEE2E2] text-[11px]"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   )}
                 </div>
               ),

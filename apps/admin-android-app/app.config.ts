@@ -1,9 +1,25 @@
 export default {
-  name: "GBS AI Admin",
+  name: "SocionAI Admin",
   slug: "admin-android-app",
-  scheme: "gbsai-admin",
+  scheme: "socionai-admin",
   version: "1.0.0",
-  android: { package: "com.gbsai.admin", adaptiveIcon: { backgroundColor: "#E32200" } },
+  plugins: ["expo-notifications"],
+  android: {
+    package: "com.socionai.admin",
+    adaptiveIcon: { backgroundColor: "#E32200" },
+    permissions: [
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.CAMERA",
+    ],
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "admin.socionai.com", pathPrefix: "/" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
+  },
   extra: {
     persona: "admin",
     platformTarget: "android",

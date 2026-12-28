@@ -7,8 +7,9 @@ import type {
   AutomationRunDTO,
   AutomationWorkflowDTO,
   Business,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
+  Button,
   ConfirmDialog,
   FormErrorBanner,
   FormField,
@@ -19,7 +20,8 @@ import {
   apiRequest,
   useUnsavedChangesWarning,
   usePaginatedQuery,
-} from "@damco/ui";
+} from "@socion/ui";
+import { CheckCircle2, Play, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -486,14 +488,16 @@ export function AutomationWorkflowEditor({
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             <FormSubmitButton label="Save draft" isSubmitting={busy} />
-            <button
-              type="button"
-              className={styles.button}
-              disabled={busy}
+            <Button
+              variant="outline"
+              size="sm"
+              loading={busy}
+              loadingLabel="Validating"
               onClick={() => void validate()}
+              icon={<CheckCircle2 />}
             >
               Validate workflow
-            </button>
+            </Button>
             {dirty && (
               <span className={`${styles.muted} self-center`}>
                 Unsaved changes
@@ -505,16 +509,16 @@ export function AutomationWorkflowEditor({
       {workflow && (
         <div className="flex flex-wrap gap-2" aria-label="Workflow actions">
           {canEdit && (
-            <button
-              type="button"
-              className={styles.button}
-              disabled={busy}
-              onClick={() =>
-                dirty ? setReloadConfirm(true) : void reloadSaved()
-              }
+            <Button
+              variant="outline"
+              size="sm"
+              loading={busy}
+              loadingLabel="Reloading"
+              onClick={() => (dirty ? setReloadConfirm(true) : void reloadSaved())}
+              icon={<RefreshCw />}
             >
               Reload saved draft
-            </button>
+            </Button>
           )}
           {canEdit && (
             <>
@@ -587,14 +591,14 @@ export function AutomationWorkflowEditor({
             onChange={setFacts}
             disabled={busy}
           />
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy}
+          <Button
+            loading={busy}
+            loadingLabel="Starting run"
             onClick={() => void startRun()}
+            icon={<Play />}
           >
             Start run
-          </button>
+          </Button>
         </section>
       )}
       <ConfirmDialog

@@ -8,7 +8,7 @@ import {
   PageLoader,
   UserMenu,
   logoutCookieSession,
-} from "@damco/ui";
+} from "@socion/ui";
 import {
   Activity,
   AlertTriangle,
@@ -116,6 +116,18 @@ const HealthAndJobsPanel = dynamic(
   () => import("@/components/HealthAndJobsPanel").then((m) => m.HealthAndJobsPanel),
   { loading: TabLoader },
 );
+const AdminBrandStudioPanel = dynamic(
+  () => import("@/components/AdminBrandStudioPanel").then((m) => m.AdminBrandStudioPanel),
+  { loading: TabLoader },
+);
+const AdminCmsPanel = dynamic(
+  () => import("@/components/AdminCmsPanel").then((m) => m.AdminCmsPanel),
+  { loading: TabLoader },
+);
+const AdminServiceRegistrySection = dynamic(
+  () => import("@/components/AdminServiceRegistrySection").then((m) => m.AdminServiceRegistrySection),
+  { loading: TabLoader },
+);
 const AdminEcosystemGovernancePanel = dynamic(
   () => import("@/components/AdminEcosystemGovernancePanel").then((m) => m.AdminEcosystemGovernancePanel),
   { loading: TabLoader },
@@ -123,6 +135,9 @@ const AdminEcosystemGovernancePanel = dynamic(
 
 export type AdminTab =
   | "overview"
+  | "brand_studio"
+  | "cms_pages"
+  | "service_registry"
   | "health"
   | "monitoring_logs"
   | "incidents_alerts"
@@ -141,8 +156,7 @@ export type AdminTab =
   | "taxonomy"
   | "ai_governance"
   | "service_setup"
-  | "creative_governance"
-  | "ecosystem_governance";
+  | "creative_governance";
 
 export function AdminPortalShell({
   initialTab = "overview",
@@ -216,6 +230,8 @@ export function AdminPortalShell({
 
   const tabs: Array<{ id: AdminTab; label: string; shortLabel?: string; group: string; icon: React.ReactNode }> = [
     { id: "overview", label: "Platform Overview", shortLabel: "Overview", group: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "brand_studio", label: "Brand, Theme & Navigation", shortLabel: "Brand Studio", group: "Governance", icon: <Palette className="h-4 w-4" /> },
+    { id: "cms_pages", label: "Dynamic Pages & CMS", shortLabel: "CMS", group: "Governance", icon: <Globe className="h-4 w-4" /> },
     { id: "bi", label: "Platform BI & Reporting", shortLabel: "BI", group: "Overview", icon: <BarChart3 className="h-4 w-4" /> },
     { id: "health", label: "Health & Celery Jobs", shortLabel: "Health", group: "Operations", icon: <HeartPulse className="h-4 w-4" /> },
     { id: "monitoring_logs", label: "Services, APM & Logs", shortLabel: "APM", group: "Operations", icon: <Activity className="h-4 w-4" /> },
@@ -224,8 +240,7 @@ export function AdminPortalShell({
     { id: "automations", label: "Automation Monitoring", group: "Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "ops", label: "Monitoring, Tests & Users", group: "Operations", icon: <Gauge className="h-4 w-4" /> },
     { id: "security_audit", label: "Security & Audit", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
-    { id: "ecosystem_governance", label: "Role Sim, APIs & Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
-    { id: "ecosystem_governance", label: "White-Label, Dev & Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: "ecosystem_governance", label: "White-Label, APIs & Compliance", shortLabel: "Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
     { id: "releases", label: "Releases, Approvals & Deploy", group: "Governance", icon: <Rocket className="h-4 w-4" /> },
     { id: "support_dr", label: "Support, SLA, DR & Config", group: "Governance", icon: <LifeBuoy className="h-4 w-4" /> },
     { id: "crm_governance", label: "CRM Governance", group: "Governance", icon: <Briefcase className="h-4 w-4" /> },
@@ -233,6 +248,7 @@ export function AdminPortalShell({
     { id: "ai_governance", label: "AI Providers & Models", group: "AI & Creative", icon: <Cpu className="h-4 w-4" /> },
     { id: "creative_governance", label: "Creative Studio & Templates", group: "AI & Creative", icon: <Palette className="h-4 w-4" /> },
     { id: "service_setup", label: "Setup & Service Connections", group: "AI & Creative", icon: <Plug className="h-4 w-4" /> },
+    { id: "service_registry", label: "Pluggable Service Registry", shortLabel: "Services", group: "AI & Creative", icon: <Plug className="h-4 w-4" /> },
     { id: "organizations", label: "Organizations", group: "Tenants & Billing", icon: <Building2 className="h-4 w-4" /> },
     { id: "billing", label: "Plans & Coupons", group: "Tenants & Billing", icon: <CreditCard className="h-4 w-4" /> },
     { id: "taxonomy", label: "Taxonomy & Businesses", group: "Tenants & Billing", icon: <FolderTree className="h-4 w-4" /> },
@@ -298,6 +314,8 @@ export function AdminPortalShell({
     >
         <FormErrorBanner message={logoutError} />
         {activeTab === "overview" && <AdminOverviewPanel onNavigate={navigateTab} />}
+        {activeTab === "brand_studio" && <AdminBrandStudioPanel />}
+        {activeTab === "cms_pages" && <AdminCmsPanel />}
         {activeTab === "health" && <HealthAndJobsPanel />}
         {activeTab === "monitoring_logs" && <AdminMonitoringLogsPanel />}
         {activeTab === "incidents_alerts" && <AdminIncidentsAlertsPanel />}
@@ -318,8 +336,8 @@ export function AdminPortalShell({
         {activeTab === "service_setup" && (
           <AdminServiceSetupPanel onNavigateAiGovernance={() => navigateTab("ai_governance")} />
         )}
+        {activeTab === "service_registry" && <AdminServiceRegistrySection />}
         {activeTab === "creative_governance" && <AdminCreativeStudioPanel />}
-        {activeTab === "ecosystem_governance" && <AdminEcosystemGovernancePanel />}
     </AppShell>
   );
 }

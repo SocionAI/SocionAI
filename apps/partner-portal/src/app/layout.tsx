@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import React from "react";
-import { ThemeScript } from "@damco/ui/server";
+import { ThemeScript } from "@socion/ui/server";
 import { QueryProvider } from "@/components/QueryProvider";
 import "./globals.css";
-import "@damco/ui/theme.css";
+import "@socion/ui/theme.css";
 
 export const metadata: Metadata = {
-  title: "GBS AI Partner & Vendor Portal",
+  title: "SocionAI for Partners",
   description:
     "Partner, agency, restaurant, and service-provider portal for multi-client operations, white-label branding, bookings, and payouts.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E32200",
+  themeColor: "#0F766E",
 };
 
 export default function PartnerRootLayout({

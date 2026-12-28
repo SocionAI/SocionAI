@@ -16,8 +16,9 @@ import type {
   InboxSyncSummaryDTO,
   OrganizationMember,
   Team,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, apiRequest, createIdempotencyKey } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, apiRequest, createIdempotencyKey } from "@socion/ui";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -278,7 +279,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
       <PulseCard className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold uppercase tracking-tight text-[#100D08] dark:text-white">
+            <h2 className="text-lg font-extrabold uppercase tracking-tight text-[var(--brand-ink)] dark:text-white">
               Unified Social Inbox & Customer Engagement
             </h2>
             <p className="text-xs opacity-75">
@@ -287,27 +288,30 @@ export function UnifiedInboxPanel(): React.ReactElement {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
               data-testid="inbox-sync-btn"
-              disabled={busyFlag.sync}
+              loading={busyFlag.sync}
+              loadingLabel="Syncing"
               onClick={() => void handleSyncChannels()}
-              className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#b81b00] disabled:opacity-50"
+              icon={<RefreshCw />}
+              size="sm"
             >
               {busyFlag.sync ? "Syncing..." : "Sync Channels"}
-            </button>
-            <button
-              type="button"
-              disabled={busyFlag.slaScan}
+            </Button>
+            <Button
+              loading={busyFlag.slaScan}
+              loadingLabel="Scanning"
               onClick={() => void handleSlaScan()}
-              className="rounded-[6px] border border-[#100D08]/25 px-3 py-1.5 text-xs font-bold uppercase dark:border-white/25"
+              icon={<ShieldCheck />}
+              variant="outline"
+              size="sm"
             >
               {busyFlag.slaScan ? "Scanning..." : "Run SLA Check"}
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-[#100D08]/10 pt-3 dark:border-white/10">
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--brand-ink)]/10 pt-3 dark:border-white/10">
           {(
             [
               ["inbox", "3-Panel Inbox"],
@@ -324,8 +328,8 @@ export function UnifiedInboxPanel(): React.ReactElement {
               onClick={() => setSubView(id)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase ${
                 subView === id
-                  ? "bg-[#100D08] text-white dark:bg-white dark:text-[#100D08]"
-                  : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-ink)] text-white dark:bg-white dark:text-[var(--brand-ink)]"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               {label}
@@ -587,7 +591,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
             <PulseCard key={cap.platform} className="p-4 text-xs">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-extrabold">{cap.display_name}</h4>
-                <span className="rounded bg-[#100D08]/10 px-2 py-0.5 text-[10px] font-bold dark:bg-white/10">
+                <span className="rounded bg-[var(--brand-ink)]/10 px-2 py-0.5 text-[10px] font-bold dark:bg-white/10">
                   {cap.connected_accounts_count} Connected
                 </span>
               </div>
@@ -635,7 +639,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
                   type="text"
                   value={slaName}
                   onChange={(e) => setSlaName(e.target.value)}
-                  className="mt-1 w-full rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                  className="mt-1 w-full rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -646,7 +650,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
                     min={1}
                     value={slaFirstMins}
                     onChange={(e) => setSlaFirstMins(Number(e.target.value))}
-                    className="mt-1 w-full rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                    className="mt-1 w-full rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
                   />
                 </div>
                 <div>
@@ -656,7 +660,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
                     min={1}
                     value={slaResMins}
                     onChange={(e) => setSlaResMins(Number(e.target.value))}
-                    className="mt-1 w-full rounded border border-[#100D08]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#26201A]"
+                    className="mt-1 w-full rounded border border-[var(--brand-ink)]/20 bg-white px-2.5 py-1.5 dark:border-white/20 dark:bg-[#1E293B]"
                   />
                 </div>
               </div>
@@ -670,7 +674,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
               </label>
               <button
                 type="submit"
-                className="rounded-[6px] bg-[#E32200] px-4 py-1.5 font-bold uppercase text-white"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 font-bold uppercase text-white"
               >
                 Save SLA Policy
               </button>
@@ -683,7 +687,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
               {(slaQuery.data || []).map((p) => (
                 <div
                   key={p.id}
-                  className="rounded border border-[#100D08]/15 p-2.5 dark:border-white/15"
+                  className="rounded border border-[var(--brand-ink)]/15 p-2.5 dark:border-white/15"
                 >
                   <p className="font-bold">{p.name}</p>
                   <p className="opacity-75">
@@ -706,7 +710,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
             {(auditQuery.data || []).map((row) => (
               <div
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#100D08]/10 px-3 py-2 dark:border-white/10"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--brand-ink)]/10 px-3 py-2 dark:border-white/10"
               >
                 <div>
                   <span className="font-extrabold">{row.action}</span>{" "}

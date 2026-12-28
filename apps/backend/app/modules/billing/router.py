@@ -9,19 +9,20 @@ from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
-from app.core.authorization import Permission
-from app.core.database import get_db_session
+from app.core.authorization import Permission, PlatformPermission
+from app.core.database import bind_organization_context, get_db_session
 from app.core.entitlements import (
     check_entitlement,
     confirm_usage,
     release_reservation,
     reserve_quota,
 )
-from app.core.exceptions import ResourceNotFoundException
+from app.core.exceptions import BasePlatformException
 from app.core.tenancy import (
     TenantContext,
     get_current_user,
     require_permission,
+    require_platform_permission,
 )
 from app.modules.billing import services
 from app.modules.billing.schemas import (
@@ -88,8 +89,8 @@ async def get_plan_by_code_endpoint(
     summary="List All Subscription Plans (Admin)",
 )
 async def list_admin_plans_endpoint(
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.PLANS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_READ.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[SubscriptionPlanResponseDTO]]:
@@ -109,14 +110,14 @@ async def list_admin_plans_endpoint(
 )
 async def create_plan_endpoint(
     dto: SubscriptionPlanCreateDTO,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.PLANS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SubscriptionPlanResponseDTO]:
     """Creates a new administrative subscription plan with configured feature allowances."""
     plan = await services.create_subscription_plan(
-        db, dto, tenant_context.user.id if tenant_context.user else None
+        db, dto, actor.id
     )
     return StandardResponseEnvelope(data=SubscriptionPlanResponseDTO.model_validate(plan))
 
@@ -129,14 +130,14 @@ async def create_plan_endpoint(
 async def update_plan_endpoint(
     plan_id: uuid.UUID,
     dto: SubscriptionPlanUpdateDTO,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.PLANS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SubscriptionPlanResponseDTO]:
     """Updates pricing, active status, or feature mappings for an existing subscription plan."""
     plan = await services.update_subscription_plan(
-        db, plan_id, dto, tenant_context.user.id if tenant_context.user else None
+        db, plan_id, dto, actor.id
     )
     return StandardResponseEnvelope(data=SubscriptionPlanResponseDTO.model_validate(plan))
 
@@ -147,8 +148,8 @@ async def update_plan_endpoint(
     summary="List Feature Catalogue",
 )
 async def list_feature_catalogue_endpoint(
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.PLANS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_READ.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[FeatureCatalogueResponseDTO]]:
@@ -168,8 +169,8 @@ async def list_feature_catalogue_endpoint(
 )
 async def create_feature_catalogue_endpoint(
     dto: FeatureCatalogueCreateDTO,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.PLANS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[FeatureCatalogueResponseDTO]:
@@ -255,12 +256,12 @@ async def renew_subscription_endpoint(
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SubscriptionResponseDTO]:
-    """Extends the current billing period and resets quota counters."""
-    sub = await services.get_tenant_subscription(db, tenant_context.organization.id)
-    if not sub:
-        raise ResourceNotFoundException("Subscription", str(tenant_context.organization.id))
-    renewed = await services.renew_subscription(db, sub.id)
-    return StandardResponseEnvelope(data=SubscriptionResponseDTO.model_validate(renewed))
+    """Payment confirmation, rather than a customer command, authorizes renewal."""
+    raise BasePlatformException(
+        message="Complete checkout to renew your subscription. Renewal follows verified payment.",
+        code="PAYMENT_CONFIRMATION_REQUIRED",
+        status_code=status.HTTP_409_CONFLICT,
+    )
 
 
 # ── Feature Entitlements & Overrides ───────────────────────────────────────────
@@ -301,14 +302,16 @@ async def check_feature_entitlement_endpoint(
 async def create_override_endpoint(
     subscription_id: uuid.UUID,
     dto: SubscriptionEntitlementOverrideCreateDTO,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.SUBSCRIPTIONS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    organization_id: Annotated[uuid.UUID, Header(alias="X-Organization-ID")],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     """Creates a custom enterprise override allowing or restricting specific features."""
+    await bind_organization_context(db, organization_id)
     override = await services.create_entitlement_override(
-        db, subscription_id, dto, tenant_context.user.id if tenant_context.user else None
+        db, subscription_id, dto, actor.id, organization_id=organization_id
     )
     return StandardResponseEnvelope(
         data={
@@ -551,8 +554,8 @@ async def validate_coupon_endpoint(
     summary="List Administrative Coupons",
 )
 async def list_admin_coupons_endpoint(
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.COUPONS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_READ.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[CouponResponseDTO]]:
@@ -572,14 +575,14 @@ async def list_admin_coupons_endpoint(
 )
 async def create_coupon_endpoint(
     dto: CouponCreateDTO,
-    tenant_context: Annotated[
-        TenantContext, Depends(require_permission(Permission.COUPONS_MANAGE.value))
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
     ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CouponResponseDTO]:
     """Registers a promotional discount code with percentage or fixed reduction."""
     coupon = await services.create_coupon(
-        db, dto, tenant_context.user.id if tenant_context.user else None
+        db, dto, actor.id
     )
     return StandardResponseEnvelope(data=CouponResponseDTO.model_validate(coupon))
 

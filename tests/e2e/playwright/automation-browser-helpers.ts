@@ -302,7 +302,7 @@ export async function customerSetup(
   await loginSeed(page, runtime, "customer");
   const organizationId = requireIdentifier(
     await page.evaluate(() => {
-      const raw = window.localStorage.getItem("damco_customer_session");
+      const raw = window.localStorage.getItem("socionai_customer_session");
       if (!raw) return "";
       try {
         return String((JSON.parse(raw) as { activeOrgId?: string }).activeOrgId ?? "");

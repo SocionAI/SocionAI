@@ -34,10 +34,10 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
-    const logo = page.getByTestId("damco-brand-logo");
+    const logo = page.getByTestId("socion-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
-    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
+    await expect(logo).toContainText("SocionAI");
 
     await saveEvidenceScreenshot(page, "01-admin-auth-light.png");
 
@@ -46,7 +46,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await toggle.click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(logo).toHaveAttribute("data-logo-variant", "dark-knockout");
-    await expect(logo.getByRole("img", { name: "DAMCO — Ensuring Your Success, Always." })).toBeVisible();
+    await expect(logo).toContainText("SocionAI");
 
     await saveEvidenceScreenshot(page, "02-admin-auth-dark.png");
 

@@ -4,7 +4,7 @@
  * PinterestPanel — Pinterest API v5 Integration Studio.
  * Manages OAuth 2.0 PKCE connection, Account Discovery, Business/Branch mapping,
  * Boards CRUD, S3 Media Staging + 3-step /v5/media video registration, 8-state Pin Lifecycle
- * (Image URL, Image Base64, Carousel, Video, DAMCO Celery Scheduling & Approval),
+ * (Image URL, Image Base64, Carousel, Video, SocionAI Celery Scheduling & Approval),
  * Business Analytics (Account, Pin, Derived Board Rollup), and Polling Sync telemetry.
  */
 
@@ -22,8 +22,8 @@ import type {
   PinterestStatus,
   PinterestSyncLog,
   ProviderCapability,
-} from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -65,12 +65,12 @@ export function PinterestPanel(): React.ReactElement {
   // Pin Composer
   const [pinBoardId, setPinBoardId] = useState("");
   const [pinBusinessId, setPinBusinessId] = useState("");
-  const [pinTitle, setPinTitle] = useState("DAMCO Q4 Visual Brand Guide");
+  const [pinTitle, setPinTitle] = useState("SocionAI Visual Brand Guide");
   const [pinDescription, setPinDescription] = useState(
-    "High-converting visual creative orchestrated via DAMCO Pinterest v5 integration."
+    "High-converting visual creative orchestrated via SocionAI Pinterest v5 integration."
   );
-  const [pinLinkUrl, setPinLinkUrl] = useState("https://example.com/damco-lookbook");
-  const [pinAltText, setPinAltText] = useState("DAMCO visual marketing guide");
+  const [pinLinkUrl, setPinLinkUrl] = useState("https://example.com/socionai-lookbook");
+  const [pinAltText, setPinAltText] = useState("SocionAI visual marketing guide");
   const [pinMediaSourceType, setPinMediaSourceType] =
     useState<PinterestMediaSourceOption>("image_url");
   const [pinMediaUrl, setPinMediaUrl] = useState(
@@ -371,7 +371,7 @@ export function PinterestPanel(): React.ReactElement {
 
   const handleMapAccount = async (): Promise<void> => {
     if (!activeAccountId || !activeMapBizId) {
-      setErrorMsg("Select both a Pinterest account and a DAMCO Business to map.");
+      setErrorMsg("Select both a Pinterest account and a SocionAI Business to map.");
       return;
     }
     setErrorMsg(null);
@@ -388,7 +388,7 @@ export function PinterestPanel(): React.ReactElement {
         },
       });
       await invalidatePinterestQueries();
-      setFeedback("Mapped Pinterest account to DAMCO Business.");
+      setFeedback("Mapped Pinterest account to SocionAI Business.");
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to map account.");
     }
@@ -480,7 +480,7 @@ export function PinterestPanel(): React.ReactElement {
 
   const handleCreatePin = async (): Promise<void> => {
     if (!activeAccountId || !activeBoardId || !activePinBizId) {
-      setErrorMsg("Connected Pinterest account, target Board, and DAMCO Business are required.");
+      setErrorMsg("Connected Pinterest account, target Board, and SocionAI Business are required.");
       return;
     }
     setErrorMsg(null);
@@ -670,7 +670,7 @@ export function PinterestPanel(): React.ReactElement {
               type="button"
               data-testid="pinterest-connect-btn"
               onClick={() => void handleOAuthConnect()}
-              className="rounded-[6px] bg-[#E32200] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
             >
               Connect Pinterest
             </button>
@@ -678,16 +678,16 @@ export function PinterestPanel(): React.ReactElement {
               type="button"
               data-testid="pinterest-sync-btn"
               onClick={() => void handleSyncAll()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Sync Now
             </button>
           </div>
         </div>
 
-        <p className="rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB]/50 p-3 text-xs dark:border-white/10 dark:bg-[#26201A]">
+        <p className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F0FDFA]/50 p-3 text-xs dark:border-white/10 dark:bg-[#1E293B]">
           <strong>Pinterest API v5 Constraints:</strong> Organic push webhooks are unsupported
-          (Lead Ads only); DAMCO polls every 600s with bookmark cursors. Rotating refresh tokens
+          (Lead Ads only); SocionAI polls every 600s with bookmark cursors. Rotating refresh tokens
           (<code>continuous_refresh=true</code>) are encrypted &amp; rotated on every refresh. Comments,
           DM inbox, native post scheduling, and native <code>/boards/&#123;id&#125;/analytics</code>{" "}
           endpoints are unavailable via official v5 APIs.
@@ -730,7 +730,7 @@ export function PinterestPanel(): React.ReactElement {
                 <div
                   key={acct.id}
                   data-testid={`pinterest-account-${acct.pinterest_user_id}`}
-                  className="rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -754,21 +754,21 @@ export function PinterestPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => setSelectedAccountId(acct.id)}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[#E32200] dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)] dark:border-white/20"
                     >
                       {activeAccountId === acct.id ? "Selected" : "Select"}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleCheckHealth(acct.id)}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Check Health
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleSyncBoards()}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Sync Boards
                     </button>
@@ -798,7 +798,7 @@ export function PinterestPanel(): React.ReactElement {
               aria-label="Pinterest Account to Map"
               value={activeAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="">Select Pinterest Account...</option>
               {accounts.map((a) => (
@@ -808,15 +808,15 @@ export function PinterestPanel(): React.ReactElement {
               ))}
             </select>
             <select
-              aria-label="DAMCO Business to Map"
+              aria-label="SocionAI Business to Map"
               value={activeMapBizId}
               onChange={(e) => {
                 setMapBusinessId(e.target.value);
                 setMapLocationId("");
               }}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             >
-              <option value="">Select DAMCO Business...</option>
+              <option value="">Select SocionAI Business...</option>
               {(businessesQuery.data ?? []).map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -827,7 +827,7 @@ export function PinterestPanel(): React.ReactElement {
               aria-label="Optional Branch Location"
               value={mapLocationId}
               onChange={(e) => setMapLocationId(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             >
               <option value="">Organization-Wide / No Specific Branch</option>
               {(locationsQuery.data ?? []).map((loc) => (
@@ -848,7 +848,7 @@ export function PinterestPanel(): React.ReactElement {
               type="button"
               data-testid="pinterest-map-btn"
               onClick={() => void handleMapAccount()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Save Mapping
             </button>
@@ -875,14 +875,14 @@ export function PinterestPanel(): React.ReactElement {
               value={boardName}
               onChange={(e) => setBoardName(e.target.value)}
               placeholder="Board Name (max 180 chars)"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
             <input
               type="text"
               value={boardDescription}
               onChange={(e) => setBoardDescription(e.target.value)}
               placeholder="Board Description (max 500 chars)"
-              className="w-full rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
@@ -890,7 +890,7 @@ export function PinterestPanel(): React.ReactElement {
                 onChange={(e) =>
                   setBoardPrivacy(e.target.value as "PUBLIC" | "PROTECTED" | "SECRET")
                 }
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="PUBLIC">PUBLIC</option>
                 <option value="PROTECTED">PROTECTED</option>
@@ -899,7 +899,7 @@ export function PinterestPanel(): React.ReactElement {
               <select
                 value={activeBoardBizId}
                 onChange={(e) => setBoardBusinessId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="">Optional Business...</option>
                 {(businessesQuery.data ?? []).map((b) => (
@@ -914,14 +914,14 @@ export function PinterestPanel(): React.ReactElement {
                 type="button"
                 data-testid="pinterest-create-board-btn"
                 onClick={() => void handleCreateBoard()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
               >
                 Create Board
               </button>
               <button
                 type="button"
                 onClick={() => void handleSyncBoards()}
-                className="rounded-[6px] border border-[#100D08]/20 px-4 py-1.5 text-xs font-bold dark:border-white/20"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 px-4 py-1.5 text-xs font-bold dark:border-white/20"
               >
                 Sync Boards
               </button>
@@ -932,7 +932,7 @@ export function PinterestPanel(): React.ReactElement {
                 <div
                   key={b.id}
                   data-testid={`pinterest-board-${b.board_id}`}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-2 text-xs dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-2 text-xs dark:border-white/10"
                 >
                   <div>
                     <p className="font-bold">{b.name}</p>
@@ -943,7 +943,7 @@ export function PinterestPanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => setPinBoardId(b.id)}
-                    className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                    className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                   >
                     {activeBoardId === b.id ? "Selected" : "Use in Composer"}
                   </button>
@@ -975,7 +975,7 @@ export function PinterestPanel(): React.ReactElement {
                     setMediaMimeType("image/jpeg");
                   }
                 }}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="IMAGE">IMAGE (image_base64 via S3)</option>
                 <option value="VIDEO">VIDEO (3-step /v5/media → S3)</option>
@@ -985,7 +985,7 @@ export function PinterestPanel(): React.ReactElement {
                 min={1024}
                 value={mediaSizeBytes}
                 onChange={(e) => setMediaSizeBytes(Number(e.target.value))}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -994,21 +994,21 @@ export function PinterestPanel(): React.ReactElement {
                 value={mediaFilename}
                 onChange={(e) => setMediaFilename(e.target.value)}
                 placeholder="Filename"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="text"
                 value={mediaMimeType}
                 onChange={(e) => setMediaMimeType(e.target.value)}
                 placeholder="MIME type"
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             <button
               type="button"
               data-testid="pinterest-stage-media-btn"
               onClick={() => void handlePresignAndStageMedia()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Pre-Sign &amp; Complete Staging
             </button>
@@ -1020,7 +1020,7 @@ export function PinterestPanel(): React.ReactElement {
               {mediaUploads.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10"
                 >
                   <span className="truncate">
                     {m.original_filename} ({m.media_kind})
@@ -1050,7 +1050,7 @@ export function PinterestPanel(): React.ReactElement {
             data-testid="pinterest-pin-board-select"
             value={activeBoardId}
             onChange={(e) => setPinBoardId(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="">Select Board...</option>
             {boards.map((b) => (
@@ -1063,7 +1063,7 @@ export function PinterestPanel(): React.ReactElement {
             aria-label="Pin Business"
             value={activePinBizId}
             onChange={(e) => setPinBusinessId(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="">Select Business...</option>
             {(businessesQuery.data ?? []).map((b) => (
@@ -1076,7 +1076,7 @@ export function PinterestPanel(): React.ReactElement {
             aria-label="Media Source Type"
             value={pinMediaSourceType}
             onChange={(e) => setPinMediaSourceType(e.target.value as PinterestMediaSourceOption)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="image_url">Image URL (HTTPS)</option>
             <option value="image_base64">Staged Image (Base64)</option>
@@ -1092,14 +1092,14 @@ export function PinterestPanel(): React.ReactElement {
             value={pinTitle}
             onChange={(e) => setPinTitle(e.target.value)}
             placeholder="Pin Title (max 100 chars)"
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           />
           <input
             type="url"
             value={pinLinkUrl}
             onChange={(e) => setPinLinkUrl(e.target.value)}
             placeholder="Destination HTTPS link (optional)"
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           />
         </div>
 
@@ -1109,7 +1109,7 @@ export function PinterestPanel(): React.ReactElement {
             value={pinDescription}
             onChange={(e) => setPinDescription(e.target.value)}
             placeholder="Pin Description (max 800 chars)"
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           />
           {pinMediaSourceType === "multiple_image_urls" ? (
             <textarea
@@ -1117,7 +1117,7 @@ export function PinterestPanel(): React.ReactElement {
               value={carouselUrlsText}
               onChange={(e) => setCarouselUrlsText(e.target.value)}
               placeholder="2 to 5 HTTPS Image URLs (one per line)"
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
           ) : (
             <input
@@ -1133,7 +1133,7 @@ export function PinterestPanel(): React.ReactElement {
                   ? "HTTPS Image URL"
                   : "Staged media_ref_token (auto-staged on Publish Now if empty)"
               }
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
           )}
         </div>
@@ -1144,15 +1144,15 @@ export function PinterestPanel(): React.ReactElement {
             value={pinAltText}
             onChange={(e) => setPinAltText(e.target.value)}
             placeholder="Alt Text (max 500 chars)"
-            className="flex-1 rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           />
           <select
             value={pinPublishMode}
             onChange={(e) => setPinPublishMode(e.target.value as PinterestPublishMode)}
-            className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
           >
             <option value="PUBLISH_NOW">Publish Immediately</option>
-            <option value="SCHEDULE">Schedule via DAMCO Celery</option>
+            <option value="SCHEDULE">Schedule via SocionAI Celery</option>
             <option value="APPROVAL">Submit for Approval</option>
             <option value="DRAFT">Save as Draft</option>
           </select>
@@ -1161,14 +1161,14 @@ export function PinterestPanel(): React.ReactElement {
               type="datetime-local"
               value={pinScheduledAt}
               onChange={(e) => setPinScheduledAt(e.target.value)}
-              className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-2 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
             />
           )}
           <button
             type="button"
             data-testid="pinterest-create-pin-btn"
             onClick={() => void handleCreatePin()}
-            className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
+            className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90"
           >
             Create Pin
           </button>
@@ -1183,7 +1183,7 @@ export function PinterestPanel(): React.ReactElement {
               <div
                 key={pin.id}
                 data-testid={`pinterest-pin-card-${pin.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#100D08]/15 p-3 dark:border-white/15"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--brand-ink)]/15 p-3 dark:border-white/15"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1204,7 +1204,7 @@ export function PinterestPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handlePinAction(pin.id, "/submit")}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Submit
                     </button>
@@ -1214,7 +1214,7 @@ export function PinterestPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handlePinAction(pin.id, "/approve")}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Approve
                     </button>
@@ -1223,7 +1223,7 @@ export function PinterestPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handlePinAction(pin.id, "/publish-now")}
-                      className="rounded-[6px] bg-[#100D08] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-white dark:text-[#100D08]"
+                      className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                     >
                       Publish Now
                     </button>
@@ -1232,7 +1232,7 @@ export function PinterestPanel(): React.ReactElement {
                     <button
                       type="button"
                       onClick={() => void handlePinAction(pin.id, "/retry")}
-                      className="rounded-[6px] border border-[#100D08]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
+                      className="rounded-[6px] border border-[var(--brand-ink)]/20 px-2.5 py-1 text-[11px] font-bold dark:border-white/20"
                     >
                       Retry
                     </button>
@@ -1284,20 +1284,20 @@ export function PinterestPanel(): React.ReactElement {
                 type="date"
                 value={analyticsStart}
                 onChange={(e) => setAnalyticsStart(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               />
               <input
                 type="date"
                 value={analyticsEnd}
                 onChange={(e) => setAnalyticsEnd(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={analyticsBoardId}
                 onChange={(e) => setAnalyticsBoardId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="">Account-Wide (or select Board rollup)</option>
                 {boards.map((b) => (
@@ -1309,7 +1309,7 @@ export function PinterestPanel(): React.ReactElement {
               <select
                 value={analyticsPinId}
                 onChange={(e) => setAnalyticsPinId(e.target.value)}
-                className="rounded-[6px] border border-[#100D08]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#26201A]"
+                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs font-semibold dark:border-white/20 dark:bg-[#1E293B]"
               >
                 <option value="">All Pins (or select specific Pin)</option>
                 {pins
@@ -1325,7 +1325,7 @@ export function PinterestPanel(): React.ReactElement {
               type="button"
               data-testid="pinterest-analytics-btn"
               onClick={() => void handleQueryAnalytics()}
-              className="rounded-[6px] bg-[#100D08] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Run Analytics Report
             </button>
@@ -1393,7 +1393,7 @@ export function PinterestPanel(): React.ReactElement {
               {syncLogs.slice(0, 5).map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between rounded-[6px] border border-[#100D08]/10 px-3 py-1.5 text-xs dark:border-white/10"
+                  className="flex items-center justify-between rounded-[6px] border border-[var(--brand-ink)]/10 px-3 py-1.5 text-xs dark:border-white/10"
                 >
                   <div>
                     <span className="font-bold">{log.sync_type}</span> • {log.items_processed}{" "}
@@ -1407,7 +1407,7 @@ export function PinterestPanel(): React.ReactElement {
               )}
             </div>
 
-            <div className="rounded-[6px] border border-[#100D08]/10 bg-[#FBEEDB]/40 p-3 text-xs dark:border-white/10 dark:bg-[#26201A]">
+            <div className="rounded-[6px] border border-[var(--brand-ink)]/10 bg-[#F0FDFA]/40 p-3 text-xs dark:border-white/10 dark:bg-[#1E293B]">
               <p className="font-bold mb-1">Verified Unsupported Pinterest v5 Capabilities:</p>
               <ul className="list-disc list-inside space-y-0.5 opacity-80">
                 {capabilities

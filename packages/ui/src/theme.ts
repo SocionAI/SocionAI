@@ -1,9 +1,9 @@
 export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = Exclude<ThemePreference, "system">;
 
-const THEME_STORAGE_KEY = "gbs-ai-theme-v1";
-const THEME_COOKIE = "gbs-ai-theme";
-const THEME_EVENT = "gbs-ai-theme-change";
+const THEME_STORAGE_KEY = "socion-ai-theme-v1";
+const THEME_COOKIE = "socion-ai-theme";
+const THEME_EVENT = "socion-ai-theme-change";
 
 function isThemePreference(
   value: string | null | undefined,
@@ -115,10 +115,10 @@ export const THEME_INITIALIZATION_SCRIPT = `(() => {
   const root = document.documentElement;
   let preference = 'system';
   try {
-    const cookie = document.cookie.split('; ').find(value => value.startsWith('gbs-ai-theme='));
+    const cookie = document.cookie.split('; ').find(value => value.startsWith('socion-ai-theme='));
     const cookieValue = cookie ? cookie.split('=')[1] : null;
     const validCookie = cookieValue === 'light' || cookieValue === 'dark' || cookieValue === 'system';
-    const value = validCookie ? cookieValue : localStorage.getItem('gbs-ai-theme-v1');
+    const value = validCookie ? cookieValue : localStorage.getItem('socion-ai-theme-v1');
     if (value === 'light' || value === 'dark' || value === 'system') preference = value;
   } catch {}
   const dark = preference === 'dark' || (preference === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);

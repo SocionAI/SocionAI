@@ -9,8 +9,8 @@ import type {
   GBPReview,
   GBPStatusSummary,
   GBPSyncLog,
-} from "@damco/ts-types";
-import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
@@ -88,13 +88,23 @@ export function GoogleBusinessPanel(): React.ReactElement {
   const diffQuery = useQuery({
     queryKey: ["gbp-location-diff", activeGbpLoc?.id, activeOrgId, user?.id],
     enabled: Boolean(user && activeOrgId && activeGbpLoc?.active_mapping),
-    queryFn: async () =>
-      (
+    queryFn: async () => {
+      const data = (
         await apiRequest<GBPLocationDiff>(
           `/api/v1/integrations/google-business-profile/locations/${activeGbpLoc?.id}/diff`,
           { accessToken, organizationId: activeOrgId }
         )
-      ).data,
+      ).data;
+      return {
+        ...data,
+        diffs: data.diffs.map((item) => ({
+          ...item,
+          socionai_value:
+            item.socionai_value ??
+            (item as unknown as { damco_value?: unknown }).damco_value,
+        })),
+      };
+    },
   });
 
   const reviewsQuery = useQuery({
@@ -155,8 +165,11 @@ export function GoogleBusinessPanel(): React.ReactElement {
         accessToken,
         organizationId: activeOrgId,
         body: {
-          redirect_uri: "http://localhost:3001/integrations/callback",
-          display_label: "DAMCO Google Business Profile",
+          redirect_uri:
+            typeof window !== "undefined"
+              ? `${window.location.origin}/integrations/callback`
+              : "http://localhost:3000/integrations/callback",
+          display_label: "SocionAI Google Business Profile",
         },
       });
       const cbRes = await apiRequest<{
@@ -206,14 +219,14 @@ export function GoogleBusinessPanel(): React.ReactElement {
           },
         }
       );
-      setFeedback(`Mapped '${activeGbpLoc.title}' to selected DAMCO business.`);
+      setFeedback(`Mapped '${activeGbpLoc.title}' to selected SocionAI business.`);
       refreshAll();
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Failed to map GBP location.");
     }
   };
 
-  const handleSyncInfo = async (mode: "import_to_damco" | "push_to_google", validateOnly = false): Promise<void> => {
+  const handleSyncInfo = async (mode: "import_to_socionai" | "push_to_google", validateOnly = false): Promise<void> => {
     if (!activeOrgId || !activeGbpLoc) return;
     setFeedback(null);
     setErrorMsg(null);
@@ -358,7 +371,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
                 />
               </div>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-                Connect Google Business accounts, map verified locations to DAMCO branches, sync profile data,
+                Connect Google Business accounts, map verified locations to SocionAI branches, sync profile data,
                 reply to customer reviews, and schedule local posts.
               </p>
             </div>
@@ -366,7 +379,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
               type="button"
               data-testid="gbp-connect-btn"
               onClick={() => void handleSandboxConnect()}
-              className="rounded-lg bg-[#E32200] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#c51e00]"
+              className="rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#c51e00]"
             >
               Connect Google Business & Discover
             </button>
@@ -394,7 +407,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
             </div>
             <div className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
               <p className="text-xs text-neutral-500">Unreplied Reviews</p>
-              <p className="mt-1 text-xl font-semibold text-[#E32200]">
+              <p className="mt-1 text-xl font-semibold text-[var(--brand-primary)]">
                 {statusData.unreplied_reviews_count}
               </p>
             </div>
@@ -407,11 +420,11 @@ export function GoogleBusinessPanel(): React.ReactElement {
           </div>
         )}
 
-        <div className="mt-4 rounded-lg border border-amber-200 bg-[#FBEEDB]/70 p-3 text-xs text-[#100D08]">
+        <div className="mt-4 rounded-lg border border-amber-200 bg-[#F0FDFA]/70 p-3 text-xs text-[var(--brand-ink)]">
           <p className="font-semibold">Google API Policy & Verified Limitations:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Customer reviews cannot be deleted via API; you can create, update, or remove your owner replies.</li>
-            <li>Google My Business Q&A API was discontinued Nov 3, 2025; DAMCO blocks Q&A calls cleanly.</li>
+            <li>Google My Business Q&A API was discontinued Nov 3, 2025; SocionAI blocks Q&A calls cleanly.</li>
             <li>Unverified locations are read-only until verified inside Google Business Profile.</li>
           </ul>
         </div>
@@ -437,7 +450,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
                   onClick={() => setSelectedGbpLocId(loc.id)}
                   className={`w-full cursor-pointer rounded-lg border p-3 text-left transition ${
                     activeGbpLoc?.id === loc.id
-                      ? "border-[#E32200] bg-red-50/40 dark:bg-red-950/20"
+                      ? "border-[var(--brand-primary)] bg-red-50/40 dark:bg-red-950/20"
                       : "border-neutral-200 dark:border-neutral-800"
                   }`}
                 >
@@ -461,7 +474,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
 
         <PulseCard>
           <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
-            Map Selected Location to DAMCO Business / Branch
+            Map Selected Location to SocionAI Business / Branch
           </h3>
           <form onSubmit={(e) => void handleMapLocation(e)} className="mt-3 space-y-3">
             <div>
@@ -476,7 +489,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
                 }}
                 className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
               >
-                <option value="">Select DAMCO Business...</option>
+                <option value="">Select SocionAI Business...</option>
                 {(businessesQuery.data || []).map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -505,7 +518,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
             <button
               type="submit"
               disabled={!activeGbpLoc || !mapBusinessId}
-              className="rounded-lg bg-[#100D08] px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+              className="rounded-lg bg-[var(--brand-ink)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
             >
               Link GBP Location
             </button>
@@ -522,13 +535,13 @@ export function GoogleBusinessPanel(): React.ReactElement {
                 Business Profile Diff & Sync ({diffQuery.data.conflict_count} conflicts)
               </h3>
               <p className="text-xs text-neutral-500">
-                Inspect differences before importing from Google or pushing DAMCO edits with updateMask.
+                Inspect differences before importing from Google or pushing SocionAI edits with updateMask.
               </p>
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => void handleSyncInfo("import_to_damco")}
+                onClick={() => void handleSyncInfo("import_to_socionai")}
                 className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
               >
                 Import from Google
@@ -537,9 +550,9 @@ export function GoogleBusinessPanel(): React.ReactElement {
                 type="button"
                 disabled={!activeGbpLoc.is_verified}
                 onClick={() => void handleSyncInfo("push_to_google", false)}
-                className="rounded-md bg-[#E32200] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
               >
-                Push DAMCO Info to Google
+                Push SocionAI Info to Google
               </button>
             </div>
           </div>
@@ -558,17 +571,17 @@ export function GoogleBusinessPanel(): React.ReactElement {
                   render: (item) => <span className="font-medium">{item.label}</span>,
                 },
                 {
-                  key: "damco_value",
-                  header: "DAMCO Value",
+                  key: "socionai_value",
+                  header: "SocionAI Value",
                   exportValue: (item) =>
-                    typeof item.damco_value === "string"
-                      ? item.damco_value || "—"
-                      : JSON.stringify(item.damco_value),
+                    typeof item.socionai_value === "string"
+                      ? item.socionai_value || "—"
+                      : JSON.stringify(item.socionai_value),
                   render: (item) => (
                     <span className="text-neutral-600 dark:text-neutral-300">
-                      {typeof item.damco_value === "string"
-                        ? item.damco_value || "—"
-                        : JSON.stringify(item.damco_value)}
+                      {typeof item.socionai_value === "string"
+                        ? item.socionai_value || "—"
+                        : JSON.stringify(item.socionai_value)}
                     </span>
                   ),
                 },
@@ -666,7 +679,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
                         type="button"
                         disabled={!activeGbpLoc.can_reply_reviews}
                         onClick={() => void handleSaveReply(rev.id)}
-                        className="rounded bg-[#100D08] px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                        className="rounded bg-[var(--brand-ink)] px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
                       >
                         {rev.has_reply ? "Update" : "Reply"}
                       </button>
@@ -736,7 +749,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
                 )}
                 <button
                   type="submit"
-                  className="rounded bg-[#E32200] px-3 py-1.5 text-xs font-medium text-white"
+                  className="rounded bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-medium text-white"
                 >
                   {publishNowFlag ? "Publish to GBP" : "Schedule / Save Draft"}
                 </button>

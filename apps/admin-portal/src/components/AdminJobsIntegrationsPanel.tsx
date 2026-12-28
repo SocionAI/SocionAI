@@ -3,7 +3,7 @@
 import type {
   BackgroundJobsDashboardDTO,
   IntegrationHealthDashboardDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import {
   ApiClientError,
   ConfirmDialog,
@@ -12,7 +12,7 @@ import {
   SearchableSelect,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -103,7 +103,7 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
+        <p className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white">{errorMsg}</p>
       )}
 
       <PulseCard eyebrow="BACKGROUND JOB OPERATIONS" title="Celery Queue Executions & Beat Schedules"
@@ -162,7 +162,7 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
                     {job.duration_ms != null ? ` · ${job.duration_ms}ms` : ""}
                   </p>
                   {job.error_summary && (
-                    <p className="mt-1 text-[#E32200]">{job.error_summary}</p>
+                    <p className="mt-1 text-[var(--brand-primary)]">{job.error_summary}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
@@ -177,7 +177,7 @@ export function AdminJobsIntegrationsPanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => setPendingJobAction({ taskId: job.task_id, action: "cancel" })}
-                    className="rounded border border-[#E32200] px-2 py-1 font-bold text-[#E32200]"
+                    className="rounded border border-[var(--brand-primary)] px-2 py-1 font-bold text-[var(--brand-primary)]"
                   >
                     Cancel
                   </button>

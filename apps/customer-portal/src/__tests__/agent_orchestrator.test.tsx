@@ -7,8 +7,8 @@ import { useCustomerSessionStore } from "../store/session";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("@damco/ui", async () => {
-  const actual = await vi.importActual<typeof import("@damco/ui")>("@damco/ui");
+vi.mock("@socion/ui", async () => {
+  const actual = await vi.importActual<typeof import("@socion/ui")>("@socion/ui");
   return {
     ...actual,
     apiRequest: vi.fn(async (path: string) => {

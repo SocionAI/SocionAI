@@ -221,10 +221,10 @@ importers:
 
   apps/admin-android-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -246,7 +246,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -258,10 +258,10 @@ importers:
 
   apps/admin-ios-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -283,7 +283,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -295,10 +295,10 @@ importers:
 
   apps/admin-portal:
     dependencies:
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
-      '@damco/ui':
+      '@socion/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -320,7 +320,7 @@ importers:
         specifier: ^5.0.3
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@tailwindcss/postcss':
@@ -365,10 +365,10 @@ importers:
 
   apps/customer-android-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -390,7 +390,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -402,10 +402,10 @@ importers:
 
   apps/customer-ios-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -427,7 +427,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -439,10 +439,10 @@ importers:
 
   apps/customer-portal:
     dependencies:
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
-      '@damco/ui':
+      '@socion/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -464,7 +464,7 @@ importers:
         specifier: ^5.0.3
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@tailwindcss/postcss':
@@ -509,10 +509,10 @@ importers:
 
   apps/partner-android-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -534,7 +534,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -546,10 +546,10 @@ importers:
 
   apps/partner-ios-app:
     dependencies:
-      '@damco/mobile-core':
+      '@socion/mobile-core':
         specifier: workspace:*
         version: link:../../packages/mobile-core
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
       expo:
@@ -571,7 +571,7 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -583,10 +583,10 @@ importers:
 
   apps/partner-portal:
     dependencies:
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../../packages/ts-types
-      '@damco/ui':
+      '@socion/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -608,7 +608,7 @@ importers:
         specifier: ^5.0.3
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@tailwindcss/postcss':
@@ -665,7 +665,7 @@ importers:
 
   packages/mobile-core:
     dependencies:
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../ts-types
     devDependencies:
@@ -687,7 +687,7 @@ importers:
 
   packages/ts-types:
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../config
       eslint:
@@ -702,11 +702,11 @@ importers:
 
   packages/ui:
     dependencies:
-      '@damco/ts-types':
+      '@socion/ts-types':
         specifier: workspace:*
         version: link:../ts-types
     devDependencies:
-      '@damco/config':
+      '@socion/config':
         specifier: workspace:*
         version: link:../config
       '@types/react':

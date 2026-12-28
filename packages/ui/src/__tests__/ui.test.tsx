@@ -15,7 +15,7 @@ afterEach(() => {
   vi.stubGlobal("window", ORIGINAL_WINDOW);
 });
 
-describe("@damco/ui apiRequest & error handling", () => {
+describe("@socion/ui apiRequest & error handling", () => {
   it("injects Authorization, X-Organization-ID, and Idempotency-Key on mutating requests", async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,

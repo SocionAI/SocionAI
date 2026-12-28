@@ -13,7 +13,7 @@ export default function AdminPrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-bold">2. Google API Services User Data Policy (Limited Use)</h2>
         <p>
-          GBS AI&apos;s use and transfer to any other app of information received from Google APIs adheres to the Google
+          SocionAI&apos;s use and transfer to any other app of information received from Google APIs adheres to the Google
           API Services User Data Policy, including the Limited Use requirements.
         </p>
       </section>

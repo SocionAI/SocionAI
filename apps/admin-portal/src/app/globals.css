@@ -3,15 +3,12 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --brand-primary: #E32200;
-  --brand-black: #100D08;
-  --brand-cream: #FBEEDB;
-  --brand-white: #FFFFFF;
-  --brand-burgundy: #94122C;
-  --brand-orange: #CA3F16;
-  --brand-yellow: #FF9408;
-  --brand-plum: #330033;
-  --brand-purple: #721562;
+  --brand-primary: #0F766E;
+  --brand-secondary: #0D9488;
+  --brand-ink: #0F172A;
+  --brand-canvas: #F8FAFC;
+  --brand-surface: #FFFFFF;
+  --brand-accent-soft: #F0FDFA;
 }
 
 html {
@@ -19,16 +16,16 @@ html {
 }
 
 body {
-  font-family: "Calibri", "Carlito", "Segoe UI", system-ui, sans-serif;
-  background-color: #ffffff;
-  color: #100d08;
+  font-family: "Inter", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  background-color: var(--socion-canvas, #F8FAFC);
+  color: var(--socion-text-primary, #0F172A);
 }
 
 .dark body {
-  background-color: #100d08;
-  color: #ffffff;
+  background-color: var(--socion-canvas, #090D16);
+  color: var(--socion-text-primary, #F8FAFC);
 }
 
 .font-heading {
-  font-family: "Meiryo", "Meiryo UI", "Segoe UI", system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
 }

@@ -145,7 +145,7 @@ async def test_brand_context_isolates_customer_brand_from_damco_identity() -> No
     assert "Harbor Coffee Roasters" in prompt_block
     assert "Portland" in prompt_block
     assert "#2C5E3B" in prompt_block
-    assert "Never confuse platform DAMCO branding with this customer's business" in prompt_block
+    assert "Never confuse platform SocionAI branding with this customer's business" in prompt_block
     assert (
         "#E32200" not in prompt_block
     )  # DAMCO Signal Red must never leak into customer brand palette!

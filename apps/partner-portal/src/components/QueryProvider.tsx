@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandProvider } from "@socion/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useState } from "react";
 
@@ -19,5 +20,9 @@ export function QueryProvider({
         },
       }),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <BrandProvider>{children}</BrandProvider>
+    </QueryClientProvider>
+  );
 }

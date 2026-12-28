@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import ResourceNotFoundException, ValidationException
+from app.core.ssrf import validate_external_url
 from app.core.tenancy import TenantContext
 from app.modules.integrations.models import IntegrationConnection
 from app.modules.integrations.tiktok.adapter import TikTokAdapter
@@ -202,7 +203,20 @@ async def create_tiktok_video(
         except Exception:
             access_token = ""
 
-    video_url = dto.source_video_url or f"s3://{settings.S3_BUCKET}/{dto.source_s3_key}"
+    if dto.source_s3_key is not None:
+        normalized_key = dto.source_s3_key.lstrip("/")
+        expected_prefix = f"tenants/{org_id}/"
+        if ".." in normalized_key or not normalized_key.startswith(expected_prefix):
+            raise ValidationException(
+                "source_s3_key must reside within the caller organization's tenant storage prefix."
+            )
+
+    if dto.source_video_url is not None:
+        validated_url = await validate_external_url(dto.source_video_url, require_https=True)
+        video_url = validated_url
+    else:
+        normalized_key = str(dto.source_s3_key or "").lstrip("/")
+        video_url = f"s3://{settings.S3_BUCKET_NAME}/{normalized_key}"
     adapter = _get_adapter()
     row = TikTokVideo(
         organization_id=org_id,

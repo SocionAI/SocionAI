@@ -8,11 +8,13 @@ Mounted at /api/v1/platform and /api/v1/support.
 from __future__ import annotations
 
 import uuid
+from html import escape as html_escape
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.email import EmailSendRequest, EmailService
 from app.common.schemas import StandardResponseEnvelope
 from app.core.authorization import PlatformPermission
 from app.core.database import get_db_session
@@ -46,6 +48,8 @@ from app.modules.platform_ops.schemas import (
     PlatformTestRunDTO,
     PromotionDecisionDTO,
     PromotionRequestCreateDTO,
+    PublicContactInquiryDTO,
+    PublicContactInquiryResponseDTO,
     PublicEnvironmentBannerDTO,
     ReleasePromotionRequestDTO,
     RollbackTriggerDTO,
@@ -73,6 +77,57 @@ async def get_public_environment_endpoint(
 ) -> StandardResponseEnvelope[PublicEnvironmentBannerDTO]:
     data = await service.get_public_environment_banner(db)
     return StandardResponseEnvelope(data=PublicEnvironmentBannerDTO(**data))
+
+
+@router.post(
+    "/public/contact",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StandardResponseEnvelope[PublicContactInquiryResponseDTO],
+    summary="Submit Public Website Contact & Compliance Inquiry",
+)
+async def submit_public_contact_inquiry_endpoint(
+    dto: PublicContactInquiryDTO,
+) -> StandardResponseEnvelope[PublicContactInquiryResponseDTO]:
+    inquiry_id = f"INQ-{uuid.uuid4().hex[:10].upper()}"
+    topic_email_map = {
+        "support": "support@socionai.com",
+        "enterprise": "partners@socionai.com",
+        "billing": "billing@socionai.com",
+        "security": "privacy@socionai.com",
+    }
+    recipient = topic_email_map.get(dto.topic, "support@socionai.com")
+    safe_name = html_escape(dto.full_name.strip())
+    safe_email = html_escape(str(dto.email))
+    safe_message = html_escape(dto.message.strip())
+
+    await EmailService.send_email(
+        None,
+        EmailSendRequest(
+            to_emails=[recipient],
+            subject=f"[{inquiry_id}] SocionAI {dto.topic.title()} Inquiry from {dto.full_name.strip()}",
+            html_body=(
+                f"<p><strong>Inquiry ID:</strong> {inquiry_id}</p>"
+                f"<p><strong>Topic:</strong> {dto.topic}</p>"
+                f"<p><strong>From:</strong> {safe_name} ({safe_email})</p>"
+                f"<p><strong>Message:</strong></p><pre>{safe_message}</pre>"
+            ),
+            text_body=(
+                f"Inquiry ID: {inquiry_id}\n"
+                f"Topic: {dto.topic}\n"
+                f"From: {dto.full_name.strip()} ({dto.email})\n\n"
+                f"{dto.message.strip()}"
+            ),
+        ),
+        record_log=False,
+    )
+
+    return StandardResponseEnvelope(
+        data=PublicContactInquiryResponseDTO(
+            inquiry_id=inquiry_id,
+            status="RECEIVED",
+            message=f"Inquiry {inquiry_id} received and routed to {recipient}.",
+        )
+    )
 
 
 @router.put(
@@ -647,7 +702,7 @@ async def global_tenant_search_endpoint(
     from app.modules.crm.models import CrmLead
 
     pattern = f"%{q.strip()}%"
-    org_id = tenant_context.organization_id
+    org_id = tenant_context.organization.id
     results: list[dict[str, str]] = []
 
     biz_rows = (

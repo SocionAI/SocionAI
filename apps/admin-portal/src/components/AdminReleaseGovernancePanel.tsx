@@ -6,8 +6,8 @@ import type {
   PlatformEnvironmentDTO,
   PlatformReleaseDTO,
   ReleasePromotionRequestDTO,
-} from "@damco/ts-types";
-import { ApiClientError, ConfirmDialog, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, ConfirmDialog, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -269,7 +269,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
       {errorMsg && (
         <p
           data-testid="release-gov-error"
-          className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold text-white"
+          className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white"
         >
           {errorMsg}
         </p>
@@ -290,7 +290,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
           {(envsQuery.data ?? []).map((env) => (
             <div
               key={env.env_key}
-              className="rounded-[8px] border border-[#E5DDD5] p-4 dark:border-[#3A322C]"
+              className="rounded-[8px] border border-[#CBD5E1] p-4 dark:border-[#334155]"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold">{env.env_key}</h3>
@@ -306,7 +306,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
               <button
                 type="button"
                 onClick={() => void handleToggleLock(env)}
-                className="mt-3 rounded border px-2.5 py-1 text-[11px] font-bold hover:border-[#E32200]"
+                className="mt-3 rounded border px-2.5 py-1 text-[11px] font-bold hover:border-[var(--brand-primary)]"
               >
                 {env.is_deployment_locked ? "Unlock Deploys" : "Lock Deploys"}
               </button>
@@ -333,7 +333,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             onChange={(e) => setReleaseTag(e.target.value)}
             placeholder="Release tag"
             required
-            className="rounded border bg-white px-3 py-1.5 text-xs text-[#100D08]"
+            className="rounded border bg-white px-3 py-1.5 text-xs text-[var(--brand-ink)]"
           />
           <input
             type="text"
@@ -341,7 +341,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             onChange={(e) => setVersion(e.target.value)}
             placeholder="Version"
             required
-            className="rounded border bg-white px-3 py-1.5 text-xs text-[#100D08]"
+            className="rounded border bg-white px-3 py-1.5 text-xs text-[var(--brand-ink)]"
           />
           <input
             type="text"
@@ -349,7 +349,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             onChange={(e) => setCommitSha(e.target.value)}
             placeholder="Commit SHA"
             required
-            className="rounded border bg-white px-3 py-1.5 text-xs text-[#100D08]"
+            className="rounded border bg-white px-3 py-1.5 text-xs text-[var(--brand-ink)]"
           />
           <input
             type="text"
@@ -357,19 +357,19 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title"
             required
-            className="rounded border bg-white px-3 py-1.5 text-xs text-[#100D08]"
+            className="rounded border bg-white px-3 py-1.5 text-xs text-[var(--brand-ink)]"
           />
           <textarea
             rows={2}
             value={changedFilesText}
             onChange={(e) => setChangedFilesText(e.target.value)}
             placeholder="Changed file paths (one per line)"
-            className="rounded border bg-white px-3 py-1.5 font-mono text-xs text-[#100D08] md:col-span-3"
+            className="rounded border bg-white px-3 py-1.5 font-mono text-xs text-[var(--brand-ink)] md:col-span-3"
           />
           <button
             type="submit"
             data-testid="create-release-submit"
-            className="rounded bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white"
+            className="rounded bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white"
           >
             Create & Analyze Release
           </button>
@@ -380,7 +380,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             <div
               key={rel.id}
               data-testid={`release-row-${rel.release_tag}`}
-              className="rounded border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+              className="rounded border border-[#CBD5E1] bg-white p-3 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -393,14 +393,14 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => void handleRequestPromotion(rel.id, "DEV", "QA")}
-                    className="rounded bg-[#100D08] px-2 py-1 text-[10px] font-bold text-white"
+                    className="rounded bg-[var(--brand-ink)] px-2 py-1 text-[10px] font-bold text-white"
                   >
                     Promote DEV→QA
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleRequestPromotion(rel.id, "QA", "PROD")}
-                    className="rounded bg-[#E32200] px-2 py-1 text-[10px] font-bold text-white"
+                    className="rounded bg-[var(--brand-primary)] px-2 py-1 text-[10px] font-bold text-white"
                   >
                     Promote QA→PROD
                   </button>
@@ -434,7 +434,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
             {(promosQuery.data ?? []).map((p) => (
               <div
                 key={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DDD5] bg-white p-3 text-xs dark:border-[#3A322C] dark:bg-[#100D08]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#CBD5E1] bg-white p-3 text-xs dark:border-[#334155] dark:bg-[var(--brand-ink)]"
               >
                 <div>
                   <span className="font-bold">
@@ -457,7 +457,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
                       <button
                         type="button"
                         onClick={() => void handleDecidePromotion(p.id, "REJECTED")}
-                        className="rounded bg-[#E32200] px-2.5 py-1 text-[10px] font-bold text-white"
+                        className="rounded bg-[var(--brand-primary)] px-2.5 py-1 text-[10px] font-bold text-white"
                       >
                         Reject
                       </button>
@@ -488,7 +488,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
               <select
                 value={backupEnv}
                 onChange={(e) => setBackupEnv(e.target.value)}
-                className="rounded border px-2 py-1 text-xs text-[#100D08]"
+                className="rounded border px-2 py-1 text-xs text-[var(--brand-ink)]"
               >
                 <option value="DEV">DEV</option>
                 <option value="QA">QA</option>
@@ -498,12 +498,12 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
                 type="text"
                 value={backupLabel}
                 onChange={(e) => setBackupLabel(e.target.value)}
-                className="flex-1 rounded border px-2 py-1 text-xs text-[#100D08]"
+                className="flex-1 rounded border px-2 py-1 text-xs text-[var(--brand-ink)]"
                 required
               />
               <button
                 type="submit"
-                className="rounded bg-[#100D08] px-3 py-1 text-xs font-bold text-white"
+                className="rounded bg-[var(--brand-ink)] px-3 py-1 text-xs font-bold text-white"
               >
                 Record Backup
               </button>
@@ -526,7 +526,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
               <select
                 value={deployEnv}
                 onChange={(e) => setDeployEnv(e.target.value)}
-                className="rounded border px-2 py-1 text-xs text-[#100D08]"
+                className="rounded border px-2 py-1 text-xs text-[var(--brand-ink)]"
               >
                 <option value="DEV">DEV</option>
                 <option value="QA">QA</option>
@@ -536,7 +536,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
                 value={deployReleaseId}
                 onChange={(e) => setDeployReleaseId(e.target.value)}
                 required
-                className="flex-1 rounded border px-2 py-1 text-xs text-[#100D08]"
+                className="flex-1 rounded border px-2 py-1 text-xs text-[var(--brand-ink)]"
               >
                 <option value="">Select Release...</option>
                 {(releasesQuery.data ?? []).map((r) => (
@@ -547,7 +547,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
               </select>
               <button
                 type="submit"
-                className="rounded bg-[#E32200] px-3 py-1 text-xs font-bold text-white"
+                className="rounded bg-[var(--brand-primary)] px-3 py-1 text-xs font-bold text-white"
               >
                 Deploy
               </button>
@@ -567,7 +567,7 @@ export function AdminReleaseGovernancePanel(): React.ReactElement {
       </PulseCard>
 
       {rollbackConfirm && rollbackConfirm.envKey === "PROD" && (
-        <div className="rounded border border-[#E32200] bg-white p-4 text-xs text-[#100D08]">
+        <div className="rounded border border-[var(--brand-primary)] bg-white p-4 text-xs text-[var(--brand-ink)]">
           <p className="font-bold">PROD Rollback requires typing ROLLBACK-PROD:</p>
           <input
             type="text"

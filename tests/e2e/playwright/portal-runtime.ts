@@ -108,7 +108,7 @@ export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
   const context = await page.getByTestId("app-shell-context").boundingBox();
   const actions = await page.getByTestId("app-shell-actions").boundingBox();
   const logo = await page
-    .getByRole("img", { name: "DAMCO — Ensuring Your Success, Always.", exact: true })
+    .getByTestId("socion-brand-logo")
     .first()
     .boundingBox();
   if (!context || !actions || !logo)
@@ -261,7 +261,11 @@ export async function observeRealApi(
   page: Page,
 ): Promise<PortalRuntime> {
   const target = localOrigin("API_URL");
-  const frontOrigins = [localOrigin("ADMIN_URL"), localOrigin("CUSTOMER_URL")];
+  const frontOrigins = [
+    localOrigin("ADMIN_URL"),
+    localOrigin("CUSTOMER_URL"),
+    localOrigin("PARTNER_URL"),
+  ];
   if (process.env.MOBILE_URL?.trim()) {
     frontOrigins.push(localOrigin("MOBILE_URL"));
   }

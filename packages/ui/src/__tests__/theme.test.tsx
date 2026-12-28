@@ -23,7 +23,7 @@ describe("shared theme preference", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    document.cookie = "gbs-ai-theme=; Max-Age=0; Path=/";
+    document.cookie = "socion-ai-theme=; Max-Age=0; Path=/";
     document.documentElement.removeAttribute("data-theme-preference");
     document.documentElement.removeAttribute("data-theme-session-preference");
     document.documentElement.removeAttribute("data-theme");
@@ -50,7 +50,7 @@ describe("shared theme preference", () => {
     container.remove();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    document.cookie = "gbs-ai-theme=; Max-Age=0; Path=/";
+    document.cookie = "socion-ai-theme=; Max-Age=0; Path=/";
     window.localStorage.clear();
   });
 
@@ -77,20 +77,23 @@ describe("shared theme preference", () => {
     await act(async () => buttons[0]?.click());
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(window.localStorage.getItem("gbs-ai-theme-v1")).toBe("dark");
-    expect(document.cookie).toContain("gbs-ai-theme=dark");
-    expect(buttons[1]?.textContent).toContain("Dark Mode");
+    expect(window.localStorage.getItem("socion-ai-theme-v1")).toBe("dark");
+    expect(document.cookie).toContain("socion-ai-theme=dark");
+    expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(buttons[1]?.getAttribute("aria-label")).toBe("Switch to Light Mode");
     expect(
-      container
-        .querySelector('[data-logo-variant="dark-knockout"] img')
-        ?.getAttribute("alt"),
-    ).toBe("DAMCO — Ensuring Your Success, Always.");
+      container.querySelector('[data-logo-variant="dark-knockout"] svg'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-logo-variant="dark-knockout"]')?.textContent,
+    ).toContain("SocionAI");
     act(() => root?.unmount());
     mount();
     expect(
-      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
-        ?.textContent,
-    ).toContain("Dark Mode");
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("follows system changes only while System is selected", async () => {
@@ -116,13 +119,14 @@ describe("shared theme preference", () => {
   it("synchronizes same-host portal preferences when focus returns", async () => {
     mount();
     await act(async () => {
-      document.cookie = "gbs-ai-theme=dark; Path=/";
+      document.cookie = "socion-ai-theme=dark; Path=/";
       window.dispatchEvent(new Event("focus"));
     });
     expect(
-      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
-        ?.textContent,
-    ).toContain("Dark Mode");
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
@@ -132,13 +136,14 @@ describe("shared theme preference", () => {
     vi.stubGlobal("cookieStore", cookieStore);
     mount();
     await act(async () => {
-      document.cookie = "gbs-ai-theme=dark; Path=/";
+      document.cookie = "socion-ai-theme=dark; Path=/";
       cookieStore.dispatchEvent(new Event("change"));
     });
     expect(
-      container.querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
-        ?.textContent,
-    ).toContain("Dark Mode");
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="theme-toggle"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(document.documentElement.dataset.theme).toBe("dark");
     act(() => root?.unmount());
     root = undefined;
@@ -146,19 +151,19 @@ describe("shared theme preference", () => {
   });
 
   it("initializes the document before hydration using the shared preference", () => {
-    window.localStorage.setItem("gbs-ai-theme-v1", "light");
-    document.cookie = "gbs-ai-theme=dark; Path=/";
+    window.localStorage.setItem("socion-ai-theme-v1", "light");
+    document.cookie = "socion-ai-theme=dark; Path=/";
     window.eval(THEME_INITIALIZATION_SCRIPT);
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.colorScheme).toBe("dark");
     const markup = renderToStaticMarkup(<ThemeScript nonce="test-nonce" />);
     expect(markup).toContain('nonce="test-nonce"');
-    expect(markup).toContain("gbs-ai-theme-v1");
+    expect(markup).toContain("socion-ai-theme-v1");
   });
 
   it("uses the system preference for invalid storage and tolerates unavailable storage", () => {
     systemDark = true;
-    window.localStorage.setItem("gbs-ai-theme-v1", "invalid");
+    window.localStorage.setItem("socion-ai-theme-v1", "invalid");
     window.eval(THEME_INITIALIZATION_SCRIPT);
     expect(document.documentElement.dataset.theme).toBe("dark");
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
@@ -173,20 +178,20 @@ describe("shared theme preference", () => {
   });
 
   it("ignores an invalid shared cookie and initializes from the saved portal preference", () => {
-    document.cookie = "gbs-ai-theme=invalid; Path=/";
-    window.localStorage.setItem("gbs-ai-theme-v1", "dark");
+    document.cookie = "socion-ai-theme=invalid; Path=/";
+    window.localStorage.setItem("socion-ai-theme-v1", "dark");
     window.eval(THEME_INITIALIZATION_SCRIPT);
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(getThemePreference()).toBe("dark");
   });
 
   it("keeps the selected theme when stale cookies remain readable but persistence is rejected", async () => {
-    document.cookie = "gbs-ai-theme=light; Path=/";
-    window.localStorage.setItem("gbs-ai-theme-v1", "light");
+    document.cookie = "socion-ai-theme=light; Path=/";
+    window.localStorage.setItem("socion-ai-theme-v1", "light");
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("Storage unavailable");
     });
-    vi.spyOn(document, "cookie", "get").mockReturnValue("gbs-ai-theme=light");
+    vi.spyOn(document, "cookie", "get").mockReturnValue("socion-ai-theme=light");
     vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
     mount();
     await act(async () =>
@@ -211,21 +216,18 @@ describe("shared theme preference", () => {
     ).toBe("true");
   });
 
-  it("includes the visible current theme in the quick switch accessible name", async () => {
+  it("renders an icon-only Sun/Moon toggle with accessible label, tooltip, and 44px touch target", async () => {
     mount();
     const button = container.querySelector<HTMLButtonElement>("button");
-    expect(button?.getAttribute("aria-label")).toContain(
-      button?.textContent?.trim(),
-    );
-    expect(button?.getAttribute("aria-label")).toContain("Switch to Dark Mode");
+    expect(button?.textContent?.trim()).toBe("");
+    expect(button?.getAttribute("aria-label")).toBe("Switch to Dark Mode");
+    expect(button?.getAttribute("title")).toBe("Switch to Dark Mode");
+    expect(button?.className).toContain("min-h-11");
+    expect(button?.className).toContain("min-w-11");
     await act(async () => button?.click());
-    expect(button?.textContent).toContain("Dark Mode");
-    expect(button?.getAttribute("aria-label")).toContain(
-      button?.textContent?.trim(),
-    );
-    expect(button?.getAttribute("aria-label")).toContain(
-      "Switch to Light Mode",
-    );
+    expect(button?.textContent?.trim()).toBe("");
+    expect(button?.getAttribute("aria-label")).toBe("Switch to Light Mode");
+    expect(button?.getAttribute("title")).toBe("Switch to Light Mode");
   });
 
   it("preserves the legacy controlled toggle callback", () => {

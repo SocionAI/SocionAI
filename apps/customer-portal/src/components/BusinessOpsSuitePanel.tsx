@@ -1,6 +1,7 @@
 "use client";
 
-import { PulseCard, apiRequest } from "@damco/ui";
+import { Button, PulseCard, apiRequest } from "@socion/ui";
+import { CalendarCheck, PackagePlus, Send } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Phone, PhoneCall, ShoppingBag, Star, Video } from "lucide-react";
 import React, { useState } from "react";
@@ -173,7 +174,7 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
     <div className="space-y-6" data-testid="business-ops-suite-panel">
       <PulseCard
         variant="hero"
-        eyebrow="CUSTOMER & PARTNER OPERATIONS"
+        eyebrow="CUSTOMER OPERATIONS"
         title="Appointments, Orders, Review Requests & Softphone"
       >
         <div className="flex flex-wrap gap-2">
@@ -189,8 +190,8 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
               onClick={() => setSubTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 subTab === t.id
-                  ? "bg-[#E32200] text-white"
-                  : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#100D08] hover:text-white dark:bg-[#26201A] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[var(--brand-ink)] hover:text-white dark:bg-[#1E293B] dark:text-white"
               }`}
             >
               {t.icon}
@@ -209,21 +210,21 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
                 value={apptTitle}
                 onChange={(e) => setApptTitle(e.target.value)}
                 placeholder="Consultation Title"
-                className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
               />
               <input
                 type="text"
                 value={apptCustomer}
                 onChange={(e) => setApptCustomer(e.target.value)}
                 placeholder="Customer Name"
-                className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
               />
               <div className="flex gap-2">
                 <select
                   aria-label="Meeting Provider"
                   value={apptProvider}
                   onChange={(e) => setApptProvider(e.target.value)}
-                  className="rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                  className="rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
                 >
                   <option value="ZOOM">Zoom</option>
                   <option value="MS_TEAMS">MS Teams</option>
@@ -233,29 +234,31 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
                   type="datetime-local"
                   value={apptWhen}
                   onChange={(e) => setApptWhen(e.target.value)}
-                  className="flex-1 rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]"
                 />
               </div>
-              <button
-                type="button"
-                disabled={!apptTitle.trim() || !apptCustomer.trim() || createApptMutation.isPending}
+              <Button
+                disabled={!apptTitle.trim() || !apptCustomer.trim()}
+                loading={createApptMutation.isPending}
+                loadingLabel="Booking"
                 onClick={() => createApptMutation.mutate()}
-                className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold text-white hover:bg-[#94122C] disabled:opacity-50"
+                icon={<CalendarCheck />}
+                size="sm"
               >
                 Book Appointment
-              </button>
+              </Button>
             </div>
           </PulseCard>
           <PulseCard title="Upcoming Bookings" eyebrow="SCHEDULE">
             <div className="space-y-2">
               {(apptsQuery.data ?? []).map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded-[8px] border border-[#100D08]/10 p-3 text-xs dark:border-white/10">
+                <div key={a.id} className="flex items-center justify-between rounded-[8px] border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10">
                   <div>
                     <p className="font-bold">{a.title}</p>
                     <p className="opacity-70">{a.customer_name} • {a.meeting_provider}</p>
                   </div>
                   {a.meeting_url ? (
-                    <a href={a.meeting_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-[#E32200] px-2.5 py-1 font-bold text-white">
+                    <a href={a.meeting_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-[var(--brand-primary)] px-2.5 py-1 font-bold text-white">
                       <Video className="h-3 w-3" /> Join
                     </a>
                   ) : null}
@@ -271,23 +274,23 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-2">
           <PulseCard title="Record Customer Order" eyebrow={`LOYALTY POINTS: ${ordersQuery.data?.loyalty_points_total ?? 0}`}>
             <div className="space-y-3">
-              <input type="text" value={orderCustomer} onChange={(e) => setOrderCustomer(e.target.value)} placeholder="Customer Name" className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]" />
-              <input type="text" value={orderItem} onChange={(e) => setOrderItem(e.target.value)} placeholder="Order Item Summary" className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]" />
-              <input type="number" value={orderAmount} onChange={(e) => setOrderAmount(e.target.value)} placeholder="Amount (USD)" className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]" />
-              <button type="button" disabled={!orderCustomer.trim() || !orderItem.trim()} onClick={() => createOrderMutation.mutate()} className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold text-white hover:bg-[#94122C] disabled:opacity-50">
+              <input type="text" value={orderCustomer} onChange={(e) => setOrderCustomer(e.target.value)} placeholder="Customer Name" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]" />
+              <input type="text" value={orderItem} onChange={(e) => setOrderItem(e.target.value)} placeholder="Order Item Summary" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]" />
+              <input type="number" value={orderAmount} onChange={(e) => setOrderAmount(e.target.value)} placeholder="Amount (USD)" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]" />
+              <Button disabled={!orderCustomer.trim() || !orderItem.trim()} loading={createOrderMutation.isPending} loadingLabel="Creating order" onClick={() => createOrderMutation.mutate()} icon={<PackagePlus />} size="sm">
                 Create Order
-              </button>
+              </Button>
             </div>
           </PulseCard>
           <PulseCard title="Customer Orders" eyebrow="FULFILLMENT & POINTS">
             <div className="space-y-2">
               {(ordersQuery.data?.orders ?? []).map((o) => (
-                <div key={o.id} className="flex items-center justify-between rounded-[8px] border border-[#100D08]/10 p-3 text-xs dark:border-white/10">
+                <div key={o.id} className="flex items-center justify-between rounded-[8px] border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10">
                   <div>
                     <p className="font-bold">{o.order_number} — {o.customer_name}</p>
                     <p className="opacity-70">{o.item_summary}</p>
                   </div>
-                  <span className="font-black text-[#E32200]">+${(o.amount_cents / 100).toFixed(2)} (+{o.loyalty_points_earned} pts)</span>
+                  <span className="font-black text-[var(--brand-primary)]">+${(o.amount_cents / 100).toFixed(2)} (+{o.loyalty_points_earned} pts)</span>
                 </div>
               ))}
               {(ordersQuery.data?.orders ?? []).length === 0 ? <p className="text-xs opacity-65">No orders recorded yet.</p> : null}
@@ -300,22 +303,22 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-2">
           <PulseCard title="Send Review Request" eyebrow="REPUTATION GROWTH">
             <div className="space-y-3">
-              <input type="text" value={revName} onChange={(e) => setRevName(e.target.value)} placeholder="Recipient Name" className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]" />
-              <input type="text" value={revContact} onChange={(e) => setRevContact(e.target.value)} placeholder="Email or Phone" className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]" />
-              <select aria-label="Channel" value={revChannel} onChange={(e) => setRevChannel(e.target.value)} className="w-full rounded-[6px] border border-[#100D08]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#181410]">
+              <input type="text" value={revName} onChange={(e) => setRevName(e.target.value)} placeholder="Recipient Name" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]" />
+              <input type="text" value={revContact} onChange={(e) => setRevContact(e.target.value)} placeholder="Email or Phone" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]" />
+              <select aria-label="Channel" value={revChannel} onChange={(e) => setRevChannel(e.target.value)} className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 px-3 py-2 text-xs dark:border-white/20 dark:bg-[#090D16]">
                 <option value="EMAIL">Email</option>
                 <option value="WHATSAPP">WhatsApp</option>
                 <option value="SMS">SMS</option>
               </select>
-              <button type="button" disabled={!revName.trim() || !revContact.trim()} onClick={() => createReviewReqMutation.mutate()} className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold text-white hover:bg-[#94122C] disabled:opacity-50">
+              <Button disabled={!revName.trim() || !revContact.trim()} loading={createReviewReqMutation.isPending} loadingLabel="Sending" onClick={() => createReviewReqMutation.mutate()} icon={<Send />} size="sm">
                 Send Review Request
-              </button>
+              </Button>
             </div>
           </PulseCard>
           <PulseCard title="Sent Requests" eyebrow="CAMPAIGN LOG">
             <div className="space-y-2">
               {(reviewsQuery.data ?? []).map((r) => (
-                <div key={r.id} className="flex items-center justify-between rounded-[8px] border border-[#100D08]/10 p-3 text-xs dark:border-white/10">
+                <div key={r.id} className="flex items-center justify-between rounded-[8px] border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10">
                   <div>
                     <p className="font-bold">{r.recipient_name}</p>
                     <p className="opacity-70">{r.recipient_contact} • {r.channel}</p>
@@ -333,15 +336,15 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-2">
           <PulseCard title="Softphone Dialer" eyebrow="CALL CENTER">
             <div className="space-y-3">
-              <input type="text" value={dialNumber} onChange={(e) => setDialNumber(e.target.value)} aria-label="Phone Number" className="w-full rounded-[6px] border border-[#100D08]/20 bg-[#FAF8F5] px-3 py-2 text-center text-base font-black tracking-wider dark:border-white/20 dark:bg-[#26201A]" />
+              <input type="text" value={dialNumber} onChange={(e) => setDialNumber(e.target.value)} aria-label="Phone Number" className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-3 py-2 text-center text-base font-black tracking-wider dark:border-white/20 dark:bg-[#1E293B]" />
               <div className="grid grid-cols-3 gap-2">
                 {["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].map((d) => (
-                  <button key={d} type="button" onClick={() => setDialNumber((prev) => `${prev}${d}`)} className="rounded-[6px] border border-[#100D08]/15 py-2 text-sm font-bold hover:border-[#E32200] dark:border-white/15">
+                  <button key={d} type="button" onClick={() => setDialNumber((prev) => `${prev}${d}`)} className="rounded-[6px] border border-[var(--brand-ink)]/15 py-2 text-sm font-bold hover:border-[var(--brand-primary)] dark:border-white/15">
                     {d}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => logCallMutation.mutate()} className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#E32200] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#94122C]">
+              <button type="button" onClick={() => logCallMutation.mutate()} className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#134E4A]">
                 <PhoneCall className="h-4 w-4" /> Start & Log Call
               </button>
             </div>
@@ -349,7 +352,7 @@ export function BusinessOpsSuitePanel(): React.ReactElement {
           <PulseCard title="Recent Call Logs & AI Transcripts" eyebrow="HISTORY">
             <div className="space-y-2">
               {(callsQuery.data ?? []).map((c) => (
-                <div key={c.id} className="rounded-[8px] border border-[#100D08]/10 p-3 text-xs dark:border-white/10">
+                <div key={c.id} className="rounded-[8px] border border-[var(--brand-ink)]/10 p-3 text-xs dark:border-white/10">
                   <div className="flex items-center justify-between font-bold">
                     <span>{c.direction}: {c.phone_number}</span>
                     <span>{c.duration_seconds}s</span>

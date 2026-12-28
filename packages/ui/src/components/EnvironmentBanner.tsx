@@ -1,6 +1,6 @@
 "use client";
 
-import type { PublicEnvironmentBannerDTO } from "@damco/ts-types";
+import type { PublicEnvironmentBannerDTO } from "@socion/ts-types";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../api-client";
 
@@ -62,12 +62,12 @@ export function EnvironmentBanner({
 
   const toneClass =
     tone === "warning"
-      ? "bg-[#FF9408] text-[#100D08]"
+      ? "bg-[#F59E0B] text-[#0F172A]"
       : tone === "info"
         ? "bg-[#330033] text-white"
         : tone === "dark"
-          ? "bg-[#100D08] text-white"
-          : "bg-[#E32200] text-white";
+          ? "bg-[#0F172A] text-white"
+          : "bg-[#0F766E] text-white";
 
   const environmentLabel =
     tier === "PROD"
@@ -113,7 +113,7 @@ export function EnvironmentBanner({
       data-banner-mode={mode}
       className={`w-full px-4 py-1.5 text-xs font-semibold ${toneClass} ${className}`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-2 text-center">
+      <div className="flex w-full flex-wrap items-center justify-center gap-2 text-center">
         <span
           className={`inline-flex items-center gap-1.5 rounded-[4px] bg-black/20 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
             animated ? "motion-safe:animate-pulse" : ""

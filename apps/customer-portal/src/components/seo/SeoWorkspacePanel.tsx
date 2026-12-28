@@ -1,6 +1,6 @@
 "use client";
 
-import type { Business, SeoDashboardDTO, SeoDomainDTO, SeoWebsiteDTO } from "@damco/ts-types";
+import type { Business, SeoDashboardDTO, SeoDomainDTO, SeoWebsiteDTO } from "@socion/ts-types";
 import {
   EmptyState,
   ErrorState,
@@ -9,7 +9,7 @@ import {
   SkeletonLoader,
   StatusBadge,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { SeoAuditAndKeywordsViews } from "@/components/seo/SeoAuditAndKeywordsViews";
@@ -186,7 +186,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
               aria-label="SEO Business Filter"
               value={selectedBusinessId}
               onChange={(e) => setSelectedBusinessId(e.target.value)}
-              className="rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
             >
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -198,7 +198,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
               aria-label="SEO Date Window"
               value={preset}
               onChange={(e) => setPreset(e.target.value)}
-              className="rounded-[6px] border border-[#E5DDD2] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold dark:border-[#3A2E25] dark:bg-[#26201A]"
+              className="rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold dark:border-[#334155] dark:bg-[#1E293B]"
             >
               <option value="last_7d">Last 7 Days</option>
               <option value="last_30d">Last 30 Days</option>
@@ -225,8 +225,8 @@ export function SeoWorkspacePanel(): React.ReactElement {
               onClick={() => setSubTab(tab.id)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold transition ${
                 subTab === tab.id
-                  ? "bg-[#E32200] text-white"
-                  : "border border-[#E5DDD2] bg-white text-[#100D08] hover:bg-[#FBEEDB] dark:border-[#3A2E25] dark:bg-[#1E1813] dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "border border-[#CBD5E1] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#334155] dark:bg-[#111827] dark:text-white"
               }`}
             >
               {tab.label}
@@ -250,11 +250,11 @@ export function SeoWorkspacePanel(): React.ReactElement {
           ) : kpis ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">Websites Monitored</div>
                   <div className="mt-1 text-2xl font-bold">{kpis.websites_monitored}</div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     Heuristic Site Health
                   </div>
@@ -262,7 +262,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                     {kpis.avg_site_health_score !== null ? `${kpis.avg_site_health_score}/100` : "Not Audited"}
                   </div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     Critical / Resolved
                   </div>
@@ -270,7 +270,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                     {kpis.critical_issues} / {kpis.resolved_issues}
                   </div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     Search Clicks ({kpis.search_availability_status})
                   </div>
@@ -278,7 +278,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                     {kpis.search_clicks !== null ? kpis.search_clicks.toLocaleString() : "Unavailable"}
                   </div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     Search Impressions ({kpis.search_availability_status})
                   </div>
@@ -288,7 +288,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                       : "Unavailable"}
                   </div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     Organic Sessions ({kpis.ga4_availability_status})
                   </div>
@@ -298,11 +298,11 @@ export function SeoWorkspacePanel(): React.ReactElement {
                       : "Unavailable"}
                   </div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">Tracked Keywords</div>
                   <div className="mt-1 text-2xl font-bold">{kpis.keywords_tracked}</div>
                 </div>
-                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#1E1813]">
+                <div className="rounded-[8px] border bg-white p-4 dark:bg-[#111827]">
                   <div className="text-xs font-bold uppercase opacity-70">
                     SMO Health ({kpis.social_availability_status})
                   </div>
@@ -348,7 +348,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                 data-testid="seo-add-website-btn"
                 disabled={!selectedBusinessId || !siteName.trim() || !siteUrl.trim()}
                 onClick={() => addWebsiteMutation.mutate()}
-                className="rounded-[6px] bg-[#E32200] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
               >
                 Register Website
               </button>
@@ -415,7 +415,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => verifyDomainMutation.mutate(dom.id)}
-                    className="rounded-[6px] bg-[#100D08] px-2.5 py-1 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                    className="rounded-[6px] bg-[var(--brand-ink)] px-2.5 py-1 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Verify Ownership
                   </button>

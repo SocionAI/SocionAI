@@ -5,6 +5,7 @@ Stripe Payment Gateway Adapter Implementation.
 import hashlib
 import hmac
 import json
+import time
 import uuid
 from decimal import Decimal
 from typing import Any
@@ -151,6 +152,17 @@ class StripePaymentGatewayAdapter(PaymentGatewayPort):
         timestamp = header_dict.get("t")
         expected_sig = header_dict.get("v1")
         if not timestamp or not expected_sig:
+            return False
+
+        try:
+            ts_int = int(timestamp)
+        except ValueError:
+            return False
+
+        from app.core.config import get_settings
+
+        replay_window = get_settings().WEBHOOK_REPLAY_WINDOW_SECONDS
+        if abs(time.time() - ts_int) > replay_window:
             return False
 
         signed_payload = f"{timestamp}.".encode("utf-8") + payload_bytes

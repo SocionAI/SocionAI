@@ -1,4 +1,6 @@
-import type { SortDirection } from "@damco/ts-types";
+"use client";
+
+import type { SortDirection } from "@socion/ts-types";
 import { useCallback, useEffect, useState } from "react";
 import { useDebouncedSearch, type UseDebouncedSearchResult } from "./useDebouncedSearch";
 import { useFilters, type FilterPrimitive, type UseFiltersResult } from "./useFilters";

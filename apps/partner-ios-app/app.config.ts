@@ -1,10 +1,24 @@
-﻿export default {
-  name: "GBS AI Partner",
+export default {
+  name: "SocionAI for Partners",
   slug: "partner-ios-app",
-  scheme: "gbsai-partner",
+  scheme: "socionai-partner",
   version: "1.0.0",
-  ios: { bundleIdentifier: "com.gbsai.partner", supportsTablet: true },
+  plugins: ["expo-notifications"],
+  ios: {
+    bundleIdentifier: "com.socionai.partner",
+    supportsTablet: true,
+    associatedDomains: ["applinks:partner.socionai.com"],
+    infoPlist: {
+      NSCameraUsageDescription: "Capture client onboarding and brand media assets.",
+      NSPhotoLibraryUsageDescription: "Upload agency brand assets and campaign media.",
+    },
+  },
   extra: {
+    eas: {
+      projectId:
+        process.env.EXPO_PUBLIC_EAS_PARTNER_IOS_PROJECT_ID ||
+        "0dc2c2a0-18e6-4839-ab56-7e348cb7b86a",
+    },
     persona: "partner",
     platformTarget: "ios",
   },

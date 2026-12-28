@@ -1,6 +1,6 @@
 "use client";
 
-import type { Coupon, FeatureCatalogueItem, SubscriptionPlan } from "@damco/ts-types";
+import type { Coupon, FeatureCatalogueItem, SubscriptionPlan } from "@socion/ts-types";
 import {
   apiRequest,
   ApiClientError,
@@ -10,7 +10,7 @@ import {
   PulseCard,
   SearchInput,
   StatusBadge,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -40,7 +40,7 @@ export function AdminBillingPanel(): React.ReactElement {
   const [featureCategory, setFeatureCategory] = useState("AI");
   const [featureUnit, setFeatureUnit] = useState("generations");
 
-  const [couponCode, setCouponCode] = useState("DAMCO25");
+  const [couponCode, setCouponCode] = useState("SOCION25");
   const [discountType, setDiscountType] = useState("PERCENTAGE");
   const [discountValue, setDiscountValue] = useState("25");
 
@@ -212,7 +212,7 @@ export function AdminBillingPanel(): React.ReactElement {
       {feedback && (
         <div
           data-testid="admin-billing-feedback"
-          className="rounded-[6px] bg-[#100D08] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#FBEEDB] dark:text-[#100D08]"
+          className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2.5 text-sm font-bold text-white dark:bg-[#F0FDFA] dark:text-[var(--brand-ink)]"
         >
           {feedback}
         </div>
@@ -220,7 +220,7 @@ export function AdminBillingPanel(): React.ReactElement {
       {errorMsg && (
         <div
           data-testid="admin-billing-error"
-          className="rounded-[6px] bg-[#E32200] px-4 py-2.5 text-sm font-bold text-white"
+          className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white"
         >
           {errorMsg}
         </div>
@@ -246,7 +246,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   data-testid="plan-code-input"
                   value={planCode}
                   onChange={(e) => setPlanCode(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
               <div>
@@ -259,7 +259,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   data-testid="plan-name-input"
                   value={planName}
                   onChange={(e) => setPlanName(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
             </div>
@@ -276,7 +276,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   data-testid="plan-price-input"
                   value={planPrice}
                   onChange={(e) => setPlanPrice(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
               <div>
@@ -286,7 +286,7 @@ export function AdminBillingPanel(): React.ReactElement {
                 <select
                   value={planType}
                   onChange={(e) => setPlanType(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 >
                   <option value="STANDARD">STANDARD</option>
                   <option value="AGENCY">AGENCY</option>
@@ -301,7 +301,7 @@ export function AdminBillingPanel(): React.ReactElement {
                 <select
                   value={billingCycle}
                   onChange={(e) => setBillingCycle(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 >
                   <option value="MONTHLY">MONTHLY</option>
                   <option value="YEARLY">YEARLY</option>
@@ -320,7 +320,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   min={1}
                   value={businessQuota}
                   onChange={(e) => setBusinessQuota(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
               <div>
@@ -332,7 +332,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   min={1}
                   value={branchQuota}
                   onChange={(e) => setBranchQuota(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
             </div>
@@ -340,7 +340,7 @@ export function AdminBillingPanel(): React.ReactElement {
             <button
               type="submit"
               data-testid="create-plan-submit"
-              className="rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#94122C]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#134E4A]"
             >
               Publish Plan
             </button>
@@ -366,7 +366,7 @@ export function AdminBillingPanel(): React.ReactElement {
                   data-testid="coupon-code-input"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
               <div>
@@ -376,7 +376,7 @@ export function AdminBillingPanel(): React.ReactElement {
                 <select
                   value={discountType}
                   onChange={(e) => setDiscountType(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 >
                   <option value="PERCENTAGE">PERCENTAGE</option>
                   <option value="FIXED_AMOUNT">FIXED_AMOUNT</option>
@@ -392,20 +392,20 @@ export function AdminBillingPanel(): React.ReactElement {
                   data-testid="coupon-value-input"
                   value={discountValue}
                   onChange={(e) => setDiscountValue(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
                 />
               </div>
             </div>
             <button
               type="submit"
               data-testid="create-coupon-submit"
-              className="rounded-[6px] bg-[#100D08] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#E32200] dark:bg-[#E32200]"
+              className="rounded-[6px] bg-[var(--brand-ink)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--brand-primary)] dark:bg-[var(--brand-primary)]"
             >
               Create Coupon
             </button>
           </form>
 
-          <div className="mt-5 border-t border-[#100D08]/15 pt-4 dark:border-white/15">
+          <div className="mt-5 border-t border-[var(--brand-ink)]/15 pt-4 dark:border-white/15">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">Active Coupons</h3>
             <ul className="space-y-1.5 text-sm" data-testid="admin-coupons-list">
               {(couponsQuery.data ?? []).map((c) => (
@@ -529,7 +529,7 @@ export function AdminBillingPanel(): React.ReactElement {
                           <button
                             type="button"
                             onClick={() => void handleTogglePlan(plan)}
-                            className="rounded-[6px] border border-[#100D08]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#FBEEDB] dark:border-white/30 dark:hover:bg-[#241E18]"
+                            className="rounded-[6px] border border-[var(--brand-ink)]/30 px-3 py-1 text-xs font-bold uppercase hover:bg-[#F0FDFA] dark:border-white/30 dark:hover:bg-[#1E293B]"
                           >
                             {plan.is_active ? "Deactivate" : "Activate"}
                           </button>
@@ -571,7 +571,7 @@ export function AdminBillingPanel(): React.ReactElement {
             placeholder="feature.key"
             value={featureKey}
             onChange={(e) => setFeatureKey(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
           />
           <input
             type="text"
@@ -579,7 +579,7 @@ export function AdminBillingPanel(): React.ReactElement {
             placeholder="Display name"
             value={featureName}
             onChange={(e) => setFeatureName(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
           />
           <input
             type="text"
@@ -587,7 +587,7 @@ export function AdminBillingPanel(): React.ReactElement {
             placeholder="Category (AI, SOCIAL)"
             value={featureCategory}
             onChange={(e) => setFeatureCategory(e.target.value)}
-            className="rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+            className="rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
           />
           <div className="flex gap-2">
             <input
@@ -596,11 +596,11 @@ export function AdminBillingPanel(): React.ReactElement {
               placeholder="Unit"
               value={featureUnit}
               onChange={(e) => setFeatureUnit(e.target.value)}
-              className="w-full rounded-[6px] border border-[#100D08]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[#100D08]"
+              className="w-full rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-sm dark:border-white/25 dark:bg-[var(--brand-ink)]"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-[6px] bg-[#E32200] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#94122C]"
+              className="shrink-0 rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
             >
               Add
             </button>
@@ -611,9 +611,9 @@ export function AdminBillingPanel(): React.ReactElement {
           {(featuresQuery.data ?? []).map((f) => (
             <div
               key={f.id}
-              className="rounded-[6px] border border-[#100D08]/15 p-3 text-sm dark:border-white/15"
+              className="rounded-[6px] border border-[var(--brand-ink)]/15 p-3 text-sm dark:border-white/15"
             >
-              <div className="font-mono font-bold text-[#E32200]">{f.feature_key}</div>
+              <div className="font-mono font-bold text-[var(--brand-primary)]">{f.feature_key}</div>
               <div className="font-bold">{f.name}</div>
               <div className="text-xs opacity-75">
                 {f.category} &middot; Unit: {f.default_unit}

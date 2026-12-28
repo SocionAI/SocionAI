@@ -4,7 +4,7 @@ import {
   apiRequest,
   createIdempotencyKey,
   type StandardEnvelope,
-} from "@damco/ui";
+} from "@socion/ui";
 import { useCallback, useRef } from "react";
 import { useCustomerSessionStore } from "@/store/session";
 

@@ -121,7 +121,7 @@ for (const portal of ["admin", "customer"] as const) {
     const portalUrl = localOrigin(
       portal === "admin" ? "ADMIN_URL" : "CUSTOMER_URL",
     );
-    const storageKey = `damco_${portal}_session`;
+    const storageKey = `socionai_${portal}_session`;
     const observed = realApi;
     const signedIn = page.getByTestId(`${portal}-user-menu-trigger`);
     const signIn = page.getByTestId(`${portal}-login-submit`);
@@ -131,8 +131,8 @@ for (const portal of ["admin", "customer"] as const) {
     }
     await expect(signIn).toBeVisible();
     await expect(
-      page.getByTestId("damco-brand-logo").locator("img").first(),
-    ).toHaveJSProperty("complete", true);
+      page.getByTestId("socion-brand-logo").first(),
+    ).toBeVisible();
     await observed.idle();
     observed.assertHealthy();
     observed.setPhase("authenticated");
@@ -206,8 +206,8 @@ for (const portal of ["admin", "customer"] as const) {
       );
     }, storageKey);
     await expect(
-      page.getByTestId("damco-brand-logo").locator("img").first(),
-    ).toHaveJSProperty("complete", true);
+      page.getByTestId("socion-brand-logo").first(),
+    ).toBeVisible();
     await page.reload();
     await expect(signedIn).toBeVisible();
     await expect(signedIn).toHaveAttribute("aria-label", `Account menu for ${account.email}`);
@@ -262,8 +262,8 @@ for (const portal of ["admin", "customer"] as const) {
     observed.setPhase("anonymous");
     await observed.idle();
     await expect(
-      page.getByTestId("damco-brand-logo").locator("img").first(),
-    ).toHaveJSProperty("complete", true);
+      page.getByTestId("socion-brand-logo").first(),
+    ).toBeVisible();
     await page.reload();
     if (portal === "customer") {
       await openCustomerAuthGate(page);

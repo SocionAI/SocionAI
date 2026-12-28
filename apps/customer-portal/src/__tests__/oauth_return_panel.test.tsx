@@ -11,7 +11,7 @@ import { useCustomerSessionStore } from "../store/session";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const { mockApiRequest } = vi.hoisted(() => ({ mockApiRequest: vi.fn() }));
-vi.mock("@damco/ui", async (importOriginal) => ({ ...await importOriginal<typeof import("@damco/ui")>(), apiRequest: mockApiRequest }));
+vi.mock("@socion/ui", async (importOriginal) => ({ ...await importOriginal<typeof import("@socion/ui")>(), apiRequest: mockApiRequest }));
 let root: Root | null = null;
 let container: HTMLDivElement;
 beforeEach(() => {

@@ -11,8 +11,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -161,5 +161,101 @@ describe("Customer Setup & Service Connections Hub", () => {
     expect(el.textContent).toContain("Save Backlink Connector");
     expect(consoleErr).not.toHaveBeenCalled();
     consoleErr.mockRestore();
+  });
+
+  it("renders SetupSettingsHubPanel ErrorState on readiness failure and recovers on Retry", async () => {
+    let shouldFail = true;
+    mockApiRequest.mockImplementation(async (path: string) => {
+      if (path.includes("/setup-readiness")) {
+        if (shouldFail) throw new Error("Readiness unavailable");
+        return {
+          success: true,
+          data: {
+            organization_id: "org-1",
+            environment_tier: "DEV",
+            sandbox_mode: true,
+            email_verified: true,
+            businesses_count: 1,
+            locations_count: 1,
+            subscription_status: "ACTIVE",
+            connected_providers_count: 1,
+            total_providers_count: 11,
+            x_byok_configured: false,
+            whatsapp_connected: false,
+            whatsapp_approved_templates: 0,
+            crm_meta_lead_ads_ready: false,
+            crm_google_calendar_status: "NOT_CONNECTED",
+            seo_backlinks_configured: false,
+            ai_active_providers_count: 1,
+            steps: [],
+          },
+        };
+      }
+      if (path.includes("/integrations/overview")) {
+        return {
+          success: true,
+          data: {
+            sandbox_mode: true,
+            summary: {
+              total_providers: 1,
+              connected_accounts_count: 0,
+              expiring_soon_count: 0,
+              attention_required_count: 0,
+            },
+            providers: [],
+          },
+        };
+      }
+      return { success: true, data: [] };
+    });
+
+    useCustomerSessionStore.setState({
+      accessToken: "cust-tok",
+      activeOrgId: "org-1",
+      hydrated: true,
+      user: {
+        id: "u1",
+        email: "owner@damco.example.com",
+        full_name: "Owner",
+        is_active: true,
+        is_verified: true,
+        is_platform_admin: false,
+      },
+      organizations: [
+        {
+          organization_id: "org-1",
+          organization_name: "Demo Org",
+          org_type: "CUSTOMER",
+          role: "OWNER",
+          status: "ACTIVE",
+        },
+      ],
+    });
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const el = container;
+    act(() => {
+      root = createRoot(el);
+      root.render(
+        <QueryClientProvider client={qc}>
+          <SetupSettingsHubPanel onNavigateTab={vi.fn()} />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+    expect(el.textContent).toContain("Unable to load setup readiness");
+    expect(el.textContent).not.toContain("localhost:3001");
+
+    shouldFail = false;
+    const retryBtn = Array.from(el.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Retry"),
+    );
+    await act(async () => {
+      retryBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await flush();
+    expect(el.textContent).not.toContain("Unable to load setup readiness");
   });
 });

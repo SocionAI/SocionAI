@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 from starlette.testclient import TestClient
 
+from app.core.authorization import PermissionDeniedException
 from app.core.exceptions import ValidationException
 from app.core.security import generate_invitation_token
 from app.modules.tenancy import services
@@ -30,6 +31,37 @@ from tests.tenancy_helpers import (
 )
 
 
+def grantor_results(org_id, user_id, role=MemberRole.OWNER.value, status="ACTIVE"):
+    return [
+        create_mock_result(scalar=create_mock_organization(org_id=org_id)),
+        create_mock_result(scalar=user_id),
+        create_mock_result(scalar=create_mock_membership(org_id, user_id, role, status)),
+    ]
+
+
+def invitation_results(invite, *, grantor_status="ACTIVE"):
+    discovery = create_mock_result()
+    discovery.one_or_none.return_value = (
+        invite.id,
+        invite.organization_id,
+        invite.email,
+        invite.invited_by,
+        invite.role,
+    )
+    organization, user, membership = grantor_results(
+        invite.organization_id, invite.invited_by, status=grantor_status
+    )
+    return [
+        discovery,
+        organization,
+        create_mock_result(scalar=invite),
+        create_mock_result(),
+        user,
+        membership,
+        create_mock_result(scalar=None),
+    ]
+
+
 @pytest.mark.asyncio
 async def test_create_invitation_service():
     """Verifies that create_invitation returns invitation record with raw token and hashes stored token."""
@@ -39,6 +71,7 @@ async def test_create_invitation_service():
 
     # Mock no existing user and no pending invitation
     db.execute.side_effect = [
+        *grantor_results(org_id, user.id),
         create_mock_result(scalar=None),  # existing user check
         create_mock_result(scalar=None),  # pending invitation check
     ]
@@ -77,6 +110,7 @@ async def test_create_invitation_duplicate_pending_rejected():
     # 1. user check -> None
     # 2. pending invitation check -> existing_invite
     db.execute.side_effect = [
+        *grantor_results(org_id, user.id),
         create_mock_result(scalar=None),
         create_mock_result(scalar=existing_invite),
     ]
@@ -102,6 +136,7 @@ async def test_create_invitation_already_active_member_rejected():
     # 1. user lookup -> existing_user
     # 2. active membership check -> active_membership
     db.execute.side_effect = [
+        *grantor_results(org_id, user.id),
         create_mock_result(scalar=existing_user),
         create_mock_result(scalar=active_membership),
     ]
@@ -134,12 +169,7 @@ async def test_accept_invitation_success():
     )
 
     db = create_mock_db_session()
-    # Find invitation, bind its verified organization, then check existing membership.
-    db.execute.side_effect = [
-        create_mock_result(scalar=invite),
-        create_mock_result(),
-        create_mock_result(scalar=None),
-    ]
+    db.execute.side_effect = invitation_results(invite)
 
     membership = await services.accept_invitation(db, raw_token, user)
 
@@ -169,7 +199,8 @@ async def test_accept_invitation_expired_fails():
     )
 
     db = create_mock_db_session()
-    db.execute.return_value = create_mock_result(scalar=expired_invite)
+    expired_invite.id = uuid.uuid4()
+    db.execute.side_effect = invitation_results(expired_invite)
 
     with pytest.raises(ValidationException, match="invitation has expired"):
         await services.accept_invitation(db, raw_token, user)
@@ -184,7 +215,12 @@ async def test_update_member_role_service():
     mem = create_mock_membership(org_id, target_user_id, role=MemberRole.MEMBER.value)
 
     db = create_mock_db_session()
-    db.execute.return_value = create_mock_result(scalar=mem)
+    db.execute.side_effect = [
+        *grantor_results(org_id, user.id),
+        create_mock_result(scalar=mem),
+        create_mock_result(),
+        create_mock_result(),
+    ]
 
     updated = await services.update_member_role(
         db, org_id, target_user_id, MemberRole.ADMIN.value, user
@@ -202,11 +238,63 @@ async def test_remove_member_service():
     mem = create_mock_membership(org_id, target_user_id, role=MemberRole.MEMBER.value)
 
     db = create_mock_db_session()
-    db.execute.return_value = create_mock_result(scalar=mem)
+    db.execute.side_effect = [
+        *grantor_results(org_id, user.id),
+        create_mock_result(scalar=mem),
+        create_mock_result(),
+        create_mock_result(),
+    ]
 
     await services.remove_member(db, org_id, target_user_id, user)
     assert mem.status == MembershipStatus.REVOKED.value
     assert db.commit.called
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", [MemberRole.OWNER.value, "UNKNOWN"])
+async def test_unassignable_roles_do_not_change_membership_or_create_invite(role: str):
+    actor = create_mock_user()
+    org_id = uuid.uuid4()
+    target = create_mock_membership(org_id, uuid.uuid4(), MemberRole.MEMBER.value)
+    db = create_mock_db_session()
+    db.execute.side_effect = [*grantor_results(org_id, actor.id), create_mock_result(scalar=target)]
+    with pytest.raises(ValidationException):
+        await services.update_member_role(db, org_id, target.user_id, role, actor)
+    assert target.role == MemberRole.MEMBER.value
+    db.commit.assert_not_awaited()
+
+    db.execute.side_effect = grantor_results(org_id, actor.id)
+    with pytest.raises(ValidationException):
+        await services.create_invitation(
+            db, org_id, InvitationCreateDTO(email="new@example.com", role=role), actor
+        )
+    db.add.assert_not_called()
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_accept_invitation_requires_current_grantor():
+    user = create_mock_user()
+    raw_token, token_hash = generate_invitation_token()
+    invite = OrganizationInvitation(
+        id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        invited_by=uuid.uuid4(),
+        email=user.email,
+        role=MemberRole.MEMBER.value,
+        status=InvitationStatus.PENDING.value,
+        token_hash=token_hash,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+    )
+    db = create_mock_db_session()
+    db.execute.side_effect = invitation_results(
+        invite, grantor_status=MembershipStatus.REVOKED.value
+    )
+    with pytest.raises(PermissionDeniedException):
+        await services.accept_invitation(db, raw_token, user)
+    assert invite.status == InvitationStatus.PENDING.value
+    db.add.assert_not_called()
+    db.commit.assert_not_awaited()
 
 
 def test_membership_and_invitation_api():

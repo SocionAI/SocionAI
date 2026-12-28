@@ -52,7 +52,7 @@ from app.modules.ai_engine.ports import (
     AiVideoGenerationResponse,
 )
 
-logger = get_logger("damco.ai_engine.gateway")
+logger = get_logger("SocionAI.ai_engine.gateway")
 
 _ADAPTERS: dict[str, AiProviderAdapterPort] = {
     "gemini": GeminiAiAdapter(),
@@ -318,10 +318,10 @@ DEFAULT_SYSTEM_PROMPTS: tuple[dict[str, Any], ...] = tuple(
         "template_key": f"default_{cat.value.lower()}",
         "name": f"Default {cat.value.replace('_', ' ').title()}",
         "category": cat.value,
-        "description": f"Built-in DAMCO template for {cat.value.replace('_', ' ').lower()}.",
+        "description": f"Built-in SocionAI template for {cat.value.replace('_', ' ').lower()}.",
         "system_instructions": (
             "You are a brand-governed marketing copywriter assistant. Strictly adhere to verified customer "
-            "business facts, highlight unverified factual claims clearly, never confuse DAMCO branding with the customer's "
+            "business facts, highlight unverified factual claims clearly, never confuse SocionAI branding with the customer's "
             "brand, and never invent certifications, discounts, or prices."
         ),
         "user_prompt_template": "Create {category} content for platform {platform} about {topic} tailored to {audience}.",
@@ -519,7 +519,7 @@ def compute_verified_cost_usd(
 async def _is_provider_circuit_open(provider_key: str) -> bool:
     try:
         redis_client = get_redis_client()
-        val = await redis_client.get(f"damco:ai:circuit:{provider_key}")
+        val = await redis_client.get(f"SocionAI:ai:circuit:{provider_key}")
         return val == "OPEN"
     except Exception:
         return False
@@ -528,8 +528,8 @@ async def _is_provider_circuit_open(provider_key: str) -> bool:
 async def _record_provider_outcome(provider_key: str, *, success: bool) -> None:
     try:
         redis_client = get_redis_client()
-        fail_key = f"damco:ai:failures:{provider_key}"
-        circ_key = f"damco:ai:circuit:{provider_key}"
+        fail_key = f"SocionAI:ai:failures:{provider_key}"
+        circ_key = f"SocionAI:ai:circuit:{provider_key}"
         if success:
             await redis_client.delete(fail_key, circ_key)
         else:

@@ -1,1 +1,1 @@
-export { default } from "@damco/config/eslint.library.mjs";
+export { default } from "@socion/config/eslint.library.mjs";

@@ -111,8 +111,9 @@ class VoiceAiInteractionCreateDTO(BaseModel):
     ivr_queue_id: uuid.UUID | None = None
     caller_number_masked: str = Field(min_length=4, max_length=32)
     recording_consent_granted: bool = False
+    consent_reference: str | None = Field(default=None, min_length=3, max_length=500)
     transcript: str = ""
-    sentiment: str = Field(default="NEUTRAL", max_length=32)
+    sentiment: str = Field(default="UNKNOWN", max_length=32)
 
 
 class VoiceAiInteractionResponseDTO(_OrmSchema):
@@ -121,6 +122,7 @@ class VoiceAiInteractionResponseDTO(_OrmSchema):
     ivr_queue_id: uuid.UUID | None
     caller_number_masked: str
     recording_consent_granted: bool
+    consent_evidence_json: dict[str, Any] = Field(default_factory=dict)
     transcript: str
     sentiment: str
     status: str

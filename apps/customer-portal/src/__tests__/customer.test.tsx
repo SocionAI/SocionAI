@@ -8,8 +8,8 @@ import { MetaSocialPanel } from "@/components/MetaSocialPanel";
 import { XSocialPanel } from "@/components/XSocialPanel";
 import { useCustomerSessionStore } from "@/store/session";
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: vi.fn(async (path: string) => {
@@ -255,7 +255,7 @@ describe("Customer Portal Session Store & GBP Panel", () => {
     });
 
     expect(container.textContent).toContain("LinkedIn Professional & Organization Command Center");
-    expect(container.textContent).toContain("LinkedIn Post Composer & DAMCO Scheduler");
+    expect(container.textContent).toContain("LinkedIn Post Composer & SocionAI Scheduler");
     expect(container.textContent).toContain("Comments & Manual Moderation");
 
     await act(async () => {

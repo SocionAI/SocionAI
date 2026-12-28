@@ -1,4 +1,4 @@
-import type { PaginatedResponse, PaginationMeta, UserMeData } from "@damco/ts-types";
+import type { PaginatedResponse, PaginationMeta, UserMeData } from "@socion/ts-types";
 
 export interface StandardEnvelope<T> {
   success: boolean;

@@ -3,7 +3,7 @@ import type {
   AutomationGraphDTO,
   AutomationNodeDTO,
   AutomationNodeType,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 
 export const automationNodeTypes: AutomationNodeType[] = [
   "TRIGGER",

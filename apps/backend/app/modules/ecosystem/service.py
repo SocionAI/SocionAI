@@ -177,11 +177,25 @@ async def create_voice_interaction(
         raise ValidationException(
             "Voice AI transcript storage is blocked until recording_consent_granted=true."
         )
+    reference = (dto.consent_reference or "").strip()
+    if dto.recording_consent_granted and len(reference) < 3:
+        raise ValidationException("Add a documented consent reference before storing a transcript.")
+    evidence = (
+        {
+            "reference": reference,
+            "recorded_by_user_id": str(ctx.user.id),
+            "recorded_at": datetime.now(timezone.utc).isoformat(),
+            "verification_status": "USER_DECLARED",
+        }
+        if dto.recording_consent_granted
+        else {}
+    )
     row = VoiceAiInteraction(
         organization_id=ctx.organization.id,
         tenant_id=ctx.organization.id,
         status="COMPLETED",
-        **dto.model_dump(),
+        **dto.model_dump(exclude={"consent_reference"}),
+        consent_evidence_json=evidence,
     )
     return await _persist(db, row)
 

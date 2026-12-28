@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { MetricAvailabilityStatus, MetricCardDTO, TimeSeriesPointDTO } from "@damco/ts-types";
+import type { MetricAvailabilityStatus, MetricCardDTO, TimeSeriesPointDTO } from "@socion/ts-types";
 
 const AVAILABILITY_META: Record<
   MetricAvailabilityStatus,
@@ -91,8 +91,8 @@ export function AnalyticsMetricCard({ card, onSelect }: AnalyticsMetricCardProps
             }
           : undefined
       }
-      className={`rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 shadow-sm transition dark:border-[#2E2720] dark:bg-[#181410] ${
-        onSelect ? "cursor-pointer hover:border-[#E32200]" : ""
+      className={`rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 shadow-sm transition dark:border-[#334155] dark:bg-[#090D16] ${
+        onSelect ? "cursor-pointer hover:border-[#0F766E]" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -108,7 +108,7 @@ export function AnalyticsMetricCard({ card, onSelect }: AnalyticsMetricCardProps
         <p
           className={`text-2xl font-extrabold tracking-tight ${
             hasNumeric
-              ? "text-[#100D08] dark:text-white"
+              ? "text-[#0F172A] dark:text-white"
               : "text-base font-semibold text-[#6E6256] dark:text-[#B5A99C]"
           }`}
         >
@@ -193,18 +193,18 @@ export function ResponsiveTrendChart({
   return (
     <div
       data-testid={`trend-chart-${metricKey}`}
-      className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]"
+      className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-[#100D08] dark:text-white">{title}</h3>
+        <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">{title}</h3>
         <div className="flex items-center gap-4 text-xs font-semibold text-[#5C5147] dark:text-[#C5B8AA]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#E32200]" />
+            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#0F766E]" />
             Current Period
           </span>
           {showPrevious && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#FF9408]" />
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
               Previous Period
             </span>
           )}
@@ -212,7 +212,7 @@ export function ResponsiveTrendChart({
       </div>
 
       {!hasAny || points.length === 0 ? (
-        <div className="flex h-36 items-center justify-center rounded-[6px] border border-dashed border-[#E5DDD2] text-xs text-[#6E6256] dark:border-[#2E2720] dark:text-[#B5A99C]">
+        <div className="flex h-36 items-center justify-center rounded-[6px] border border-dashed border-[#CBD5E1] text-xs text-[#6E6256] dark:border-[#334155] dark:text-[#B5A99C]">
           No synchronized time-series data for this metric in the selected period.
         </div>
       ) : (
@@ -250,7 +250,7 @@ export function ResponsiveTrendChart({
           {showPrevious && prevVals.length > 0 && (
             <polyline
               fill="none"
-              stroke="#FF9408"
+              stroke="#F59E0B"
               strokeWidth="2"
               strokeDasharray="4 4"
               points={buildPolyline(prevVals)}
@@ -258,7 +258,7 @@ export function ResponsiveTrendChart({
           )}
           <polyline
             fill="none"
-            stroke="#E32200"
+            stroke="#0F766E"
             strokeWidth="2.5"
             points={buildPolyline(curVals)}
           />
@@ -309,8 +309,8 @@ export function BreakdownBarChart({
   const maxVal = Math.max(1, ...validNums);
 
   return (
-    <div className="rounded-[10px] border border-[#E5DDD2] bg-[#FFFFFF] p-4 dark:border-[#2E2720] dark:bg-[#181410]">
-      <h3 className="mb-3 text-sm font-bold text-[#100D08] dark:text-white">{title}</h3>
+    <div className="rounded-[10px] border border-[#CBD5E1] bg-[#FFFFFF] p-4 dark:border-[#334155] dark:bg-[#090D16]">
+      <h3 className="mb-3 text-sm font-bold text-[#0F172A] dark:text-white">{title}</h3>
       {items.length === 0 ? (
         <p className="text-xs text-[#6E6256] dark:text-[#B5A99C]">No comparison rows available.</p>
       ) : (
@@ -323,7 +323,7 @@ export function BreakdownBarChart({
             return (
               <div key={item.label}>
                 <div className="mb-1 flex items-center justify-between text-xs font-semibold">
-                  <span className="truncate text-[#100D08] dark:text-white">{item.label}</span>
+                  <span className="truncate text-[#0F172A] dark:text-white">{item.label}</span>
                   <span className="text-[#5C5147] dark:text-[#C5B8AA]">
                     {item.value !== null && item.value !== undefined
                       ? formatAnalyticsValue(item.value, unit)
@@ -331,10 +331,10 @@ export function BreakdownBarChart({
                     {item.secondaryLabel ? ` · ${item.secondaryLabel}` : ""}
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#FBEEDB] dark:bg-[#26201A]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F0FDFA] dark:bg-[#1E293B]">
                   {pct > 0 && (
                     <div
-                      className="h-full rounded-full bg-[#E32200]"
+                      className="h-full rounded-full bg-[#0F766E]"
                       style={{ width: `${pct}%` }}
                     />
                   )}

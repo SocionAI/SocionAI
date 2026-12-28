@@ -34,8 +34,8 @@ export function KpiStatCard({
 }: KpiStatCardProps): React.ReactElement {
   const surfaceClass =
     tone === "surface"
-      ? "border-[#E5DDD5] bg-white dark:border-[#3A322C] dark:bg-[#100D08]"
-      : "border-[#E5DDD5] bg-[#FAF8F5] dark:border-[#3A322C] dark:bg-[#1E1813]";
+      ? "border-[#CBD5E1] bg-white dark:border-[#334155] dark:bg-[#0F172A]"
+      : "border-[#CBD5E1] bg-[#F8FAFC] dark:border-[#334155] dark:bg-[#111827]";
 
   return (
     <div
@@ -47,7 +47,7 @@ export function KpiStatCard({
           {icon ? (
             <span
               aria-hidden="true"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#E32200]/10 text-[#E32200] dark:bg-[#E32200]/20 dark:text-[#FF9408]"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#0F766E]/20 dark:text-[#F59E0B]"
             >
               {icon}
             </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Code2, Search, Workflow } from "lucide-react";
 import React, { useState } from "react";
@@ -30,6 +30,7 @@ interface SearchDocDTO {
 
 export function EcosystemHubPanel(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
   const [appName, setAppName] = useState("");
@@ -38,22 +39,22 @@ export function EcosystemHubPanel(): React.ReactElement {
   const [notice, setNotice] = useState<string | null>(null);
 
   const appsQuery = useQuery({
-    queryKey: ["cust-eco-apps", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["cust-eco-apps", user?.id],
+    enabled: Boolean(user),
     queryFn: async () =>
       (await apiRequest<DeveloperAppDTO[]>("/api/v1/ecosystem/developer/apps", { accessToken })).data,
   });
 
   const wfQuery = useQuery({
-    queryKey: ["cust-eco-workflows", accessToken],
-    enabled: Boolean(accessToken),
+    queryKey: ["cust-eco-workflows", user?.id],
+    enabled: Boolean(user),
     queryFn: async () =>
       (await apiRequest<VisualWorkflowDTO[]>("/api/v1/ecosystem/workflows", { accessToken })).data,
   });
 
   const searchQuery = useQuery({
-    queryKey: ["cust-eco-search", accessToken, searchQ],
-    enabled: Boolean(accessToken),
+    queryKey: ["cust-eco-search", user?.id, searchQ],
+    enabled: Boolean(user),
     queryFn: async () =>
       (
         await apiRequest<SearchDocDTO[]>(
@@ -98,16 +99,16 @@ export function EcosystemHubPanel(): React.ReactElement {
   return (
     <div className="space-y-4 pt-4">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
           Ecosystem, Low-Code & Enterprise Search
         </p>
-        <h3 className="text-base font-bold text-[#100D08] dark:text-white">
+        <h3 className="text-base font-bold text-[var(--brand-ink)] dark:text-white">
           Developer Apps, Visual Workflows & Global Search
         </h3>
       </div>
 
       {notice && (
-        <div className="rounded-[6px] border border-[#E32200]/30 bg-[#E32200]/5 px-3 py-2 text-xs font-medium text-[#100D08] dark:text-white">
+        <div className="rounded-[6px] border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 px-3 py-2 text-xs font-medium text-[var(--brand-ink)] dark:text-white">
           {notice}
         </div>
       )}
@@ -128,23 +129,25 @@ export function EcosystemHubPanel(): React.ReactElement {
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
                 placeholder="New OAuth app name..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs text-[#100D08] outline-none focus:border-[#E32200] dark:border-white/15 dark:text-white"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs text-[var(--brand-ink)] outline-none focus:border-[var(--brand-primary)] dark:border-white/15 dark:text-white"
               />
-              <button
+              <Button
                 type="submit"
-                disabled={!appName.trim() || createAppMutation.isPending}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                disabled={!appName.trim()}
+                loading={createAppMutation.isPending}
+                loadingLabel="Creating"
+                icon={<Code2 />}
+                size="sm"
               >
-                <Code2 className="h-3.5 w-3.5" />
                 Create
-              </button>
+              </Button>
             </form>
             <div className="max-h-44 space-y-1.5 overflow-y-auto">
               {(appsQuery.data ?? []).map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
+                <div key={a.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{a.name}</p>
-                    <p className="truncate text-[11px] text-[#6B6560]">{a.client_id}</p>
+                    <p className="truncate text-[11px] text-[#475569]">{a.client_id}</p>
                   </div>
                   <StatusBadge status={a.status} />
                 </div>
@@ -168,23 +171,25 @@ export function EcosystemHubPanel(): React.ReactElement {
                 value={wfName}
                 onChange={(e) => setWfName(e.target.value)}
                 placeholder="Workflow name..."
-                className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs text-[#100D08] outline-none focus:border-[#E32200] dark:border-white/15 dark:text-white"
+                className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs text-[var(--brand-ink)] outline-none focus:border-[var(--brand-primary)] dark:border-white/15 dark:text-white"
               />
-              <button
+              <Button
                 type="submit"
-                disabled={!wfName.trim() || createWfMutation.isPending}
-                className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                disabled={!wfName.trim()}
+                loading={createWfMutation.isPending}
+                loadingLabel="Adding"
+                icon={<Workflow />}
+                size="sm"
               >
-                <Workflow className="h-3.5 w-3.5" />
                 Add
-              </button>
+              </Button>
             </form>
             <div className="max-h-44 space-y-1.5 overflow-y-auto">
               {(wfQuery.data ?? []).map((w) => (
-                <div key={w.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
+                <div key={w.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{w.name}</p>
-                    <p className="text-[11px] text-[#6B6560]">{w.trigger_type}</p>
+                    <p className="text-[11px] text-[#475569]">{w.trigger_type}</p>
                   </div>
                   <StatusBadge status={w.is_active ? "ACTIVE" : "PAUSED"} />
                 </div>
@@ -196,23 +201,23 @@ export function EcosystemHubPanel(): React.ReactElement {
         <PulseCard title="Enterprise Global Search" eyebrow="SEARCH INDEX">
           <div className="space-y-3">
             <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#6B6560]" />
+              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#475569]" />
               <input
                 type="text"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
                 placeholder="Search indexed workspace docs..."
-                className="w-full rounded-[6px] border border-[#100D08]/15 bg-transparent py-1.5 pl-8 pr-2.5 text-xs text-[#100D08] outline-none focus:border-[#E32200] dark:border-white/15 dark:text-white"
+                className="w-full rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent py-1.5 pl-8 pr-2.5 text-xs text-[var(--brand-ink)] outline-none focus:border-[var(--brand-primary)] dark:border-white/15 dark:text-white"
               />
             </div>
             <div className="max-h-44 space-y-1.5 overflow-y-auto">
               {(searchQuery.data ?? []).length === 0 ? (
-                <p className="text-xs text-[#6B6560]">No matching indexed documents.</p>
+                <p className="text-xs text-[#475569]">No matching indexed documents.</p>
               ) : (
                 (searchQuery.data ?? []).map((d) => (
-                  <div key={d.id} className="rounded border border-[#100D08]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
+                  <div key={d.id} className="rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 text-xs dark:border-white/10">
                     <p className="truncate font-semibold">{d.title}</p>
-                    <p className="truncate text-[11px] text-[#6B6560]">{d.entity_type} · {d.snippet}</p>
+                    <p className="truncate text-[11px] text-[#475569]">{d.entity_type} · {d.snippet}</p>
                   </div>
                 ))
               )}

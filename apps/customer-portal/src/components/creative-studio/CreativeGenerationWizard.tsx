@@ -10,8 +10,9 @@ import type {
   CreativeDocumentDTO,
   CreativeProjectDTO,
   PlatformFormatSpecDTO,
-} from "@damco/ts-types";
-import { ApiClientError, PulseCard, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { ApiClientError, Button, PulseCard, apiRequest } from "@socion/ui";
+import { Sparkles, Wand2 } from "lucide-react";
 import Image from "next/image";
 import React, { useState } from "react";
 
@@ -230,8 +231,8 @@ export function CreativeGenerationWizard({
             onClick={() => setStep(item.n)}
             className={`min-h-10 rounded-md px-3 text-xs font-bold ${
               step === item.n
-                ? "bg-[#E32200] text-white"
-                : "bg-[#FBEEDB] text-[#100D08] dark:bg-[#26201A] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-[#F0FDFA] text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white"
             }`}
           >
             {item.label}
@@ -257,7 +258,7 @@ export function CreativeGenerationWizard({
             <select
               value={activeBizId}
               onChange={(e) => setBusinessId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -271,7 +272,7 @@ export function CreativeGenerationWizard({
             <select
               value={guidelineId}
               onChange={(e) => setGuidelineId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">Default Business Brand Profile</option>
               {guidelines.map((g) => (
@@ -286,7 +287,7 @@ export function CreativeGenerationWizard({
             <select
               value={creativeCategory}
               onChange={(e) => setCreativeCategory(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {CREATIVE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -300,7 +301,7 @@ export function CreativeGenerationWizard({
             <select
               value={formatKey}
               onChange={(e) => setFormatKey(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {formats.map((f) => (
                 <option key={f.format_key} value={f.format_key}>
@@ -326,7 +327,7 @@ export function CreativeGenerationWizard({
                   max={8192}
                   value={customWidth}
                   onChange={(e) => setCustomWidth(Number(e.target.value) || 1080)}
-                  className="min-h-9 w-24 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                  className="min-h-9 w-24 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                 />
                 <span>×</span>
                 <input
@@ -335,7 +336,7 @@ export function CreativeGenerationWizard({
                   max={8192}
                   value={customHeight}
                   onChange={(e) => setCustomHeight(Number(e.target.value) || 1080)}
-                  className="min-h-9 w-24 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                  className="min-h-9 w-24 rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
                 />
               </div>
             )}
@@ -345,7 +346,7 @@ export function CreativeGenerationWizard({
             <select
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">None</option>
               {projects.map((p) => (
@@ -360,7 +361,7 @@ export function CreativeGenerationWizard({
             <select
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               <option value="">None</option>
               {campaigns.map((c) => (
@@ -381,7 +382,7 @@ export function CreativeGenerationWizard({
               <input
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -389,7 +390,7 @@ export function CreativeGenerationWizard({
               <select
                 value={designStyle}
                 onChange={(e) => setDesignStyle(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               >
                 {DESIGN_STYLES.map((s) => (
                   <option key={s} value={s}>
@@ -405,25 +406,27 @@ export function CreativeGenerationWizard({
               rows={3}
               value={brief}
               onChange={(e) => setBrief(e.target.value)}
-              className="mt-1 w-full rounded border border-black/15 p-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 w-full rounded border border-black/15 p-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             />
           </label>
-          <button
-            type="button"
-            disabled={busy}
+          <Button
+            loading={busy}
+            loadingLabel="Improving brief"
             onClick={() => void handleGetRecommendations()}
-            className="min-h-10 rounded bg-[#100D08] px-4 font-bold text-white dark:bg-white dark:text-[#100D08]"
+            icon={<Wand2 />}
+            variant="dark"
+            fullWidth
           >
             AI Improve Brief & Recommend Concepts
-          </button>
+          </Button>
           {recs && (
-            <div className="space-y-2 rounded border border-black/10 bg-[#FBEEDB] p-3 dark:border-white/15 dark:bg-[#26201A]">
+            <div className="space-y-2 rounded border border-black/10 bg-[#F0FDFA] p-3 dark:border-white/15 dark:bg-[#1E293B]">
               <p>
                 <strong>Improved Brief:</strong> {recs.improved_brief}{" "}
                 <button
                   type="button"
                   onClick={() => setBrief(recs.improved_brief)}
-                  className="font-bold text-[#E32200] underline"
+                  className="font-bold text-[var(--brand-primary)] underline"
                 >
                   Apply
                 </button>
@@ -439,7 +442,7 @@ export function CreativeGenerationWizard({
                       key={h}
                       type="button"
                       onClick={() => setHeadlineOverride(h)}
-                      className="rounded border border-black/15 bg-white px-2 py-0.5 text-[11px] dark:bg-[#100D08]"
+                      className="rounded border border-black/15 bg-white px-2 py-0.5 text-[11px] dark:bg-[var(--brand-ink)]"
                     >
                       Use: {h}
                     </button>
@@ -454,7 +457,7 @@ export function CreativeGenerationWizard({
                       key={c}
                       type="button"
                       onClick={() => setCtaOverride(c)}
-                      className="rounded border border-black/15 bg-white px-2 py-0.5 text-[11px] dark:bg-[#100D08]"
+                      className="rounded border border-black/15 bg-white px-2 py-0.5 text-[11px] dark:bg-[var(--brand-ink)]"
                     >
                       Use: {c}
                     </button>
@@ -495,7 +498,7 @@ export function CreativeGenerationWizard({
                 value={headlineOverride}
                 onChange={(e) => setHeadlineOverride(e.target.value)}
                 placeholder="Auto-generated if blank"
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -504,7 +507,7 @@ export function CreativeGenerationWizard({
                 value={bodyOverride}
                 onChange={(e) => setBodyOverride(e.target.value)}
                 placeholder="Auto-generated if blank"
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
             <label className="block">
@@ -512,7 +515,7 @@ export function CreativeGenerationWizard({
               <input
                 value={ctaOverride}
                 onChange={(e) => setCtaOverride(e.target.value)}
-                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+                className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
               />
             </label>
           </div>
@@ -526,7 +529,7 @@ export function CreativeGenerationWizard({
             <select
               value={selectedModelKey}
               onChange={(e) => setSelectedModelKey(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[#100D08]"
+              className="mt-1 min-h-10 w-full rounded border border-black/15 px-2 dark:border-white/20 dark:bg-[var(--brand-ink)]"
             >
               {capableImageModels.map((m) => (
                 <option key={`${m.provider_key}-${m.model_key}`} value={m.model_key}>
@@ -554,14 +557,16 @@ export function CreativeGenerationWizard({
               Save Generated Visual to Media Library
             </label>
           </div>
-          <button
-            type="button"
-            disabled={busy || !activeBizId}
+          <Button
+            loading={busy}
+            loadingLabel="Generating creative"
+            disabled={!activeBizId}
             onClick={() => void handleGenerate()}
-            className="min-h-10 rounded bg-[#E32200] px-5 font-bold text-white"
+            icon={<Sparkles />}
+            fullWidth
           >
             {busy ? "Generating Creative..." : "Generate Creative Design"}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -592,7 +597,7 @@ export function CreativeGenerationWizard({
                 <button
                   type="button"
                   onClick={() => onCreativeCreated(generatedDoc)}
-                  className="min-h-10 rounded bg-[#E32200] px-4 font-bold text-white"
+                  className="min-h-10 rounded bg-[var(--brand-primary)] px-4 font-bold text-white"
                 >
                   Edit in Visual Editor
                 </button>
@@ -608,7 +613,7 @@ export function CreativeGenerationWizard({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSubmitApproval()}
-                  className="min-h-10 rounded bg-[#100D08] px-4 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                  className="min-h-10 rounded bg-[var(--brand-ink)] px-4 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                 >
                   Submit for Approval
                 </button>

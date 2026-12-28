@@ -1,4 +1,6 @@
-import type { PaginatedResponse, PaginationMeta } from "@damco/ts-types";
+"use client";
+
+import type { PaginatedResponse, PaginationMeta } from "@socion/ts-types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { paginatedRequest, type RequestOptions } from "../api-client";
 import { useTableState, type UseTableStateOptions, type UseTableStateResult } from "./useTableState";

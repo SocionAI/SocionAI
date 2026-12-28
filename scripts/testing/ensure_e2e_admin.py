@@ -49,7 +49,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
             await db.flush()
             org = Organization(
                 id=uuid.uuid4(),
-                name="DAMCO Platform Administration",
+                name="SocionAI Platform Administration",
                 org_type="ENTERPRISE",
                 primary_email=email,
                 status="ACTIVE",
@@ -85,7 +85,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
         if not mem:
             org = Organization(
                 id=uuid.uuid4(),
-                name="DAMCO Platform Administration",
+                name="SocionAI Platform Administration",
                 org_type="ENTERPRISE",
                 primary_email=email,
                 status="ACTIVE",
@@ -109,7 +109,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
 
 
 def main() -> None:
-    email = sys.argv[1] if len(sys.argv) > 1 else "admin@damco.example.com"
+    email = sys.argv[1] if len(sys.argv) > 1 else "admin@socionai.example.com"
     password = sys.argv[2] if len(sys.argv) > 2 else "AdminPass123!"
     result = asyncio.run(ensure_admin(email, password))
     print(json.dumps(result))

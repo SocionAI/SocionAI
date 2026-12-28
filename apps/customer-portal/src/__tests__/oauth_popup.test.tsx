@@ -1,6 +1,6 @@
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
-import type { ConnectionsOverviewDTO } from "@damco/ts-types";
+import type { ConnectionsOverviewDTO } from "@socion/ts-types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,7 +11,7 @@ import { rememberPendingOAuth } from "../utils/oauth-return";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const { mockApiRequest } = vi.hoisted(() => ({ mockApiRequest: vi.fn() }));
-vi.mock("@damco/ui", async (importOriginal) => ({ ...await importOriginal<typeof import("@damco/ui")>(), apiRequest: mockApiRequest }));
+vi.mock("@socion/ui", async (importOriginal) => ({ ...await importOriginal<typeof import("@socion/ui")>(), apiRequest: mockApiRequest }));
 
 const overviewKey = ["integrations-overview", "org-1", "", "user-1"];
 const state = "popup_pending_state_nonce_123456";
@@ -114,8 +114,8 @@ describe("OAuth authorization window", () => {
     await renderHub();
     await clickConnect();
     expect(authorizeCalls()).toHaveLength(0);
-    expect(container.textContent).toContain("Allow popups for GBS AI");
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Allow popups for GBS AI");
+    expect(container.textContent).toContain("Allow popups for SocionAI");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Allow popups for SocionAI");
     expect(container.textContent).not.toContain("Opened OAuth authorization");
     expect(container.querySelector<HTMLButtonElement>('[data-testid="hub-connect-facebook"]')?.disabled).toBe(false);
   });
@@ -137,9 +137,11 @@ describe("OAuth authorization window", () => {
     });
     await clickConnect();
     expect(blank.navigation).not.toHaveBeenCalled();
-    await act(async () => { pending.resolve(authorizationResponse()); });
-    await vi.waitFor(() => expect(blank.navigation).toHaveBeenCalledWith(authorizationUrl));
-    expect(Object.keys(localStorage).some((key) => key.startsWith("gbs-ai:oauth-pending:"))).toBe(true);
+    await act(async () => {
+      pending.resolve(authorizationResponse());
+      await vi.waitFor(() => expect(blank.navigation).toHaveBeenCalledWith(authorizationUrl));
+    });
+    expect(Object.keys(localStorage).some((key) => key.startsWith("socion-ai:oauth-pending:"))).toBe(true);
     expect(container.textContent).toContain("Opened OAuth authorization for Facebook");
     expect(container.querySelector('[role="status"]')?.textContent).toContain("Opened OAuth authorization for Facebook");
     act(() => root?.unmount());
@@ -233,8 +235,10 @@ describe("OAuth authorization window", () => {
     const originalKeys = Object.keys(localStorage);
     mockApiRequest.mockResolvedValue(authorizationResponse());
     await clickConnect();
-    await vi.waitFor(() => expect(blank.close).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() => expect(Object.keys(localStorage)).toEqual(originalKeys));
+    await act(async () => {
+      await vi.waitFor(() => expect(blank.close).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(Object.keys(localStorage)).toEqual(originalKeys));
+    });
     expect(container.textContent).not.toContain("Opened OAuth authorization");
   });
 });

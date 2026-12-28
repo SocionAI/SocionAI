@@ -2,7 +2,7 @@ import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
 export default function PartnerTermsPage() {
   return (
-    <PublicComplianceLayout title="Partner & Vendor Terms of Service" eyebrow="Partner Legal">
+    <PublicComplianceLayout title="SocionAI for Partners Terms of Service" eyebrow="Partner Legal">
       <section className="space-y-2">
         <h2 className="text-lg font-bold">1. Partner Onboarding &amp; KYC</h2>
         <p>

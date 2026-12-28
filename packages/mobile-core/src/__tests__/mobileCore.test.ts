@@ -1,8 +1,40 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MobileApiError, mobileApiRequest } from "../apiClient";
+vi.mock("react-native", () => ({
+  ActivityIndicator: "ActivityIndicator",
+  BackHandler: { addEventListener: () => ({ remove: () => {} }) },
+  KeyboardAvoidingView: "KeyboardAvoidingView",
+  Linking: { openURL: vi.fn() },
+  Platform: { OS: "ios" },
+  SafeAreaView: "SafeAreaView",
+  ScrollView: "ScrollView",
+  StyleSheet: { create: <T extends Record<string, unknown>>(s: T) => s },
+  Text: "Text",
+  TextInput: "TextInput",
+  TouchableOpacity: "TouchableOpacity",
+  View: "View",
+}));
+import {
+  MobileApiError,
+  configureMobileAuthRefresh,
+  mobileApiRequest,
+} from "../apiClient";
 import { fetchMobileCaptchaChallenge, loginMobileUser } from "../authHelpers";
+import {
+  clearOfflineQueue,
+  enqueueOfflineMutation,
+  flushOfflineQueue,
+  loadOfflineQueue,
+} from "../offlineQueue";
+import { getSocionTheme } from "../theme/socionTheme";
+import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
+import {
+  clearStoredMobileSession,
+  getStoredMobileSession,
+  saveStoredMobileSession,
+  setMobileSecureStorageAdapter,
+} from "../secureSession";
 
-describe("@damco/mobile-core", () => {
+describe("@socion/mobile-core", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -66,5 +98,157 @@ describe("@damco/mobile-core", () => {
       expect(err).toBeInstanceOf(MobileApiError);
       expect((err as MobileApiError).code).toBe("NETWORK_OFFLINE");
     }
+  });
+
+  it("attaches Idempotency-Key automatically on POST mutations", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { ok: true } }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await mobileApiRequest("http://localhost:8000", "/api/v1/publishing/posts", {
+      method: "POST",
+      accessToken: "tok-1",
+      body: { caption: "Hello" },
+    });
+
+    const init = (fetchMock.mock.calls[0] as unknown[] | undefined)?.[1] as {
+      headers?: Record<string, string>;
+    };
+    expect(init?.headers?.["Idempotency-Key"]).toBeTruthy();
+  });
+
+  it("refreshes expired access token on 401 and retries original request once", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: "TOKEN_EXPIRED", message: "Expired" } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { items: ["post-1"] } }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const refreshSpy = vi.fn(async () => "fresh-token");
+    configureMobileAuthRefresh(refreshSpy);
+
+    const res = await mobileApiRequest<{ items: string[] }>(
+      "http://localhost:8000",
+      "/api/v1/publishing/posts",
+      { accessToken: "stale-token" },
+    );
+
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(res.items).toEqual(["post-1"]);
+    const retryInit = (fetchMock.mock.calls[1] as unknown[] | undefined)?.[1] as {
+      headers?: Record<string, string>;
+    };
+    expect(retryInit?.headers?.Authorization).toBe("Bearer fresh-token");
+    configureMobileAuthRefresh(null);
+  });
+
+  it("persists, restores, and clears mobile sessions via SecureStore adapter", async () => {
+    const store = new Map<string, string>();
+    setMobileSecureStorageAdapter({
+      getItemAsync: async (k) => store.get(k) ?? null,
+      setItemAsync: async (k, v) => {
+        store.set(k, v);
+      },
+      deleteItemAsync: async (k) => {
+        store.delete(k);
+      },
+    });
+
+    const sampleSession = {
+      access_token: "acc-1",
+      refresh_token: "ref-1",
+      expires_in: 900,
+      user: {
+        id: "u-1",
+        email: "user@socionai.com",
+        full_name: "Priya",
+        is_verified: true,
+        is_platform_admin: false,
+        mfa_enabled: false,
+      },
+      default_organization_id: "org-1",
+    };
+
+    await saveStoredMobileSession("customer", sampleSession);
+    const loaded = await getStoredMobileSession("customer");
+    expect(loaded?.access_token).toBe("acc-1");
+
+    await clearStoredMobileSession("customer");
+    expect(await getStoredMobileSession("customer")).toBeNull();
+    setMobileSecureStorageAdapter(null);
+  });
+
+  it("provides SocionAI light and dark design tokens and CustomerMobileShell", () => {
+    const light = getSocionTheme("light");
+    const dark = getSocionTheme("dark");
+    expect(light.primary).toBe("#0F766E");
+    expect(light.secondary).toBe("#0D9488");
+    expect(dark.canvas).toBe("#090D16");
+    expect(typeof CustomerMobileShell).toBe("function");
+  });
+
+  it("enqueues offline mutations and flushes them when reconnected", async () => {
+    const store = new Map<string, string>();
+    setMobileSecureStorageAdapter({
+      getItemAsync: async (k) => store.get(k) ?? null,
+      setItemAsync: async (k, v) => {
+        store.set(k, v);
+      },
+      deleteItemAsync: async (k) => {
+        store.delete(k);
+      },
+    });
+    await clearOfflineQueue();
+
+    await enqueueOfflineMutation({
+      path: "/api/v1/publishing/posts",
+      method: "POST",
+      body: { content: "Offline draft" },
+      organizationId: "org-1",
+      label: "Publish post",
+    });
+    await enqueueOfflineMutation({
+      path: "/api/v1/crm/leads",
+      method: "POST",
+      body: { full_name: "Alex" },
+      organizationId: "org-1",
+      label: "Create lead",
+    });
+
+    expect(await loadOfflineQueue()).toHaveLength(2);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { id: "post-1" } }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({ error: { code: "UNAVAILABLE", message: "Retry later" } }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await flushOfflineQueue("http://localhost:8000", "acc-1");
+    expect(result.synced).toBe(1);
+    expect(result.failed).toBe(1);
+    expect(result.remaining).toHaveLength(1);
+    expect(result.remaining[0]?.attempts).toBe(1);
+
+    await clearOfflineQueue();
+    setMobileSecureStorageAdapter(null);
   });
 });

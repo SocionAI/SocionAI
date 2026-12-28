@@ -128,6 +128,15 @@ async def test_tenant_context_agency_delegation():
     assert "posts:publish" in ctx.delegated_permissions
     assert ctx.has_permission("posts:publish") is True
     assert ctx.has_permission(Permission.ORG_DELETE.value) is False
+    delegation_query = db.execute.await_args_list[2].args[0].compile()
+    sql = str(delegation_query)
+    assert (
+        "organization_memberships.organization_id = agency_client_relationships.agency_org_id"
+        in sql
+    )
+    assert "organization_memberships.user_id = agency_employee_assignments.agency_user_id" in sql
+    status_parameter = sql.split("organization_memberships.status = :", 1)[1].split()[0]
+    assert delegation_query.params[status_parameter] == MembershipStatus.ACTIVE.value
 
 
 @pytest.mark.asyncio

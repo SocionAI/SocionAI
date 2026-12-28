@@ -186,7 +186,7 @@ def render_pdf_bytes(
 ) -> bytes:
     """Build a multi-page PDF 1.4 document with Helvetica typography and valid xref table."""
     lines: list[str] = [
-        f"GBS AI - DAMCO Enterprise Analytics | {title}",
+        f"SocionAI - SocionAI Enterprise Analytics | {title}",
         subtitle,
         f"Generated UTC: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         "-" * 92,

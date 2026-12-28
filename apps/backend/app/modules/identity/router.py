@@ -2,21 +2,25 @@
 RESTful Authentication Endpoints (/api/v1/auth/*).
 """
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
 from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.exceptions import BasePlatformException
+from app.core.security import decode_access_token
 from app.core.tenancy import get_current_user
 from app.modules.identity import iam_security_service as iam_sec
 from app.modules.identity import services
 from app.modules.identity.iam_security_router import router as iam_security_router
 from app.modules.identity.models import User
 from app.modules.identity.schemas import (
+    AuthSessionCheckDTO,
     AuthSessionResponseDTO,
     RefreshTokenDTO,
     UserLoginDTO,
@@ -167,6 +171,67 @@ async def logout_endpoint(response: Response) -> StandardResponseEnvelope[dict[s
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/api/v1/auth")
     return StandardResponseEnvelope(data={"message": "Logged out successfully."})
+
+
+@router.get(
+    "/session",
+    response_model=StandardResponseEnvelope[AuthSessionCheckDTO],
+    summary="Check Cookie Session State Without 401 Noise",
+)
+async def get_session_check_endpoint(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    access_token_cookie: Annotated[str | None, Cookie(alias="access_token")] = None,
+    refresh_token_cookie: Annotated[str | None, Cookie(alias="refresh_token")] = None,
+) -> StandardResponseEnvelope[AuthSessionCheckDTO]:
+    """Returns authenticated user/orgs if valid session cookies exist, or authenticated=False."""
+    if access_token_cookie:
+        try:
+            payload = decode_access_token(access_token_cookie)
+            user_id = payload.get("sub")
+            if user_id:
+                user = (
+                    await db.execute(
+                        select(User).where(
+                            User.id == uuid.UUID(str(user_id)),
+                            User.is_deleted.is_(False),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if user and user.is_active:
+                    token_version = payload.get("tv")
+                    if token_version is not None and int(token_version) != int(
+                        getattr(user, "token_version", 1) or 1
+                    ):
+                        user = None
+                if user and user.is_active:
+                    orgs = await services.list_user_organization_summaries(db, user.id)
+                    return StandardResponseEnvelope(
+                        data=AuthSessionCheckDTO(
+                            authenticated=True,
+                            user=UserResponseDTO.model_validate(user),
+                            organizations=orgs,
+                        )
+                    )
+        except Exception:
+            pass
+
+    if refresh_token_cookie:
+        try:
+            user, orgs = await services.refresh_user_session(db, refresh_token_cookie)
+            access_token, refresh_token, _ = services.build_token_pair(user)
+            _attach_session_cookies(response, access_token, refresh_token)
+            return StandardResponseEnvelope(
+                data=AuthSessionCheckDTO(
+                    authenticated=True,
+                    user=UserResponseDTO.model_validate(user),
+                    organizations=orgs,
+                )
+            )
+        except Exception:
+            pass
+
+    return StandardResponseEnvelope(data=AuthSessionCheckDTO(authenticated=False))
 
 
 @router.get(

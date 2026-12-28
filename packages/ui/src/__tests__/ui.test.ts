@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiClient, ApiClientError, generateIdempotencyKey } from "../api-client";
 
-describe("@damco/ui ApiClient", () => {
+describe("@socion/ui ApiClient", () => {
   it("generates unique idempotency keys and injects auth and org headers on mutations", async () => {
     const k1 = generateIdempotencyKey();
     const k2 = generateIdempotencyKey();

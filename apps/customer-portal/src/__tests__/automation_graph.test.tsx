@@ -3,7 +3,7 @@ import type {
   AutomationCapabilitiesDTO,
   AutomationGraphDTO,
   AutomationNodeDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import React, { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

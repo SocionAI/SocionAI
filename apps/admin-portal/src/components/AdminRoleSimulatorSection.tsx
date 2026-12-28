@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 
@@ -85,7 +85,7 @@ export function AdminRoleSimulatorSection(): React.ReactElement {
             type="button"
             disabled={loading}
             onClick={() => void handleSimulate()}
-            className="rounded bg-[#E32200] px-3 py-1.5 font-bold text-white disabled:opacity-50"
+            className="rounded bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-white disabled:opacity-50"
           >
             {loading ? "Simulating..." : "Simulate Permissions"}
           </button>

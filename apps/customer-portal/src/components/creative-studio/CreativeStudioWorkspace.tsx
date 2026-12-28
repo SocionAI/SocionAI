@@ -14,8 +14,8 @@ import type {
   CreativeUsageDashboardDTO,
   DesignTemplateDTO,
   PlatformFormatSpecDTO,
-} from "@damco/ts-types";
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+} from "@socion/ts-types";
+import { PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { BrandAssetsAndGuidelinesView } from "./BrandAssetsAndGuidelinesView";
@@ -227,8 +227,8 @@ export function CreativeStudioWorkspace({
             onClick={() => setTab(item.id)}
             className={`min-h-10 rounded-[6px] px-3 text-xs font-bold transition ${
               tab === item.id
-                ? "bg-[#E32200] text-white"
-                : "bg-[#FBEEDB] text-[#100D08] hover:bg-[#F4DFC1] dark:bg-[#26201A] dark:text-white"
+                ? "bg-[var(--brand-primary)] text-white"
+                : "bg-[#F0FDFA] text-[var(--brand-ink)] hover:bg-[#F4DFC1] dark:bg-[#1E293B] dark:text-white"
             }`}
           >
             {item.label}
@@ -305,14 +305,14 @@ export function CreativeStudioWorkspace({
                   <button
                     type="button"
                     onClick={() => setTab("wizard")}
-                    className="min-h-10 rounded bg-[#E32200] px-4 font-bold text-white"
+                    className="min-h-10 rounded bg-[var(--brand-primary)] px-4 font-bold text-white"
                   >
                     Open AI Wizard
                   </button>
                   <button
                     type="button"
                     onClick={() => setTab("templates")}
-                    className="min-h-10 rounded bg-[#100D08] px-4 font-bold text-white dark:bg-white dark:text-[#100D08]"
+                    className="min-h-10 rounded bg-[var(--brand-ink)] px-4 font-bold text-white dark:bg-white dark:text-[var(--brand-ink)]"
                   >
                     Browse Templates
                   </button>
@@ -337,7 +337,7 @@ export function CreativeStudioWorkspace({
                     <button
                       type="button"
                       onClick={() => openDocumentInEditor(d)}
-                      className="min-h-9 rounded bg-[#E32200] px-3 font-bold text-white"
+                      className="min-h-9 rounded bg-[var(--brand-primary)] px-3 font-bold text-white"
                     >
                       Edit
                     </button>

@@ -1,0 +1,235 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import PricingPage from "../app/pricing/page";
+import { BillingUsagePanel } from "../components/BillingUsagePanel";
+import { useCustomerSessionStore } from "../store/session";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    className,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    className?: string;
+    "data-testid"?: string;
+  }) => (
+    <a href={href} className={className} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+let root: Root | null = null;
+let container: HTMLDivElement | null = null;
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  container?.remove();
+  container = null;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("WEB-014 Pricing & Subscription Verification", () => {
+  it("displays exact backend monthly prices, 12x projection, grace-period wording, Enterprise contract terms, and MONTHLY checkout links", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: [
+              {
+                id: "p-starter",
+                code: "STARTER_MONTHLY",
+                name: "Growth Starter",
+                price: "79.00",
+                billing_cycle: "MONTHLY",
+                trial_days: 14,
+                currency: "USD",
+                features: [
+                  { feature_key: "ai.tokens.monthly", allowance: 500000 },
+                  { feature_key: "business.count", allowance: 5 },
+                  { feature_key: "integration.connections.max", allowance: 10 },
+                ],
+                limits_payload: { max_users: 25 },
+              },
+              {
+                id: "p-pro",
+                code: "AGENCY_MONTHLY",
+                name: "Business Growth Pro",
+                description: "Advanced multi-location business, marketing and team growth tier.",
+                price: "249.00",
+                billing_cycle: "MONTHLY",
+                trial_days: 14,
+                currency: "USD",
+                features: [
+                  { feature_key: "ai.tokens.monthly", allowance: 3000000 },
+                  { feature_key: "business.count", allowance: 25 },
+                  { feature_key: "branch.count", allowance: 100 },
+                  { feature_key: "integration.connections.max", allowance: 50 },
+                ],
+                limits_payload: { max_users: 25 },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    act(() => {
+      root = createRoot(container!);
+      root.render(
+        <QueryClientProvider client={client}>
+          <PricingPage />
+        </QueryClientProvider>,
+      );
+    });
+
+    await act(async () => {
+      await vi.waitFor(() => expect(container!.textContent).toContain("Growth Starter"));
+    });
+
+    expect(container!.textContent).toContain("Growth Starter");
+    expect(container!.textContent).toContain("Business Growth Pro");
+    expect(container!.textContent).toContain("Advanced multi-location business, marketing and team growth tier.");
+    expect(container!.textContent).not.toContain("Partner Agency");
+    expect(container!.textContent).not.toContain("Multi-client agency");
+    expect(container!.textContent).not.toContain("client orgs");
+    expect(container!.textContent).toContain("Branches / Locations");
+    expect(container!.textContent).toContain("Up to 100");
+    expect(container!.textContent).toContain("Up to 50");
+    expect(container!.textContent).toContain("$79");
+    expect(container!.textContent).toContain("$249");
+    expect(container!.textContent).not.toContain("$63");
+    expect(container!.textContent).not.toContain("$758");
+    expect(container!.textContent).not.toContain("$2,390");
+    expect(container!.textContent).not.toContain("grace/pro-rata review window");
+    expect(container!.textContent).toContain("7-day read-only grace period applies after a failed renewal payment");
+    expect(container!.textContent).toContain("3,000,000 tokens/mo");
+    expect(container!.textContent).toContain("Negotiated (Subject to Contract)");
+    expect(container!.textContent).toContain("Subject to contract & Sales confirmation");
+    expect(container!.querySelector('[data-testid="pricing-enterprise-contact"]')?.getAttribute("href")).toBe("/contact");
+
+    const starterLink = container!.querySelector('[data-testid="pricing-subscribe-STARTER_MONTHLY"]');
+    expect(starterLink?.getAttribute("href")).toBe("/?tab=billing&plan=STARTER_MONTHLY&cycle=MONTHLY");
+    const proLink = container!.querySelector('[data-testid="pricing-subscribe-AGENCY_MONTHLY"]');
+    expect(proLink?.getAttribute("href")).toBe("/?tab=billing&plan=AGENCY_MONTHLY&cycle=MONTHLY");
+
+    const yearlyBtn = container!.querySelector<HTMLButtonElement>('[data-testid="pricing-cycle-yearly"]');
+    act(() => {
+      yearlyBtn?.click();
+    });
+    expect(container!.textContent).toContain("12-month cost projection: $948/yr (billed monthly)");
+    expect(container!.textContent).toContain("12-month cost projection: $2,988/yr (billed monthly)");
+    expect(starterLink?.getAttribute("href")).toBe("/?tab=billing&plan=STARTER_MONTHLY&cycle=MONTHLY");
+  });
+
+  it("preselects ?plan= in BillingUsagePanel and submits exact MONTHLY checkout payload with window.location.origin redirects", async () => {
+    window.history.replaceState(null, "", "/?tab=billing&plan=STARTER_MONTHLY&cycle=MONTHLY");
+    useCustomerSessionStore.setState({
+      hydrated: true,
+      accessToken: "tok-1",
+      activeOrgId: "org-1",
+      user: {
+        id: "u-1",
+        email: "owner@socionai.com",
+        full_name: "Owner",
+        is_active: true,
+        is_verified: true,
+        is_platform_admin: false,
+      },
+      organizations: [
+        { organization_id: "org-1", organization_name: "Org", org_type: "STANDARD", role: "OWNER", status: "ACTIVE" },
+      ],
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/v1/plans")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: [
+              {
+                id: "p-starter",
+                code: "STARTER_MONTHLY",
+                name: "Growth Starter",
+                plan_type: "STANDARD",
+                billing_cycle: "MONTHLY",
+                price: "79.00",
+                currency: "USD",
+                trial_days: 14,
+                description: "Starter plan",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/subscriptions/checkout") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({ success: true, data: { status: "TRIALING" } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ success: true, data: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    act(() => {
+      root = createRoot(container!);
+      root.render(
+        <QueryClientProvider client={client}>
+          <BillingUsagePanel />
+        </QueryClientProvider>,
+      );
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container!.querySelector('[data-testid="plan-card-STARTER_MONTHLY"]')?.getAttribute("data-selected")).toBe("true"),
+      );
+    });
+
+    const subBtn = container!.querySelector<HTMLButtonElement>('[data-testid="subscribe-plan-STARTER_MONTHLY"]');
+    await act(async () => {
+      subBtn?.click();
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/v1/subscriptions/checkout"))).toBe(true),
+      );
+    });
+    const checkout = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/v1/subscriptions/checkout"));
+    expect(checkout?.[1]?.method).toBe("POST");
+    expect(JSON.parse(String(checkout?.[1]?.body))).toMatchObject({
+      plan_code: "STARTER_MONTHLY",
+      billing_cycle: "MONTHLY",
+      payment_provider: "mock",
+      success_url: `${window.location.origin}/dashboard?tab=billing&checkout=success`,
+      cancel_url: `${window.location.origin}/dashboard?tab=billing&checkout=cancelled`,
+    });
+  });
+});

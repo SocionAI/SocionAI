@@ -1,11 +1,11 @@
-import { ApiClientError, type RequestOptions } from "@damco/ui";
+import { ApiClientError, type RequestOptions } from "@socion/ui";
 import { webcrypto } from "node:crypto";
 import type {
   AutomationCapabilitiesDTO,
   AutomationGraphDTO,
   AutomationRunDetailDTO,
   AutomationWorkflowDTO,
-} from "@damco/ts-types";
+} from "@socion/ts-types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

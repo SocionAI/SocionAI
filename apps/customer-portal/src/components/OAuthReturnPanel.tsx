@@ -1,6 +1,6 @@
 "use client";
 
-import type { OAuthCallbackRequestDTO } from "@damco/ts-types";
+import type { OAuthCallbackRequestDTO } from "@socion/ts-types";
 
 import {
   BrandLogo,
@@ -8,7 +8,7 @@ import {
   LoadingSpinner,
   ThemeToggle,
   apiRequest,
-} from "@damco/ui";
+} from "@socion/ui";
 import React, { useEffect, useRef, useState } from "react";
 import {
   createOAuthReturnHandler,
@@ -119,7 +119,7 @@ export function OAuthReturnPanel(): React.ReactElement {
           "We are verifying your workspace session and the authorization returned by your provider.",
       };
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--gbs-surface-secondary)] p-6 text-[var(--gbs-text-primary)]">
+    <main className="flex min-h-screen items-center justify-center bg-[var(--socion-surface-secondary)] p-6 text-[var(--socion-text-primary)]">
       <div className="w-full max-w-lg space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <BrandLogo />
@@ -128,7 +128,7 @@ export function OAuthReturnPanel(): React.ReactElement {
         <section
           aria-labelledby="oauth-return-title"
           aria-busy={!outcome}
-          className="space-y-4 rounded-[var(--gbs-radius-control)] border border-[var(--gbs-border)] bg-[var(--gbs-surface)] p-6"
+          className="space-y-4 rounded-[var(--socion-radius-control)] border border-[var(--socion-border)] bg-[var(--socion-surface)] p-6"
         >
           <h1 id="oauth-return-title" className="text-2xl font-semibold">
             {message.title}
@@ -143,7 +143,7 @@ export function OAuthReturnPanel(): React.ReactElement {
                 className="motion-reduce:animate-none"
               />
             )}
-            <p className="text-base leading-relaxed text-[var(--gbs-text-secondary)]">
+            <p className="text-base leading-relaxed text-[var(--socion-text-secondary)]">
               {message.description}
             </p>
           </div>

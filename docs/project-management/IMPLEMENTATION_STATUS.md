@@ -16,6 +16,24 @@ statements below describe earlier snapshots; they do not supersede this checkpoi
 
 ---
 
+## Customer blog
+
+Local implementation adds a public Customer web reader, a platform Super Admin editor with separate drafts and published revisions, and optional Android/iOS links to the canonical Customer blog. Configure `EXPO_PUBLIC_CUSTOMER_WEB_URL` for native apps and `API_INTERNAL_URL` when the Customer web server needs a private backend origin. Newsletters, Partner access, and tenant authoring are not included. See [ADR 0035](../adr/0035-platform-authored-customer-blog.md).
+
+### Customer blog / footer — live deployment status (verified 2026-12-27)
+
+Verified against the running local DEV Docker stack (`docker compose ps`, live API calls, and direct DB queries):
+
+| Item | Live now | Evidence |
+| :--- | :--- | :--- |
+| Seeded login accounts (`@socionai.example.com` / `@damco.example.com`) | **Working** | `POST /api/v1/auth/login` returned `200` with tokens for `admin@socionai.example.com`, `owner@socionai.example.com`, `admin@damco.example.com`, `owner@damco.example.com` |
+| Blog DB schema (`cms_blog_posts`, `cms_blog_post_versions`) | **Not applied** | `information_schema.tables` returns 0 rows for `cms_blog%`; Alembic version is `20261226_0043` (blog migration `20261226_0044` not run) |
+| Public blog API `GET /api/v1/public/blog/posts` | **Not live (404)** | Migration not applied and running backend predates the router mount |
+| Customer web `/blog` route | **Not live (307 redirect)** | Running `web-customer` image predates the blog pages and footer changes |
+| Footer social icons + newsletter signup | **Not live** | Shared footer changes exist only in the working tree; running containers were built earlier |
+
+**To make the blog and footer visible:** apply migration `20261226_0044` (local DEV only, needs explicit approval) and rebuild `backend`, `web-customer`, and `web-admin`. QA/PROD remain untouched.
+
 ## Marketing Automation development checkpoint
 
 The backend, customer visual builder/run monitor and admin aggregate monitor are
@@ -1090,3 +1108,45 @@ build validation. These focused checks precede the final combined checkpoint.
     - **Engagement & Partner Ops (`20261217_0038`, `engagement/`):** Added `SupportTicket`, `SupportTicketMessage`, `KnowledgeBaseArticle`, `CustomerHealthScore`, `CustomerLoyaltyLedger`, `BusinessDirectoryListing`, `PartnerVerificationDoc`, `PartnerPayoutLedger`, `StaffAvailabilityRule`, `IvrQueueConfig`, and `policy_guard.py`, with full interactive UI across all 3 portals (`EngagementOpsPanel.tsx`, `PartnerPortalShell.tsx`, `AdminEngagementOpsSection.tsx`) and `PersonaMobileSuites.tsx`.
     - **Ecosystem, Low-Code, Voice AI, Search & Sub-Models (`20261225_0039`, `ecosystem/`):** Added 27 tables (22 tenant-scoped with `FORCE ROW LEVEL SECURITY` + 5 global catalog/reference tables) covering Plugin Marketplace, Developer OAuth Apps & SDK specs, Visual Workflow Studio, consent-gated `VoiceAiInteraction`, Enterprise Global Search & Team Collaboration Chat, and CRM/Quotations/Invoices/Bookings/Callbacks/Tax/Refunds, wired into `EcosystemHubPanel.tsx` and `CustomerMobileApp`.
     - **Documentation Parity (Phase 8B):** Added `docs/functionality/01..09_*.md`, 6 domain guides in `docs/guides/`, and synced [GBS_GAP_NOTE.md](file:///d:/scratch/Social_Media_Tool/docs/project-management/GBS_GAP_NOTE.md).
+
+
+---
+
+## 33. SocionAI Independent Brand, Dynamic CMS, Pluggable Service Registry, WebRTC Telephony & Unified Agentic AI (2026-12-26)
+
+- **Independent Brand & Package Migration:** Renamed `@damco/*` -> `@socion/*` (`@socion/ui`, `@socion/ts-types`, `@socion/config`, `@socion/mobile-core`) across 192 files; replaced `GBS AI` / `DAMCO` branding, legacy PNGs, favicons (`icon.svg`), and Service Worker caches (`socionai-*-shell-v2`) with original `SocionAI` Synaptic Orbit identity (`#4F46E5` / `#0D9488` / `#0F172A`) and mounted `<BrandProvider>` in all 3 web portal `QueryProvider`s.
+- **Centralised Admin Brand Studio, Dynamic CMS & Pluggable Service Registry (`apps/backend/app/modules/branding/`, `cms/`, Migration `20261225_0041`):**
+  - Added `PlatformBrandConfig` (Draft/Preview/Publish/Rollback, sanitized custom CSS, navigation schema, IP licenses) and `TenantBrandOverride` (`FORCE ROW LEVEL SECURITY`, custom domains), `CmsPage`/`CmsPageVersion` (11 pages), and `PlatformServiceConfig` (`pluggable_service_registry` for Telephony, AI, Payments, Messaging).
+  - Built `AdminBrandStudioPanel.tsx`, `AdminCmsPanel.tsx`, `AdminServiceRegistrySection.tsx`, `TenantWhiteLabelPanel.tsx`, and removed hardcoded `FALLBACK_PLANS` from `PublicMarketingLanding.tsx`.
+- **Pluggable WebRTC Softphone, CRM, Analytics & Unified Agentic AI (`apps/backend/app/modules/telephony/`, `packages/ui`, `apps/customer-portal`, `packages/mobile-core`):**
+  - Added `TelephonyAdapterPort` + `SandboxTelephonyAdapter`, masked `TelephonyCallLog` with AI sentiment, `AgentPresenceState`, `DIDRouteConfig` (Sticky Agent routing), `SoftphoneDrawer.tsx`, `TelephonyOpsPanel.tsx`, `CrmEnterpriseEnhancements.tsx` (20-stage chevron + GST quotes + CSV drawer), `AnalyticsCommandCenter.tsx` (7-tab dashboard + 11 reports), `DigitalAssetsLibrarySection.tsx`, `SocionMobileTelephonyCard.tsx`, and upgraded `AgentOrchestratorSection.tsx` (`Chat | Cowork | Code` + 12-skill pack + 4-step Retention Debugger).
+- **Live Verification:** Rebuilt Docker DEV containers (`backend`, `worker`, `beat`, `migrate`, `web-customer`, `partner-portal`, `web-admin`), applied `20261225_0041`, verified `pytest` (`5/5`), `ruff` (`0` errors), `tsc --noEmit` (all 5 packages/portals), `cspell` (`0` issues), live HTTP (`:3000`, `:3001`, `:3002` `200 OK`, `LegacyBrandFound=False`), and live Brand Studio publish -> bootstrap -> rollback E2E (`:8000`).
+
+---
+
+## 34. End-to-End Portal Audit, Mobile Sync, Cookie-Auth & UI/UX Verification (2026-12-26)
+
+- **Backend & Database Fixes:**
+  - Added Alembic migration `20261226_0042_tiktok_is_deleted_columns.py` adding `is_deleted` to `tiktok_accounts`, `tiktok_business_mappings`, and `tiktok_videos` (resolving HTTP `500` on `GET /api/v1/publishing/destinations`).
+  - Added non-401 `GET /api/v1/auth/session` endpoint (`apps/backend/app/modules/identity/router.py`, `schemas.py`).
+- **UI/UX, Accessibility & Cookie-Auth Fixes:**
+  - Fixed `SoftphoneDrawer.tsx` mobile FAB overlap (`bottom-20 right-4 md:bottom-5 md:right-5`), replaced emoji icons with inline SVGs, and removed `if (!accessToken)` blocks so cookie-authenticated telephony API calls work in the browser.
+  - Fixed 8 customer & admin panels (`TenantWhiteLabelPanel`, `EngagementOpsPanel`, `LeadGenerationAgentModal`, `EcosystemHubPanel`, `EcosystemParitySuite`, `AdminEcosystemGovernancePanel`, `AdminEngagementOpsSection`, `AdminParityOversightSection`) whose React Query `enabled` guards checked `accessToken` (`null` in cookie mode) instead of `user`.
+  - Upgraded `FilterControls.tsx` (`SearchableMultiSelect` & `SearchableSelect`) with inline SVG icons, removable selection chips, `disabled`/`loading`/`error` states, and `id`/`name` attributes.
+  - Added `id`/`name`/`autoComplete="off"` to `Captcha.tsx`, added `ThemeToggle` to `PublicComplianceLayout.tsx`, built interactive inquiry form on `/contact`, refined `/status` pending probe badges, and fixed Partner Portal `:3001` `"Customer Portal"` link to `:3000`.
+- **Mobile & Test Synchronization:**
+  - Aligned `packages/mobile-core` (`MobileAuthScaffold.tsx`, `PersonaMobileSuites.tsx`) to `SocionAI` and wired `SocionMobileTelephonyCard` + `Campaigns & Approvals` into `CustomerMobileApp`.
+  - Updated unit and Playwright E2E assertions (`theme.test.tsx`, `oauth_popup.test.tsx`, `campaigns_and_otp.test.tsx`, `admin_panels_comprehensive.test.tsx`, `fixtures.ts`, `portal-runtime.ts`, `ui-controls-and-agent.spec.ts`, `customer-workspaces-and-channels.spec.ts`, `admin-complete-modules.spec.ts`) to `SocionAI` / `#4F46E5`.
+
+---
+
+## 35. Complete Enterprise Application Audit, Hardening & QA (2026-12-26)
+
+- **Audit Deliverables (`docs/audit/`):** Published [01-executive-summary.md](file:///d:/scratch/Social_Media_Tool/docs/audit/01-executive-summary.md) through [11-outstanding-issues.md](file:///d:/scratch/Social_Media_Tool/docs/audit/11-outstanding-issues.md) covering architecture, all 61 web routes + 6 SEO metadata endpoints, 6 mobile Expo projects, functional/UI/UX/security/performance audits, and the `ISS-01`–`ISS-11` master issue tracker.
+- **P1/P2 Fixes Applied & Rebuilt in Docker:**
+  - Guarded `StatusBadge` (`packages/ui/src/components/StatusBadge.tsx`) against `undefined`/`null` status crashes (`ISS-01`).
+  - Added optimistic cache update + `refetchQueries` in `CustomerReportsAndSupportPanel.tsx` (`ISS-02`).
+  - Added `/api/v1/auth/me` cookie hydration, `/api/v1/auth/logout`, relative `<Link>` footer routes, input `aria-label`s, `partner_portal.test.tsx` (`2/2`), and `partner-portal.spec.ts` (`1/1`) to `apps/partner-portal` (`ISS-03`, `ISS-04`, `ISS-11`).
+  - Added Next.js App Router `robots.ts` and `sitemap.ts` across all 3 portals (`200 OK` on all 6 endpoints after container rebuild).
+  - Cleaned ESLint unused vars (`AdminBrandStudioPanel.tsx`, `AdminCmsPanel.tsx`, `EngagementOpsPanel.tsx`), Ruff `I001` (`20261225_0041_*`), `cspell.json`, `cookie-portal-workflows.spec.ts` (`2/2`), and `theme-persistence.spec.ts` (`16/16`).
+- **Verification:** `tsc --noEmit` (13/13), `eslint` (13/13), `ruff check` (0 errors), `cspell` (0 issues), Vitest (`214/214`), Pytest (`124/124` across unit, RLS/security/auth, health, billing, integration, and webhook suites), and live HTTP `200` across all 61 routes + 6 SEO endpoints. Native Android/iOS emulators remain blocked on Windows host (`mobile-app.spec.ts` skipped).

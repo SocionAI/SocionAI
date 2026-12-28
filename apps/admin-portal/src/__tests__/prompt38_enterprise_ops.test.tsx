@@ -15,8 +15,8 @@ const { mockApiRequest } = vi.hoisted(() => ({
   mockApiRequest: vi.fn(),
 }));
 
-vi.mock("@damco/ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@damco/ui")>();
+vi.mock("@socion/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@socion/ui")>();
   return {
     ...actual,
     apiRequest: mockApiRequest,
@@ -206,7 +206,7 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
               final_url: "https://evil-login.tk/verify",
               source_channel: "manual",
               engine_mode: "hybrid",
-              engine_used: "gbs_ai_native",
+              engine_used: "socionai_native",
               verdict: "PHISHING",
               severity: "HIGH",
               risk_score: 85,
@@ -216,6 +216,25 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
               notified_channels_json: ["soc_security_event"],
               status: "COMPLETED",
               created_at: "2026-12-17T00:00:00Z",
+            },
+            {
+              id: "scan-legacy",
+              environment_key: "DEV",
+              submitted_url: "https://legacy-row.tk/login",
+              normalized_url: "https://legacy-row.tk/login",
+              final_url: "https://legacy-row.tk/login",
+              source_channel: "manual",
+              engine_mode: "hybrid",
+              engine_used: "gbs_ai_native",
+              verdict: "SUSPICIOUS",
+              severity: "MEDIUM",
+              risk_score: 55,
+              ai_summary: "Legacy stored engine row.",
+              redirect_chain_json: [],
+              iocs_json: { domains: ["legacy-row.tk"], resolved_ips: [] },
+              notified_channels_json: [],
+              status: "COMPLETED",
+              created_at: "2026-12-16T00:00:00Z",
             },
           ],
         };
@@ -245,6 +264,9 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
     expect(secEl.textContent).toContain("SECURITY OPERATIONS CENTER");
     expect(secEl.textContent).toContain("Automated URL Threat & NixGuard AI Analysis");
     expect(secEl.textContent).toContain("https://evil-login.tk/verify");
+    expect(secEl.textContent).toContain("Engine: socionai_native");
+    expect(secEl.textContent).toContain("https://legacy-row.tk/login");
+    expect(secEl.textContent).toContain("Engine: gbs_ai_native");
     act(() => {
       root?.unmount();
     });

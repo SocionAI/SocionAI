@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, StatusBadge, apiRequest } from "@damco/ui";
+import { Button, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Blocks, BookOpen, CalendarClock, CreditCard, MessageSquare, PhoneCall, Receipt, Users } from "lucide-react";
 import React, { useState } from "react";
@@ -10,6 +10,7 @@ type ParityTab = "marketplace" | "voice_collab" | "crm_billing" | "bookings_call
 
 export function EcosystemParitySuite(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
+  const user = useCustomerSessionStore((s) => s.user);
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ParityTab>("marketplace");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -18,6 +19,8 @@ export function EcosystemParitySuite(): React.ReactElement {
   const [teamName, setTeamName] = useState("");
   const [voicePhone, setVoicePhone] = useState("+1-555-***-0199");
   const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [voiceConsent, setVoiceConsent] = useState(false);
+  const [voiceConsentReference, setVoiceConsentReference] = useState("");
   const [quoteNum, setQuoteNum] = useState("");
   const [quoteEmail, setQuoteEmail] = useState("");
   const [widgetName, setWidgetName] = useState("");
@@ -28,67 +31,67 @@ export function EcosystemParitySuite(): React.ReactElement {
 
   const pluginsQ = useQuery({
     queryKey: ["eco-plugins", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; name: string; category: string; version: string }>>("/api/v1/ecosystem/marketplace/plugins", { accessToken })).data,
   });
 
   const sdksQ = useQuery({
     queryKey: ["eco-sdks", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; language: string; package_name: string; latest_version: string }>>("/api/v1/ecosystem/developer/sdks", { accessToken })).data,
   });
 
   const lowCodeQ = useQuery({
     queryKey: ["eco-low-code", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; name: string; component_type: string }>>("/api/v1/ecosystem/low-code/components", { accessToken })).data,
   });
 
   const teamsQ = useQuery({
     queryKey: ["eco-teams", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; name: string; description: string }>>("/api/v1/ecosystem/collaboration/teams", { accessToken })).data,
   });
 
   const voiceQ = useQuery({
     queryKey: ["eco-voice", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; caller_number_masked: string; sentiment: string; status: string }>>("/api/v1/ecosystem/voice-ai/interactions", { accessToken })).data,
   });
 
   const quotesQ = useQuery({
     queryKey: ["eco-quotes", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; quote_number: string; customer_email: string; status: string }>>("/api/v1/ecosystem/crm/quotations", { accessToken })).data,
   });
 
   const widgetsQ = useQuery({
     queryKey: ["eco-widgets", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; widget_name: string; slug: string; is_active: boolean }>>("/api/v1/ecosystem/bookings/widgets", { accessToken })).data,
   });
 
   const callbacksQ = useQuery({
     queryKey: ["eco-callbacks", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; customer_phone_masked: string; status: string }>>("/api/v1/ecosystem/callbacks", { accessToken })).data,
   });
 
   const docIntelQ = useQuery({
     queryKey: ["eco-doc-intel", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; document_name: string; doc_category: string; confidence_score: number }>>("/api/v1/ecosystem/document-intelligence", { accessToken })).data,
   });
 
   const meetingsQ = useQuery({
     queryKey: ["eco-meetings", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<Array<{ id: string; provider: string; account_email: string; is_active: boolean }>>("/api/v1/ecosystem/bookings/meetings", { accessToken })).data,
   });
 
   const locQ = useQuery({
     queryKey: ["eco-localization", accessToken],
-    enabled: Boolean(accessToken),
+    enabled: Boolean(user),
     queryFn: async () => (await apiRequest<{ countries: Array<{ code: string; name: string }>; currencies: Array<{ code: string }>; languages: Array<{ code: string }> }>("/api/v1/ecosystem/reference/localization", { accessToken })).data,
   });
 
@@ -127,14 +130,17 @@ export function EcosystemParitySuite(): React.ReactElement {
         accessToken,
         body: {
           caller_number_masked: voicePhone.trim(),
-          recording_consent_granted: true,
-          transcript: voiceTranscript.trim() || "Consent-verified voice session logged.",
-          sentiment: "POSITIVE",
+          recording_consent_granted: voiceConsent,
+          consent_reference: voiceConsent ? voiceConsentReference.trim() : null,
+          transcript: voiceTranscript.trim(),
+          sentiment: "UNKNOWN",
         },
       })).data,
     onSuccess: () => {
       setVoiceTranscript("");
-      setFeedback("Consent-gated Voice AI interaction logged.");
+      setVoiceConsent(false);
+      setVoiceConsentReference("");
+      setFeedback("Call record saved. Sentiment has not been assessed.");
       void queryClient.invalidateQueries({ queryKey: ["eco-voice"] });
     },
   });
@@ -237,10 +243,10 @@ export function EcosystemParitySuite(): React.ReactElement {
     <div className="space-y-4 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#E32200]">
-            Full GBS Parity Suite
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
+            Full SocionAI Parity Suite
           </p>
-          <h3 className="text-base font-bold text-[#100D08] dark:text-white">
+          <h3 className="text-base font-bold text-[var(--brand-ink)] dark:text-white">
             Marketplace, Low-Code, Voice AI, Team Chat, Quotes, Bookings & Callbacks
           </h3>
         </div>
@@ -260,8 +266,8 @@ export function EcosystemParitySuite(): React.ReactElement {
               onClick={() => setTab(id)}
               className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition ${
                 tab === id
-                  ? "bg-[#E32200] text-white"
-                  : "border border-[#100D08]/15 text-[#100D08] dark:border-white/15 dark:text-white"
+                  ? "bg-[var(--brand-primary)] text-white"
+                  : "border border-[var(--brand-ink)]/15 text-[var(--brand-ink)] dark:border-white/15 dark:text-white"
               }`}
             >
               {label}
@@ -271,7 +277,7 @@ export function EcosystemParitySuite(): React.ReactElement {
       </div>
 
       {feedback && (
-        <div className="rounded-[6px] border border-[#E32200]/30 bg-[#E32200]/5 px-3 py-2 text-xs font-medium text-[#100D08] dark:text-white">
+        <div className="rounded-[6px] border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 px-3 py-2 text-xs font-medium text-[var(--brand-ink)] dark:text-white">
           {feedback}
         </div>
       )}
@@ -281,16 +287,16 @@ export function EcosystemParitySuite(): React.ReactElement {
           <PulseCard title="Plugin Marketplace" eyebrow="ECOSYSTEM">
             <div className="space-y-2 text-xs">
               {(pluginsQ.data ?? []).length === 0 ? (
-                <p className="text-[#6B6560]">Catalog ready — 0 custom plugins published yet.</p>
+                <p className="text-[#475569]">Catalog ready — 0 custom plugins published yet.</p>
               ) : (
                 (pluginsQ.data ?? []).map((p) => (
-                  <div key={p.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={p.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{p.name}</span>
-                    <span className="text-[11px] text-[#6B6560]">{p.version}</span>
+                    <span className="text-[11px] text-[#475569]">{p.version}</span>
                   </div>
                 ))
               )}
-              <div className="pt-1 text-[11px] text-[#6B6560]">
+              <div className="pt-1 text-[11px] text-[#475569]">
                 <BookOpen className="mr-1 inline h-3 w-3" />
                 SDK Specs: {(sdksQ.data ?? []).length}
               </div>
@@ -309,23 +315,27 @@ export function EcosystemParitySuite(): React.ReactElement {
               >
                 <input
                   type="text"
+                  aria-label="Masked caller number"
+                  required
                   value={compName}
                   onChange={(e) => setCompName(e.target.value)}
                   placeholder="Component name..."
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <button
+                <Button
                   type="submit"
-                  disabled={!compName.trim() || createLowCode.isPending}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  disabled={!compName.trim()}
+                  loading={createLowCode.isPending}
+                  loadingLabel="Adding"
+                  icon={<Blocks />}
+                  size="sm"
                 >
-                  <Blocks className="h-3.5 w-3.5" />
                   Add
-                </button>
+                </Button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(lowCodeQ.data ?? []).map((c) => (
-                  <div key={c.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={c.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{c.name}</span>
                     <StatusBadge status={c.component_type} />
                   </div>
@@ -352,29 +362,63 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={voicePhone}
                   onChange={(e) => setVoicePhone(e.target.value)}
                   placeholder="Masked phone (+1-555-***-0199)"
-                  className="w-full rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="w-full rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <div className="flex gap-2">
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={voiceConsent}
+                    onChange={(e) => {
+                      setVoiceConsent(e.target.checked);
+                      if (!e.target.checked) setVoiceTranscript("");
+                    }}
+                  />
+                  I have documented permission to store this call transcript.
+                </label>
+                {voiceConsent && (
+                  <label className="block text-sm">
+                    Consent evidence reference
+                    <input
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      value={voiceConsentReference}
+                      onChange={(e) => setVoiceConsentReference(e.target.value)}
+                      placeholder="Consent record or case reference"
+                      className="mt-1 min-h-10 w-full rounded border border-[var(--socion-border)] bg-[var(--socion-surface)] px-3 text-[var(--socion-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--socion-focus)]"
+                    />
+                  </label>
+                )}
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
+                    aria-label="Call transcript"
+                    disabled={!voiceConsent}
                     value={voiceTranscript}
                     onChange={(e) => setVoiceTranscript(e.target.value)}
-                    placeholder="Call summary / transcript (consent verified)..."
-                    className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                    placeholder={voiceConsent ? "Enter the call transcript" : "Document consent before adding a transcript"}
+                    className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                   />
-                  <button
+                  <Button
                     type="submit"
-                    disabled={createVoice.isPending}
-                    className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                    disabled={voiceConsent && voiceConsentReference.trim().length < 3}
+                    loading={createVoice.isPending}
+                    loadingLabel="Saving"
+                    icon={<PhoneCall />}
+                    size="sm"
                   >
-                    <PhoneCall className="h-3.5 w-3.5" />
-                    Log Call
-                  </button>
+                    {createVoice.isPending ? "Saving…" : "Log Call"}
+                  </Button>
                 </div>
               </form>
+              {createVoice.isError && (
+                <p role="alert" className="text-sm text-[var(--socion-text-primary)]">
+                  We could not save the call. Check the consent details and try again.
+                </p>
+              )}
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(voiceQ.data ?? []).map((v) => (
-                  <div key={v.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={v.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{v.caller_number_masked} · {v.sentiment}</span>
                     <StatusBadge status={v.status} />
                   </div>
@@ -398,25 +442,27 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   placeholder="Channel / team name..."
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <button
+                <Button
                   type="submit"
-                  disabled={!teamName.trim() || createTeam.isPending}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  disabled={!teamName.trim()}
+                  loading={createTeam.isPending}
+                  loadingLabel="Creating"
+                  icon={<Users />}
+                  size="sm"
                 >
-                  <Users className="h-3.5 w-3.5" />
                   Create
-                </button>
+                </Button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(teamsQ.data ?? []).map((t) => (
-                  <div key={t.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={t.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">
-                      <MessageSquare className="mr-1.5 inline h-3.5 w-3.5 text-[#E32200]" />
+                      <MessageSquare className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
                       {t.name}
                     </span>
-                    <span className="text-[11px] text-[#6B6560]">{t.description}</span>
+                    <span className="text-[11px] text-[#475569]">{t.description}</span>
                   </div>
                 ))}
               </div>
@@ -442,27 +488,29 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={quoteNum}
                   onChange={(e) => setQuoteNum(e.target.value)}
                   placeholder="Quote # (Q-2026-01)"
-                  className="w-36 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="w-36 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
                 <input
                   type="email"
                   value={quoteEmail}
                   onChange={(e) => setQuoteEmail(e.target.value)}
                   placeholder="customer@company.com"
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <button
+                <Button
                   type="submit"
-                  disabled={!quoteNum.trim() || !quoteEmail.trim() || createQuote.isPending}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  disabled={!quoteNum.trim() || !quoteEmail.trim()}
+                  loading={createQuote.isPending}
+                  loadingLabel="Creating"
+                  icon={<Receipt />}
+                  size="sm"
                 >
-                  <Receipt className="h-3.5 w-3.5" />
                   Create
-                </button>
+                </Button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(quotesQ.data ?? []).map((q) => (
-                  <div key={q.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={q.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{q.quote_number} · {q.customer_email}</span>
                     <StatusBadge status={q.status} />
                   </div>
@@ -472,8 +520,8 @@ export function EcosystemParitySuite(): React.ReactElement {
           </PulseCard>
 
           <PulseCard title="Billing, Tax & Localization Ready" eyebrow="FINANCE">
-            <p className="text-xs text-[#6B6560] dark:text-[#A39E98]">
-              <CreditCard className="mr-1.5 inline h-3.5 w-3.5 text-[#E32200]" />
+            <p className="text-xs text-[#475569] dark:text-[#A39E98]">
+              <CreditCard className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
               Invoices, Tax Rules, Tax Exemptions, Saved Payment Methods, Refunds, and Localization endpoints are active under `/api/v1/ecosystem/*`.
             </p>
           </PulseCard>
@@ -497,20 +545,22 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={widgetName}
                   onChange={(e) => setWidgetName(e.target.value)}
                   placeholder="Widget name..."
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <button
+                <Button
                   type="submit"
-                  disabled={!widgetName.trim() || createWidget.isPending}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  disabled={!widgetName.trim()}
+                  loading={createWidget.isPending}
+                  loadingLabel="Creating"
+                  icon={<CalendarClock />}
+                  size="sm"
                 >
-                  <CalendarClock className="h-3.5 w-3.5" />
                   Create
-                </button>
+                </Button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(widgetsQ.data ?? []).map((w) => (
-                  <div key={w.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={w.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{w.widget_name} (/{w.slug})</span>
                     <StatusBadge status={w.is_active ? "ACTIVE" : "PAUSED"} />
                   </div>
@@ -533,20 +583,21 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={callbackPhone}
                   onChange={(e) => setCallbackPhone(e.target.value)}
                   placeholder="Masked phone (+1-555-***-0144)"
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
-                <button
+                <Button
                   type="submit"
-                  disabled={createCallback.isPending}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] dark:bg-white dark:text-[#100D08]"
+                  loading={createCallback.isPending}
+                  loadingLabel="Scheduling"
+                  icon={<PhoneCall />}
+                  size="sm"
                 >
-                  <PhoneCall className="h-3.5 w-3.5" />
                   Schedule
-                </button>
+                </Button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(callbacksQ.data ?? []).map((c) => (
-                  <div key={c.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={c.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{c.customer_phone_masked}</span>
                     <StatusBadge status={c.status} />
                   </div>
@@ -574,19 +625,19 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={docName}
                   onChange={(e) => setDocName(e.target.value)}
                   placeholder="Contract / PDF filename..."
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
                 <button
                   type="submit"
                   disabled={!docName.trim() || createDocIntel.isPending}
-                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
                 >
                   Extract
                 </button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(docIntelQ.data ?? []).map((d) => (
-                  <div key={d.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={d.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{d.document_name}</span>
                     <StatusBadge status={`${d.confidence_score}%`} />
                   </div>
@@ -610,19 +661,19 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={meetingEmail}
                   onChange={(e) => setMeetingEmail(e.target.value)}
                   placeholder="zoom-host@company.com"
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
                 <button
                   type="submit"
                   disabled={!meetingEmail.trim() || createMeeting.isPending}
-                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
                 >
                   Connect
                 </button>
               </form>
               <div className="max-h-36 space-y-1.5 overflow-y-auto text-xs">
                 {(meetingsQ.data ?? []).map((m) => (
-                  <div key={m.id} className="flex items-center justify-between rounded border border-[#100D08]/10 px-2.5 py-1.5 dark:border-white/10">
+                  <div key={m.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                     <span className="font-semibold">{m.provider} · {m.account_email}</span>
                     <StatusBadge status={m.is_active ? "ACTIVE" : "PAUSED"} />
                   </div>
@@ -646,17 +697,17 @@ export function EcosystemParitySuite(): React.ReactElement {
                   value={twinName}
                   onChange={(e) => setTwinName(e.target.value)}
                   placeholder="Simulation scenario..."
-                  className="flex-1 rounded-[6px] border border-[#100D08]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[#E32200] dark:border-white/15"
+                  className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/15 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-[var(--brand-primary)] dark:border-white/15"
                 />
                 <button
                   type="submit"
                   disabled={!twinName.trim() || createTwin.isPending}
-                  className="rounded-[6px] bg-[#100D08] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E32200] disabled:opacity-50 dark:bg-white dark:text-[#100D08]"
+                  className="rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
                 >
                   Run
                 </button>
               </form>
-              <p className="text-xs text-[#6B6560]">
+              <p className="text-xs text-[#475569]">
                 Localization feeds: {locQ.data?.countries.length ?? 0} countries · {locQ.data?.currencies.length ?? 0} currencies · {locQ.data?.languages.length ?? 0} languages
               </p>
             </div>

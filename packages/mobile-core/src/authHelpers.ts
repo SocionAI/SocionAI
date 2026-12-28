@@ -20,6 +20,14 @@ export interface MobileAuthSession {
     mfa_enabled: boolean;
   };
   default_organization_id: string | null;
+  organizations?: Array<{
+    organization_id: string;
+    organization_name: string;
+    org_type?: string;
+    role: string;
+    effective_permissions?: string[];
+    status?: string;
+  }>;
 }
 
 export interface MobileRegisterPayload {
@@ -102,4 +110,14 @@ export async function verifyMobileCaptchaChallenge(
       body: { token, answer },
     },
   );
+}
+
+export async function refreshMobileSession(
+  baseUrl: string,
+  refreshToken: string,
+): Promise<MobileAuthSession> {
+  return mobileApiRequest<MobileAuthSession>(baseUrl, "/api/v1/auth/refresh", {
+    method: "POST",
+    body: { refresh_token: refreshToken },
+  });
 }
