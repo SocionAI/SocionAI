@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
@@ -437,13 +438,13 @@ export function CustomerPortalShell({
       banner={<EnvironmentBanner />}
       leading={
         <>
-          <a
+          <Link
             href="/"
             aria-label="Workspace home"
             className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-[#0F766E]"
           >
             <BrandLogo size="standard" />
-          </a>
+          </Link>
           {organizations.length > 1 && (
             <select
               aria-label="Active Organization"

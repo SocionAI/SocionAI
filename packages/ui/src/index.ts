@@ -21,6 +21,7 @@ export * from "./components/ProviderBrandIcon";
 export * from "./components/NavigationFooter";
 export * from "./components/PublicComplianceLayout";
 export * from "./components/PublicHeader";
+export * from "./components/PublicSiteFrame";
 export * from "./components/PulseCard";
 export * from "./components/PwaRegistrar";
 export * from "./components/SoftphoneDrawer";
