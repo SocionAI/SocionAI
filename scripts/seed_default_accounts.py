@@ -4,12 +4,14 @@ Idempotent Development & Sandbox Role-Based Seed Script.
 Seeds realistic, strictly non-production accounts across ALL platform roles
 and portals, plus baseline public subscription plans, coupon, and taxonomy:
 
-  Admin Console (http://localhost:3000):
+  Admin Console (http://localhost:3002):
     - Platform Administrator (is_platform_admin=True, ENTERPRISE OWNER)
 
-  Customer & Agency Portal (http://localhost:3001):
+  Customer Portal (http://localhost:3000):
     - Standard Business Org ("SocionAI Demo Retail Group") roles:
         OWNER, ADMIN, MEMBER, COLLABORATOR, VIEWER
+
+  Partner Portal (http://localhost:3001):
     - Partner Agency Org ("SocionAI Partner Agency") OWNER
 
 Security Guardrail:
@@ -61,8 +63,9 @@ from sqlalchemy.pool import NullPool
 
 DEFAULT_ROLES: list[dict[str, str | bool]] = [
     {
-        "portal": "Admin Console (:3000)",
+        "portal": "Admin Console (:3002)",
         "role": "PLATFORM_ADMIN (ENTERPRISE OWNER)",
+        "key": "platform_admin",
         "email": "admin@socionai.example.com",
         "password": "AdminPass123!",
         "full_name": "SocionAI Platform Administrator",
@@ -71,8 +74,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.OWNER.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Customer Portal (:3000)",
         "role": "OWNER (Standard Org)",
+        "key": "org_owner",
         "email": "owner@socionai.example.com",
         "password": "OwnerPass123!",
         "full_name": "Demo Organization Owner",
@@ -81,8 +85,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.OWNER.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Customer Portal (:3000)",
         "role": "ADMIN (Standard Org)",
+        "key": "org_admin",
         "email": "orgadmin@socionai.example.com",
         "password": "OrgAdminPass123!",
         "full_name": "Demo Organization Admin",
@@ -91,8 +96,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.ADMIN.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Customer Portal (:3000)",
         "role": "MEMBER (Standard Org)",
+        "key": "org_member",
         "email": "member@socionai.example.com",
         "password": "MemberPass123!",
         "full_name": "Demo Organization Member",
@@ -101,8 +107,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.MEMBER.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Customer Portal (:3000)",
         "role": "COLLABORATOR (Standard Org)",
+        "key": "org_collaborator",
         "email": "collaborator@socionai.example.com",
         "password": "CollabPass123!",
         "full_name": "Demo External Collaborator",
@@ -111,8 +118,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.COLLABORATOR.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Customer Portal (:3000)",
         "role": "VIEWER (Standard Org)",
+        "key": "org_viewer",
         "email": "viewer@socionai.example.com",
         "password": "ViewerPass123!",
         "full_name": "Demo Read-Only Viewer",
@@ -121,8 +129,9 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.VIEWER.value,
     },
     {
-        "portal": "Customer Portal (:3001)",
+        "portal": "Partner Portal (:3001)",
         "role": "AGENCY OWNER (Agency Org)",
+        "key": "agency_owner",
         "email": "agency@socionai.example.com",
         "password": "AgencyPass123!",
         "full_name": "SocionAI Partner Agency Director",
@@ -131,6 +140,30 @@ DEFAULT_ROLES: list[dict[str, str | bool]] = [
         "member_role": MemberRole.OWNER.value,
     },
 ]
+
+
+SEEDED_ACCOUNT_KEYS: tuple[str, ...] = (
+    "platform_admin",
+    "org_owner",
+    "org_admin",
+    "org_member",
+    "org_collaborator",
+    "org_viewer",
+    "agency_owner",
+)
+
+
+def seeded_email(key: str) -> str:
+    """
+    Resolves a seeded account address by its logical key.
+
+    Callers (demo seeding, E2E harnesses, scripts) must resolve addresses here instead
+    of hardcoding them, so a change of test domain cannot drift out of sync.
+    """
+    for entry in DEFAULT_ROLES:
+        if entry.get("key") == key:
+            return str(entry["email"])
+    raise KeyError(f"Unknown seeded account key: {key}")
 
 
 async def _get_or_create_user(

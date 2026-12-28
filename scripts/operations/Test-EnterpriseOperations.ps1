@@ -706,8 +706,8 @@ class AsyncClient:
             Assert-Condition ($catalog.Count -eq 3 -and ($catalog.Name -join ',') -eq 'DEV,QA,PROD') 'Environment catalog did not include DEV, QA, and PROD.'
             $roles = @(Get-SeededDevRoles)
             Assert-Condition ($roles.Count -eq 7) ("Expected 7 seeded DEV roles, got " + $roles.Count)
-            Assert-Condition (@($roles | Where-Object { $_.email -eq 'admin@damco.example.com' }).Count -eq 1) 'Platform admin role missing.'
-            Assert-Condition (@($roles | Where-Object { $_.email -eq 'agency@damco.example.com' }).Count -eq 1) 'Partner agency role missing.'
+            Assert-Condition (@($roles | Where-Object { $_.email -eq 'admin@socionai.example.com' }).Count -eq 1) 'Platform admin role missing.'
+            Assert-Condition (@($roles | Where-Object { $_.email -eq 'agency@socionai.example.com' }).Count -eq 1) 'Partner agency role missing.'
         }
     }
 } finally {

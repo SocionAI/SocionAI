@@ -267,9 +267,9 @@ import ast, json, sys
 from pathlib import Path
 tree = ast.parse(Path(sys.argv[2]).read_text(encoding='utf-8'))
 org_names = {
-    'admin': 'DAMCO Platform Administration (ENTERPRISE)',
-    'retail': 'DAMCO Demo Retail Group (STANDARD)',
-    'agency': 'DAMCO Partner Agency (AGENCY)',
+    'admin': 'SocionAI Platform Administration (ENTERPRISE)',
+    'retail': 'SocionAI Demo Retail Group (STANDARD)',
+    'agency': 'SocionAI Partner Agency (AGENCY)',
 }
 roles = []
 for node in tree.body:

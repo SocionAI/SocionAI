@@ -104,6 +104,9 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Deterministic DEV/E2E runs: the Redis limiter stays enabled by default in
+      # every other environment and keeps its own unit coverage in the test suite.
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-false}
       POSTGRES_USER: ${APP_POSTGRES_USER:-socionai_app}
       POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}

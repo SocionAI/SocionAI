@@ -52,7 +52,7 @@ function Import-LocalRuntimeEnvironment {
     if (-not $map.ContainsKey('ENABLE_SANDBOX_MODE') -or $map['ENABLE_SANDBOX_MODE'] -notin @('true','1')) {
         throw 'Local operations require ENABLE_SANDBOX_MODE=true; no live provider actions are allowed.'
     }
-    $ports = @{ API_PORT='8000'; POSTGRES_PORT='5432'; DB_PORT='5432'; REDIS_PORT='6379'; SMTP_PORT='1025'; MINIO_PORT='9000'; ADMIN_PORT='3000'; CUSTOMER_PORT='3001'; MAILPIT_PORT='8025' }
+    $ports = @{ API_PORT='8000'; POSTGRES_PORT='5432'; DB_PORT='5432'; REDIS_PORT='6379'; SMTP_PORT='1025'; MINIO_PORT='9000'; CUSTOMER_PORT='3000'; PARTNER_PORT='3001'; ADMIN_PORT='3002'; MAILPIT_PORT='8025' }
     foreach ($key in $ports.Keys) {
         if ($map.ContainsKey($key) -and $map[$key] -ne $ports[$key]) { throw "Unsupported local port override for $key." }
     }

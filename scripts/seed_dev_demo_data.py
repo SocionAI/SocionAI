@@ -50,6 +50,7 @@ from app.core.security import create_access_token
 from app.main import create_application
 from app.modules.identity.models import User
 from seed_default_accounts import seed_all as seed_base_accounts
+from seed_default_accounts import seeded_email
 
 
 async def _api(
@@ -76,24 +77,32 @@ async def _api(
     return resp.json()
 
 
+# Logical demo identities resolved from the canonical seeder, never hardcoded.
+DEMO_ACCOUNT_KEYS: dict[str, str] = {
+    "admin": "platform_admin",
+    "owner": "org_owner",
+    "orgadmin": "org_admin",
+    "member": "org_member",
+    "agency": "agency_owner",
+}
+
+
 async def _fetch_tokens_for_demo_users() -> dict[str, dict[str, str]]:
-    emails = [
-        "admin@damco.example.com",
-        "owner@damco.example.com",
-        "orgadmin@damco.example.com",
-        "member@damco.example.com",
-        "agency@damco.example.com",
-    ]
+    """Issues sandbox tokens for the demo identities declared by the base seeder."""
     out: dict[str, dict[str, str]] = {}
     async with AsyncSessionLocal() as db:
-        for email in emails:
+        for alias, account_key in DEMO_ACCOUNT_KEYS.items():
+            email = seeded_email(account_key)
             user = (
                 await db.execute(select(User).where(User.email == email))
             ).scalar_one_or_none()
             if user is None:
-                raise RuntimeError(f"Expected seeded account missing: {email}")
-            out[email] = {
+                raise RuntimeError(
+                    f"Expected seeded account missing: {email}. Run seed_default_accounts first."
+                )
+            out[alias] = {
                 "user_id": str(user.id),
+                "email": email,
                 "token": create_access_token(user.id),
             }
     return out
@@ -1129,6 +1138,7 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
     owner_tok: str,
     owner_uid: str,
     orgadmin_uid: str,
+    owner_email: str,
     retail_org_id: str,
     biz_id: str,
     branch_id: str,
@@ -1999,7 +2009,7 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
                         {
                             "recipient_type": "USER",
                             "user_id": owner_uid,
-                            "email": "owner@damco.example.com",
+                            "email": owner_email,
                         }
                     ],
                 },
@@ -2307,12 +2317,13 @@ async def seed_dev_demo_data() -> dict[str, Any]:
     agency_org_id = orgs["agency"]
 
     tokens = await _fetch_tokens_for_demo_users()
-    admin_tok = tokens["admin@damco.example.com"]["token"]
-    owner_tok = tokens["owner@damco.example.com"]["token"]
-    owner_uid = tokens["owner@damco.example.com"]["user_id"]
-    orgadmin_uid = tokens["orgadmin@damco.example.com"]["user_id"]
-    member_uid = tokens["member@damco.example.com"]["user_id"]
-    agency_tok = tokens["agency@damco.example.com"]["token"]
+    admin_tok = tokens["admin"]["token"]
+    owner_tok = tokens["owner"]["token"]
+    owner_uid = tokens["owner"]["user_id"]
+    orgadmin_uid = tokens["orgadmin"]["user_id"]
+    member_uid = tokens["member"]["user_id"]
+    agency_tok = tokens["agency"]["token"]
+    owner_email = tokens["owner"]["email"]
 
     summary: dict[str, Any] = {
         "environment": settings.ENVIRONMENT,
@@ -2356,6 +2367,7 @@ async def seed_dev_demo_data() -> dict[str, Any]:
                 owner_tok=owner_tok,
                 owner_uid=owner_uid,
                 orgadmin_uid=orgadmin_uid,
+                owner_email=owner_email,
                 retail_org_id=retail_org_id,
                 biz_id=biz_id,
                 branch_id=branch_id,
