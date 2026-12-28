@@ -15,6 +15,7 @@ def test_settings_defaults():
     assert "http://localhost:3000" in settings.CORS_ORIGINS
     assert "http://127.0.0.1:3000" in settings.CORS_ORIGINS
     assert "http://127.0.0.1:3001" in settings.CORS_ORIGINS
+    assert "http://127.0.0.1:3002" in settings.CORS_ORIGINS
     assert "http://127.0.0.1:3000/integrations/callback" in settings.OAUTH_ALLOWED_REDIRECT_URIS
     assert "http://127.0.0.1:3001/integrations/callback" in settings.OAUTH_ALLOWED_REDIRECT_URIS
     assert settings.MAX_REQUEST_SIZE_BYTES == 10_485_760
