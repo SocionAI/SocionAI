@@ -2,6 +2,7 @@
 Test Suite: Customer Subscription Lifecycle Transitions & Dunning Policies.
 """
 
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -203,7 +204,7 @@ def test_cancel_subscription_immediate(client: TestClient) -> None:
 
 
 def test_renew_subscription_extends_period(client: TestClient) -> None:
-    """Renewing subscription extends current_period_end and ensures ACTIVE status."""
+    """The customer renew command never renews on its own: it demands verified payment."""
     user = create_mock_user()
     org = create_mock_organization()
     plan = create_mock_plan(code="PRO_MONTHLY")
@@ -225,6 +226,75 @@ def test_renew_subscription_extends_period(client: TestClient) -> None:
     ):
         res = client.post("/api/v1/subscriptions/renew")
 
-    assert res.status_code == 200
-    assert sub.status == "ACTIVE"
-    assert sub.grace_period_end_at is None
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "PAYMENT_CONFIRMATION_REQUIRED"
+    assert sub.status == SubscriptionStatus.PAST_DUE.value
+
+
+@pytest.mark.asyncio
+async def test_renewal_service_requires_verified_payment_and_extends_period() -> None:
+    """The renewal primitive refuses unverified calls and extends the period once paid."""
+    from app.core.exceptions import BasePlatformException
+    from app.modules.billing import services
+
+    org = create_mock_organization()
+    plan = create_mock_plan(code="PRO_MONTHLY")
+    elapsed_end = datetime.now(timezone.utc) - timedelta(days=1)
+    sub = create_mock_subscription(
+        org.id, plan, status=SubscriptionStatus.PAST_DUE.value, current_period_end=elapsed_end
+    )
+
+    with pytest.raises(BasePlatformException) as exc:
+        await services.renew_subscription(create_mock_db_session(), sub.id)
+    assert exc.value.code == "PAYMENT_CONFIRMATION_REQUIRED"
+
+    paid_db = create_mock_db_session()
+    paid_db.execute.side_effect = [create_mock_result(scalar=sub)]
+    renewed = await services.renew_subscription(paid_db, sub.id, payment_verified=True)
+
+    assert renewed.status == SubscriptionStatus.ACTIVE.value
+    assert renewed.grace_period_end_at is None
+    assert renewed.current_period_end > datetime.now(timezone.utc)
+    assert paid_db.add.called
+
+
+@pytest.mark.asyncio
+async def test_paid_invoice_renewal_stacks_early_payment_on_remaining_period() -> None:
+    """A paid invoice extends the period: from the remaining time when still active,
+    and from now when the previous period already elapsed."""
+    from app.modules.billing import services
+
+    org = create_mock_organization()
+    plan = create_mock_plan(code="PRO_MONTHLY")
+    now = datetime.now(timezone.utc)
+
+    active_sub = create_mock_subscription(
+        org.id,
+        plan,
+        status=SubscriptionStatus.ACTIVE.value,
+        current_period_end=now + timedelta(days=10),
+    )
+    active_db = create_mock_db_session()
+    active_db.execute.side_effect = [
+        create_mock_result(scalar=active_sub),
+        create_mock_result(scalar=active_sub),
+    ]
+    early = await services.settle_renewal_payment(active_db, active_sub.id, reason="invoice.paid")
+    assert early.current_period_end >= now + timedelta(days=40)
+
+    expired_sub = create_mock_subscription(
+        org.id,
+        plan,
+        status=SubscriptionStatus.PAST_DUE.value,
+        current_period_end=now - timedelta(days=5),
+    )
+    expired_db = create_mock_db_session()
+    expired_db.execute.side_effect = [
+        create_mock_result(scalar=expired_sub),
+        create_mock_result(scalar=expired_sub),
+    ]
+    recovered = await services.settle_renewal_payment(
+        expired_db, expired_sub.id, reason="invoice.paid"
+    )
+    assert recovered.status == SubscriptionStatus.ACTIVE.value
+    assert recovered.current_period_end >= now + timedelta(days=29)

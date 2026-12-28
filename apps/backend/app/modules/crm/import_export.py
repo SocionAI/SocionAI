@@ -419,7 +419,9 @@ async def create_export_job(
         raise PermissionDeniedException(Permission.CRM_EXPORT.value)
     await ensure_crm_entitlement(db, ctx.organization.id, "crm.import_export.enabled")
     settings_row = await get_or_create_crm_settings(db, organization_id=ctx.organization.id)
-    allow_pii = ctx.has_permission(Permission.CRM_CONTACTS_PII_VIEW.value)
+    # Export carries personal data only for roles explicitly cleared for PII egress;
+    # viewing PII on screen (`crm:contacts_pii_view`) never implies it in a file.
+    allow_pii = ctx.has_permission(Permission.CRM_EXPORT_PII.value)
 
     default_fields = {
         "CONTACT": [

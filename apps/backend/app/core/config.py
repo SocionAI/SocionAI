@@ -6,10 +6,10 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -44,8 +44,10 @@ class Settings(BaseSettings):
     # ── Server Ports & Bindings ───────────────────────────────────────────────
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
-    ALLOWED_HOSTS: list[str] = Field(default=["*"])
+    ALLOWED_HOSTS: Annotated[list[str], NoDecode] = Field(default=["*"])
     MAX_REQUEST_SIZE_BYTES: int = 10_485_760  # 10 MB payload limit
+    # Redis-backed request throttling; disabled only by hermetic test runs.
+    RATE_LIMIT_ENABLED: bool = True
 
     # ── Database (PostgreSQL 16) ──────────────────────────────────────────────
     POSTGRES_USER: str = "postgres"
@@ -120,7 +122,7 @@ class Settings(BaseSettings):
     URL_THREAT_AUTO_ESCALATE_MIN_SCORE: int = 75
     URL_THREAT_MAX_REDIRECT_HOPS: int = 8
     DEFAULT_INTEGRATION_SYNC_INTERVAL_SECONDS: int = 300
-    OAUTH_ALLOWED_REDIRECT_URIS: list[str] = Field(
+    OAUTH_ALLOWED_REDIRECT_URIS: Annotated[list[str], NoDecode] = Field(
         default=[
             "http://localhost:3000/integrations/callback",
             "http://localhost:3001/integrations/callback",
@@ -229,7 +231,9 @@ class Settings(BaseSettings):
     FAL_API_BASE_URL: str = "https://queue.fal.run"
     TIKTOK_SANDBOX_SCENARIO: str = "healthy"
     AI_PRIMARY_TEXT_PROVIDER: str = "gemini"
-    AI_FALLBACK_TEXT_PROVIDERS: list[str] = Field(default=["openai", "anthropic"])
+    AI_FALLBACK_TEXT_PROVIDERS: Annotated[list[str], NoDecode] = Field(
+        default=["openai", "anthropic"]
+    )
     AI_PRIMARY_IMAGE_PROVIDER: str = "stability"
     AI_PRIMARY_VIDEO_PROVIDER: str = "none"
     AI_DEFAULT_TIMEOUT_SECONDS: float = 20.0
@@ -248,7 +252,7 @@ class Settings(BaseSettings):
         return v
 
     # CORS Allow-list
-    CORS_ORIGINS: list[str] = Field(
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default=[
             "http://localhost:3000",
             "http://localhost:3001",

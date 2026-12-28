@@ -13,11 +13,10 @@ from app.core.authorization import Permission
 from app.core.entitlements import EntitlementDecision, QuotaExhaustedException
 from app.main import app
 from app.modules.business import services
-from app.modules.business.models import BusinessRole, BusinessVerificationHistory
+from app.modules.business.models import BusinessVerificationHistory
 from app.modules.business.schemas import BusinessCreateDTO, LocationCreateDTO
 from tests.business_helpers import (
     create_mock_business,
-    create_mock_member_assignment,
     create_mock_verification_request,
 )
 from tests.tenancy_helpers import (
@@ -40,9 +39,6 @@ def test_business_verification_workflow(client: TestClient) -> None:
     org = create_mock_organization()
     business = create_mock_business(org.id)
     req = create_mock_verification_request(business.id)
-    assignment = create_mock_member_assignment(
-        business.id, user.id, location_id=None, role=BusinessRole.BUSINESS_MANAGER
-    )
     history = BusinessVerificationHistory(
         id=uuid.uuid4(),
         business_id=business.id,
@@ -52,8 +48,8 @@ def test_business_verification_workflow(client: TestClient) -> None:
     )
 
     mock_db = create_mock_db_session()
+    # OWNER/ADMIN short-circuit the business-assignment lookup.
     mock_db.execute.side_effect = [
-        create_mock_result(scalars=[assignment]),  # submit authorize_business_access
         create_mock_result(scalar=business),  # submit get_business
         create_mock_result(
             scalar=business
@@ -63,12 +59,14 @@ def test_business_verification_workflow(client: TestClient) -> None:
         create_mock_result(scalars=[history]),  # list history
     ]
 
-    # 1. Business Manager submits DAMCO internal verification request
+    # 1. An administrator-scoped member submits the internal verification request.
+    # Delegation narrows a role and never widens it, so the actor must already hold
+    # `verification:submit` in their own role.
     with fastapi_dependency_overrides(
         app,
         user=user,
         org=org,
-        role="MEMBER",
+        role="ADMIN",
         delegated_permissions=[Permission.VERIFICATION_SUBMIT.value],
         mock_db=mock_db,
     ):
@@ -342,7 +340,7 @@ def test_database_migration_integrity() -> None:
     revisions = [rev.revision for rev in script.walk_revisions()]
     heads = script.get_heads()
     assert len(heads) == 1
-    assert head_revision == "20261226_0042"
+    assert head_revision == "20261227_0045"
     assert heads == [head_revision]
     assert "20261203_0029" in revisions
     assert "20261201_0024" in revisions

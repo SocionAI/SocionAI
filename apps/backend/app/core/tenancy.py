@@ -25,6 +25,7 @@ from app.modules.tenancy.models import (
     MembershipStatus,
     Organization,
     OrganizationMembership,
+    OrgType,
 )
 
 
@@ -312,6 +313,36 @@ def require_permission(permission: str):
         return tenant_context
 
     return _permission_guard
+
+
+async def require_partner_context(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+) -> TenantContext:
+    """
+    Guard for partner-only (agency) workspace APIs.
+
+    The caller must be a member of an organization that operates as a partner
+    (``OrgType.AGENCY``). Customer tenants and agency delegates acting on a client
+    tenant are refused so partner workspaces (KYC documents, settlement payouts)
+    never leak into the customer experience. Platform administrators keep read and
+    support access through their platform role, independently of tenant membership.
+    """
+    if getattr(tenant_context.user, "is_platform_admin", False):
+        return tenant_context
+
+    if tenant_context.is_agency_delegate or (
+        tenant_context.organization.org_type != OrgType.AGENCY.value
+    ):
+        raise BasePlatformException(
+            message=(
+                "Partner access denied: this workspace is restricted to partner "
+                "(agency) organizations."
+            ),
+            code="PARTNER_ACCESS_DENIED",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    return tenant_context
 
 
 async def require_platform_admin(

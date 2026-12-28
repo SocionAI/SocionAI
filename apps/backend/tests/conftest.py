@@ -2,14 +2,26 @@
 Pytest Test Suite Configuration & Global Fixtures.
 """
 
-from collections.abc import AsyncGenerator
+import os
 
-import pytest
-from httpx import ASGITransport, AsyncClient
-from starlette.testclient import TestClient
+# Hermetic test session. `app.core.config` resolves settings at import time, so the
+# environment is pinned before the application is imported: an ambient ENVIRONMENT
+# (a production container variable, for example) must never decide whether the suite
+# can start, the in-process ASGI client host must pass the host allow-list, and the
+# shared Redis must not throttle the run.
+os.environ["ENVIRONMENT"] = "testing"
+os.environ["DEBUG"] = "true"
+os.environ["ALLOWED_HOSTS"] = '["test","testserver","localhost","127.0.0.1"]'
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-from app.core.config import Settings
-from app.main import app
+from collections.abc import AsyncGenerator  # noqa: E402
+
+import pytest  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from starlette.testclient import TestClient  # noqa: E402
+
+from app.core.config import Settings  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="session")

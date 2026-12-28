@@ -15,7 +15,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.common.events import EVENT_FIELDS, EVENT_TYPES
-from app.core.authorization import Permission, role_has_permission
+from app.core.authorization import Permission, PermissionDeniedException, role_has_permission
 from app.core.exceptions import ValidationException
 from app.main import app
 from app.modules.ai_engine.ports import AiGenerationResponse
@@ -515,9 +515,10 @@ async def test_crm_api_routes_enforce_rbac_and_agency_isolation() -> None:
 
 @pytest.mark.asyncio
 async def test_crm_export_pii_masking_and_expiry() -> None:
-    viewer_analyst = _ctx(MemberRole.VIEWER.value)
-    # Give viewer only CRM_EXPORT for test simulation via custom context
-    viewer_analyst.delegated_permissions = [Permission.CRM_EXPORT.value]
+    # MEMBER may export, but holds no CRM_EXPORT_PII: the file must be masked.
+    viewer_analyst = _ctx(MemberRole.MEMBER.value)
+    assert viewer_analyst.has_permission(Permission.CRM_EXPORT.value)
+    assert not viewer_analyst.has_permission(Permission.CRM_EXPORT_PII.value)
     db = create_mock_db_session()
     settings_row = CrmSettings(
         id=uuid.uuid4(), organization_id=viewer_analyst.organization.id, export_expiry_hours=24
@@ -563,6 +564,67 @@ async def test_crm_export_pii_masking_and_expiry() -> None:
     decoded = content.decode("utf-8")
     assert "secret@example.com" not in decoded
     assert "s***@example.com" in decoded
+
+
+@pytest.mark.asyncio
+async def test_crm_export_pii_allowed_only_with_explicit_egress_permission() -> None:
+    """OWNER holds CRM_EXPORT_PII, so the same export keeps the contact's personal data."""
+    owner = _ctx(MemberRole.OWNER.value)
+    assert owner.has_permission(Permission.CRM_EXPORT_PII.value)
+    db = create_mock_db_session()
+    settings_row = CrmSettings(
+        id=uuid.uuid4(), organization_id=owner.organization.id, export_expiry_hours=24
+    )
+    ct = CrmContact(
+        id=uuid.uuid4(),
+        organization_id=owner.organization.id,
+        full_name="Named Contact",
+        email="named@example.com",
+        phone_e164="+15550104444",
+        lifecycle_stage_key="LEAD",
+        customer_status="PROSPECT",
+    )
+    db.execute = AsyncMock(
+        side_effect=[
+            create_mock_result(scalar=settings_row),
+            create_mock_result(scalars=[ct]),
+        ]
+    )
+    from app.core.entitlements import EntitlementDecision
+
+    with patch(
+        "app.modules.crm.service.check_entitlement",
+        new=AsyncMock(
+            return_value=EntitlementDecision(
+                is_allowed=True,
+                code="ALLOWED",
+                message="ok",
+                feature_key="crm.import_export.enabled",
+            )
+        ),
+    ):
+        job = await import_export.create_export_job(
+            db,
+            ctx=owner,
+            dto=CrmExportRequestDTO(entity_type="CONTACT", export_format="CSV"),
+        )
+    db.get = AsyncMock(return_value=job)
+    _, content = await import_export.download_export_job(db, ctx=owner, export_job_id=job.id)
+    decoded = content.decode("utf-8")
+    assert "named@example.com" in decoded
+
+
+@pytest.mark.asyncio
+async def test_crm_export_denied_without_export_permission() -> None:
+    """A VIEWER holds neither CRM_EXPORT nor CRM_EXPORT_PII and is refused outright."""
+    viewer = _ctx(MemberRole.VIEWER.value)
+    assert not viewer.has_permission(Permission.CRM_EXPORT.value)
+    with pytest.raises(PermissionDeniedException):
+        await import_export.create_export_job(
+            create_mock_db_session(),
+            ctx=viewer,
+            dto=CrmExportRequestDTO(entity_type="CONTACT", export_format="CSV"),
+        )
 
 
 @pytest.mark.asyncio

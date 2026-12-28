@@ -236,7 +236,7 @@ async def test_tenant_context_direct_agency_delegation_and_cross_tenant_denials(
         id=uuid.uuid4(),
         relationship_id=uuid.uuid4(),
         agency_user_id=user.id,
-        assigned_role="EDITOR",
+        assigned_role="COLLABORATOR",
     )
     relationship = AgencyClientRelationship(
         id=assignment.relationship_id,

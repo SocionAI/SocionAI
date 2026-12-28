@@ -177,6 +177,7 @@ class Permission(str, Enum):
     CRM_AI_ASSIST = "crm:ai_assist"
     CRM_IMPORT = "crm:import"
     CRM_EXPORT = "crm:export"
+    CRM_EXPORT_PII = "crm:export_pii"
     CRM_SETTINGS_MANAGE = "crm:settings_manage"
     CRM_ANALYTICS_VIEW = "crm:analytics_view"
     CRM_AUDIT_READ = "crm:audit_read"
@@ -1260,6 +1261,7 @@ _ALL_CRM_PERMS = {
     Permission.CRM_AI_ASSIST.value,
     Permission.CRM_IMPORT.value,
     Permission.CRM_EXPORT.value,
+    Permission.CRM_EXPORT_PII.value,
     Permission.CRM_SETTINGS_MANAGE.value,
     Permission.CRM_ANALYTICS_VIEW.value,
     Permission.CRM_AUDIT_READ.value,
@@ -1282,6 +1284,10 @@ ROLE_PERMISSIONS["MEMBER"].update(
         Permission.CRM_AI_ASSIST.value,
         Permission.CRM_IMPORT.value,
         Permission.CRM_ANALYTICS_VIEW.value,
+        # Bulk export is a distinct egress privilege. Members may export the records
+        # they already work with, but the file carries masked contact data until the
+        # role also holds CRM_EXPORT_PII (OWNER/ADMIN only).
+        Permission.CRM_EXPORT.value,
     }
 )
 ROLE_PERMISSIONS["COLLABORATOR"].update(
@@ -1319,6 +1325,7 @@ BUSINESS_ROLE_PERMISSIONS["BRANCH_MANAGER"].update(
         Permission.CRM_AI_ASSIST.value,
         Permission.CRM_IMPORT.value,
         Permission.CRM_EXPORT.value,
+        Permission.CRM_EXPORT_PII.value,
         Permission.CRM_ANALYTICS_VIEW.value,
     }
 )

@@ -681,13 +681,34 @@ async def transition_subscription_status(
     return sub
 
 
+def _extend_billing_period(
+    sub: CustomerSubscription, *, extend_from: datetime | None = None
+) -> None:
+    """Moves a subscription into a fresh ACTIVE billing period."""
+    now = datetime.now(timezone.utc)
+    duration_days = 365 if sub.billing_cycle == BillingCycle.YEARLY.value else 30
+    period_start = extend_from if extend_from is not None and extend_from > now else now
+    sub.current_period_start = period_start
+    sub.current_period_end = period_start + timedelta(days=duration_days)
+    sub.status = SubscriptionStatus.ACTIVE.value
+    sub.grace_period_end_at = None
+
+
 async def renew_subscription(
     db: AsyncSession,
     subscription_id: uuid.UUID,
     *,
     payment_verified: bool = False,
+    extend_from: datetime | None = None,
 ) -> CustomerSubscription:
-    """Extends the billing period for an active subscription and resets period boundaries."""
+    """
+    Extends the billing period for a subscription and resets period boundaries.
+
+    Only a verified payment may call this; the customer-facing command is refused so
+    renewal always follows confirmed payment. ``extend_from`` lets an early renewal
+    (paid before the current period elapsed) stack the new period on top of the
+    remaining one instead of discarding it.
+    """
     if not payment_verified:
         raise BasePlatformException(
             message="Subscription renewal requires verified payment.",
@@ -703,16 +724,12 @@ async def renew_subscription(
     if not sub:
         raise ResourceNotFoundException("CustomerSubscription", str(subscription_id))
 
-    now = datetime.now(timezone.utc)
-    duration_days = 365 if sub.billing_cycle == BillingCycle.YEARLY.value else 30
-    sub.current_period_start = now
-    sub.current_period_end = now + timedelta(days=duration_days)
-    sub.status = SubscriptionStatus.ACTIVE.value
-    sub.grace_period_end_at = None
+    previous_status = sub.status
+    _extend_billing_period(sub, extend_from=extend_from)
 
     hist = SubscriptionHistory(
         subscription_id=sub.id,
-        previous_status=sub.status,
+        previous_status=previous_status,
         new_status=SubscriptionStatus.ACTIVE.value,
         previous_plan_id=sub.plan_id,
         new_plan_id=sub.plan_id,
@@ -1151,15 +1168,13 @@ async def handle_payment_webhook(
             if sub_id_str:
                 try:
                     sub_uuid = uuid.UUID(sub_id_str)
-                    await transition_subscription_status(
-                        db,
-                        sub_uuid,
-                        SubscriptionStatus.ACTIVE,
-                        reason=f"Webhook {result.event_type} received",
-                        payload=result.raw_payload,
+                    # A paid invoice is the only authority for extending a billing
+                    # period; the customer-facing renew command stays refused.
+                    await settle_renewal_payment(
+                        db, sub_uuid, reason=f"Webhook {result.event_type} received"
                     )
                 except Exception as ex:
-                    logger.warning(f"Could not transition subscription {sub_id_str}: {ex}")
+                    logger.warning(f"Could not renew subscription {sub_id_str}: {ex}")
                     transition_errors.append(str(ex))
 
         elif result.event_type in ["invoice.payment_failed", "payment.failed"]:
@@ -1217,6 +1232,47 @@ async def handle_payment_webhook(
         "event_id": result.event_id,
         "event_type": result.event_type,
     }
+
+
+async def settle_renewal_payment(
+    db: AsyncSession, subscription_id: uuid.UUID, *, reason: str
+) -> CustomerSubscription:
+    """
+    Applies a verified payment to a subscription's billing period.
+
+    A live subscription paid before its period elapsed stacks the new cycle on the
+    remaining time; an activation, an expired period or a past-due recovery restarts
+    the period from now. Callers must have verified the payment already.
+    """
+    stmt = select(CustomerSubscription).where(CustomerSubscription.id == subscription_id)
+    sub = (await db.execute(stmt)).scalar_one_or_none()
+    if not sub:
+        raise ResourceNotFoundException("CustomerSubscription", str(subscription_id))
+
+    now = datetime.now(timezone.utc)
+    extend_from: datetime | None = None
+    if (
+        sub.status == SubscriptionStatus.ACTIVE.value
+        and sub.current_period_end is not None
+        and sub.current_period_end > now
+    ):
+        extend_from = sub.current_period_end
+
+    previous_status = sub.status
+    _extend_billing_period(sub, extend_from=extend_from)
+    db.add(
+        SubscriptionHistory(
+            subscription_id=sub.id,
+            previous_status=previous_status,
+            new_status=SubscriptionStatus.ACTIVE.value,
+            previous_plan_id=sub.plan_id,
+            new_plan_id=sub.plan_id,
+            reason=reason,
+        )
+    )
+    await db.commit()
+    await db.refresh(sub)
+    return sub
 
 
 async def list_coupons(db: AsyncSession) -> list[Coupon]:

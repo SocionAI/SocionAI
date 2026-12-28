@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
-from app.core.tenancy import TenantContext, get_current_tenant_context
+from app.core.tenancy import TenantContext, get_current_tenant_context, require_partner_context
 from app.modules.engagement import service
 from app.modules.engagement.schemas import (
     CustomerHealthScoreResponseDTO,
@@ -189,7 +189,7 @@ async def list_directories_endpoint(
 )
 async def submit_partner_doc_endpoint(
     dto: PartnerVerificationDocCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_partner_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PartnerVerificationDocResponseDTO]:
     row = await service.submit_partner_doc(db, ctx, dto)
@@ -201,7 +201,7 @@ async def submit_partner_doc_endpoint(
     response_model=StandardResponseEnvelope[list[PartnerVerificationDocResponseDTO]],
 )
 async def list_partner_docs_endpoint(
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_partner_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[PartnerVerificationDocResponseDTO]]:
     rows = await service.list_partner_docs(db, ctx)
@@ -215,7 +215,7 @@ async def list_partner_docs_endpoint(
     response_model=StandardResponseEnvelope[list[PartnerPayoutResponseDTO]],
 )
 async def list_partner_payouts_endpoint(
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_partner_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[PartnerPayoutResponseDTO]]:
     rows = await service.list_partner_payouts(db, ctx)

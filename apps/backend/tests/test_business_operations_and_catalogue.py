@@ -234,9 +234,6 @@ def test_products_services_and_branch_overrides(client: TestClient) -> None:
         price=Decimal("120.00"),
         item_type=CatalogueItemType.SERVICE,
     )
-    assignment = create_mock_member_assignment(
-        business.id, user.id, location_id=None, role=BusinessRole.MARKETING_MANAGER
-    )
     override = BranchProductOverride(
         location_id=branch.id,
         product_id=product.id,
@@ -245,14 +242,13 @@ def test_products_services_and_branch_overrides(client: TestClient) -> None:
     )
 
     mock_db = create_mock_db_session()
+    # `catalogue:manage` is held by OWNER/ADMIN, which short-circuit the
+    # business-assignment lookup, so only the resource reads are queued.
     mock_db.execute.side_effect = [
-        create_mock_result(scalars=[assignment]),  # authorize POST /products
         create_mock_result(scalar=business),  # create_product get_business
-        create_mock_result(scalars=[assignment]),  # authorize GET /services
         create_mock_result(scalar=business),  # list_products get_business
         create_mock_result(scalar=1),  # count
         create_mock_result(scalars=[service_item]),  # list
-        create_mock_result(scalars=[assignment]),  # authorize GET /locations/{id}/products
         create_mock_result(scalar=branch),  # get_location
         create_mock_result(scalars=[product]),  # active products
         create_mock_result(scalars=[override]),  # overrides
@@ -272,7 +268,7 @@ def test_products_services_and_branch_overrides(client: TestClient) -> None:
         app,
         user=user,
         org=org,
-        role="MEMBER",
+        role="ADMIN",
         delegated_permissions=[Permission.CATALOGUE_MANAGE.value, Permission.CATALOGUE_VIEW.value],
         mock_db=mock_db,
     ):
@@ -303,21 +299,15 @@ def test_brand_profile_and_assets_isolation_from_damco(client: TestClient) -> No
         business.id, primary_color="#00BCD4", tagline="Customer Tagline"
     )
     asset = create_mock_brand_asset(business.id, asset_name="Storefront Light Logo")
-    assignment = create_mock_member_assignment(
-        business.id, user.id, location_id=None, role=BusinessRole.MARKETING_MANAGER
-    )
 
     mock_db = create_mock_db_session()
+    # OWNER/ADMIN hold `brand:manage` and short-circuit the assignment lookup.
     mock_db.execute.side_effect = [
-        create_mock_result(scalars=[assignment]),  # authorize GET brand
         create_mock_result(scalar=business),
         create_mock_result(scalar=profile),
-        create_mock_result(scalars=[assignment]),  # authorize PUT brand
         create_mock_result(scalar=business),
         create_mock_result(scalar=profile),
-        create_mock_result(scalars=[assignment]),  # authorize POST brand asset
         create_mock_result(scalar=business),
-        create_mock_result(scalars=[assignment]),  # authorize GET brand assets
         create_mock_result(scalar=business),
         create_mock_result(scalars=[asset]),
     ]
@@ -326,7 +316,7 @@ def test_brand_profile_and_assets_isolation_from_damco(client: TestClient) -> No
         app,
         user=user,
         org=org,
-        role="MEMBER",
+        role="ADMIN",
         delegated_permissions=[Permission.BRAND_VIEW.value, Permission.BRAND_MANAGE.value],
         mock_db=mock_db,
     ):

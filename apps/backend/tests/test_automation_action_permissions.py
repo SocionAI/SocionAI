@@ -25,9 +25,8 @@ async def test_approval_step_rechecks_explicit_agency_grant(
         is_agency_delegate=True,
         delegated_permissions=["automation:view", "automation:execute"],
     )
-    assert ctx.has_permission(
-        "approvals:submit"
-    )  # Role grants cannot replace a revoked delegation.
+    # Role grants cannot replace a revoked delegation: the narrowed grant list wins.
+    assert not ctx.has_permission("approvals:submit")
     db = AsyncMock()
     manager = AsyncMock()
     manager.__aenter__.return_value = db

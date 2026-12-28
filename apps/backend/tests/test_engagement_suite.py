@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.modules.tenancy.models import OrgType
 from tests.tenancy_helpers import (
     create_mock_organization,
     create_mock_result,
@@ -67,7 +68,11 @@ def test_health_score_loyalty_and_directory_sync(client: TestClient) -> None:
 
         loy_res = client.post(
             "/api/v1/engagement/loyalty",
-            json={"customer_email": "vip@client.com", "points_delta": 150, "reason": "Annual renewal"},
+            json={
+                "customer_email": "vip@client.com",
+                "points_delta": 150,
+                "reason": "Annual renewal",
+            },
         )
         assert loy_res.status_code == 201
         assert loy_res.json()["data"]["points_delta"] == 150
@@ -86,12 +91,26 @@ def test_health_score_loyalty_and_directory_sync(client: TestClient) -> None:
 
 def test_partner_doc_availability_and_ivr_consent_guard(client: TestClient) -> None:
     user = create_mock_user(email="partner@example.com")
-    org = create_mock_organization(name="Partner Org")
+    org = create_mock_organization(name="Partner Org", org_type=OrgType.AGENCY.value)
+
+    # A customer (non-agency) tenant must never reach partner KYC/payout APIs.
+    customer_org = create_mock_organization(name="Customer Org")
+    with fastapi_dependency_overrides(app, user, customer_org):
+        denied = client.post(
+            "/api/v1/engagement/partner/verification-docs",
+            json={"doc_type": "BUSINESS_LICENSE", "document_url": "https://cdn.example.com/x.pdf"},
+        )
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "PARTNER_ACCESS_DENIED"
+        assert client.get("/api/v1/engagement/partner/payouts").status_code == 403
 
     with fastapi_dependency_overrides(app, user, org):
         doc_res = client.post(
             "/api/v1/engagement/partner/verification-docs",
-            json={"doc_type": "BUSINESS_LICENSE", "document_url": "https://cdn.example.com/lic.pdf"},
+            json={
+                "doc_type": "BUSINESS_LICENSE",
+                "document_url": "https://cdn.example.com/lic.pdf",
+            },
         )
         assert doc_res.status_code == 201
         assert doc_res.json()["data"]["verification_status"] == "PENDING"

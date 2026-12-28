@@ -53,7 +53,9 @@ def test_default_access_formatter_omits_query_for_every_response(
     access_log: tuple[logging.Logger, io.StringIO, logging.Logger], status: int
 ) -> None:
     access, stream, _ = access_log
+    # Uvicorn >= 0.54 builds the access-log target from the decoded `path` key.
     scope = {
+        "path": "/api/v1/integrations/oauth/callback/example",
         "raw_path": b"/api/v1/integrations/oauth/callback/example",
         "query_string": b"code=synthetic-code&state=synthetic-state&access_token=synthetic-token&extra=synthetic-extra",
     }
@@ -94,7 +96,10 @@ def test_encoded_question_mark_in_path_is_preserved(
     access_log: tuple[logging.Logger, io.StringIO, logging.Logger], encoded: str
 ) -> None:
     access, stream, _ = access_log
+    # ASGI carries the decoded path; Uvicorn re-encodes it, so an encoded question
+    # mark survives as path data and is never mistaken for a query separator.
     scope = {
+        "path": "/callback?path",
         "raw_path": ("/callback" + encoded + "path").encode(),
         "query_string": b"code=synthetic-code",
     }
@@ -102,7 +107,7 @@ def test_encoded_question_mark_in_path_is_preserved(
     access.info(
         ACCESS_MESSAGE, "127.0.0.1:1234", "GET", get_path_with_query_string(scope), "1.1", 200
     )
-    assert "/callback" + encoded + "path HTTP/1.1" in stream.getvalue()
+    assert ("/callback" + encoded + "path HTTP/1.1").lower() in stream.getvalue().lower()
     assert "synthetic-code" not in stream.getvalue()
     assert scope["query_string"] == b"code=synthetic-code"
 

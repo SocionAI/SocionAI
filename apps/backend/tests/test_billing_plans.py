@@ -77,8 +77,9 @@ def test_get_subscription_plan_by_code(client: TestClient) -> None:
 
 
 def test_admin_create_subscription_plan(client: TestClient) -> None:
-    """Administrator with PLANS_MANAGE can create a new plan with features."""
+    """Platform administrator with BILLING_ADMIN_MANAGE can create a new plan with features."""
     user = create_mock_user()
+    user.is_platform_admin = True
     org = create_mock_organization()
     mock_db = create_mock_db_session()
 
@@ -165,8 +166,9 @@ def test_non_admin_cannot_create_subscription_plan(client: TestClient) -> None:
 
 
 def test_admin_update_subscription_plan(client: TestClient) -> None:
-    """Administrator can update plan pricing and feature allowances."""
+    """Platform administrator can update plan pricing and feature allowances."""
     user = create_mock_user()
+    user.is_platform_admin = True
     org = create_mock_organization()
     mock_db = create_mock_db_session()
 
@@ -197,8 +199,9 @@ def test_admin_update_subscription_plan(client: TestClient) -> None:
 
 
 def test_feature_catalogue_management(client: TestClient) -> None:
-    """Administrator can register and list feature catalogue capabilities."""
+    """Platform administrator can register and list feature catalogue capabilities."""
     user = create_mock_user()
+    user.is_platform_admin = True
     org = create_mock_organization()
     mock_db = create_mock_db_session()
 

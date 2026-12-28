@@ -123,7 +123,8 @@ def create_application() -> FastAPI:
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES)
 
     # 3b. Register Redis Rate Limiting Middleware (5 req/min auth, 120 req/min API)
-    app.add_middleware(RateLimitMiddleware)
+    if settings.RATE_LIMIT_ENABLED:
+        app.add_middleware(RateLimitMiddleware)
 
     # 4. Register Request Correlation ID & Performance Middleware
     app.add_middleware(CorrelationIdMiddleware)
