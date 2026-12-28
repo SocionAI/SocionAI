@@ -6,6 +6,9 @@ import {
 } from "./apiClient";
 import { type MobileKeyValueStorage, getMobileStorageAdapter } from "./secureSession";
 
+/** Outbox lifecycle state surfaced to the mobile UI. */
+export type QueuedMutationState = "pending" | "failed";
+
 export interface QueuedMobileMutation {
   id: string;
   path: string;
@@ -16,6 +19,25 @@ export interface QueuedMobileMutation {
   label: string;
   createdAt: string;
   attempts: number;
+  state: QueuedMutationState;
+}
+
+/**
+ * Identity an outbox entry belongs to.
+ *
+ * The outbox is scoped per signed-in identity and workspace, so records saved by one
+ * account (or one API environment) are never listed, replayed or cleared for another.
+ */
+export interface MobileMutationScope {
+  environment: string;
+  userId: string;
+  organizationId: string;
+}
+
+export function mobileMutationScopeKey(scope: MobileMutationScope): string {
+  return [scope.environment, scope.userId, scope.organizationId]
+    .map((part) => part.trim().toLowerCase())
+    .join("|");
 }
 
 const memoryQueueStore = new Map<string, string>();
@@ -71,18 +93,29 @@ function resolveQueueStorage(): MobileKeyValueStorage {
   };
 }
 
-function queueStorageKey(persona: MobilePersona = "customer"): string {
-  return `socionai.mobile.offline_queue.${persona}`;
+function queueStorageKey(scope: MobileMutationScope): string {
+  return `socionai.mobile.offline_queue.${mobileMutationScopeKey(scope)}`;
+}
+
+/** Normalizes persisted records so entries written by earlier builds stay usable. */
+function normalizeEntry(entry: QueuedMobileMutation): QueuedMobileMutation {
+  return {
+    ...entry,
+    attempts: typeof entry.attempts === "number" ? entry.attempts : 0,
+    state: entry.state === "failed" ? "failed" : "pending",
+  };
 }
 
 export async function loadOfflineQueue(
-  persona: MobilePersona = "customer",
+  scope: MobileMutationScope,
 ): Promise<QueuedMobileMutation[]> {
   try {
-    const raw = await resolveQueueStorage().getItemAsync(queueStorageKey(persona));
+    const raw = await resolveQueueStorage().getItemAsync(queueStorageKey(scope));
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as QueuedMobileMutation[]) : [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? (parsed as QueuedMobileMutation[]).map(normalizeEntry)
+      : [];
   } catch {
     return [];
   }
@@ -90,53 +123,65 @@ export async function loadOfflineQueue(
 
 async function saveOfflineQueue(
   items: QueuedMobileMutation[],
-  persona: MobilePersona = "customer",
+  scope: MobileMutationScope,
 ): Promise<void> {
-  await resolveQueueStorage().setItemAsync(queueStorageKey(persona), JSON.stringify(items));
+  await resolveQueueStorage().setItemAsync(queueStorageKey(scope), JSON.stringify(items));
 }
 
 export async function enqueueOfflineMutation(input: {
   path: string;
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  organizationId?: string | null;
   label: string;
-  persona?: MobilePersona;
+  scope: MobileMutationScope;
+  idempotencyKey?: string;
 }): Promise<QueuedMobileMutation[]> {
-  const persona = input.persona ?? "customer";
-  const existing = await loadOfflineQueue(persona);
+  const existing = await loadOfflineQueue(input.scope);
   const nextItem: QueuedMobileMutation = {
     id: createMobileIdempotencyKey(),
     path: input.path,
     method: input.method,
     body: input.body,
-    organizationId: input.organizationId,
-    idempotencyKey: createMobileIdempotencyKey(),
+    organizationId: input.scope.organizationId,
+    idempotencyKey: input.idempotencyKey ?? createMobileIdempotencyKey(),
     label: input.label,
     createdAt: new Date().toISOString(),
     attempts: 0,
+    state: "pending",
   };
   const updated = [...existing, nextItem];
-  await saveOfflineQueue(updated, persona);
+  await saveOfflineQueue(updated, input.scope);
   return updated;
 }
 
-export async function clearOfflineQueue(
-  persona: MobilePersona = "customer",
-): Promise<void> {
-  await resolveQueueStorage().deleteItemAsync(queueStorageKey(persona));
+export async function clearOfflineQueue(scope: MobileMutationScope): Promise<void> {
+  await resolveQueueStorage().deleteItemAsync(queueStorageKey(scope));
+}
+
+/**
+ * Moves every failed outbox record back to `pending` so the next flush retries it.
+ */
+export async function retryFailedOfflineMutations(
+  scope: MobileMutationScope,
+): Promise<QueuedMobileMutation[]> {
+  const queue = await loadOfflineQueue(scope);
+  const retried = queue.map((item) =>
+    item.state === "failed" ? { ...item, state: "pending" as const } : item,
+  );
+  await saveOfflineQueue(retried, scope);
+  return retried;
 }
 
 export async function flushOfflineQueue(
-  apiBaseUrl: string,
+  scope: MobileMutationScope,
   accessToken: string,
-  persona: MobilePersona = "customer",
+  isCurrent: () => boolean = () => true,
 ): Promise<{
   synced: number;
   failed: number;
   remaining: QueuedMobileMutation[];
 }> {
-  const queue = await loadOfflineQueue(persona);
+  const queue = await loadOfflineQueue(scope);
   if (queue.length === 0) {
     return { synced: 0, failed: 0, remaining: [] };
   }
@@ -146,8 +191,13 @@ export async function flushOfflineQueue(
   const remaining: QueuedMobileMutation[] = [];
 
   for (const item of queue) {
+    if (!isCurrent()) {
+      // The signed-in identity changed mid-flush: keep the untouched tail queued.
+      remaining.push(item);
+      continue;
+    }
     try {
-      await mobileApiRequest(apiBaseUrl, item.path, {
+      await mobileApiRequest(scope.environment, item.path, {
         method: item.method,
         accessToken,
         organizationId: item.organizationId,
@@ -158,16 +208,14 @@ export async function flushOfflineQueue(
       synced += 1;
     } catch (err) {
       const apiErr = err instanceof MobileApiError ? err : null;
+      failed += 1;
       if (apiErr && (apiErr.status === 0 || apiErr.status === 408 || apiErr.status >= 500)) {
-        failed += 1;
-        remaining.push({ ...item, attempts: item.attempts + 1 });
-      } else {
-        // Non-retryable 4xx error — drop from queue so it doesn't block subsequent mutations.
-        failed += 1;
+        remaining.push({ ...item, attempts: item.attempts + 1, state: "failed" });
       }
+      // Non-retryable 4xx error — drop from queue so it doesn't block subsequent mutations.
     }
   }
 
-  await saveOfflineQueue(remaining, persona);
+  await saveOfflineQueue(remaining, scope);
   return { synced, failed, remaining };
 }

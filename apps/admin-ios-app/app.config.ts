@@ -1,3 +1,8 @@
+// Expo public environment values are read without depending on Node typings, matching
+// the app entry modules in this package.
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+  .process?.env;
+
 export default {
   name: "SocionAI Admin",
   slug: "admin-ios-app",
@@ -16,7 +21,7 @@ export default {
   extra: {
     eas: {
       projectId:
-        process.env.EXPO_PUBLIC_EAS_ADMIN_IOS_PROJECT_ID ||
+        env?.EXPO_PUBLIC_EAS_ADMIN_IOS_PROJECT_ID ||
         "9a214b19-f113-4f60-b5be-19fe6768f25d",
     },
     persona: "admin",

@@ -24,6 +24,9 @@ import {
   enqueueOfflineMutation,
   flushOfflineQueue,
   loadOfflineQueue,
+  mobileMutationScopeKey,
+  retryFailedOfflineMutations,
+  type MobileMutationScope,
 } from "../offlineQueue";
 import { getSocionTheme } from "../theme/socionTheme";
 import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
@@ -198,6 +201,12 @@ describe("@socion/mobile-core", () => {
     expect(typeof CustomerMobileShell).toBe("function");
   });
 
+  const scope: MobileMutationScope = {
+    environment: "http://localhost:8000",
+    userId: "user-1",
+    organizationId: "org-1",
+  };
+
   it("enqueues offline mutations and flushes them when reconnected", async () => {
     const store = new Map<string, string>();
     setMobileSecureStorageAdapter({
@@ -209,24 +218,31 @@ describe("@socion/mobile-core", () => {
         store.delete(k);
       },
     });
-    await clearOfflineQueue();
+    await clearOfflineQueue(scope);
 
     await enqueueOfflineMutation({
       path: "/api/v1/publishing/posts",
       method: "POST",
       body: { content: "Offline draft" },
-      organizationId: "org-1",
+      scope,
       label: "Publish post",
     });
     await enqueueOfflineMutation({
       path: "/api/v1/crm/leads",
       method: "POST",
       body: { full_name: "Alex" },
-      organizationId: "org-1",
+      scope,
       label: "Create lead",
     });
 
-    expect(await loadOfflineQueue()).toHaveLength(2);
+    const queued = await loadOfflineQueue(scope);
+    expect(queued).toHaveLength(2);
+    expect(queued.every((item) => item.state === "pending")).toBe(true);
+
+    // The outbox is identity-scoped: another account or workspace sees nothing.
+    const otherScope: MobileMutationScope = { ...scope, userId: "user-2" };
+    expect(mobileMutationScopeKey(otherScope)).not.toBe(mobileMutationScopeKey(scope));
+    expect(await loadOfflineQueue(otherScope)).toHaveLength(0);
 
     const fetchMock = vi
       .fn()
@@ -242,13 +258,20 @@ describe("@socion/mobile-core", () => {
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await flushOfflineQueue("http://localhost:8000", "acc-1");
+    const result = await flushOfflineQueue(scope, "acc-1");
     expect(result.synced).toBe(1);
     expect(result.failed).toBe(1);
     expect(result.remaining).toHaveLength(1);
     expect(result.remaining[0]?.attempts).toBe(1);
+    expect(result.remaining[0]?.state).toBe("failed");
+    expect(await loadOfflineQueue(scope)).toHaveLength(1);
 
-    await clearOfflineQueue();
+    // A failed record is retried only after the user asks for it.
+    const retried = await retryFailedOfflineMutations(scope);
+    expect(retried[0]?.state).toBe("pending");
+
+    await clearOfflineQueue(scope);
+    expect(await loadOfflineQueue(scope)).toHaveLength(0);
     setMobileSecureStorageAdapter(null);
   });
 });
