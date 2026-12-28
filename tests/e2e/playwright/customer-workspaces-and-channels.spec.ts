@@ -11,8 +11,8 @@ import {
 test.use(sensitivePortalOptions);
 test.describe.configure({ retries: 0 });
 
+// Agency tooling lives outside the customer workspace, so it is not part of this sweep.
 const CUSTOMER_WORKSPACES_AND_CHANNELS = [
-  { id: "agency", label: "Agency View" },
   { id: "integrations", label: "Connected Accounts" },
   { id: "setup", label: "Setup & Settings" },
   { id: "workspace", label: "Workspace & Team" },

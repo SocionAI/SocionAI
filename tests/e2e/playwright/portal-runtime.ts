@@ -125,7 +125,14 @@ export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
   if (!context || !actions || !logo)
     throw new Error("The mobile workspace header is incomplete.");
   const viewportWidth = await page.evaluate(() => window.innerWidth);
-  expect(context.x + context.width).toBeLessThanOrEqual(actions.x + 1);
+  // Narrow viewports stack the context row above the actions row; wider ones keep both in one
+  // row. Either layout is valid as long as the regions never overlap or leave the viewport.
+  const stacked = actions.y >= context.y + context.height - 1;
+  if (stacked) {
+    expect(context.x + context.width).toBeLessThanOrEqual(viewportWidth + 1);
+  } else {
+    expect(context.x + context.width).toBeLessThanOrEqual(actions.x + 1);
+  }
   expect(actions.x + actions.width).toBeLessThanOrEqual(viewportWidth + 1);
   expect(logo.x).toBeGreaterThanOrEqual(context.x - 1);
   expect(logo.x + logo.width).toBeLessThanOrEqual(

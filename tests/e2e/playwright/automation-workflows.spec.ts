@@ -289,9 +289,12 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
       .getByText("PAUSED", { exact: true }),
   ).toBeVisible();
   await expect(
+    // Shared tables render a hidden mobile card list next to the desktop table, so the
+    // rendered status copy is selected explicitly.
     page
       .getByTestId("automation-runs-table")
       .getByText("PAUSED", { exact: true })
+      .filter({ visible: true })
       .first(),
   ).toBeVisible();
   await realApi.idle();
@@ -332,9 +335,11 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     ),
   ).toBe(true);
   const monitor = page.getByTestId("automation-run-monitor");
-  await expect(monitor.getByText("Long wait", { exact: true })).toBeVisible();
   await expect(
-    monitor.getByText("New draft delay label", { exact: true }),
+    monitor.getByText("Long wait", { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
+  await expect(
+    monitor.getByText("New draft delay label", { exact: true }).filter({ visible: true }),
   ).toHaveCount(0);
   expect((await controlRun(page, started.id, "resume")).status).toBe("QUEUED");
   await expect(
@@ -349,6 +354,7 @@ test("Customer pauses, reloads, resumes and cancels an actual delayed run while 
     page
       .getByTestId("automation-runs-table")
       .getByText("CANCELLED", { exact: true })
+      .filter({ visible: true })
       .first(),
   ).toBeVisible();
   await realApi.idle();

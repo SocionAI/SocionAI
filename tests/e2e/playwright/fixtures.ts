@@ -86,6 +86,11 @@ export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<v
 export async function signOutPortal(page: Page, portal: "admin" | "customer"): Promise<void> {
   await page.getByTestId(`${portal}-user-menu-trigger`).click();
   await page.getByTestId(`${portal}-logout-btn`).click();
+  if (portal === "customer") {
+    // Customer sign-out returns to the public homepage, so the workspace gate is reopened.
+    await openCustomerAuthGate(page);
+    await page.getByTestId("customer-tab-login").click();
+  }
   await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("socion-brand-logo")).toBeVisible();
 }

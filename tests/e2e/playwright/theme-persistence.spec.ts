@@ -155,10 +155,7 @@ for (const portal of [
       }
       await expect(page.getByTestId(portal.gate)).toBeVisible();
       await expect(
-        page.getByLabel(
-          portal.name === "Admin" ? "Admin Email" : "Work Email",
-          { exact: true },
-        ),
+        page.getByLabel("Email Address", { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByLabel("Password", { exact: true }),
@@ -218,7 +215,7 @@ for (const portal of [
           page.getByLabel("Full Name", { exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByLabel("Platform Organization Name", { exact: true }),
+          page.getByLabel("Organization Name", { exact: true }),
         ).toBeVisible();
       } else {
         await openCustomerAuthGate(page);
@@ -234,7 +231,7 @@ for (const portal of [
         ).toBeVisible();
         await page.getByTestId("customer-tab-reset").click();
         await expect(
-          page.getByLabel("Work Email", { exact: true }),
+          page.getByLabel("Email Address", { exact: true }),
         ).toBeVisible();
       }
       expect(errors).toEqual([]);

@@ -59,10 +59,10 @@ test("Public Homepage, Pricing, Security & Contact interactive UX and overflow c
   await expect(page.getByTestId("public-marketing-landing")).toBeVisible({ timeout: 20_000 });
 
   // Interactive Workspace Preview tabs
-  await page.getByRole("button", { name: "AI Studio" }).click();
-  await expect(page.getByText("AI Creative Studio • Brand-Safe Generation")).toBeVisible();
-  await page.getByRole("button", { name: "Approvals" }).click();
-  await expect(page.getByText("Human-in-the-Loop Approval Gate", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "AI Studio" }).click();
+  await expect(page.getByText("AI Creative Studio • On-Brand Content")).toBeVisible();
+  await page.getByRole("tab", { name: "Approvals" }).click();
+  await expect(page.getByText("Review & Publish Guardrails", { exact: true })).toBeVisible();
 
   // Interactive Human Approval Workflow Demo (Simulated)
   await page.getByRole("button", { name: "Simulate Approve & Queue" }).click();

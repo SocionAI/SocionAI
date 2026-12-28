@@ -234,9 +234,26 @@ async function ensureSandboxPlan(
     "approvals.submissions.monthly",
     "automation.runs.monthly",
   ];
+  const businessQuota = await publicApi<{
+    is_unlimited: boolean;
+    consumed: number | null;
+  }>(page, organizationId, "/api/v1/entitlements/check/business.count");
+  const businessAllowance = (plan: PublicPlan): number => {
+    const feature = plan.features.find(
+      (candidate) => candidate.feature_key === "business.count",
+    );
+    if (!feature) return 0;
+    return feature.is_unlimited ? Number.POSITIVE_INFINITY : feature.allowance;
+  };
+  // Every run creates a business in this long-lived organization, so a plan that merely lists
+  // the entitlement is not enough: it must still have room left for this run's business.
+  const hasBusinessHeadroom = (plan: PublicPlan): boolean =>
+    businessQuota.is_unlimited ||
+    businessAllowance(plan) > (businessQuota.consumed ?? 0);
   const adequate = (plan: PublicPlan): boolean =>
     plan.is_active &&
     plan.is_public &&
+    hasBusinessHeadroom(plan) &&
     required.every((key) =>
       plan.features.some(
         (feature) =>
@@ -267,7 +284,7 @@ async function ensureSandboxPlan(
     ) ?? plans.find(adequate);
   if (!plan)
     throw new Error(
-      "No real public sandbox plan provides the required approval and automation entitlements.",
+      "No real public sandbox plan provides the required approval and automation entitlements with remaining business headroom.",
     );
   const local = localOrigin("CUSTOMER_URL").origin + "/?tab=automations";
   const checkout = await publicApi<{ status: string }>(

@@ -155,7 +155,7 @@ test.describe("Reusable UI Controls, Navigation Icons, Command Palette & Agent O
           start_url?: string;
         };
         expect(manifestJson.display).toBe("standalone");
-        expect(manifestJson.theme_color).toBe("#4F46E5");
+        expect(manifestJson.theme_color).toBe("#0F766E");
         expect(manifestJson.start_url).toBe("/");
 
         const swRes = await page.request.get(`${baseUrl}/sw.js`);
