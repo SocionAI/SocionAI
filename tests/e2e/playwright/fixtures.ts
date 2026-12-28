@@ -12,10 +12,11 @@ import {
   runtimeErrors,
   seedAccount,
   settlePortalPage,
+  visibleTestId,
   type PortalRuntime,
 } from "./portal-runtime";
 
-export { clickPortalNav, expect };
+export { clickPortalNav, expect, visibleTestId };
 
 export interface AdminCredentials {
   email: string;

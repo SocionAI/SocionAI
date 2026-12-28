@@ -609,6 +609,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     // ── Step 5: Subscription Cancel Schedule Check ──────────────────────────
     await clickPortalNav(page, "customer-nav", "billing");
     await page.click('[data-testid="cancel-sub-btn"]');
+    await page.click('[data-testid="confirm-dialog-confirm"]');
     await expect(page.getByTestId("current-subscription-card")).toContainText("Yes", {
       timeout: 15_000,
     });
@@ -647,7 +648,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
 
     // ── Step 7: Forgot Password OTP Reset End-to-End via Live Mail Inbox ───
     await page.click('[data-testid="customer-tab-reset"]');
-    await page.fill('[data-testid="customer-register-email"]', tenantAEmail);
+    await page.fill('[data-testid="customer-reset-email"]', tenantAEmail);
     await page.click('[data-testid="customer-reset-submit"]');
 
     let resetOtpCode = "";
@@ -686,7 +687,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
       )
       .toMatch(/^\d{6}$/);
 
-    const newResetPass = `DamcoReset!${stamp}`;
+    const newResetPass = `SocionReset!${stamp}`;
     await page.fill('[data-testid="password-reset-otp-input"]', resetOtpCode);
     await page.fill('[data-testid="password-reset-new-password"]', newResetPass);
     await page.click('[data-testid="customer-reset-submit"]');

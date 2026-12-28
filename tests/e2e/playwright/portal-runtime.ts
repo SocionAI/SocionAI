@@ -1,6 +1,7 @@
 import {
   expect,
   type BrowserContext,
+  type Locator,
   type Page,
   type Request,
 } from "@playwright/test";
@@ -94,6 +95,15 @@ export interface PortalRuntime {
 }
 
 const pageRuntimes = new WeakMap<Page, PortalRuntime>();
+
+/**
+ * Resolves a test id to its rendered copy. Shared table panels render a hidden mobile card
+ * list alongside the desktop table, so in-cell controls appear twice in the DOM; the hidden
+ * copy is first in document order and would never receive a click.
+ */
+export function visibleTestId(page: Page, testId: string): Locator {
+  return page.locator(`[data-testid="${testId}"]:visible`);
+}
 
 export async function settlePortalPage(page: Page): Promise<void> {
   const banner = page.getByTestId("environment-banner");

@@ -21,6 +21,7 @@ import {
   saveEvidenceScreenshot,
   sensitivePortalOptions,
   clickPortalNav,
+  visibleTestId,
 } from "./fixtures";
 
 test.use(sensitivePortalOptions);
@@ -129,6 +130,9 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await expect(page.getByTestId("admin-billing-feedback")).toContainText(planCode, {
       timeout: 15_000,
     });
+    // The shared DEV catalogue keeps every plan created by earlier runs, so the new plan is
+    // filtered for rather than assumed to sit on the first page.
+    await page.fill('[data-testid="admin-plans-search"]', planCode);
     await expect(page.getByTestId("admin-plans-table")).toContainText(planCode);
 
     const couponCode = `PW25_${stamp}`;
@@ -163,18 +167,21 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
 
     // ── Tab 4: Organizations Governance & Audit Trail ────────────────────────
     await clickPortalNav(page, "admin-nav", "organizations");
+    // The shared DEV directory accumulates organizations, so the freshly registered one is
+    // filtered for instead of relying on it landing on the first page.
+    await page.fill('[data-testid="admin-orgs-search"]', disposableOrgName);
     const orgRow = page.getByTestId(`admin-org-row-${disposableOrgId}`);
     await expect(orgRow).toBeVisible({ timeout: 15_000 });
     await expect(orgRow).toContainText(disposableOrgName);
 
     // Suspend -> verify SUSPENDED badge -> Reinstate -> verify ACTIVE badge
-    await page.click(`[data-testid="toggle-suspend-${disposableOrgId}"]`);
+    await visibleTestId(page, `toggle-suspend-${disposableOrgId}`).click();
     await expect(orgRow).toContainText("SUSPENDED", { timeout: 15_000 });
-    await page.click(`[data-testid="toggle-suspend-${disposableOrgId}"]`);
+    await visibleTestId(page, `toggle-suspend-${disposableOrgId}`).click();
     await expect(orgRow).toContainText("ACTIVE", { timeout: 15_000 });
 
     // Open Audit Logs for that organization
-    await page.click(`[data-testid="inspect-audit-${disposableOrgId}"]`);
+    await visibleTestId(page, `inspect-audit-${disposableOrgId}`).click();
     const auditList = page.getByTestId("admin-audit-log-list");
     await expect(auditList).toBeVisible({ timeout: 15_000 });
     await expect(auditList).toContainText("organization:suspended", { timeout: 10_000 });
