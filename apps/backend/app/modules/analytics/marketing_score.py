@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
@@ -20,7 +21,7 @@ async def compute_marketing_score(
     ctx: TenantContext,
 ) -> dict[str, Any]:
     """Computes a 0-100 Marketing Score across SEO, Social, Reviews, and Profile Completeness."""
-    org_id = ctx.organization_id
+    org_id = ctx.organization.id
 
     biz_count_stmt = select(func.count(Business.id)).where(
         Business.organization_id == org_id,
@@ -34,16 +35,29 @@ async def compute_marketing_score(
     )
     loc_count = int((await db.execute(loc_count_stmt)).scalar_one() or 0)
 
-    rollup_stmt = select(
-        func.coalesce(func.sum(AnalyticsDailyRollup.impressions), 0),
-        func.coalesce(func.sum(AnalyticsDailyRollup.engagements), 0),
-        func.coalesce(func.sum(AnalyticsDailyRollup.clicks), 0),
-        func.coalesce(func.sum(AnalyticsDailyRollup.conversions), 0),
-    ).where(AnalyticsDailyRollup.organization_id == org_id)
-    impressions, engagements, clicks, conversions = (await db.execute(rollup_stmt)).one()
+    rollup_stmt = (
+        select(
+            AnalyticsDailyRollup.metric_key,
+            func.coalesce(func.sum(AnalyticsDailyRollup.metric_value), 0),
+        )
+        .where(AnalyticsDailyRollup.organization_id == org_id)
+        .group_by(AnalyticsDailyRollup.metric_key)
+    )
+    rollup_totals = {
+        str(metric_key): Decimal(value or 0)
+        for metric_key, value in (await db.execute(rollup_stmt)).all()
+    }
+    impressions = rollup_totals.get("impressions", 0)
+    engagements = rollup_totals.get("engagement", 0)
+    clicks = rollup_totals.get("clicks", 0)
+    conversions = rollup_totals.get("conversions", 0)
 
-    provider_states = await get_provider_connection_states(db, org_id)
-    connected_providers = [p for p, state in provider_states.items() if state.get("connected")]
+    provider_states = await get_provider_connection_states(db, organization_id=org_id)
+    connected_providers = [
+        provider_key
+        for provider_key, state in provider_states.items()
+        if state.connection_status in ("CONNECTED", "CONNECTED_NOT_SYNCED")
+    ]
 
     # 1. Profile Completeness (0-100)
     profile_score = min(100, (40 if biz_count > 0 else 10) + min(30, loc_count * 15) + min(30, len(connected_providers) * 10))

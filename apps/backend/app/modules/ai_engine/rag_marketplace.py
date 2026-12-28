@@ -123,7 +123,7 @@ async def list_knowledge_bases(db: AsyncSession, ctx: TenantContext) -> list[dic
     rows = (
         await db.execute(
             select(AiKnowledgeBase)
-            .where(AiKnowledgeBase.organization_id == ctx.organization_id)
+            .where(AiKnowledgeBase.organization_id == ctx.organization.id)
             .order_by(desc(AiKnowledgeBase.created_at))
         )
     ).scalars().all()
@@ -144,8 +144,8 @@ async def create_knowledge_base(
     db: AsyncSession, ctx: TenantContext, *, name: str, description: str = ""
 ) -> dict[str, Any]:
     kb = AiKnowledgeBase(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         name=name.strip(),
         description=description.strip(),
     )
@@ -169,7 +169,7 @@ async def list_documents(
         await db.execute(
             select(AiDocument)
             .where(
-                AiDocument.organization_id == ctx.organization_id,
+                AiDocument.organization_id == ctx.organization.id,
                 AiDocument.knowledge_base_id == kb_id,
             )
             .order_by(desc(AiDocument.created_at))
@@ -202,7 +202,7 @@ async def ingest_document(
         await db.execute(
             select(AiKnowledgeBase).where(
                 AiKnowledgeBase.id == kb_id,
-                AiKnowledgeBase.organization_id == ctx.organization_id,
+                AiKnowledgeBase.organization_id == ctx.organization.id,
             )
         )
     ).scalar_one_or_none()
@@ -211,8 +211,8 @@ async def ingest_document(
 
     chunks = _chunk_text(content_text)
     doc = AiDocument(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         knowledge_base_id=kb.id,
         title=title.strip(),
         source_type=source_type,
@@ -226,8 +226,8 @@ async def ingest_document(
     for idx, chunk in enumerate(chunks):
         db.add(
             AiDocumentChunk(
-                organization_id=ctx.organization_id,
-                tenant_id=ctx.organization_id,
+                organization_id=ctx.organization.id,
+                tenant_id=ctx.organization.id,
                 knowledge_base_id=kb.id,
                 document_id=doc.id,
                 chunk_index=idx,
@@ -259,7 +259,7 @@ async def query_knowledge_base(
     chunks = (
         await db.execute(
             select(AiDocumentChunk).where(
-                AiDocumentChunk.organization_id == ctx.organization_id,
+                AiDocumentChunk.organization_id == ctx.organization.id,
                 AiDocumentChunk.knowledge_base_id == kb_id,
             )
         )
@@ -349,7 +349,7 @@ async def list_marketplace(db: AsyncSession, ctx: TenantContext) -> list[dict[st
         (
             await db.execute(
                 select(AiMarketplaceInstallation.item_id).where(
-                    AiMarketplaceInstallation.organization_id == ctx.organization_id
+                    AiMarketplaceInstallation.organization_id == ctx.organization.id
                 )
             )
         )
@@ -383,15 +383,15 @@ async def install_marketplace_item(
     existing = (
         await db.execute(
             select(AiMarketplaceInstallation).where(
-                AiMarketplaceInstallation.organization_id == ctx.organization_id,
+                AiMarketplaceInstallation.organization_id == ctx.organization.id,
                 AiMarketplaceInstallation.item_id == item_id,
             )
         )
     ).scalar_one_or_none()
     if existing is None:
         existing = AiMarketplaceInstallation(
-            organization_id=ctx.organization_id,
-            tenant_id=ctx.organization_id,
+            organization_id=ctx.organization.id,
+            tenant_id=ctx.organization.id,
             item_id=item_id,
             installed_by_user_id=ctx.user.id,
         )
@@ -406,7 +406,7 @@ async def uninstall_marketplace_item(
     existing = (
         await db.execute(
             select(AiMarketplaceInstallation).where(
-                AiMarketplaceInstallation.organization_id == ctx.organization_id,
+                AiMarketplaceInstallation.organization_id == ctx.organization.id,
                 AiMarketplaceInstallation.item_id == item_id,
             )
         )

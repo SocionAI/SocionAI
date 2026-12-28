@@ -70,7 +70,7 @@ async def list_appointments_endpoint(
     rows = (
         await db.execute(
             select(AppointmentBooking)
-            .where(AppointmentBooking.organization_id == ctx.organization_id)
+            .where(AppointmentBooking.organization_id == ctx.organization.id)
             .order_by(desc(AppointmentBooking.scheduled_at))
         )
     ).scalars().all()
@@ -104,8 +104,8 @@ async def create_appointment_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = AppointmentBooking(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         title=dto.title.strip(),
         customer_name=dto.customer_name.strip(),
         customer_email=dto.customer_email,
@@ -147,7 +147,7 @@ async def update_appointment_status_endpoint(
         await db.execute(
             select(AppointmentBooking).where(
                 AppointmentBooking.id == appointment_id,
-                AppointmentBooking.organization_id == ctx.organization_id,
+                AppointmentBooking.organization_id == ctx.organization.id,
             )
         )
     ).scalar_one_or_none()
@@ -166,7 +166,7 @@ async def list_orders_endpoint(
     rows = (
         await db.execute(
             select(CustomerOrder)
-            .where(CustomerOrder.organization_id == ctx.organization_id)
+            .where(CustomerOrder.organization_id == ctx.organization.id)
             .order_by(desc(CustomerOrder.created_at))
         )
     ).scalars().all()
@@ -174,7 +174,7 @@ async def list_orders_endpoint(
         (
             await db.execute(
                 select(func.coalesce(func.sum(CustomerOrder.loyalty_points_earned), 0)).where(
-                    CustomerOrder.organization_id == ctx.organization_id
+                    CustomerOrder.organization_id == ctx.organization.id
                 )
             )
         ).scalar_one()
@@ -213,8 +213,8 @@ async def create_order_endpoint(
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     points = max(1, dto.amount_cents // 100)
     row = CustomerOrder(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         order_number=f"ORD-{uuid.uuid4().hex[:8].upper()}",
         customer_name=dto.customer_name.strip(),
         customer_email=dto.customer_email,
@@ -245,7 +245,7 @@ async def list_review_requests_endpoint(
     rows = (
         await db.execute(
             select(ReviewRequestCampaign)
-            .where(ReviewRequestCampaign.organization_id == ctx.organization_id)
+            .where(ReviewRequestCampaign.organization_id == ctx.organization.id)
             .order_by(desc(ReviewRequestCampaign.created_at))
         )
     ).scalars().all()
@@ -276,8 +276,8 @@ async def create_review_request_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = ReviewRequestCampaign(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         recipient_name=dto.recipient_name.strip(),
         recipient_contact=dto.recipient_contact.strip(),
         channel=dto.channel.upper(),
@@ -307,7 +307,7 @@ async def list_calls_endpoint(
     rows = (
         await db.execute(
             select(CallRecord)
-            .where(CallRecord.organization_id == ctx.organization_id)
+            .where(CallRecord.organization_id == ctx.organization.id)
             .order_by(desc(CallRecord.created_at))
         )
     ).scalars().all()
@@ -339,8 +339,8 @@ async def create_call_record_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = CallRecord(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         direction=dto.direction.upper(),
         phone_number=dto.phone_number.strip(),
         contact_name=dto.contact_name,

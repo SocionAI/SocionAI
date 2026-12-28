@@ -156,7 +156,7 @@ async def get_whitelabel_endpoint(
 ) -> StandardResponseEnvelope[dict[str, Any] | None]:
     row = (
         await db.execute(
-            select(WhiteLabelConfig).where(WhiteLabelConfig.organization_id == ctx.organization_id)
+            select(WhiteLabelConfig).where(WhiteLabelConfig.organization_id == ctx.organization.id)
         )
     ).scalar_one_or_none()
     if row is None:
@@ -183,13 +183,13 @@ async def upsert_whitelabel_endpoint(
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = (
         await db.execute(
-            select(WhiteLabelConfig).where(WhiteLabelConfig.organization_id == ctx.organization_id)
+            select(WhiteLabelConfig).where(WhiteLabelConfig.organization_id == ctx.organization.id)
         )
     ).scalar_one_or_none()
     if row is None:
         row = WhiteLabelConfig(
-            organization_id=ctx.organization_id,
-            tenant_id=ctx.organization_id,
+            organization_id=ctx.organization.id,
+            tenant_id=ctx.organization.id,
             brand_name=dto.brand_name.strip(),
             custom_domain=dto.custom_domain,
             logo_url=dto.logo_url,
@@ -227,7 +227,7 @@ async def list_api_keys_endpoint(
     rows = (
         await db.execute(
             select(TenantApiKey)
-            .where(TenantApiKey.organization_id == ctx.organization_id)
+            .where(TenantApiKey.organization_id == ctx.organization.id)
             .order_by(desc(TenantApiKey.created_at))
         )
     ).scalars().all()
@@ -260,8 +260,8 @@ async def create_api_key_endpoint(
     key_prefix = raw_secret[:14]
     key_hash = hashlib.sha256(raw_secret.encode("utf-8")).hexdigest()
     row = TenantApiKey(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         name=dto.name.strip(),
         key_prefix=key_prefix,
         key_hash=key_hash,
@@ -292,7 +292,7 @@ async def revoke_api_key_endpoint(
         await db.execute(
             select(TenantApiKey).where(
                 TenantApiKey.id == key_id,
-                TenantApiKey.organization_id == ctx.organization_id,
+                TenantApiKey.organization_id == ctx.organization.id,
             )
         )
     ).scalar_one_or_none()
@@ -311,7 +311,7 @@ async def list_webhooks_endpoint(
     rows = (
         await db.execute(
             select(TenantWebhookSubscription)
-            .where(TenantWebhookSubscription.organization_id == ctx.organization_id)
+            .where(TenantWebhookSubscription.organization_id == ctx.organization.id)
             .order_by(desc(TenantWebhookSubscription.created_at))
         )
     ).scalars().all()
@@ -342,8 +342,8 @@ async def create_webhook_endpoint(
     safe_url = _validate_public_https_url(dto.target_url)
     secret = secrets.token_hex(24)
     row = TenantWebhookSubscription(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         name=dto.name.strip(),
         target_url=safe_url,
         events_json=dto.events,
@@ -396,7 +396,7 @@ async def list_retention_policies_endpoint(
     rows = (
         await db.execute(
             select(DataRetentionPolicy)
-            .where(DataRetentionPolicy.organization_id == ctx.organization_id)
+            .where(DataRetentionPolicy.organization_id == ctx.organization.id)
             .order_by(desc(DataRetentionPolicy.created_at))
         )
     ).scalars().all()
@@ -425,8 +425,8 @@ async def create_retention_policy_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = DataRetentionPolicy(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         resource_type=dto.resource_type.strip().upper(),
         retention_days=dto.retention_days,
         archive_enabled=dto.archive_enabled,
@@ -452,7 +452,7 @@ async def list_compliance_exports_endpoint(
     rows = (
         await db.execute(
             select(ComplianceExportJob)
-            .where(ComplianceExportJob.organization_id == ctx.organization_id)
+            .where(ComplianceExportJob.organization_id == ctx.organization.id)
             .order_by(desc(ComplianceExportJob.created_at))
         )
     ).scalars().all()
@@ -481,8 +481,8 @@ async def create_compliance_export_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = ComplianceExportJob(
-        organization_id=ctx.organization_id,
-        tenant_id=ctx.organization_id,
+        organization_id=ctx.organization.id,
+        tenant_id=ctx.organization.id,
         export_type=dto.export_type.strip().upper(),
         status="COMPLETED",
         requested_by_user_id=ctx.user.id,

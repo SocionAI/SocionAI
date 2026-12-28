@@ -26,6 +26,8 @@ function isPublicRoute(pathname: string): boolean {
     pathname === "/favicon.ico" ||
     pathname === "/icon.svg" ||
     pathname === "/manifest.webmanifest" ||
+    // The service worker and its manifest are fetched without credentials during install.
+    pathname === "/sw.js" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml"
   );
