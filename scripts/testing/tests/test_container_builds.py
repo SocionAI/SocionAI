@@ -39,8 +39,8 @@ class ContainerBuildEvidenceTests(unittest.TestCase):
             "apps/backend/README.md": "backend readme",
             "apps/backend/pyproject.toml": "backend metadata",
             "apps/backend/alembic.ini": "migrations",
-            "apps/web-admin/src/page.tsx": "admin",
-            "apps/web-customer/src/page.tsx": "customer",
+            "apps/admin-portal/src/page.tsx": "admin",
+            "apps/customer-portal/src/page.tsx": "customer",
             "packages/ui/src/index.tsx": "shared",
             "infrastructure/docker/Dockerfile.backend": "FROM python:3.15.2-slim\nCOPY apps/backend /app/apps/backend",
             "infrastructure/docker/Dockerfile.web-admin": "FROM node:26.13.1-alpine\nCOPY . .",
@@ -161,7 +161,7 @@ class ContainerBuildEvidenceTests(unittest.TestCase):
         self.build()
         for name in (
             "packages/ui/src/index.tsx",
-            "apps/web-admin/src/page.tsx",
+            "apps/admin-portal/src/page.tsx",
             "pnpm-lock.yaml",
             "infrastructure/docker/Dockerfile.web-customer",
             ".dockerignore",

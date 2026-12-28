@@ -16,7 +16,16 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[3]
 APPLICATION_SERVICES = ("backend", "worker", "beat")
-PORTALS = ("web-admin", "web-customer")
+PORTALS = ("web-admin", "web-customer", "partner-portal")
+# The portal services keep their established names while the workspace packages use the
+# current directory names.
+PORTAL_PACKAGES = {
+    "web-admin": "admin-portal",
+    "web-customer": "customer-portal",
+    "partner-portal": "partner-portal",
+}
+# The production overlay adds the transaction pooler in front of PostgreSQL.
+PRODUCTION_ONLY_SERVICES = {"pgbouncer"}
 
 
 class ComposeConfigurationTests(unittest.TestCase):
@@ -180,6 +189,8 @@ class ComposeConfigurationTests(unittest.TestCase):
         for name, model in self.models.items():
             with self.subTest(mode=name):
                 enabled = expected - {"mailpit"} if name in {"qa", "prod"} else expected
+                if name == "prod":
+                    enabled = enabled | PRODUCTION_ONLY_SERVICES
                 self.assertEqual(set(model["services"]), enabled)
 
     def test_runtime_roles_and_diagnostics_never_receive_migration_credentials(
@@ -269,7 +280,8 @@ class ComposeConfigurationTests(unittest.TestCase):
                 self.fixtures[mode].get("CELERY_WORKER_CONCURRENCY", "2"),
             )
             self.assertEqual(
-                command[command.index("-Q") + 1], "default,publishing,ai_gen,sync"
+                command[command.index("-Q") + 1],
+                "default,publishing,ai_gen,sync,webhooks",
             )
 
     def test_reload_example_uses_dependency_bearing_builder_and_single_migration_job(
@@ -286,7 +298,8 @@ class ComposeConfigurationTests(unittest.TestCase):
             self.assertEqual(services[portal]["working_dir"], "/app")
             self.assertEqual(services[portal]["environment"]["NODE_ENV"], "development")
             self.assertEqual(
-                services[portal]["command"][:3], ["pnpm", "--filter", portal]
+                services[portal]["command"][:3],
+                ["pnpm", "--filter", PORTAL_PACKAGES[portal]],
             )
 
     def test_established_resources_are_preserved_and_not_claimed_project_isolated(
@@ -310,7 +323,9 @@ class ComposeConfigurationTests(unittest.TestCase):
     def test_dev_containers_use_mailpit_service_even_when_env_uses_localhost(
         self,
     ) -> None:
-        with tempfile.TemporaryDirectory(prefix="socionai-compose-mailpit-") as directory:
+        with tempfile.TemporaryDirectory(
+            prefix="socionai-compose-mailpit-"
+        ) as directory:
             env_file = Path(directory) / "dev.env"
             fixture = self.fixture("dev")
             fixture["SMTP_HOST"] = "localhost"

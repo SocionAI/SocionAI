@@ -435,8 +435,8 @@ class ReusedPortalBuildRunnerTests(unittest.TestCase):
     def test_missing_or_stale_portal_proof_blocks_before_mobile_execution(self) -> None:
         for mutation in ("missing", "input", "asset"):
             with self.subTest(mutation=mutation):
-                source = self.root / "apps/web-admin/src/page.tsx"
-                asset = self.root / "apps/web-admin/.next/static/client.js"
+                source = self.root / "apps/admin-portal/src/page.tsx"
+                asset = self.root / "apps/admin-portal/.next/static/client.js"
                 if mutation == "missing":
                     self.marker.unlink()
                 elif mutation == "input":
@@ -485,7 +485,7 @@ class ReusedPortalBuildRunnerTests(unittest.TestCase):
     ) -> None:
         def execute(command: list[str], *args: object) -> tuple[int, str]:
             if "--filter" in command:
-                (self.root / "apps/web-admin/.next/static/client.js").write_text(
+                (self.root / "apps/admin-portal/.next/static/client.js").write_text(
                     "tampered", encoding="utf-8"
                 )
             return 0, "clean"
@@ -546,7 +546,18 @@ class ReusedPortalBuildRunnerTests(unittest.TestCase):
         ):
             outcome, manifest = self.run_build(reuse=False)
         self.assertEqual(
-            executed.call_args.args[0][1:], ["build", "--force", "--concurrency=1"]
+            executed.call_args.args[0][1:],
+            [
+                "--workspace-concurrency=1",
+                "--filter",
+                "admin-portal",
+                "--filter",
+                "customer-portal",
+                "--filter",
+                "partner-portal",
+                "run",
+                "build",
+            ],
         )
         self.assertEqual(outcome["checks"][-1]["status"], "PASSED")
         self.assertNotIn("method", manifest["results"][0])

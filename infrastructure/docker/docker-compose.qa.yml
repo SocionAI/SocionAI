@@ -80,6 +80,14 @@ services:
     environment:
       NEXT_PUBLIC_APP_ENV: QA
 
+  partner-portal:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: QA
+    container_name: damco_qa_partner_portal
+    environment:
+      NEXT_PUBLIC_APP_ENV: QA
+
 networks:
   marketing-network:
     name: damco_qa_network

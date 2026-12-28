@@ -20,6 +20,9 @@ services:
       DEBUG: "true"
       LOG_LEVEL: "DEBUG"
 
+  # The service names stay web-admin/web-customer so the established container
+  # names and images are untouched; the pnpm filter and the mounted path use the
+  # current workspace package and directory names.
   web-admin:
     build:
       target: builder
@@ -27,10 +30,10 @@ services:
     environment:
       NODE_ENV: development
     volumes:
-      - ./apps/web-admin:/app/apps/web-admin
-      - /app/apps/web-admin/.next
+      - ./apps/admin-portal:/app/apps/admin-portal
+      - /app/apps/admin-portal/.next
       - /app/node_modules
-    command: pnpm --filter web-admin dev --port 3000
+    command: pnpm --filter admin-portal dev --port 3002
 
   web-customer:
     build:
@@ -39,7 +42,19 @@ services:
     environment:
       NODE_ENV: development
     volumes:
-      - ./apps/web-customer:/app/apps/web-customer
-      - /app/apps/web-customer/.next
+      - ./apps/customer-portal:/app/apps/customer-portal
+      - /app/apps/customer-portal/.next
       - /app/node_modules
-    command: pnpm --filter web-customer dev --port 3001
+    command: pnpm --filter customer-portal dev --port 3000
+
+  partner-portal:
+    build:
+      target: builder
+    working_dir: /app
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./apps/partner-portal:/app/apps/partner-portal
+      - /app/apps/partner-portal/.next
+      - /app/node_modules
+    command: pnpm --filter partner-portal dev --port 3001

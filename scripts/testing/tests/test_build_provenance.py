@@ -90,7 +90,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
 
     def test_changed_asset_is_rejected_even_when_build_id_is_unchanged(self) -> None:
         self.write()
-        (self.root / "apps/web-admin/.next/static/client.js").write_text("changed")
+        (self.root / "apps/admin-portal/.next/static/client.js").write_text("changed")
         with self.assertRaisesRegex(ValueError, "assets changed"):
             self.verify()
 
@@ -101,14 +101,14 @@ class PortalBuildEvidenceTests(unittest.TestCase):
         marker = (self.root / proof.MARKER).read_bytes()
         cache = (
             self.root
-            / "apps/web-admin/.next/server/route-cache/APP_PAGE/key/index.html"
+            / "apps/admin-portal/.next/server/route-cache/APP_PAGE/key/index.html"
         )
         cache.parent.mkdir(parents=True)
         for content in ("first response", "regenerated response"):
             cache.write_text(content, encoding="utf-8")
             self.assertEqual(self.verify()["provenance"], self.context)
             self.assertEqual((self.root / proof.MARKER).read_bytes(), marker)
-        (self.root / "apps/web-admin/.next/server/page.js").write_text("tampered")
+        (self.root / "apps/admin-portal/.next/server/page.js").write_text("tampered")
         with self.assertRaisesRegex(ValueError, "assets changed"):
             self.verify()
 
@@ -138,8 +138,8 @@ class PortalBuildEvidenceTests(unittest.TestCase):
             self.verify()
 
     def test_incomplete_build_does_not_write_evidence(self) -> None:
-        (self.root / "apps/web-customer/.next/static/client.js").unlink()
-        (self.root / "apps/web-customer/.next/static").rmdir()
+        (self.root / "apps/customer-portal/.next/static/client.js").unlink()
+        (self.root / "apps/customer-portal/.next/static").rmdir()
         with self.assertRaisesRegex(ValueError, "assets are missing"):
             self.write()
         self.assertFalse((self.root / proof.MARKER).exists())
@@ -179,16 +179,16 @@ class PortalBuildEvidenceTests(unittest.TestCase):
 
     def test_app_shared_lock_local_env_and_unknown_config_changes_reject(self) -> None:
         for name in (
-            "apps/web-admin/src/page.tsx",
-            "apps/web-customer/src/page.tsx",
+            "apps/admin-portal/src/page.tsx",
+            "apps/customer-portal/src/page.tsx",
             "packages/ui/src/theme.ts",
             "packages/config/tsconfig.json",
             "packages/ts-types/src/index.ts",
             "tests/unit/browser-session-contract.ts",
             "pnpm-lock.yaml",
-            "apps/web-admin/.env.production.local",
+            "apps/admin-portal/.env.production.local",
             ".env.local",
-            "apps/web-admin/compiler.local.mjs",
+            "apps/admin-portal/compiler.local.mjs",
             "compiler.config.mjs",
         ):
             with self.subTest(name=name):
@@ -207,7 +207,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
 
     def test_compile_inputs_must_be_captured_before_unchanged_build(self) -> None:
         before = proof.compile_input_context(self.root, self.build_environment)
-        (self.root / "apps/web-admin/src/page.tsx").write_text("changed")
+        (self.root / "apps/admin-portal/src/page.tsx").write_text("changed")
         with self.assertRaisesRegex(ValueError, "during the build"):
             proof.write_build_context(
                 self.root, self.context, self.versions, before, self.build_environment
@@ -222,7 +222,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
             if field == "compile_inputs":
                 del payload[field]
             elif field == "bundles":
-                payload[field]["web-admin"]["sha256"] = "tampered"
+                payload[field]["admin-portal"]["sha256"] = "tampered"
             else:
                 payload[field]["run_id"] = "tampered"
             path.write_text(json.dumps(payload), encoding="utf-8")
@@ -231,7 +231,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
 
     def test_build_id_replacement_is_rejected(self) -> None:
         self.write()
-        (self.root / "apps/web-admin/.next/BUILD_ID").write_text("replacement")
+        (self.root / "apps/admin-portal/.next/BUILD_ID").write_text("replacement")
         with self.assertRaisesRegex(ValueError, "build was replaced"):
             self.verify()
 
@@ -270,7 +270,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
     def test_referenced_nonpublic_variable_requires_explicit_expected_profile(
         self,
     ) -> None:
-        (self.root / "apps/web-admin/src/page.tsx").write_text(
+        (self.root / "apps/admin-portal/src/page.tsx").write_text(
             "process.env.BUILD_REGION"
         )
         self.build_environment["BUILD_REGION"] = "region-a"
@@ -283,8 +283,10 @@ class PortalBuildEvidenceTests(unittest.TestCase):
 
     def test_secret_inputs_are_stored_as_hashes_only(self) -> None:
         secret = "private-build-value-123"
-        (self.root / "apps/web-admin/.env.local").write_text("PRIVATE_VALUE=" + secret)
-        (self.root / "apps/web-admin/src/page.tsx").write_text(
+        (self.root / "apps/admin-portal/.env.local").write_text(
+            "PRIVATE_VALUE=" + secret
+        )
+        (self.root / "apps/admin-portal/src/page.tsx").write_text(
             "process.env.PRIVATE_VALUE"
         )
         self.build_environment["PRIVATE_VALUE"] = secret
@@ -294,7 +296,7 @@ class PortalBuildEvidenceTests(unittest.TestCase):
     def test_generated_files_do_not_invalidate_compile_inputs(self) -> None:
         self.write()
         for name in (
-            "apps/web-admin/.next/cache/generated",
+            "apps/admin-portal/.next/cache/generated",
             "packages/ui/node_modules/dependency/index.js",
             "packages/ui/tsconfig.tsbuildinfo",
         ):
@@ -311,14 +313,14 @@ class PortalBuildEvidenceTests(unittest.TestCase):
         ):
             with self.subTest(name=name):
                 self.write()
-                path = self.root / "apps/web-admin/.next" / name
+                path = self.root / "apps/admin-portal/.next" / name
                 path.write_text("changed")
                 with self.assertRaisesRegex(ValueError, "assets changed"):
                     self.verify()
                 path.unlink()
 
     def test_runtime_file_boundaries_cannot_hide_deletion(self) -> None:
-        directory = self.root / "apps/web-admin/.next"
+        directory = self.root / "apps/admin-portal/.next"
         first = directory / "a"
         second = directory / "b"
         first.write_bytes(b"X")
