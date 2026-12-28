@@ -60,16 +60,33 @@ async def compute_marketing_score(
     ]
 
     # 1. Profile Completeness (0-100)
-    profile_score = min(100, (40 if biz_count > 0 else 10) + min(30, loc_count * 15) + min(30, len(connected_providers) * 10))
+    profile_score = min(
+        100,
+        (40 if biz_count > 0 else 10)
+        + min(30, loc_count * 15)
+        + min(30, len(connected_providers) * 10),
+    )
     # 2. SEO Optimization (0-100)
-    has_gsc = "google_search_console" in connected_providers or "google_analytics" in connected_providers
-    seo_score = min(100, (55 if has_gsc else 35) + min(30, int(clicks) // 10) + (15 if biz_count > 0 else 0))
+    has_gsc = (
+        "google_search_console" in connected_providers or "google_analytics" in connected_providers
+    )
+    seo_score = min(
+        100, (55 if has_gsc else 35) + min(30, int(clicks) // 10) + (15 if biz_count > 0 else 0)
+    )
     # 3. Social Engagement (0-100)
-    social_channels = [c for c in connected_providers if c in {"meta", "facebook", "instagram", "linkedin", "x", "youtube", "pinterest"}]
-    social_score = min(100, 30 + min(35, len(social_channels) * 12) + min(35, int(engagements) // 5))
+    social_channels = [
+        c
+        for c in connected_providers
+        if c in {"meta", "facebook", "instagram", "linkedin", "x", "youtube", "pinterest"}
+    ]
+    social_score = min(
+        100, 30 + min(35, len(social_channels) * 12) + min(35, int(engagements) // 5)
+    )
     # 4. Customer Reviews & Reputation (0-100)
     has_gbp = "google_business_profile" in connected_providers
-    reviews_score = min(100, (60 if has_gbp else 40) + min(25, loc_count * 10) + min(15, int(conversions)))
+    reviews_score = min(
+        100, (60 if has_gbp else 40) + min(25, loc_count * 10) + min(15, int(conversions))
+    )
 
     overall_score = round((profile_score + seo_score + social_score + reviews_score) / 4)
 
