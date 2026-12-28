@@ -51,8 +51,10 @@ dist-web/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# Root-anchored: the Python packaging layout at the repository root only, so
+# application source folders such as apps/*/src/lib stay version controlled.
+/lib/
+/lib64/
 parts/
 sdist/
 var/
