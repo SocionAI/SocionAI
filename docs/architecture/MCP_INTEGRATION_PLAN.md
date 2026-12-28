@@ -15,7 +15,7 @@ The **Model Context Protocol (MCP)** provides a secure, standardized interface f
 This document establishes the enterprise evaluation, least-privilege security architecture, and operational rollout plan for eight (8) MCP candidate servers. To prevent supply chain exposure and unauthorized data exfiltration, all servers are evaluated against strict enterprise criteria:
 - **Zero Production Credentials:** MCP servers must never connect to live production databases or production customer tenants.
 - **Strict Read-Only Enforcement:** Database and monitoring servers must operate with read-only database roles and restricted API tokens.
-- **Path Sandboxing:** Filesystem servers must be scoped strictly to the project workspace directory (`d:\scratch\Social_Media_Tool`).
+- **Path Sandboxing:** Filesystem servers must be scoped strictly to the project workspace directory (`d:\GitHub\rakshakar\SocionAI`).
 - **Zero Unsolicited Activation:** All MCP server definitions are provided in a disabled template (`.agents/mcp_config.example.json`) requiring manual operator enablement.
 
 ---
@@ -112,7 +112,7 @@ This document establishes the enterprise evaluation, least-privilege security ar
 - **Mandatory Path Sandboxing:**
   The server argument must strictly restrict execution to the repository workspace path:
   ```json
-  "args": ["-y", "@modelcontextprotocol/server-filesystem", "d:\\scratch\\Social_Media_Tool"]
+  "args": ["-y", "@modelcontextprotocol/server-filesystem", "d:\\GitHub\\rakshakar\\SocionAI"]
   ```
 - **Execution:** Local STDIO process sandboxed to the project directory.
 - **Status & License:** Active reference implementation; MIT License; Free.

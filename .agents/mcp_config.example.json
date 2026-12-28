@@ -44,7 +44,7 @@
       "args": [
         "-y",
         "@modelcontextprotocol/server-filesystem",
-        "d:\\scratch\\Social_Media_Tool"
+        "d:\\GitHub\\rakshakar\\SocionAI"
       ],
       "env": {},
       "disabled": true

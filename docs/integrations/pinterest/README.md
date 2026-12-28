@@ -211,8 +211,8 @@ apps/backend/app/modules/integrations/pinterest/
 
 ## Related Files
 
-- Backend models: [`apps/backend/app/modules/integrations/pinterest/models.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/modules/integrations/pinterest/models.py)
-- API router: [`apps/backend/app/modules/integrations/pinterest/router.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/modules/integrations/pinterest/router.py)
-- Frontend panel: [`apps/web-customer/src/components/PinterestPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-customer/src/components/PinterestPanel.tsx)
-- API Capabilities: [`docs/integrations/pinterest/api-capabilities.md`](file:///d:/scratch/Social_Media_Tool/docs/integrations/pinterest/api-capabilities.md)
-- ADR: [`docs/architecture/ARCHITECTURE_DECISIONS.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/ARCHITECTURE_DECISIONS.md)
+- Backend models: [`apps/backend/app/modules/integrations/pinterest/models.py`](file:///d:/GitHub/rakshakar/SocionAI/apps/backend/app/modules/integrations/pinterest/models.py)
+- API router: [`apps/backend/app/modules/integrations/pinterest/router.py`](file:///d:/GitHub/rakshakar/SocionAI/apps/backend/app/modules/integrations/pinterest/router.py)
+- Frontend panel: [`apps/web-customer/src/components/PinterestPanel.tsx`](file:///d:/GitHub/rakshakar/SocionAI/apps/web-customer/src/components/PinterestPanel.tsx)
+- API Capabilities: [`docs/integrations/pinterest/api-capabilities.md`](file:///d:/GitHub/rakshakar/SocionAI/docs/integrations/pinterest/api-capabilities.md)
+- ADR: [`docs/architecture/ARCHITECTURE_DECISIONS.md`](file:///d:/GitHub/rakshakar/SocionAI/docs/architecture/ARCHITECTURE_DECISIONS.md)

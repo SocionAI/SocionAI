@@ -31,7 +31,7 @@ Every environment operates with completely independent compute, PostgreSQL datab
 
 ## 2. Automated Cross-Environment Contamination Guards
 
-Enforced in [`apps/backend/app/core/config.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/core/config.py):
+Enforced in [`apps/backend/app/core/config.py`](file:///d:/GitHub/rakshakar/SocionAI/apps/backend/app/core/config.py):
 
 1. **`production` Fail-Safe:**
    - Rejects `DEBUG=true`, `dev_*` JWT keys, default dev AES/PostgreSQL/Redis credentials, wildcard `ALLOWED_HOSTS` or `OAUTH_ALLOWED_REDIRECT_URIS`, `EMAIL_PROVIDER=local_capture` / local SMTP hosts (`localhost`, `127.0.0.1`, `mailpit`), and any database URL or S3 bucket containing `_dev`, `-dev`, `_qa`, `-qa`, or `_test`.

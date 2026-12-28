@@ -66,7 +66,7 @@ PYTHONPATH=apps/backend uv run python -m app.modules.platform_ops.analyzer apps/
 
 ## 4. Platform Admin Roles & Segregation of Duties
 
-Defined in [`apps/backend/app/core/authorization.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/app/core/authorization.py):
+Defined in [`apps/backend/app/core/authorization.py`](file:///d:/GitHub/rakshakar/SocionAI/apps/backend/app/core/authorization.py):
 - `SUPER_ADMIN`: Full access across all `PlatformPermission` capabilities.
 - `RELEASE_MANAGER`: Create release manifests, compute impact, request promotions, execute non-locked deploys/rollbacks, view/record tests.
 - `QA_APPROVER`: Grant `platform:release_approve_qa` and run test gates. Cannot approve `PROD`.

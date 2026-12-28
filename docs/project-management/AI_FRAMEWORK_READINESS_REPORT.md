@@ -41,7 +41,7 @@ All **15 Agent Skills** strictly conform to the Open Agent Skills standard with 
 ## 2. Detailed Component Audit
 
 ### 2.1 Governance Charters (`AGENTS.md` & `GEMINI.md`)
-- **Audit Target:** [`AGENTS.md`](file:///d:/scratch/Social_Media_Tool/AGENTS.md) (316 lines) and [`GEMINI.md`](file:///d:/scratch/Social_Media_Tool/GEMINI.md) (82 lines).
+- **Audit Target:** [`AGENTS.md`](file:///d:/GitHub/rakshakar/SocionAI/AGENTS.md) (316 lines) and [`GEMINI.md`](file:///d:/GitHub/rakshakar/SocionAI/GEMINI.md) (82 lines).
 - **Verification:**
   - Enforces the non-negotiable **Universal Engineering Governance Lifecycle**: `DIAGNOSE ➔ PLAN ➔ CONFIRM ➔ EXECUTE ➔ TEST ➔ VALIDATE`.
   - Establishes the 12 Mandatory Operational Laws (Zero secrets in code, never guess third-party API capabilities, never bypass Row-Level Security, expand-and-contract migrations).
@@ -51,13 +51,13 @@ All **15 Agent Skills** strictly conform to the Open Agent Skills standard with 
 ---
 
 ### 2.2 Antigravity Project Rules (`.agents/rules/`)
-- **Audit Target:** 6 hierarchical rules under [`.agents/rules/`](file:///d:/scratch/Social_Media_Tool/.agents/rules/):
-  1. [`architecture.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/architecture.md) (Modular monolith, strict module isolation, async events).
-  2. [`development.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/development.md) (Python 100% type hints, strict TypeScript, no hardcoded credentials).
-  3. [`security.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/security.md) (AES-256-GCM unique IVs, PostgreSQL RLS, SSRF protection).
-  4. [`testing.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/testing.md) (Pytest, Playwright, RLS tenant isolation suites).
-  5. [`documentation.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/documentation.md) (Continuous PRD/SAD sync, ADRs, status tracking).
-  6. [`portability.md`](file:///d:/scratch/Social_Media_Tool/.agents/rules/portability.md) (Vendor neutrality across Antigravity, Codex, Gemini CLI).
+- **Audit Target:** 6 hierarchical rules under [`.agents/rules/`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/):
+  1. [`architecture.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/architecture.md) (Modular monolith, strict module isolation, async events).
+  2. [`development.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/development.md) (Python 100% type hints, strict TypeScript, no hardcoded credentials).
+  3. [`security.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/security.md) (AES-256-GCM unique IVs, PostgreSQL RLS, SSRF protection).
+  4. [`testing.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/testing.md) (Pytest, Playwright, RLS tenant isolation suites).
+  5. [`documentation.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/documentation.md) (Continuous PRD/SAD sync, ADRs, status tracking).
+  6. [`portability.md`](file:///d:/GitHub/rakshakar/SocionAI/.agents/rules/portability.md) (Vendor neutrality across Antigravity, Codex, Gemini CLI).
 - **Discovery Check:** Auto-discovered by Antigravity IDE when traversing `.agents/rules/*.md`.
 - **Contradiction Analysis:** Zero contradictory instructions detected. All rules directly align with `AGENTS.md`.
 - **Verdict:** **PASS.**
@@ -65,7 +65,7 @@ All **15 Agent Skills** strictly conform to the Open Agent Skills standard with 
 ---
 
 ### 2.3 Open Agent Skills Framework (`.agents/skills/`)
-- **Audit Target:** 15 modular skills in [`.agents/skills/`](file:///d:/scratch/Social_Media_Tool/.agents/skills/).
+- **Audit Target:** 15 modular skills in [`.agents/skills/`](file:///d:/GitHub/rakshakar/SocionAI/.agents/skills/).
 - **Validation Matrix:**
 
 | Skill Name | SKILL.md Present | YAML Frontmatter Valid | Activation Triggers | Subdirectories | Audit Result |
@@ -92,7 +92,7 @@ All **15 Agent Skills** strictly conform to the Open Agent Skills standard with 
 ---
 
 ### 2.4 Specialized Custom Agents (`.agents/agents/`)
-- **Audit Target:** 8 agent profiles in [`.agents/agents/`](file:///d:/scratch/Social_Media_Tool/.agents/agents/):
+- **Audit Target:** 8 agent profiles in [`.agents/agents/`](file:///d:/GitHub/rakshakar/SocionAI/.agents/agents/):
   - `architect.md`, `backend-developer.md`, `frontend-developer.md`, `integration-specialist.md`, `database-specialist.md`, `qa-engineer.md`, `security-auditor.md`, `code-reviewer.md`.
 - **Privilege & Boundary Assessment:**
   - Each agent profile explicitly enforces the Universal Engineering Lifecycle.
@@ -104,26 +104,26 @@ All **15 Agent Skills** strictly conform to the Open Agent Skills standard with 
 ---
 
 ### 2.5 Model Context Protocol (MCP) Configuration
-- **Audit Target:** [`.agents/mcp_config.example.json`](file:///d:/scratch/Social_Media_Tool/.agents/mcp_config.example.json) and [`docs/architecture/MCP_INTEGRATION_PLAN.md`](file:///d:/scratch/Social_Media_Tool/docs/architecture/MCP_INTEGRATION_PLAN.md).
+- **Audit Target:** [`.agents/mcp_config.example.json`](file:///d:/GitHub/rakshakar/SocionAI/.agents/mcp_config.example.json) and [`docs/architecture/MCP_INTEGRATION_PLAN.md`](file:///d:/GitHub/rakshakar/SocionAI/docs/architecture/MCP_INTEGRATION_PLAN.md).
 - **Security & Least-Privilege Checks:**
   - Evaluated 8 candidate servers (GitHub, Context7, Playwright, PostgreSQL, Filesystem, Figma, Google Cloud, Sentry).
   - All 8 servers default to `"disabled": true`.
   - Zero hardcoded credentials or API keys; references local environment variables (`${VAR_NAME}`).
-  - Filesystem MCP is strictly sandboxed to `d:\scratch\Social_Media_Tool`.
+  - Filesystem MCP is strictly sandboxed to `d:\GitHub\rakshakar\SocionAI`.
   - Dedicated PostgreSQL read-only user (`marketing_ro`) script specified; connection to production databases permanently barred.
-  - [`.gitignore`](file:///d:/scratch/Social_Media_Tool/.gitignore) explicitly ignores active `.agents/mcp_config.json` while tracking template.
+  - [`.gitignore`](file:///d:/GitHub/rakshakar/SocionAI/.gitignore) explicitly ignores active `.agents/mcp_config.json` while tracking template.
 - **Verdict:** **PASS.**
 
 ---
 
 ### 2.6 Automated Lifecycle Hooks & Quality Verification
-- **Audit Target:** [`.agents/hooks.json`](file:///d:/scratch/Social_Media_Tool/.agents/hooks.json), [`scripts/hooks/`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/), and [`.githooks/`](file:///d:/scratch/Social_Media_Tool/.githooks/).
+- **Audit Target:** [`.agents/hooks.json`](file:///d:/GitHub/rakshakar/SocionAI/.agents/hooks.json), [`scripts/hooks/`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/), and [`.githooks/`](file:///d:/GitHub/rakshakar/SocionAI/.githooks/).
 - **Verification Details:**
   - **Gate 1 (`PreToolUse` on `write_file|edit_file`):** Hard-blocks write access to `.env`, `.pem`, `.key`, `credentials.json`, out-of-bounds paths, and raw private keys. Tested and verified.
   - **Gate 2 (`PostToolUse` on `write_file|edit_file`):** Targeted fast syntax check (`py_compile`, JSON parser) and secret detection on modified file only (<200ms). Tested and verified.
   - **Gate 3 (`Stop`):** Task completion guard preventing dirty secret drops. Tested and verified.
   - **Gate 4 (Git `pre-commit`):** Staged file validator blocking credentials, scanning diffs for tokens, compiling Python, and running `ruff`. Tested live in commit `8e9f8dc`.
-  - **Gate 5 (Pre-Release Quality Gate):** Full verification script [`scripts/hooks/pre-release-check.ps1`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-release-check.ps1) and [`.sh`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-release-check.sh) passing 100% of checks (docs, secrets, Python compilation, MCP schemas, git hygiene).
+  - **Gate 5 (Pre-Release Quality Gate):** Full verification script [`scripts/hooks/pre-release-check.ps1`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-release-check.ps1) and [`.sh`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-release-check.sh) passing 100% of checks (docs, secrets, Python compilation, MCP schemas, git hygiene).
 - **Verdict:** **PASS.**
 
 ---
@@ -177,6 +177,6 @@ flowchart LR
 | Repository Architecture Synced | **PASSED** | 47 documentation specifications in `docs/` |
 
 **Conclusion:**  
-The AI engineering framework configuration within `d:\scratch\Social_Media_Tool` is **100% structurally sound, verified, and certified ready**.
+The AI engineering framework configuration within `d:\GitHub\rakshakar\SocionAI` is **100% structurally sound, verified, and certified ready**.
 
 In accordance with user directives, **no application code has been written**. The repository is in a stable, verified holding state awaiting user authorization to initiate **Phase 2: Monorepo & Backend Scaffolding**.

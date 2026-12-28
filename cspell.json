@@ -26,6 +26,10 @@
   ],
   "words": [
     "chartbar",
+    "PGDATABASE",
+    "PGHOST",
+    "PGPORT",
+    "PGUSER",
     "socion",
     "socionai",
     "exotel",

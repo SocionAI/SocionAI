@@ -1,7 +1,7 @@
 # Lead Management, Sales Pipelines, Lifecycle & Automation Guide (Prompt 35)
 
 > **Status:** Active (`apps/backend/app/modules/crm/`, Migration `20261202_0026`)  
-> **Related Docs:** [ENTERPRISE_CRM_ARCHITECTURE.md](file:///d:/scratch/Social_Media_Tool/docs/crm/ENTERPRISE_CRM_ARCHITECTURE.md) | [ADR-0030](file:///d:/scratch/Social_Media_Tool/docs/adr/0030-enterprise-crm-and-customer-lifecycle.md)
+> **Related Docs:** [ENTERPRISE_CRM_ARCHITECTURE.md](file:///d:/GitHub/rakshakar/SocionAI/docs/crm/ENTERPRISE_CRM_ARCHITECTURE.md) | [ADR-0030](file:///d:/GitHub/rakshakar/SocionAI/docs/adr/0030-enterprise-crm-and-customer-lifecycle.md)
 
 ## 1. Lead Acquisition & Honest Provider Boundaries
 

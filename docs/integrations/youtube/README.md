@@ -1,7 +1,7 @@
 # YouTube Data API v3 & Analytics API v2 Integration
 
 > **Module Path:** `apps/backend/app/modules/integrations/youtube/`  
-> **UI Components:** [`YouTubePanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-customer/src/components/YouTubePanel.tsx), [`ContentCalendarPanel.tsx`](file:///d:/scratch/Social_Media_Tool/apps/web-customer/src/components/ContentCalendarPanel.tsx)  
+> **UI Components:** [`YouTubePanel.tsx`](file:///d:/GitHub/rakshakar/SocionAI/apps/web-customer/src/components/YouTubePanel.tsx), [`ContentCalendarPanel.tsx`](file:///d:/GitHub/rakshakar/SocionAI/apps/web-customer/src/components/ContentCalendarPanel.tsx)  
 > **Canonical Provider Keys:** `youtube` (canonical catalogue seed), `youtube_analytics` (`PROVIDER_KEY_ALIASES` -> `youtube`)
 
 ---

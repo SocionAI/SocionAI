@@ -2,7 +2,7 @@
 ## SocionAI (DAMCO Business Growth & Marketing Automation Platform)
 
 - **Audit Date:** 2026-12-16
-- **Repository:** `d:\scratch\Social_Media_Tool`
+- **Repository:** `d:\GitHub\rakshakar\SocionAI`
 - **Git Commit:** `d734a57` (`main...origin/main`, clean working tree at audit start)
 - **Audit Mode:** Audit-First (Non-Destructive Verification)
 - **Release-Readiness Verdict:** **`NOT READY`** *(for QA/Staging or Production; Local DEV / Sandbox mode is operational and verified)*

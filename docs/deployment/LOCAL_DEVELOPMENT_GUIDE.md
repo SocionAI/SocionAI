@@ -2,7 +2,7 @@
 
 **Document ID:** `ENG-DEV-001`  
 **Classification:** Developer Environment Standard  
-**Primary Orchestrator:** [`enterprise.ps1`](file:///d:/scratch/Social_Media_Tool/enterprise.ps1)
+**Primary Orchestrator:** [`enterprise.ps1`](file:///d:/GitHub/rakshakar/SocionAI/enterprise.ps1)
 
 ---
 
@@ -84,4 +84,4 @@ Initialize and start the entire local development environment in PowerShell:
 
 - **Port Conflicts:** Inspect active PIDs via `.\enterprise.ps1 -Action status` or stop tracked local processes via `.\enterprise.ps1 -Action stop`.
 - **Docker Full Stack Mode:** Run `.\enterprise.ps1 -Action start -DockerAll` to run all 9 runtime services inside Docker containers (`docker compose up -d --build --wait`), then `.\enterprise.ps1 -Action seed` if accounts are not yet seeded.
-- **E2E Automation Details:** See [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/E2E_TESTING_GUIDE.md).
+- **E2E Automation Details:** See [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/GitHub/rakshakar/SocionAI/docs/testing/E2E_TESTING_GUIDE.md).

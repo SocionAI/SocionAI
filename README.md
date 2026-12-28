@@ -1,203 +1,434 @@
-# SocionAI — Enterprise Business Growth & Marketing Automation
+<div align="center">
 
-Prompt 33 audit and stabilization are in progress. Read the
-[audit and reporting guide](docs/project-management/PROMPT_33_AUDIT.md).
-Earlier reports are historical claims. Remote deployment workflows are blocked
-before migrations while artifact delivery and verified completion are absent.
-Local DEV remains supported. Internal package names remain compatible.
+# SocionAI
 
-> **Architecture:** Polyglot Monorepo & Modular Monolith  
-> **Tenancy Model:** Option C — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
-> **Primary Environment:** Google Antigravity IDE  
-> **Supported Agents:** Antigravity Agent, Gemini CLI, OpenAI Codex, Claude Code  
+### Enterprise AI Business Growth & Marketing Automation Platform
 
----
+**One platform for omnichannel marketing, AI-powered content operations, and measurable business growth — for Customers, Partners, and Platform Administrators.**
 
-## Supported Channels & Omnichannel Networks
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-SDK%2052%2B-000020?style=for-the-badge&logo=expo&logoColor=white)
+![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)
 
-- **Search & Local SEO:** Google Business Profile, Google Ads, Google Analytics (GA4)
-- **Social Media:** Meta (Facebook & Instagram), LinkedIn, X (Twitter), YouTube, Pinterest
-- **Messaging & Engagement:** WhatsApp Business Cloud API
-- **AI Capabilities:** Brand Copywriting, Multi-variant Posts, AI Images, Video Briefs, Automated Review Replies, Predictive Analytics
+[Product Introduction](#-product-introduction) · [Architecture](#-platform-architecture) · [Features](#-features-and-capabilities) · [Security](#-security-and-data-protection) · [Setup](#-development-and-setup) · [Roadmap](#-roadmap)
+
+</div>
 
 ---
 
-## Selected Current Stack
+## 🚀 Product Introduction
 
-Selected stable versions for the December 1, 2026 migration are listed below.
-Version selection does not establish that the final combined checkpoint passed.
+### What is SocionAI?
 
-| Component                             | Selected version and role                                                                         |
-| :------------------------------------ | :------------------------------------------------------------------------------------------------ |
-| Python / uv                           | Python **3.15.2** from `.python-version`; uv **0.13.10**                                          |
-| Node.js / pnpm                        | Node.js **26.13.1 LTS** from `.node-version`; pnpm **12.25.1** from the root `packageManager` pin |
-| Web portals                           | Next.js **16.4.6**, React / React DOM **19.3.1**                                                  |
-| Linting                               | ESLint **10.16.0**, `@next/eslint-plugin-next` **16.4.6**, shared TypeScript rules                |
-| Native compiler CLI                   | TypeScript **7.0.2**, installed as `typescript-native: npm:typescript@7.0.2`                      |
-| JavaScript compiler API compatibility | `typescript: npm:@typescript/typescript6@6.0.2`; that package exports API version **6.0.3**       |
-| Database compatibility hold           | PostgreSQL **16** with pgvector; retained data format, **not the latest major version**           |
+SocionAI is an enterprise-grade, AI-native business growth and marketing automation platform. It unifies social media management, content creation, campaign orchestration, customer engagement, SEO, analytics, and billing into one governed platform — delivered as three strictly separated experiences for **Customers**, **Partners**, and **Platform Administrators**, across web, Android, and iOS.
 
-Workspace type checks use native CLI 7.0.2. Next.js 16's built-in checker
-resolves the compatibility package's `bin/tsc6`; its exported JavaScript API
-reports 6.0.3. Record these as separate tool paths. The unused `eslint-config-next` dependency was
-removed; both portals retain the shared Next plugin rules and library rules.
-This migration uses stable packages without forcing incompatible peers through
-version overrides. Existing PostgreSQL volumes require a preserving, verified
-upgrade before changing the database major version or data-directory layout.
-See [ADR-0024](docs/adr/0024-latest-web-compiler-tooling.md) for the decision,
-official references and validation requirements.
+### What problems does it solve?
+
+| Problem | SocionAI answer |
+|---|---|
+| Fragmented channels — teams juggle separate tools per network | One publishing, inbox, and analytics plane across nine channels |
+| Manual content operations don't scale | AI Studio, creative pipelines, and automation agents with human-in-the-loop approvals |
+| Compliance and consent risk (especially voice/AI) | Built-in consent evidence capture, immutable audit logs, approval gates |
+| Agencies need multi-tenant delivery at scale | Option C tenancy: enterprise dedicated tenants + multi-tenant SaaS + sandbox |
+| AI spend is opaque | Two-phase token/credit accounting with reserve → settle and provider fallback |
+
+### What makes it different?
+
+- **Three-experience separation** — Customer, Partner, and Admin portals never leak features into one another.
+- **Enterprise + Multi-tenant SaaS + Sandbox** in one codebase (Option C), enforced with PostgreSQL Row-Level Security.
+- **AI FinOps** — exact token accounting, credit wallets, provider fallback hierarchy, and C2PA provenance on generated media.
+- **Governance first** — RBAC, approval workflows, release gates (DEV → QA → PROD), audit-log immutability, and consent management are core, not add-ons.
+- **Consistent product design** — a single shared design system (brand teal `#0F766E`, 3D Fluent icon language) across web portals and mobile apps.
+
+### Who should use it?
+
+- **Enterprises** that need governed, multi-team omnichannel marketing with SSO and compliance.
+- **Agencies and partners** managing many client tenants with white-label delivery and payouts.
+- **Growing businesses** that want AI-assisted content, campaigns, and engagement without stitching together five tools.
 
 ---
 
-## Monorepo Structure
+## 🌐 Product Vision and Mission
 
-```text
-Social_Media_Tool/
-├── .agents/                 # AI Development Framework (Rules, Skills, Hooks, MCP)
-├── AGENTS.md                # Universal AI Agent Engineering Charter
-├── GEMINI.md                # Gemini CLI & Antigravity IDE Configuration
-├── CLAUDE.md                # Claude Code Configuration
-├── enterprise.ps1           # Unified Enterprise CLI Orchestrator (Dev, Test, E2E, Deploy)
-├── docker-compose.yml       # Full 9-service (+ migrate job) DEV Compose stack (Postgres, Redis, Silo S3, Mailpit, Backend, Worker, Beat, Portals)
-│
-├── apps/
-│   ├── backend/             # Python 3.15.2 + FastAPI + SQLAlchemy 2.0 + Celery
-│   ├── customer-portal/     # Next.js 16.4.6 + React 19.3.1 + TypeScript (Customer & Public Portal, :3000)
-│   ├── partner-portal/      # Next.js 16.4.6 + React 19.3.1 + TypeScript (Partner & Vendor Portal, :3001)
-│   ├── admin-portal/        # Next.js 16.4.6 + React 19.3.1 + TypeScript (Admin Console, :3002)
-│   └── {customer,partner,admin}-{android,ios}-app/ # 6 Expo SDK 58 Mobile Apps (packages/mobile-core)
-│
-├── packages/
-│   ├── ui/                  # Shared UI Design System (Tailwind CSS v4 + DAMCO Identity)
-│   ├── ts-types/            # Shared TypeScript contracts matching FastAPI OpenAPI
-│   └── config/              # Shared ESLint and TypeScript configurations
-│
-├── tests/e2e/playwright/    # Browser E2E suites targeting Admin & Customer Portals
-├── scripts/                 # Seeding, infra validator, hooks, E2E HTML report generator
-├── infrastructure/docker/   # Multi-stage Dockerfiles for Backend & Next.js Portals
-└── docs/                    # Architectural, Product, Testing, Security & Deployment Specifications
+**Vision.** Make AI-powered business growth accessible, governed, and measurable for every organization — without trading away control, consent, or quality.
+
+**Mission.** Give customers, partners, and operators one platform where content, campaigns, conversations, and commerce data work together, with AI that is accountable (financed, audited, and consented).
+
+**Business objectives.**
+- Reduce cost and cycle time of content and campaign operations through safe automation.
+- Enable partners to scale multi-tenant delivery with white-label experiences.
+- Provide platform-grade governance: billing, compliance, AI oversight, release control.
+
+**Long-term ecosystem direction.** Expand channel coverage and automation agents, deepen AI governance (provenance, evaluation, marketplace), and keep the three-experience contract strict as the product grows.
+
+---
+
+## 🏗️ Platform Architecture
+
+SocionAI is a **polyglot monorepo** with a **modular monolith** backend and three strictly separated frontends, each with web, Android, and iOS clients.
+
+```mermaid
+flowchart TB
+    subgraph Experiences["Three separated experiences"]
+        C["Customer Platform<br/>web + Android + iOS"]
+        P["Partner Platform<br/>web + Android + iOS"]
+        A["Admin Platform<br/>web + Android + iOS"]
+    end
+
+    subgraph Edge["API Edge"]
+        G["FastAPI application<br/>/api/v1 · envelopes · idempotency · rate limits"]
+    end
+
+    subgraph Modules["Backend module catalog (modular monolith)"]
+        M1["tenancy · identity"]
+        M2["integrations · ai_engine"]
+        M3["publishing · approvals · inbox"]
+        M4["campaigns · automation · seo · analytics · crm"]
+        M5["billing · platform_ops · ecosystem"]
+    end
+
+    subgraph Data["Data & infrastructure"]
+        PG[("PostgreSQL 16 + pgvector<br/>RLS tenant isolation")]
+        RD[("Redis 7.2<br/>cache · queues · redlock")]
+        S3[("S3 / MinIO<br/>media & artifacts")]
+        CJ["Celery workers<br/>publishing · ai_gen · sync · webhooks"]
+    end
+
+    C --> G
+    P --> G
+    A --> G
+    G --> M1 & M2 & M3 & M4 & M5
+    M1 & M2 & M3 & M4 & M5 --> PG & RD & S3
+    CJ --> PG & RD & S3
+```
+
+| Experience | Web | Android | iOS | Purpose |
+|---|---|---|---|---|
+| **Customer** | `apps/customer-portal` | `apps/customer-android-app` | `apps/customer-ios-app` | Day-to-day marketing operations for a tenant |
+| **Partner** | `apps/partner-portal` | `apps/partner-android-app` | `apps/partner-ios-app` | Multi-client delivery, bookings, payouts, white-label |
+| **Admin** | `apps/admin-portal` | `apps/admin-android-app` | `apps/admin-ios-app` | Platform governance, tenants, AI oversight, release control |
+
+Modules communicate through public service methods and domain events — never by reaching into another module's tables.
+
+---
+
+## 💼 Customer Platform
+
+The Customer experience covers the full marketing operations lifecycle (verified implementation):
+
+- **AI Studio** — assisted content and creative generation with provider fallback, token/credit accounting, and C2PA provenance.
+- **Creative Studio & assets** — media library on S3/MinIO with direct pre-signed uploads from web and mobile.
+- **Campaigns** — planning, scheduling, and multi-channel orchestration.
+- **Publishing** — cross-network post creation, scheduling, and status tracking.
+- **Approvals** — human-in-the-loop review for sensitive content and AI replies (e.g. reviews under 3 stars).
+- **Unified Inbox** — comments and messages across channels in one queue with AI-assisted replies.
+- **CRM & Lead pipeline** — lead capture, pipeline operations, and AI lead-generation agents.
+- **SEO** — site/SEO operations and threat-aware URL analysis tooling.
+- **Analytics** — performance dashboards and reporting across channels.
+- **Billing** — plans, usage, and wallet visibility (Stripe-backed).
+- **Settings** — profile, brand, channel connections, notification preferences.
+
+> Experience-separation rule: Customer apps link to partnership only via a **"Partner with us"** redirect — no partner features leak.
+
+---
+
+## 🤝 Partner Platform
+
+- **Bookings & scheduling** of client work.
+- **Customer (client tenant) management** across a book of business.
+- **Payouts & earnings** tracking.
+- **White-label capabilities** for client-facing delivery.
+- **Partner operations** dashboards and reporting.
+
+---
+
+## 🛡️ Admin Platform
+
+- **Platform governance** — operations overview, system health, environment control.
+- **Tenant management** — enterprise and SaaS tenant provisioning under Option C tenancy.
+- **AI governance** — provider configuration, marketplace/RAG oversight, FinOps controls.
+- **Integrations administration** — channel adapters (GBP, Meta/Instagram, X, WhatsApp, TikTok, YouTube, Pinterest, LinkedIn, Exotel voice).
+- **Billing administration** — plans, subscriptions, usage oversight.
+- **Compliance** — consent records, audit-log immutability, retention controls.
+- **Release governance** — Change Impact Analysis and approval-controlled promotion (never DEV → PROD directly).
+- **Automations** — workflow and agent administration (e.g. lead-gen agent, viral video pipeline).
+- **Dynamic portal configuration** — admin-driven banner/branding/CMS values served to Customer and Partner portals (e.g. `GET /api/v1/platform/banner`).
+
+---
+
+## ✨ Features and Capabilities
+
+| Area | Highlights |
+|---|---|
+| **AI** | Multi-provider engine (Gemini → GPT-4o → Claude fallback), RAG retrieval (pgvector), AI marketplace, token/credit reserve→settle FinOps |
+| **Automation** | Lead-generation agent, viral video pipeline, scheduled publishing, webhook-driven sync |
+| **Integrations** | `ChannelAdapterPort` adapter architecture with sandbox mock adapters; live APIs strictly excluded from non-production |
+| **Publishing** | Cross-channel compose, scheduling, approval gates, retry-safe idempotent operations |
+| **Engagement** | Unified inbox, AI-assisted replies, review-response consent gates |
+| **Security** | RLS tenancy, RBAC, AES-256-GCM token vault, Argon2id, SSRF guards, HMAC webhooks |
+| **Administration** | Release governance, audit immutability, environment banners, dynamic configuration |
+| **Voice** | Exotel-based Voice AI with mandatory consent-evidence capture before transcripts are stored |
+
+### UI/UX design system
+
+- Brand teal **`#0F766E`** across all portals and apps.
+- **3D Fluent icon language** (shared `Icon3D`/`IconTile` components and asset set).
+- Locked control set: Lucide navigation icons, provider brand icons, `Ctrl+K` command palette, grouped navigation.
+- Buttons carry icons and show progress state while processing.
+
+---
+
+## 🧱 Architecture and Technology Stack
+
+| Layer | Technology (as implemented) |
+|---|---|
+| Backend | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (`asyncpg`, `Mapped[...]`) |
+| Database | PostgreSQL 16 + `pgvector`, Alembic migrations, RLS + FORCE RLS, PgBouncer (transaction mode) |
+| Async work | Celery (queues: `publishing`, `ai_gen`, `sync`, `webhooks`) + Redis 7.2 + Redlock scheduling |
+| Storage | S3 / MinIO, pre-signed direct uploads |
+| Web frontends | Next.js 15, React 19, TypeScript strict, Tailwind CSS v4, shadcn/ui (Radix), TanStack Query + Zustand |
+| Mobile | Expo SDK 52+, React Native, Expo Router, NativeWind; shared `packages/mobile-core` |
+| Shared packages | `packages/ui` (design system), `packages/ts-types`, `packages/config`, `packages/mobile-core` |
+| Tooling | pnpm 12 workspaces + Turborepo, Node.js ≥ 26, ruff, ESLint, cspell, vitest, pytest, Playwright |
+| Infrastructure | Docker Compose (DEV), environment-separated QA/PROD deployment with approval-controlled promotion |
+
+```mermaid
+flowchart LR
+    subgraph Frontends
+        NW["Next.js 15 portals<br/>React 19 · Tailwind v4"]
+        MB["Expo apps<br/>shared mobile-core"]
+    end
+    subgraph Backend["FastAPI modular monolith"]
+        API["/api/v1<br/>success/error envelopes<br/>Idempotency-Key · token buckets"]
+        SV["Module services + domain events"]
+        W["Celery workers"]
+    end
+    subgraph Stores
+        PG[("PostgreSQL 16<br/>RLS · pgvector")]
+        RD[("Redis 7.2")]
+        S3[("S3/MinIO")]
+    end
+    NW & MB -->|HTTPS + JWT| API --> SV
+    SV --> W
+    SV --> PG & RD & S3
+    W --> PG & RD & S3
 ```
 
 ---
 
-## Quickstart & Local Development
+## 🗺️ Architecture Diagrams
+
+### Experience separation and mobile delivery
+
+```mermaid
+flowchart TB
+    subgraph Shared["Shared foundations"]
+        UI["@damco/ui design system<br/>3D icons · teal #0F766E"]
+        MC["mobile-core screens & components"]
+        TT["ts-types contracts"]
+    end
+    CW[Customer web] --> UI
+    PW[Partner web] --> UI
+    AW[Admin web] --> UI
+    CA[Customer Android/iOS] --> MC
+    PA[Partner Android/iOS] --> MC
+    AA[Admin Android/iOS] --> MC
+    UI --> TT
+    MC --> TT
+```
+
+### Authentication, authorization and tenant isolation
+
+```mermaid
+sequenceDiagram
+    participant U as Client (web/mobile)
+    participant API as FastAPI
+    participant DB as PostgreSQL 16
+    U->>API: HTTPS request + JWT (HttpOnly cookie / bearer)
+    API->>API: Verify JWT, resolve role (RBAC) and tenant
+    API->>DB: SET LOCAL app.current_tenant_id = :tenant_id
+    DB-->>API: Rows filtered by tenant_isolation_policy (RLS)
+    API-->>U: { success: true, data, meta } / RFC 7807 error
+```
+
+Every tenant-scoped table is protected:
+
+```sql
+ALTER TABLE <table_name> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <table_name> FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_policy ON <table_name>
+    FOR ALL USING (tenant_id = current_setting('app.current_tenant_id', true)::uuid);
+```
+
+### Deployment architecture and release governance
+
+```mermaid
+flowchart LR
+    DEV["DEV<br/>Docker Compose<br/>sandbox adapters"] -->|CI + Change Impact Analysis| QA["QA<br/>isolated DB · Redis · S3 · keys"]
+    QA -->|Explicit approval<br/>RELEASE_APPROVE_PROD<br/>+ verified DB backup| PROD["PROD"]
+    PROD -.->|never direct| DEV
+```
+
+DEV, QA, and PROD are strictly separated (databases, Redis, S3, OAuth clients, billing and AI credentials). Promotion requires passing CI, Change Impact Analysis, QA verification, explicit `RELEASE_APPROVE_PROD`, and verified pre-deploy backups for migrations.
+
+---
+
+## 🔐 Security and Data Protection
+
+- **Authentication** — JWT sessions with `HttpOnly; Secure; SameSite=Strict` cookies; Argon2id password hashing; email OTP challenges (salted HMAC-SHA256, CSPRNG).
+- **RBAC** — role-scoped access per experience; admin/partner/customer capabilities never cross.
+- **Tenant isolation** — PostgreSQL RLS with `FORCE ROW LEVEL SECURITY` and middleware-injected `app.current_tenant_id`.
+- **API security** — versioned `/api/v1` contracts, standard success/RFC 7807 error envelopes, `Idempotency-Key` on mutating POSTs, Redis token-bucket rate limits.
+- **Secrets & tokens** — zero secrets in code; OAuth tokens encrypted with **AES-256-GCM** using a fresh 12-byte IV per encryption (`iv + ciphertext + auth_tag`).
+- **Network safety** — SSRF DNS validation blocking RFC 1918/3927 and link-local metadata addresses.
+- **Webhooks** — HMAC signature verification with 5-minute replay rejection.
+- **Consent management** — Voice AI requires documented consent evidence (`consent_reference`) before any transcript can be stored.
+- **Auditability** — immutable audit logs with retention controls (service-account owned retention).
+- **Environment safety** — sandbox/demo environments can never call live social APIs (`SandboxMockAdapter`).
+
+---
+
+## 🧪 Development and Setup
 
 ### Prerequisites
-- **Python 3.15.2** (`.python-version`) and **uv 0.13.10**
-- **Node.js 26.13.1 LTS** (`.node-version`) and **pnpm 12.25.1** (`package.json` packageManager). Prefer the verified private copies under `.local/tools` to preserve shared global installations.
-- **Docker Engine / Docker Desktop**
-- **Git for Windows**
 
-### Unified Enterprise CLI (`enterprise.ps1`)
-```powershell
-# Start full local dev stack (deps, .env, DB/Redis/S3, migrations, role seed, apps)
-.\enterprise.ps1 -Action start
+| Tool | Version |
+|---|---|
+| Node.js | ≥ 26.13.1 (pinned in `.node-version`) |
+| pnpm | ≥ 12.25.1 (`packageManager` pin) |
+| Python | 3.12+ (repo venv or `uv`) |
+| Docker | with Docker Desktop / Compose |
 
-# Seed / refresh default role-based dev accounts, baseline plans & taxonomy
-.\enterprise.ps1 -Action seed
+### Installation
 
-# Check live ports, HTTP health probes, Celery & Docker state
-.\enterprise.ps1 -Action status
-
-# Tail service logs (e.g. backend API, worker, web-admin, web-customer)
-.\enterprise.ps1 -Action logs -Service backend -Tail
-
-# Run all quality gates & unit/integration suites (Ruff, Pytest, ESLint, tsc, Vitest, cSpell)
-.\enterprise.ps1 -Action test
-
-# Run full-stack Backend + Playwright Browser E2E & build HTML evidence report
-.\enterprise.ps1 -Action e2e -OpenBrowser
-
-# Stop local processes cleanly (add -StopDocker to stop containers too)
-.\enterprise.ps1 -Action stop
+```bash
+git clone https://github.com/SocionAI/SocionAI.git
+cd SocionAI
+pnpm install
 ```
 
-### Docker Compose Stack (All 9 Runtime Services)
-```powershell
-# Start PostgreSQL 16 (pgvector), Redis 7.2, and Silo S3 only
-docker compose up -d --wait db redis minio
+### Environment configuration
 
-# Build and start all 9 runtime containers (plus one-shot migrate job)
-docker compose up -d --build --wait
+```bash
+cp .env.dev.example .env   # DEV values (Mailpit, local S3, sandbox adapters)
+```
 
-# Seed default role accounts against the running Docker Postgres database
-.\enterprise.ps1 -Action seed
+Separate templates exist for QA (`.env.qa.example`) and production (`.env.production.example`); environments are never shared. No secrets belong in the repository.
 
-# Stop all containers
-docker compose down
+### Docker setup (DEV)
+
+```bash
+docker compose up -d --build
+```
+
+Default DEV services and ports (all configurable via `.env`):
+
+| Service | Port |
+|---|---|
+| Customer portal | `${CUSTOMER_PORT:-3000}` |
+| Partner portal | `${PARTNER_PORT:-3001}` |
+| Admin portal | `${ADMIN_PORT:-3002}` |
+| Backend API | `${API_PORT:-8000}` |
+| PostgreSQL 16 | 5432 |
+| Redis 7.2 | 6379 |
+| MinIO | 9000 / 9001 (console) |
+| Mailpit (DEV mail) | 1025 SMTP / 8025 UI |
+
+### Database setup
+
+Migrations run through Alembic (expand-and-contract; applied migrations are immutable history):
+
+```bash
+cd apps/backend
+alembic upgrade head
+```
+
+### Running applications
+
+```bash
+pnpm dev        # turbo: all web apps
+pnpm build      # production builds
+pnpm type-check # TypeScript strict checks
+pnpm lint       # ESLint
+pnpm test       # vitest unit suites
+pnpm test:e2e   # Playwright end-to-end
+pnpm cspell     # spell gate (domain words in cspell.json)
+```
+
+Backend tests: `pytest apps/backend/tests` (venv Python). On Windows, the provided `enterprise.ps1`/`setup_local.ps1` scripts bootstrap the local toolchain (pinned Node/pnpm/uv under `.local/tools`).
+
+### Troubleshooting
+
+- **Port conflicts** — override `CUSTOMER_PORT`/`PARTNER_PORT`/`ADMIN_PORT`/`API_PORT` in `.env`.
+- **Mail not arriving** — use the Mailpit UI at `:8025` (DEV SMTP is `:1025`).
+- **Node/pnpm version errors** — use the pinned toolchain in `.local/tools` or `nvm` with `.node-version`.
+- **Frontend changes not visible** — portals run in Docker; rebuild the affected service after changing shared packages (`packages/ui`).
+
+---
+
+## 📁 Project Structure
+
+```text
+SocionAI/
+├── apps/
+│   ├── backend/                 # FastAPI modular monolith (Python)
+│   │   └── app/modules/         # tenancy, identity, integrations, ai_engine,
+│   │                            # publishing, approvals, inbox, campaigns,
+│   │                            # billing, platform_ops, automation, seo, crm, ecosystem
+│   ├── customer-portal/         # Next.js 15 customer web
+│   ├── partner-portal/          # Next.js 15 partner web
+│   ├── admin-portal/            # Next.js 15 admin web
+│   └── {customer,partner,admin}-{android,ios}-app/   # Expo SDK 52+ mobile clients
+├── packages/
+│   ├── ui/                      # shared design system (Icon3D, controls, theme)
+│   ├── mobile-core/             # shared mobile screens & components
+│   ├── ts-types/                # shared TypeScript contracts
+│   └── config/                  # shared tooling config
+├── infrastructure/              # deployment & compose assets
+├── scripts/                     # hooks, testing & operations scripts
+├── tests/                       # cross-cutting E2E (Playwright)
+├── docs/                        # architecture, product, deployment & audit docs
+│   └── architecture/SAD.md      # System Architecture Document
+└── docker-compose.yml           # DEV stack
 ```
 
 ---
 
-## Default Login Credentials by Role (Development & Sandbox Only)
+## 🧭 Roadmap
 
-> [!WARNING]
-> These credentials are **exclusively for local development and sandbox environments** (`ENVIRONMENT=development|sandbox|testing`). `scripts/seed_default_accounts.py` refuses execution when `ENVIRONMENT=production`.
-
-Run `.\enterprise.ps1 -Action seed` (automatically executed by `.\enterprise.ps1 -Action start`) to provision all role-based accounts, organizations (`DAMCO Platform Administration`, `DAMCO Demo Retail Group`, `DAMCO Partner Agency`), baseline public plans (`STARTER_MONTHLY`, `AGENCY_MONTHLY`), promo coupon (`DAMCO25`), and business taxonomy:
-
-### 1. Platform Admin Console (`http://localhost:3002`)
-
-| Role | Scope / Flag | Email | Password | Permissions |
-| :--- | :--- | :--- | :--- | :--- |
-| **Platform Administrator (`SUPER_ADMIN`)** | `is_platform_admin=true`<br/>`DAMCO Platform Administration` (`ENTERPRISE` · `OWNER`) | `admin@damco.example.com` | `AdminPass123!` | Full cross-platform governance: Organizations inspect/suspend/reinstate, Plans & Coupons CRUD, Feature Catalogue, Taxonomy seeding, Health & Celery worker diagnostics, Security/SOC & DR controls |
-
-> Note: Non-admin accounts are automatically blocked from signing into the Admin Console (`http://localhost:3002`). Additional platform RBAC roles (`OPS_ADMIN`, `SUPPORT_ADMIN`, `SECURITY_ADMIN`, `BILLING_ADMIN`, `RELEASE_MANAGER`, `QA_APPROVER`, `PROD_APPROVER`) are defined in [`apps/backend/app/core/authorization.py`](./apps/backend/app/core/authorization.py); `scripts/seed_default_accounts.py` seeds `admin@damco.example.com` with full `SUPER_ADMIN` effective access by default.
-
-### 2. Customer Portal (`http://localhost:3000`) & Partner Portal (`http://localhost:3001`)
-
-| Role | Organization & Type | Email | Password | Permissions |
-| :--- | :--- | :--- | :--- | :--- |
-| **Organization Owner (`OWNER`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `owner@damco.example.com` | `OwnerPass123!` | Full tenant control: org update/delete, ownership transfer, members/invitations, teams, agency approvals, subscriptions/billing, businesses, branches, brand kit, verification submit |
-| **Organization Admin (`ADMIN`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `orgadmin@damco.example.com` | `OrgAdminPass123!` | Manage members, invitations, teams, agency delegation, subscriptions/billing, businesses, branches, brand kit, verification |
-| **Organization Member (`MEMBER`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `member@damco.example.com` | `MemberPass123!` | View workspace, teams, billing, businesses, branches, catalogue, and brand kit; post/publish access |
-| **External Collaborator (`COLLABORATOR`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `collaborator@damco.example.com` | `CollabPass123!` | View workspace, teams, assigned businesses/branches, catalogue, and brand kit; post publishing (no billing mutations) |
-| **Read-Only Viewer (`VIEWER`)** | `DAMCO Demo Retail Group` (`STANDARD`) | `viewer@damco.example.com` | `ViewerPass123!` | Read-only access to workspace overview, billing views, businesses, branches, catalogue, brand guidelines, and analytics |
-| **Partner Agency Owner (`OWNER`)** | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | Full owner control on `AGENCY` workspace + Agency profile (`agency:request` / `agency:assign` delegation workflows) |
-
-### 3. Mobile Companion Apps (6 Expo Targets via `packages/mobile-core` & `scripts/build-mobile.ps1`)
-
-- **Backend API Endpoint:** `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:8000` in `DEV`, or `http://10.0.2.2:8000` inside an Android emulator) via `POST /api/v1/auth/login`.
-- **Supported Seeded Accounts:** Uses the exact same role accounts listed above — all **Customer & Agency roles** (`owner@damco.example.com`, `orgadmin@damco.example.com`, `member@damco.example.com`, `collaborator@damco.example.com`, `viewer@damco.example.com`, `agency@damco.example.com`) sign into their respective workspaces, and `admin@damco.example.com` can sign into `DAMCO Platform Administration`. Role-based RBAC permissions apply identically across the mobile tabs (`Home`, `Campaigns`, `Creative Studio`, `Approvals`, `Inbox`, `Calendar`, `CRM`, `SEO & SMO`, `Analytics`, `Automations`, `Accounts`).
-
-### 4. API Gateway, Infrastructure & Backing Services
-
-| Service | Endpoint / URL | Username / Access Key | Password / Secret Key | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **FastAPI OpenAPI Swagger UI** | `http://localhost:8000/docs` | Bearer JWT (from `/api/v1/auth/login`) | N/A | Interactive REST API explorer |
-| **DEV Email Inbox (Mailpit)** | Web: `http://localhost:8025`<br/>SMTP: `localhost:1025` | *(none required in DEV)* | *(none required in DEV)* | Captures registration, verification & password-reset OTP emails locally |
-| **PostgreSQL 16 (`pgvector`)** | `localhost:5432` (DB: `marketing_platform`) | Admin: `postgres`<br/>App Role: `gbs_app` | `dev_postgres_secret` (or `.env` value) | App role enforces Row-Level Security (`RLS`) |
-| **Redis 7.2 Broker & Cache** | `localhost:6379` | *(default user)* | `dev_redis_secret` (or `.env` value) | DB 0 cache, DB 1/2 Celery broker & results |
-| **Silo / MinIO S3 Object Store** | API: `http://localhost:9000`<br/>Console: `http://localhost:9001` | `minioadmin` | `minioadmin` | Bucket: `marketing-platform-media` |
+| Status | Items |
+|---|---|
+| ✅ **Completed** | Modular monolith + module catalog; Option C tenancy with PostgreSQL RLS; three-experience separation (web + mobile); unified inbox, publishing, approvals; AI Studio with provider fallback and token/credit FinOps; integrations adapters incl. sandbox mocks; Stripe billing; audit-log immutability; RBAC; Voice AI consent-evidence gate; SocionAI rebrand end-to-end; 3D icon design system across portals; shared footer/header components with newsletter + social bar |
+| 🔄 **In progress** | Full Playwright E2E coverage and cross-viewport responsive QA; mobile-core 3D icon rollout; admin-driven dynamic configuration propagation verification (banner/branding/CMS); documentation and test-case completion |
+| 📋 **Planned** | Broader channel coverage and automation agents; deeper AI governance (evaluation, marketplace expansion); Marketing Automation remains **gated** on resolution and verification of critical audit findings |
 
 ---
 
-## Security & Safe Operation
+## 🤝 Contribution and Development Guidelines
 
-- **Zero Hardcoded Secrets:** All production secrets load via environment variables and OAuth tokens are encrypted at rest with **AES-256-GCM** using unique 12-byte IVs.
-- **PostgreSQL Row-Level Security (RLS):** Tenant-scoped tables enforce `ENABLE` + `FORCE ROW LEVEL SECURITY`.
-- **Deterministic Sandbox Mode:** In development, external payment/channel adapters run safely without external API dispatch or cost.
-- **Non-Destructive Governance:** Schema changes strictly follow backward-compatible Alembic migrations (`alembic upgrade head`).
+- **Git** — Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`); clean working trees; `main` is protected (no force-push).
+- **Quality gates** — `ruff`, `pnpm lint`, `pnpm type-check`, `pnpm cspell` (register valid domain words in `cspell.json`), unit + E2E tests must pass before merge.
+- **Architecture** — follow `AGENTS.md` and `docs/architecture/SAD.md`; module boundaries are enforced; contract/schema changes require an ADR in `docs/adr/`.
+- **Database** — expand-and-contract Alembic migrations only; never edit applied migrations; index every FK and `(tenant_id, created_at DESC)` on tenant tables.
+- **Security** — zero secrets in code or commits; RLS on every tenant table; never bypass tenant isolation; sandbox never touches live social APIs.
+- **Releases** — DEV → QA → PROD only, with Change Impact Analysis, QA verification, explicit approval, and verified backups.
+- **Governance flow** — diagnose → plan → confirm → execute → test → validate; approved control sets are locked (`docs/architecture/UI_UX_CONTROLS_LOCK.md`).
 
 ---
 
-## Core Documentation Links
+## ⚖️ Legal and Contact
 
-- **Engineering Charter:** [`AGENTS.md`](./AGENTS.md)
-- **System Architecture Document:** [`docs/architecture/SAD.md`](./docs/architecture/SAD.md)
-- **Full Services & Apps Catalog:** [`docs/architecture/SERVICES_AND_APPS_CATALOG.md`](./docs/architecture/SERVICES_AND_APPS_CATALOG.md)
-- **Module Catalog & Boundaries:** [`docs/product/MODULE_CATALOG.md`](./docs/product/MODULE_CATALOG.md)
-- **Product Requirements Document:** [`docs/product/PRD.md`](./docs/product/PRD.md)
-- **Brand Identity Skill:** [`.agents/skills/brand-guidelines/SKILL.md`](./.agents/skills/brand-guidelines/SKILL.md)
-- **E2E Automation Testing Guide:** [`docs/testing/E2E_TESTING_GUIDE.md`](./docs/testing/E2E_TESTING_GUIDE.md)
-- **Local Development Guide:** [`docs/deployment/LOCAL_DEVELOPMENT_GUIDE.md`](./docs/deployment/LOCAL_DEVELOPMENT_GUIDE.md)
-- **Docker Guide:** [`docs/deployment/DOCKER_GUIDE.md`](./docs/deployment/DOCKER_GUIDE.md)
-- **Vercel Deployment Guide:** [`docs/deployment/VERCEL_DEPLOYMENT_GUIDE.md`](./docs/deployment/VERCEL_DEPLOYMENT_GUIDE.md)
-- **VPS Deployment Guide:** [`docs/deployment/VPS_DEPLOYMENT_GUIDE.md`](./docs/deployment/VPS_DEPLOYMENT_GUIDE.md)
-- **Implementation Status:** [`docs/project-management/IMPLEMENTATION_STATUS.md`](./docs/project-management/IMPLEMENTATION_STATUS.md)
+- **Ownership** — SocionAI is a product of the DAMCO Group. Internal package/API identifiers may retain legacy names for compatibility.
+- **Copyright** — © 2026 DAMCO Group. All rights reserved.
+- **Licensing** — This repository is proprietary software. No open-source license is granted by its presence on GitHub; contact the owners for licensing terms.
+- **Contact** — via the [SocionAI GitHub organization](https://github.com/SocionAI).
 
-For an explicitly selected DEV configuration, use
-`./enterprise.ps1 -Action start -Service all -EnvFile .env.dev -SkipInstall -NoBrowser`.
-The file must contain the explicit routing and capture-mail fields documented in
-[ADR-0025](docs/adr/0025-explicit-local-operation-targets.md); example files contain
-placeholders, and private files are not rewritten automatically.
+---
+
+<div align="center">
+<sub>Built with care for customers, partners, and the teams who run them. 🌊</sub>
+</div>

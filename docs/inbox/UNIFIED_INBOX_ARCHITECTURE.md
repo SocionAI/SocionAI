@@ -3,7 +3,7 @@
 **Document ID:** `ARCH-INBOX-001`  
 **Module:** `apps/backend/app/modules/inbox/`  
 **API Prefix:** `/api/v1/inbox/*`  
-**Migration:** [`20261125_0020_unified_social_inbox_schema.py`](file:///d:/scratch/Social_Media_Tool/apps/backend/alembic/versions/20261125_0020_unified_social_inbox_schema.py)  
+**Migration:** [`20261125_0020_unified_social_inbox_schema.py`](file:///d:/GitHub/rakshakar/SocionAI/apps/backend/alembic/versions/20261125_0020_unified_social_inbox_schema.py)  
 **ADR Reference:** [ADR-0011](../adr/0011-unified-social-inbox-architecture.md)
 
 ---

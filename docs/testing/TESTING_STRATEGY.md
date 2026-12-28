@@ -34,7 +34,7 @@ Every pull request must pass automated RLS isolation verification tests:
 - **Backend Real-Service E2E Tests:** `uv run pytest apps/backend/tests/e2e -v` (`21` suites covering PostgreSQL 16 + RLS, Redis 7.2, Celery Beat/Worker, MinIO S3, Mailpit `:8025`, Email OTP, and Omnichannel Campaign lifecycles)
 - **Frontend & Shared Component Suites (`packages/ui`, `web-admin`, `web-customer`, `mobile`):** `pnpm test` (`77` Vitest tests across `26` test files covering `@damco/ui` hooks/tables/forms, Admin Control Center, Customer Portal panels/wizards/subtabs, and Mobile Expo navigation & store contracts)
 - **End-to-End Browser Tests (Playwright):** `pnpm test:e2e` (`4` Chromium Playwright specs capturing `39` PNG evidence screenshots with zero flaky retries and zero console errors)
-- **Full-Stack E2E + Unified HTML Evidence Report:** `.\enterprise.ps1 -Action e2e` (see [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/scratch/Social_Media_Tool/docs/testing/E2E_TESTING_GUIDE.md))
+- **Full-Stack E2E + Unified HTML Evidence Report:** `.\enterprise.ps1 -Action e2e` (see [`docs/testing/E2E_TESTING_GUIDE.md`](file:///d:/GitHub/rakshakar/SocionAI/docs/testing/E2E_TESTING_GUIDE.md))
 - **TypeScript Type Verification:** `pnpm type-check`
 - **Python Linting & Formatting:** `uv run ruff check apps/backend scripts`
 - **Email & OTP Local Capture Verification:** `apps/backend/tests/test_email_and_otp.py` + real-service E2E (`test_e2e_campaigns_and_otp.py`, including resend cooldown, incorrect OTP rejection & single-use replay protection) + Playwright live mail inbox `:8025` verification & forgot-password reset flow in `customer-portal.spec.ts`

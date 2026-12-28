@@ -41,17 +41,17 @@ flowchart TD
 
 ### Gate 1: Pre-Tool Safety Gate (`PreToolUse`)
 - **Trigger:** Before `write_file` or `edit_file` tools execute.
-- **Script:** [`scripts/hooks/pre_tool_safety_gate.py`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre_tool_safety_gate.py)
+- **Script:** [`scripts/hooks/pre_tool_safety_gate.py`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre_tool_safety_gate.py)
 - **Protocol:** Receives tool arguments via stdin JSON.
 - **Safety Checks:**
   1. **Forbidden Files:** Hard-blocks write access to `.env`, `.env.production`, `*.pem`, `*.key`, `*.cert`, `credentials.json`, `token.json`, and `.git/*`.
-  2. **Path Sandboxing:** Guarantees writes cannot escape the workspace directory (`d:\scratch\Social_Media_Tool`).
+  2. **Path Sandboxing:** Guarantees writes cannot escape the workspace directory (`d:\GitHub\rakshakar\SocionAI`).
   3. **Live Secret Injection:** Detects raw private keys or live API keys pasted into file contents.
 - **Result:** Returns `{"decision": "allow"}` or `{"decision": "deny", "reason": "..."}`.
 
 ### Gate 2: Post-Tool Targeted Validator (`PostToolUse`)
 - **Trigger:** After `write_file` or `edit_file` tools complete.
-- **Script:** [`scripts/hooks/post_tool_validation.py`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/post_tool_validation.py)
+- **Script:** [`scripts/hooks/post_tool_validation.py`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/post_tool_validation.py)
 - **Protocol:** Receives completed tool information via stdin JSON.
 - **Fast Targeted Checks (<200ms):**
   1. **Secret Scanning:** Evaluates the modified file for leaked API key patterns (OpenAI, AWS, Google, GitHub).
@@ -61,7 +61,7 @@ flowchart TD
 
 ### Gate 3: Stop Task Completion Guard (`Stop`)
 - **Trigger:** When the agent completes an execution loop.
-- **Script:** [`scripts/hooks/stop_task_completion_check.py`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/stop_task_completion_check.py)
+- **Script:** [`scripts/hooks/stop_task_completion_check.py`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/stop_task_completion_check.py)
 - **Checks:**
   1. Respects `continuationActive` to prevent recursive re-entry loops.
   2. Inspects working tree for forbidden raw credentials accidentally dropped in scratch folders.
@@ -69,7 +69,7 @@ flowchart TD
 
 ### Gate 4: Pre-Commit Quality Gate (Git Hook)
 - **Trigger:** On `git commit`.
-- **Scripts:** [`scripts/hooks/pre-commit.ps1`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-commit.ps1) (PowerShell) and [`scripts/hooks/pre-commit.sh`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-commit.sh) (Bash).
+- **Scripts:** [`scripts/hooks/pre-commit.ps1`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-commit.ps1) (PowerShell) and [`scripts/hooks/pre-commit.sh`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-commit.sh) (Bash).
 - **Checks on Staged Files Only:**
   1. Blocks staging credential files (`.env`, `mcp_config.json`, `*.key`).
   2. Scans staged diffs for private keys, AWS tokens, and API credentials.
@@ -79,7 +79,7 @@ flowchart TD
 
 ### Gate 5: Pre-Release Quality Gate
 - **Trigger:** Prior to PR merge, deployment, or release tagging.
-- **Scripts:** [`scripts/hooks/pre-release-check.ps1`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-release-check.ps1) and [`scripts/hooks/pre-release-check.sh`](file:///d:/scratch/Social_Media_Tool/scripts/hooks/pre-release-check.sh).
+- **Scripts:** [`scripts/hooks/pre-release-check.ps1`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-release-check.ps1) and [`scripts/hooks/pre-release-check.sh`](file:///d:/GitHub/rakshakar/SocionAI/scripts/hooks/pre-release-check.sh).
 - **Comprehensive Verifications:**
   1. Verifies presence and integrity of all governance and architecture specifications.
   2. Full-repository secret scan across all tracked files.
@@ -92,7 +92,7 @@ flowchart TD
 ## 3. Installation & Activation Instructions
 
 ### 3.1 Antigravity IDE Lifecycle Hooks
-The lifecycle hooks are automatically discovered and loaded from [`.agents/hooks.json`](file:///d:/scratch/Social_Media_Tool/.agents/hooks.json) when Antigravity IDE starts or reloads a session. No manual shell configuration is required.
+The lifecycle hooks are automatically discovered and loaded from [`.agents/hooks.json`](file:///d:/GitHub/rakshakar/SocionAI/.agents/hooks.json) when Antigravity IDE starts or reloads a session. No manual shell configuration is required.
 
 ### 3.2 Git Pre-Commit Hook Activation
 To enable the pre-commit hook in your local Git repository:
