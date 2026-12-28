@@ -1,8 +1,8 @@
-# Multi-Tenancy Architecture (Option C Specification)
+# Multi-Tenancy Architecture Specification
 
 **Document ID:** `ARCH-TEN-001`  
 **Classification:** Core Tenancy & Data Isolation Blueprint  
-**Tenancy Model:** Option C — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox  
+**Tenancy Model:** Multi-Tenancy Architecture — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox  
 
 ---
 

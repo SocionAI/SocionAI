@@ -17,7 +17,7 @@ The Campaign Management module coordinates omnichannel marketing initiatives wit
   - `ai_engine` & `publishing`: Attaches `AiGeneratedContent`, `AiGeneratedMediaAsset`, `PublishingMediaAsset`, and `ContentSchedule` (`campaign_label` linkage).
   - `approvals`: Registers `ApprovalTargetType.CAMPAIGN` into multi-stage workflows and synchronizes approval outcomes via `handle_campaign_approval_transition()`.
   - `inbox` & `whatsapp`: Audience segment estimator queries `InboxContact` joined with `WhatsAppContact.opt_in_status`, tracking `opted_in_count` and `suppressed_count`.
-  - `billing`: Enforces `campaigns.max`, `campaigns.active.max`, `campaigns.budget_controls.enabled`, `campaigns.analytics.enabled`, and `campaigns.export.enabled` (preserving Option C internal enterprise mode).
+  - `billing`: Enforces `campaigns.max`, `campaigns.active.max`, `campaigns.budget_controls.enabled`, `campaigns.analytics.enabled`, and `campaigns.export.enabled` (preserving Multi-Tenancy Architecture internal enterprise mode).
   - `publishing/notifications` + `common/email`: Emits deduplicated `CAMPAIGN_BUDGET_THRESHOLD` (80% threshold) and `CAMPAIGN_BUDGET_EXHAUSTED` (100%) alerts with transactional email dispatch.
 
 ---

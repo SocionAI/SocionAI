@@ -3,7 +3,7 @@
 **Document ID:** `ARB-REV-2026-001`  
 **Review Type:** Comprehensive Architectural Critique & Vulnerability Analysis  
 **Target System:** Enterprise AI Business Growth & Marketing Automation Platform  
-**Tenancy Scope:** Option C (Internal Enterprise + Multi-Tenant SaaS + Sandbox)  
+**Tenancy Scope:** Multi-Tenancy Architecture (Internal Enterprise + Multi-Tenant SaaS + Sandbox)  
 **Review Board:** Independent Enterprise Architecture Review Board  
 **Status:** **CONDITIONAL APPROVAL (REMEDIATIONS REQUIRED)**  
 
@@ -57,7 +57,7 @@ pie title ARB Findings by Severity
   2. Implement an SQLAlchemy connection pool event listener on `checkout` and `checkin` to assert that `current_setting('app.current_tenant_id', true)` is empty prior to binding.
 - **Verification Method:** Create a concurrency stress test with 100 simultaneous async sessions simulating random exceptions, verifying zero cross-tenant record leakage.
 
-#### `ARB-TEN-002` [HIGH] — Option C Enterprise Isolation Inadequacy
+#### `ARB-TEN-002` [HIGH] — Multi-Tenancy Architecture Enterprise Isolation Inadequacy
 - **Description:** The architecture assumes all enterprise customers can share the same PostgreSQL database cluster under RLS.
 - **Impact:** Fortune 500 enterprise customers, government agencies, and healthcare clients strictly prohibit shared database multi-tenancy due to compliance, subpoena discovery risks, and air-gapped data residency mandates.
 - **Recommendation:** Implement a **Dynamic Tenant Connection Router**. The platform must support two tenancy modes:

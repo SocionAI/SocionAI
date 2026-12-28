@@ -2,7 +2,7 @@
 
 **Document ID:** `ENG-DEP-002`  
 **Classification:** Cloud Deployment Specification  
-**Architecture Model:** Option C (Dual Enterprise Internal + Multi-Tenant SaaS)  
+**Architecture Model:** Multi-Tenancy Architecture (Dual Enterprise Internal + Multi-Tenant SaaS)  
 **Infrastructure Division:** Vercel (Frontends) + VPS / Cloud (Backend, Workers, DB)  
 
 ---

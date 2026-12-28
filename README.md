@@ -33,13 +33,13 @@ SocionAI is an enterprise-grade, AI-native business growth and marketing automat
 | Fragmented channels — teams juggle separate tools per network | One publishing, inbox, and analytics plane across nine channels |
 | Manual content operations don't scale | AI Studio, creative pipelines, and automation agents with human-in-the-loop approvals |
 | Compliance and consent risk (especially voice/AI) | Built-in consent evidence capture, immutable audit logs, approval gates |
-| Agencies need multi-tenant delivery at scale | Option C tenancy: enterprise dedicated tenants + multi-tenant SaaS + sandbox |
+| Agencies need multi-tenant delivery at scale | Multi-Tenancy Architecture: enterprise dedicated tenants + multi-tenant SaaS + sandbox |
 | AI spend is opaque | Two-phase token/credit accounting with reserve → settle and provider fallback |
 
 ### What makes it different?
 
 - **Three-experience separation** — Customer, Partner, and Admin portals never leak features into one another.
-- **Enterprise + Multi-tenant SaaS + Sandbox** in one codebase (Option C), enforced with PostgreSQL Row-Level Security.
+- **Enterprise + Multi-tenant SaaS + Sandbox** in one codebase (Multi-Tenancy Architecture), enforced with PostgreSQL Row-Level Security.
 - **AI FinOps** — exact token accounting, credit wallets, provider fallback hierarchy, and C2PA provenance on generated media.
 - **Governance first** — RBAC, approval workflows, release gates (DEV → QA → PROD), audit-log immutability, and consent management are core, not add-ons.
 - **Consistent product design** — a single shared design system (brand teal `#0F766E`, 3D Fluent icon language) across web portals and mobile apps.
@@ -149,7 +149,7 @@ The Customer experience covers the full marketing operations lifecycle (verified
 ## 🛡️ Admin Platform
 
 - **Platform governance** — operations overview, system health, environment control.
-- **Tenant management** — enterprise and SaaS tenant provisioning under Option C tenancy.
+- **Tenant management** — enterprise and SaaS tenant provisioning under Multi-Tenancy Architecture.
 - **AI governance** — provider configuration, marketplace/RAG oversight, FinOps controls.
 - **Integrations administration** — channel adapters (GBP, Meta/Instagram, X, WhatsApp, TikTok, YouTube, Pinterest, LinkedIn, Exotel voice).
 - **Billing administration** — plans, subscriptions, usage oversight.
@@ -402,7 +402,7 @@ SocionAI/
 
 | Status | Items |
 |---|---|
-| ✅ **Completed** | Modular monolith + module catalog; Option C tenancy with PostgreSQL RLS; three-experience separation (web + mobile); unified inbox, publishing, approvals; AI Studio with provider fallback and token/credit FinOps; integrations adapters incl. sandbox mocks; Stripe billing; audit-log immutability; RBAC; Voice AI consent-evidence gate; SocionAI rebrand end-to-end; 3D icon design system across portals; shared footer/header components with newsletter + social bar |
+| ✅ **Completed** | Modular monolith + module catalog; Multi-Tenancy Architecture with PostgreSQL RLS; three-experience separation (web + mobile); unified inbox, publishing, approvals; AI Studio with provider fallback and token/credit FinOps; integrations adapters incl. sandbox mocks; Stripe billing; audit-log immutability; RBAC; Voice AI consent-evidence gate; SocionAI rebrand end-to-end; 3D icon design system across portals; shared footer/header components with newsletter + social bar |
 | 🔄 **In progress** | Full Playwright E2E coverage and cross-viewport responsive QA; mobile-core 3D icon rollout; admin-driven dynamic configuration propagation verification (banner/branding/CMS); documentation and test-case completion |
 | 📋 **Planned** | Broader channel coverage and automation agents; deeper AI governance (evaluation, marketplace expansion); Marketing Automation remains **gated** on resolution and verification of critical audit findings |
 

@@ -1,4 +1,4 @@
-# Business Model: Option C Dual Enterprise Platform & Multi-Tenant SaaS
+# Business Model: Multi-Tenancy Architecture Dual Enterprise Platform & Multi-Tenant SaaS
 
 **Document ID:** `BUS-MOD-001`  
 **Classification:** Strategic Business Model Specification  
@@ -8,7 +8,7 @@
 
 ## 1. Operating Model Overview
 
-The platform implements **Option C**, a unified architecture that powers three distinct deployment configurations from a single codebase:
+The platform implements **Multi-Tenancy Architecture**, a unified architecture that powers three distinct deployment configurations from a single codebase:
 
 ```mermaid
 flowchart TD

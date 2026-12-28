@@ -24,7 +24,7 @@ flowchart TD
     P2["2. Governed Generative AI Engine<br/>Brand-aligned, multi-variant copy, image, and video generation with strict safety guardrails"]
     P3["3. Reputation & Customer Engagement<br/>Unified review monitoring, automated AI drafting, and conversational WhatsApp CRM"]
     P4["4. Closed-Loop Growth Analytics<br/>Attribution intelligence merging post engagement, local foot traffic, and ad conversions"]
-    P5["5. Enterprise-Grade Multi-Tenancy<br/>Option C architecture serving internal enterprises, SaaS subscribers, and agencies"]
+    P5["5. Enterprise-Grade Multi-Tenancy<br/>Multi-Tenancy Architecture serving internal enterprises, SaaS subscribers, and agencies"]
 
     P1 --- P2 --- P3 --- P4 --- P5
 ```
@@ -57,7 +57,7 @@ flowchart TD
 - **KR 2.1:** Maintain zero channel-specific formatting errors across all supported networks.
 - **KR 2.2:** Accelerate average review response time across Google and Meta from 72 hours to under 2 hours.
 
-### Objective 3: Scalable Dual Business Model (Option C)
+### Objective 3: Scalable Dual Business Model (Multi-Tenancy Architecture)
 - **KR 3.1:** Deliver 100% tenant data isolation with sub-millisecond tenancy context switching.
 - **KR 3.2:** Support agencies managing up to 250 distinct client brands from a unified portal with zero cross-tenant data leakage.
 

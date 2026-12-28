@@ -1,7 +1,7 @@
 # ==============================================================================
 # Enterprise AI Business Growth & Marketing Automation Platform
 # Local DEV Docker Compose Specification (remote releases use governed workflows)
-# Architecture: Option C (Dual Enterprise Internal + Multi-Tenant SaaS + Sandbox)
+# Architecture: Multi-Tenancy Architecture (Dual Enterprise Internal + Multi-Tenant SaaS + Sandbox)
 # ==============================================================================
 
 services:

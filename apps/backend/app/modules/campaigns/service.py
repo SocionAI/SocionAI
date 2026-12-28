@@ -113,7 +113,7 @@ async def _enforce_campaign_feature(
     feature_key: str,
     active_count: int | None = None,
 ) -> None:
-    """Enforces billing plan entitlements while preserving Option C Internal Enterprise mode."""
+    """Enforces billing plan entitlements while preserving Multi-Tenancy Architecture Internal Enterprise mode."""
     decision = await check_entitlement(db, organization_id, feature_key, requested_units=1)
     if not decision.is_allowed:
         if decision.code == "FEATURE_NOT_FOUND":

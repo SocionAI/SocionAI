@@ -45,4 +45,4 @@ flowchart TD
    - Tap "Approve & Submit Reply". Status updates to `REPLIED`.
 5. **Act 5: Executive Analytics & Close (2 mins)**
    - Open Analytics Overview: Show cross-channel aggregate reach, review rating trends, and attributed footfall conversions.
-   - Conclude with the Option C value proposition: enterprise governance, agency multi-client efficiency, and automated local reputation defense.
+   - Conclude with the Multi-Tenancy Architecture value proposition: enterprise governance, agency multi-client efficiency, and automated local reputation defense.

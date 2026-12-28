@@ -12,7 +12,7 @@
 The SaaS Billing and Financial Engine provides commercial monetization, multi-tenant subscription management, dynamic pricing tiers, granular usage metering, financial ledgers, and multi-gateway payment processing.
 
 ### Key Architectural Tenets:
-1. **Option C Tenancy Model:**
+1. **Multi-Tenancy Architecture Tenancy Model:**
    - Agency subscriptions cover agency-level operations (e.g. client workspace management, white-label reporting) without co-mingling financial liability.
    - Client organizations maintain independent commercial subscriptions, billing profiles, and invoices.
 2. **Fixed-Point Financial Arithmetic:**

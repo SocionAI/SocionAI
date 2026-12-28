@@ -32,7 +32,7 @@ workflow dispatch do not establish successful deployment.
 ## 2. Detailed Decision Records
 
 ### ADR-0002: PostgreSQL Row-Level Security (RLS) for Multi-Tenancy
-- **Context:** Option C requires absolute data isolation between commercial SaaS tenants and enterprise departments on shared database hardware.
+- **Context:** Multi-Tenancy Architecture requires absolute data isolation between commercial SaaS tenants and enterprise departments on shared database hardware.
 - **Decision:** Mandate `tenant_id: UUID` on all tenant-scoped tables and enable PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`). FastAPI middleware injects `SET LOCAL app.current_tenant_id = :id` for each database transaction.
 - **Consequences:** Eliminates accidental cross-tenant data leaks; requires automated integration tests to verify RLS session variable enforcement.
 

@@ -3,7 +3,7 @@
 > **Target Systems:** Enterprise AI Business Growth & Marketing Automation Platform  
 > **Brand Identity:** DAMCO ("Ensuring Your Success, Always.")  
 > **Architecture Model:** Polyglot Monorepo & In-Process Modular Monolith  
-> **Tenancy Model:** Option C — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
+> **Tenancy Model:** Multi-Tenancy Architecture — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
 > **Status:** Active & Implemented (Prompt 14 / Milestone 4)  
 
 ---
@@ -17,7 +17,7 @@ In this platform, an **Organization (`Organization`)** is the primary, non-negot
 
 ```mermaid
 flowchart TD
-    subgraph Platform["Enterprise Multi-Tenant SaaS Platform (Option C)"]
+    subgraph Platform["Enterprise Multi-Tenant SaaS Platform (Multi-Tenancy Architecture)"]
         ORG_STD["Standard Client Organization<br/>(Primary Tenant Boundary)"]
         ORG_ENT["Enterprise Organization<br/>(Dedicated Schema / SAML SSO)"]
         ORG_AGY["Agency Organization<br/>(org_type = 'AGENCY')"]

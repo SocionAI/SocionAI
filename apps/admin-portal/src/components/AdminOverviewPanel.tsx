@@ -103,7 +103,7 @@ export function AdminOverviewPanel({
                 hint={{
                   what: "Total provisioned tenant organizations, active workspaces, and multi-client agency accounts.",
                   when: "Updated immediately on organization onboarding, suspension, or agency conversion.",
-                  why: "Tracks SaaS customer growth and tenant activation across Option C tenancy.",
+                  why: "Tracks SaaS customer growth and tenant activation across Multi-Tenancy Architecture.",
                   formula: "Activation Rate % = (Active Orgs / Total Orgs) * 100",
                 }}
               />

@@ -1,6 +1,6 @@
 ---
 name: solution-architecture
-description: Enforces modular monolith design, multi-tenancy models (Option C), service boundaries, API contracts, scalability topologies, and Architecture Decision Records (ADRs).
+description: Enforces modular monolith design, multi-tenancy models (Multi-Tenancy Architecture), service boundaries, API contracts, scalability topologies, and Architecture Decision Records (ADRs).
 ---
 
 # Solution Architecture & System Design Skill
@@ -31,7 +31,7 @@ Guides architectural evaluation, domain boundary enforcement, multi-tenant isola
 ```mermaid
 flowchart TD
     REQ["Architectural Requirement"] --> BOUNDARY["1. Evaluate Domain Boundaries"]
-    BOUNDARY --> TENANCY["2. Verify Tenancy Scoping (Option C RLS)"]
+    BOUNDARY --> TENANCY["2. Verify Tenancy Scoping (Multi-Tenancy Architecture RLS)"]
     TENANCY --> CONTRACT["3. Define Public DTOs & Service Contracts"]
     CONTRACT --> ASYNC_CHECK{"Is Operation Long-Running?"}
     ASYNC_CHECK -- Yes --> CELERY["4. Design Asynchronous Celery Queue Task"]

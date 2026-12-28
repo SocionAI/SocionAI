@@ -2,7 +2,7 @@
 
 **Document ID:** `ARCH-CAT-2026-001`  
 **Architecture Style:** In-Process Modular Monolith + Distributed Celery Workers + Polyglot Turborepo  
-**Tenancy Model:** Option C (Internal Enterprise + Commercial Multi-Tenant SaaS + Deterministic Sandbox Mode)  
+**Tenancy Model:** Multi-Tenancy Architecture (Internal Enterprise + Commercial Multi-Tenant SaaS + Deterministic Sandbox Mode)  
 **Default Environment:** `DEV` (`ENVIRONMENT=development`, `ENABLE_SANDBOX_MODE=true`)  
 
 ---

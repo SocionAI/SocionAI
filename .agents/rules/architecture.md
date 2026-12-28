@@ -28,7 +28,7 @@ always_on: true
 - API endpoints must adhere to RESTful conventions under `/api/v1/`, return standardized response envelopes (`{ success: true, data: {...}, meta: {...} }`), and format errors according to RFC 7807.
 - Mutating endpoints require `Idempotency-Key: <UUID>` header support.
 
-## 4. Multi-Tenant Architecture (Option C)
+## 4. Multi-Tenancy Architecture
 - All tenant-scoped entities must feature a `tenant_id: UUID` column indexed with b-tree.
 - PostgreSQL Row-Level Security (RLS) is non-negotiable on all tenant entities.
 - Dynamic connection routing must support dedicated schemas or databases for enterprise isolation requirements.

@@ -223,7 +223,7 @@ function Show-Banner([string]$Subtitle) {
     Write-Host ''
     Write-Host '  ===================================================================' -ForegroundColor Cyan
     Write-Host "  |  SocionAI ENTERPRISE PLATFORM - $Subtitle" -ForegroundColor White
-    Write-Host '  |  Architecture: Option C (Enterprise + Multi-Tenant + Sandbox)   |' -ForegroundColor DarkGray
+    Write-Host '  |  Architecture: Multi-Tenancy Architecture (Enterprise + Multi-Tenant + Sandbox)   |' -ForegroundColor DarkGray
     Write-Host '  ===================================================================' -ForegroundColor Cyan
     Write-Host ''
 }

@@ -87,7 +87,7 @@ def create_application() -> FastAPI:
         title=settings.APP_NAME,
         description=(
             "Enterprise AI Business Growth & Marketing Automation Platform API Gateway. "
-            "Architecture: Option C (Dual Enterprise Internal + Multi-Tenant SaaS + Sandbox Mode)."
+            "Architecture: Multi-Tenancy Architecture (Dual Enterprise Internal + Multi-Tenant SaaS + Sandbox Mode)."
         ),
         version="0.1.0",
         docs_url="/docs",
