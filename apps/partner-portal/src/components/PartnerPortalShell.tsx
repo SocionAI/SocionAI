@@ -4,7 +4,6 @@ import type { AuthSessionData } from "@socion/ts-types";
 import {
   ApiClientError,
   AppShell,
-  AuthGate,
   BrandLogo,
   DataTable,
   FormErrorBanner,
@@ -15,8 +14,16 @@ import {
   type AuthGateSessionPayload,
 } from "@socion/ui";
 import Link from "next/link";
+import { PartnerAccessDenied } from "./PartnerAccessDenied";
+import { PartnerAuthGate } from "./PartnerAuthGate";
 import { PartnerWorkspaceSuite } from "./PartnerWorkspaceSuite";
 import React, { useCallback, useEffect, useId, useState } from "react";
+
+import {
+  resolvePartnerAccess,
+  scopeSessionToPartnerOrganization,
+  type SessionOrganization,
+} from "@/lib/partner-access";
 
 export type PartnerSection =
   | "overview"
@@ -86,6 +93,7 @@ export function PartnerPortalShell({
   const [section, setSection] = useState<PartnerSection>(initialSection);
   const [session, setSession] = useState<PartnerSession | null>(null);
   const [showAuthGate, setShowAuthGate] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register" | "reset">("login");
 
   // Live Partner Workspace state
@@ -114,8 +122,19 @@ export function PartnerPortalShell({
     void (async () => {
       try {
         const res = await apiRequest<PartnerSession>("/api/v1/auth/me");
-        if (active && res.data?.user) {
-          setSession(res.data);
+        if (!active) return;
+        const decision = resolvePartnerAccess(
+          res.data?.user
+            ? (res.data as unknown as { organizations?: SessionOrganization[] })
+            : null,
+        );
+        if (decision.allowed && res.data) {
+          setAccessDenied(false);
+          setSession(scopeSessionToPartnerOrganization(res.data, decision.agencyOrgId));
+        } else if (decision.reason === "not-partner") {
+          // Authenticated but not a partner: never render the Partner workspace.
+          setSession(null);
+          setAccessDenied(true);
         }
       } catch {
         // Anonymous visitor stays on public landing / auth gate
@@ -124,6 +143,22 @@ export function PartnerPortalShell({
     return () => {
       active = false;
     };
+  }, []);
+
+  const acceptPartnerSession = useCallback((payload: AuthGateSessionPayload): boolean => {
+    const decision = resolvePartnerAccess(
+      payload as unknown as { organizations?: SessionOrganization[] },
+    );
+    if (!decision.allowed || !payload?.user) {
+      setSession(null);
+      setAccessDenied(true);
+      return false;
+    }
+    setAccessDenied(false);
+    setSession(
+      scopeSessionToPartnerOrganization(payload as unknown as PartnerSession, decision.agencyOrgId),
+    );
+    return true;
   }, []);
 
   const loadPartnerData = useCallback(async (s: PartnerSession): Promise<void> => {
@@ -271,6 +306,18 @@ export function PartnerPortalShell({
     }
   };
 
+  if (accessDenied && !session) {
+    return (
+      <PartnerAccessDenied
+        onSignInAsPartner={() => {
+          setAccessDenied(false);
+          setAuthMode("login");
+          setShowAuthGate(true);
+        }}
+      />
+    );
+  }
+
   if (!session && !showAuthGate) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-[var(--brand-ink)] dark:bg-[var(--brand-ink)] dark:text-white">
@@ -376,31 +423,13 @@ export function PartnerPortalShell({
 
   if (!session) {
     return (
-      <AuthGate
-        eyebrow="VENDORS, AGENCIES & SERVICE PROVIDERS"
-        modes={["login", "register", "reset"]}
+      <PartnerAuthGate
         initialMode={authMode}
-        defaultOrgType="AGENCY"
-        orgPlaceholder="Partner / Agency / Vendor name"
-        emailPlaceholder="partner@company.com"
-        emailAriaLabel="Partner email"
-        passwordAriaLabel="Password"
-        testIdPrefix="partner"
-        modeTitles={{
-          login: "SocionAI for Partners",
-          register: "Create Partner & Agency Account",
-          reset: "Reset Partner Password via Email OTP",
-        }}
-        modeLabels={{ reset: "Forgot OTP" }}
-        submitLabels={{
-          login: "Sign In to SocionAI for Partners",
-          register: "Create Partner Account",
-        }}
         onBackToHome={() => setShowAuthGate(false)}
-        backToHomeLabel="Back to Landing"
         onAuthenticated={(payload: AuthGateSessionPayload) => {
-          setSession(payload as unknown as PartnerSession);
-          setShowAuthGate(false);
+          if (acceptPartnerSession(payload)) {
+            setShowAuthGate(false);
+          }
         }}
       />
     );
