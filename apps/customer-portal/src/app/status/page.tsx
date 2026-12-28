@@ -1,9 +1,9 @@
 "use client";
 
 import type { PublicStatusPageDTO } from "@socion/ts-types";
-import { ErrorState, PulseCard, SkeletonLoader, StatusBadge, apiRequest } from "@socion/ui";
+import { ErrorState, Icon3D, PulseCard, SkeletonLoader, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, CalendarClock, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import React, { useMemo } from "react";
 import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
@@ -81,7 +81,7 @@ export default function PublicSystemStatusPage(): React.ReactElement {
 
         <PulseCard
           variant="hero"
-          icon={<Activity className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />}
+          icon={<Icon3D name="chart" size="h-10 w-10" />}
           eyebrow="LIVE AVAILABILITY"
           title={
             statusQuery.isLoading
@@ -165,7 +165,7 @@ export default function PublicSystemStatusPage(): React.ReactElement {
 
         <div className="grid gap-6 md:grid-cols-2">
           <PulseCard
-            icon={<AlertTriangle className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />}
+            icon={<Icon3D name="bell" size="h-10 w-10" />}
             eyebrow="INCIDENTS"
             title="Active &amp; Recent Customer-Impacting Incidents"
           >
@@ -210,7 +210,7 @@ export default function PublicSystemStatusPage(): React.ReactElement {
           </PulseCard>
 
           <PulseCard
-            icon={<CalendarClock className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />}
+            icon={<Icon3D name="calendar" size="h-10 w-10" />}
             eyebrow="MAINTENANCE"
             title="Scheduled Maintenance Windows"
           >

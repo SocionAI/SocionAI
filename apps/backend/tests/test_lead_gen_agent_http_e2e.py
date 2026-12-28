@@ -25,8 +25,8 @@ async def test_lead_gen_http_e2e_flow(
     async_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    org = create_mock_organization(name="GBS Demo Org")
-    user = create_mock_user(email="owner@gbs.example.com")
+    org = create_mock_organization(name="SocionAI Demo Org")
+    user = create_mock_user(email="owner@socionai.example.com")
     biz_id = uuid4()
     db = create_mock_db_session()
     db.get = AsyncMock(return_value=None)

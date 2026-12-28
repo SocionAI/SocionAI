@@ -21,7 +21,7 @@ async def test_real_redis_scheduler_exclusion_expiry_and_owned_cleanup(
     invocation = os.environ.get("E2E_ISOLATED_INVOCATION", "")
     if not re.fullmatch(r"[0-9a-f]{32}", invocation):
         pytest.skip("Requires the fresh, isolated backend-services harness.")
-    key = f"gbs-ai:scheduler-test:{invocation}:{uuid.uuid4().hex}"
+    key = f"socionai:scheduler-test:{invocation}:{uuid.uuid4().hex}"
     monkeypatch.setattr(scheduler, "_lease_key", lambda: key)
     first = scheduler.LeaseScheduler(app=celery_app, lazy=True)
     second = scheduler.LeaseScheduler(app=celery_app, lazy=True)

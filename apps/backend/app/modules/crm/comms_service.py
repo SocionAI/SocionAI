@@ -79,7 +79,7 @@ async def send_crm_communication(
         if prefs.get("email") is False or consent != "OPTED_IN":
             raise ValidationException("Email opt-in consent is required before sending CRM emails.")
         subject, text_body, html_body = render_notification_email(
-            title=dto.subject or "Message from GBS AI CRM",
+            title=dto.subject or "Message from SocionAI CRM",
             message=dto.body,
             category="CRM_OUTREACH",
             severity="INFO",

@@ -6,8 +6,8 @@
 
 ## 1. Brand Identity Resolution (`Proposed` — `Requires Business-Owner Confirmation`)
 
-Currently, the repository mixes **SocionAI** (UI titles, compliance pages), **GBS AI** (`AGENTS.md`, `manifest.ts`, mobile `scheme`/`bundleIdentifier`), and **DAMCO** (12+ customer portal panels, `localStorage` keys).
-- **Recommendation:** Standardize all customer-facing copy, metadata, emails, and assets on **SocionAI** (or confirm **GBS AI** if that is the commercial parent brand), and completely remove internal/legacy `"DAMCO"` strings from customer-facing UIs.
+Currently, the repository mixes **SocionAI** (UI titles, compliance pages), **SocionAI** (`AGENTS.md`, `manifest.ts`, mobile `scheme`/`bundleIdentifier`), and **DAMCO** (12+ customer portal panels, `localStorage` keys).
+- **Recommendation:** Standardize all customer-facing copy, metadata, emails, and assets on **SocionAI** (or confirm **SocionAI** if that is the commercial parent brand), and completely remove internal/legacy `"DAMCO"` strings from customer-facing UIs.
 
 ### Visual Identity Direction (`Proposed`)
 - **Logo & Mark:** Primary horizontal wordmark + standalone geometric symbol ("The Pulse" / signal-node motif) in SVG, with light/dark variants and minimum clear-space rules.

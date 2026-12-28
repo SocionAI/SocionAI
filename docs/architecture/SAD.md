@@ -4,7 +4,7 @@ Prompt 33 verification note: existing module presence and historical reports are
 not current workflow verification. Remote deployment execution and completion
 integration remain unavailable; release requests preserve pending state.
 [ADR-0014](../adr/0014-audit-evidence-and-release-execution-truth.md) documents the
-stabilization contract. Current user directives require GBS AI product identity
+stabilization contract. Current user directives require SocionAI product identity
 and latest stable versions verified for compatibility; older pins below are
 historical architecture baselines, not a claim to latest-version support.
 

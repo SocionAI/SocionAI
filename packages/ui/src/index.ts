@@ -5,6 +5,8 @@ export * from "./components/AuthGate";
 export * from "./components/BrandContext";
 export * from "./components/BrandLogo";
 export * from "./components/Button";
+export * from "./components/Icon3D";
+export * from "./components/IconTile";
 export * from "./components/Captcha";
 export * from "./components/ConfirmDialog";
 export * from "./components/DataTable";

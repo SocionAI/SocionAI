@@ -2,7 +2,7 @@
 
 import { PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, FileText, FolderKanban, MessageSquare, Sparkles } from "lucide-react";
+import { Icon3D } from "@socion/ui";
 import React, { useState } from "react";
 
 interface PartnerWorkspaceSuiteProps {
@@ -140,7 +140,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 disabled={!leadEmail.trim() || !planTitle.trim() || createPlan.isPending}
                 className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
               >
-                <Briefcase className="h-3.5 w-3.5" />
+                <Icon3D name="ticket" size="h-3.5 w-3.5" />
                 Save Plan
               </button>
             </form>
@@ -161,7 +161,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
           <div className="space-y-2 text-xs">
             {(inboxQ.data ?? []).length === 0 ? (
               <p className="text-[#475569]">
-                <MessageSquare className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                <Icon3D name="chat" size="h-3.5 w-3.5" />
                 No external inbox provider channels connected yet.
               </p>
             ) : (
@@ -206,7 +206,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 disabled={!docTitle.trim() || !docUrl.trim() || createDoc.isPending}
                 className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-ink)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-primary)] disabled:opacity-50 dark:bg-white dark:text-[var(--brand-ink)]"
               >
-                <FolderKanban className="h-3.5 w-3.5" />
+                <Icon3D name="doc" size="h-3.5 w-3.5" />
                 Save File
               </button>
             </form>
@@ -214,7 +214,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
               {(docsQ.data ?? []).map((d) => (
                 <div key={d.id} className="flex items-center justify-between rounded border border-[var(--brand-ink)]/10 px-2.5 py-1.5 dark:border-white/10">
                   <span className="font-semibold">
-                    <FileText className="mr-1.5 inline h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <Icon3D name="doc" size="h-3.5 w-3.5" />
                     {d.title}
                   </span>
                   <StatusBadge status={d.doc_type} />
@@ -247,7 +247,7 @@ export function PartnerWorkspaceSuite({ accessToken }: PartnerWorkspaceSuiteProp
                 type="submit"
                 className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Icon3D name="sparkles" size="h-3.5 w-3.5" />
                 Ask AI
               </button>
             </form>

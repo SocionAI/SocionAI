@@ -27,7 +27,7 @@
    - Backend `CORS_ALLOWED_ORIGINS` must explicitly list `https://socionai.com`, `https://partner.socionai.com`, and `https://admin.socionai.com` (never `*` with `allow_credentials=True`).
    - Register exact OAuth redirect URIs per provider (e.g., `https://socionai.com/integrations/callback`).
 4. **Mobile Deep Linking & Universal Links:**
-   - Replace `gbsai-*` schemes or map `https://socionai.com/.well-known/apple-app-site-association` & `assetlinks.json` for iOS Universal Links / Android App Links.
+   - Replace `socionai-*` schemes or map `https://socionai.com/.well-known/apple-app-site-association` & `assetlinks.json` for iOS Universal Links / Android App Links.
 5. **Agency White-Label Custom Domains (Future):**
    - Support `CNAME` verification + automated ACME/TLS provisioning (e.g., Cloudflare for SaaS / Caddy / ALB) with host-bound session cookies so custom agency domains never inherit `socionai.com` cookies.
 
@@ -45,7 +45,7 @@
 | **Backend API** | Render | `socionai-backend` (Web Service, Python 3.12+) | Build: `cd apps/backend && pip install uv && uv sync --frozen` · Start: `cd apps/backend && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT` | `api.socionai.com` (`/api/v1/*`, `/health`) |
 | **Task Worker** | Render | `socionai-celery-worker` (Background Worker) | Start: `cd apps/backend && uv run celery -A app.core.celery_app worker -Q default,publishing,ai_gen,sync,webhooks -l info` | Async publishing, AI gen, sync |
 | **Scheduler** | Render | `socionai-celery-beat` (Background Worker, **1 instance max**) | Start: `cd apps/backend && uv run celery -A app.core.celery_app beat -l info` | `LeaseScheduler` (Redlock) |
-| **Database & Cache** | Render / Managed | PostgreSQL 16 (`pgvector` + non-superuser `gbs_app` `NOBYPASSRLS`) + Redis 7.2 + S3/R2 | Pre-deploy: `cd apps/backend && uv run alembic upgrade head` | RLS tenant isolation & broker |
+| **Database & Cache** | Render / Managed | PostgreSQL 16 (`pgvector` + non-superuser `socionai_app` `NOBYPASSRLS`) + Redis 7.2 + S3/R2 | Pre-deploy: `cd apps/backend && uv run alembic upgrade head` | RLS tenant isolation & broker |
 
 - **Vercel Env Vars (all 3 portals):** `NEXT_PUBLIC_API_URL=https://api.socionai.com`, `NEXT_PUBLIC_CUSTOMER_PORTAL_URL=https://socionai.com`, `NEXT_PUBLIC_PARTNER_PORTAL_URL=https://partner.socionai.com`, `NEXT_PUBLIC_ADMIN_PORTAL_URL=https://admin.socionai.com`, `NODE_ENV=production`.
 - **Render Backend Env Vars:** `ENVIRONMENT=production`, `DEBUG=false`, `CORS_ALLOWED_ORIGINS=["https://socionai.com","https://partner.socionai.com","https://admin.socionai.com"]`, real SMTP (never `local_capture`), real AES/JWT secrets, and live payment keys (`apps/backend/app/core/config.py` enforces fail-safes on startup).

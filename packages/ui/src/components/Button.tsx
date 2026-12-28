@@ -90,13 +90,12 @@ export function Button({
         .filter(Boolean)
         .join(" ")}
     >
-      {isBusy ? (
-        <LoadingSpinner size="sm" label={loadingLabel} />
-      ) : icon ? (
+      {icon ? (
         <span className={ICON_SIZE_CLASSES} aria-hidden="true">
           {icon}
         </span>
       ) : null}
+      {isBusy ? <LoadingSpinner size="sm" label={loadingLabel} /> : null}
       {children ? <span>{children}</span> : null}
       {trailingIcon && !isBusy ? (
         <span className={ICON_SIZE_CLASSES} aria-hidden="true">

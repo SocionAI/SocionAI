@@ -225,7 +225,7 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
               final_url: "https://legacy-row.tk/login",
               source_channel: "manual",
               engine_mode: "hybrid",
-              engine_used: "gbs_ai_native",
+              engine_used: "socionai_native",
               verdict: "SUSPICIOUS",
               severity: "MEDIUM",
               risk_score: 55,
@@ -266,7 +266,7 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
     expect(secEl.textContent).toContain("https://evil-login.tk/verify");
     expect(secEl.textContent).toContain("Engine: socionai_native");
     expect(secEl.textContent).toContain("https://legacy-row.tk/login");
-    expect(secEl.textContent).toContain("Engine: gbs_ai_native");
+    expect(secEl.textContent).toContain("Engine: socionai_native");
     act(() => {
       root?.unmount();
     });

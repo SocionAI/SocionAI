@@ -3,7 +3,7 @@
 import type { CustomerDashboardSummaryDTO } from "@socion/ts-types";
 import { ErrorState, PulseCard, SkeletonLoader, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutDashboard, RefreshCw } from "lucide-react";
+import { CalendarPlus, LayoutDashboard, Link2, RefreshCw, Sparkles } from "lucide-react";
 import React from "react";
 import { AgentOrchestratorSection } from "@/components/AgentOrchestratorSection";
 import { useCustomerSessionStore } from "@/store/session";
@@ -109,6 +109,7 @@ export function CustomerDashboardPanel({
                   onClick={() => onNavigate("calendar")}
                   className="inline-flex min-h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#134E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:focus-visible:outline-[#2DD4BF]"
                 >
+                  <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Schedule Post
                 </button>
                 <button
@@ -117,6 +118,7 @@ export function CustomerDashboardPanel({
                   onClick={() => onNavigate("ai_studio")}
                   className="inline-flex min-h-11 items-center rounded-[6px] bg-[var(--brand-ink)] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:bg-white dark:text-[var(--brand-ink)] dark:hover:bg-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
                 >
+                  <Sparkles className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   AI Studio
                 </button>
               </>
@@ -128,6 +130,7 @@ export function CustomerDashboardPanel({
                 onClick={() => onNavigate("integrations")}
                 className="inline-flex min-h-11 items-center rounded-[6px] border border-[#CBD5E1] bg-[#F0FDFA] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
+                <Link2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Connect Social Account
               </button>
             ) : null}

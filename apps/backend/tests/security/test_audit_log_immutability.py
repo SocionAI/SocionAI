@@ -4,7 +4,7 @@ Spins up an isolated ephemeral pgvector/pgvector:pg16 container on an
 ephemeral port (never touching shared DEV/QA/PROD), runs real Alembic
 migrations (upgrade -> downgrade -> re-upgrade), and verifies:
 - Role privileges, NOINHERIT, NOSUPERUSER, and credential separation
-- Direct DELETE / UPDATE / TRUNCATE rejection for gbs_app and retention roles
+- Direct DELETE / UPDATE / TRUNCATE rejection for socionai_app and retention roles
 - Function-specific guard enforcement against other SECURITY DEFINER functions
 - FORCE ROW LEVEL SECURITY multi-tenant scoped & global retention behavior
 - Invalid/future/non-expired cutoff rejection and guard cleanup
@@ -63,7 +63,7 @@ def disposable_pg16() -> dict[str, str | int]:
     port = _find_free_port()
     container_name = f"sec008_disposable_pg16_{uuid.uuid4().hex[:8]}"
     pg_password = "disp_pg_owner_secret"
-    app_password = "disp_gbs_app_secret"
+    app_password = "disp_socionai_app_secret"
     ret_password = "disp_ret_svc_secret"
     db_name = "sec008_disposable"
 
@@ -93,18 +93,18 @@ def disposable_pg16() -> dict[str, str | int]:
     try:
         _wait_for_postgres(container_name, "postgres", db_name)
 
-        # Bootstrap gbs_app with the exact non-privileged grants from init-app-role.sh
+        # Bootstrap socionai_app with the exact non-privileged grants from init-app-role.sh
         bootstrap_sql = f"""
-        CREATE ROLE gbs_app WITH LOGIN PASSWORD '{app_password}'
+        CREATE ROLE socionai_app WITH LOGIN PASSWORD '{app_password}'
             NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
-        GRANT CONNECT ON DATABASE {db_name} TO gbs_app;
-        GRANT USAGE ON SCHEMA public TO gbs_app;
-        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO gbs_app;
-        GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gbs_app;
+        GRANT CONNECT ON DATABASE {db_name} TO socionai_app;
+        GRANT USAGE ON SCHEMA public TO socionai_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO socionai_app;
+        GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO socionai_app;
         ALTER DEFAULT PRIVILEGES IN SCHEMA public
-            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO gbs_app;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO socionai_app;
         ALTER DEFAULT PRIVILEGES IN SCHEMA public
-            GRANT USAGE, SELECT ON SEQUENCES TO gbs_app;
+            GRANT USAGE, SELECT ON SEQUENCES TO socionai_app;
         """
         subprocess.run(
             ["docker", "exec", "-i", container_name, "psql", "-U", "postgres", "-d", db_name, "-v", "ON_ERROR_STOP=1"],
@@ -131,7 +131,7 @@ def disposable_pg16() -> dict[str, str | int]:
         )
         assert alembic_res.returncode == 0, f"Alembic upgrade head failed:\n{alembic_res.stdout}\n{alembic_res.stderr}"
 
-        # Set test password on gbs_audit_retention_svc inside the disposable DB only
+        # Set test password on socionai_audit_retention_svc inside the disposable DB only
         subprocess.run(
             [
                 "docker",
@@ -145,7 +145,7 @@ def disposable_pg16() -> dict[str, str | int]:
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-c",
-                f"ALTER ROLE gbs_audit_retention_svc WITH PASSWORD '{ret_password}';",
+                f"ALTER ROLE socionai_audit_retention_svc WITH PASSWORD '{ret_password}';",
             ],
             check=True,
             capture_output=True,
@@ -175,8 +175,8 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
     ret_pw = str(disposable_pg16["ret_password"])
 
     owner_conn = await asyncpg.connect(host=host, port=port, user="postgres", password=pg_pw, database=db)
-    app_conn = await asyncpg.connect(host=host, port=port, user="gbs_app", password=app_pw, database=db)
-    ret_conn = await asyncpg.connect(host=host, port=port, user="gbs_audit_retention_svc", password=ret_pw, database=db)
+    app_conn = await asyncpg.connect(host=host, port=port, user="socionai_app", password=app_pw, database=db)
+    ret_conn = await asyncpg.connect(host=host, port=port, user="socionai_audit_retention_svc", password=ret_pw, database=db)
 
     try:
         # 1. Verify role attributes and FORCE RLS on all 7 audit tables
@@ -184,7 +184,7 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
             """
             SELECT rolname, rolsuper, rolbypassrls, rolcanlogin, rolinherit, rolcreaterole
             FROM pg_roles
-            WHERE rolname IN ('socion_audit_purge_owner', 'socion_audit_retention', 'gbs_audit_retention_svc', 'gbs_app')
+            WHERE rolname IN ('socion_audit_purge_owner', 'socion_audit_retention', 'socionai_audit_retention_svc', 'socionai_app')
             ORDER BY rolname
             """
         )
@@ -195,13 +195,13 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         assert role_map["socion_audit_retention"]["rolsuper"] is False
         assert role_map["socion_audit_retention"]["rolbypassrls"] is False
         assert role_map["socion_audit_retention"]["rolcanlogin"] is False
-        assert role_map["gbs_audit_retention_svc"]["rolsuper"] is False
-        assert role_map["gbs_audit_retention_svc"]["rolbypassrls"] is False
-        assert role_map["gbs_audit_retention_svc"]["rolcanlogin"] is True
-        assert role_map["gbs_audit_retention_svc"]["rolinherit"] is False
-        assert role_map["gbs_app"]["rolsuper"] is False
-        assert role_map["gbs_app"]["rolbypassrls"] is False
-        assert role_map["gbs_app"]["rolcreaterole"] is False
+        assert role_map["socionai_audit_retention_svc"]["rolsuper"] is False
+        assert role_map["socionai_audit_retention_svc"]["rolbypassrls"] is False
+        assert role_map["socionai_audit_retention_svc"]["rolcanlogin"] is True
+        assert role_map["socionai_audit_retention_svc"]["rolinherit"] is False
+        assert role_map["socionai_app"]["rolsuper"] is False
+        assert role_map["socionai_app"]["rolbypassrls"] is False
+        assert role_map["socionai_app"]["rolcreaterole"] is False
 
         rls_rows = await owner_conn.fetch(
             """
@@ -239,20 +239,20 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
             WHERE table_schema = 'public'
               AND table_name = ANY($1::text[])
               AND privilege_type IN ('UPDATE', 'DELETE', 'TRUNCATE')
-              AND grantee IN ('PUBLIC', 'gbs_app', 'socion_audit_retention', 'gbs_audit_retention_svc')
+              AND grantee IN ('PUBLIC', 'socionai_app', 'socion_audit_retention', 'socionai_audit_retention_svc')
             """,
             list(ALL_AUDIT_TABLES),
         )
         assert post_grants == []
 
-        # 2. Seed two organizations and expired (60d) + non-expired (5d) audit rows via gbs_app
+        # 2. Seed two organizations and expired (60d) + non-expired (5d) audit rows via socionai_app
         org_a = uuid.uuid4()
         org_b = uuid.uuid4()
         now = datetime.now(timezone.utc)
         expired_ts = now - timedelta(days=60)
         recent_ts = now - timedelta(days=5)
 
-        # gbs_app INSERT & SELECT with tenant context (verifies normal app behavior + RLS isolation)
+        # socionai_app INSERT & SELECT with tenant context (verifies normal app behavior + RLS isolation)
         async with app_conn.transaction():
             await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_a))
             exp_a_id = uuid.uuid4()
@@ -306,7 +306,7 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
             recent_ts,
         )
 
-        # 3. Direct DELETE / UPDATE / TRUNCATE blocked for gbs_app
+        # 3. Direct DELETE / UPDATE / TRUNCATE blocked for socionai_app
         async with app_conn.transaction():
             await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_a))
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
@@ -320,7 +320,7 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("TRUNCATE TABLE organization_audit_logs")
 
-        # 4. Direct DELETE blocked for gbs_audit_retention_svc (both before and after SET ROLE socion_audit_retention)
+        # 4. Direct DELETE blocked for socionai_audit_retention_svc (both before and after SET ROLE socion_audit_retention)
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await ret_conn.execute("DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id)
 
@@ -329,7 +329,7 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
                 await ret_conn.execute("DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id)
 
-        # 5. Calling purge_expired_audit_logs as gbs_app blocked; role escalation & guard table blocked
+        # 5. Calling purge_expired_audit_logs as socionai_app blocked; role escalation & guard table blocked
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute(
                 "SELECT public.purge_expired_audit_logs('organization_audit_logs', $1)",
@@ -340,7 +340,7 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("SET ROLE socion_audit_purge_owner")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
-            await app_conn.execute("GRANT socion_audit_retention TO gbs_app")
+            await app_conn.execute("GRANT socion_audit_retention TO socionai_app")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("ALTER TABLE organization_audit_logs DISABLE TRIGGER trg_organization_audit_logs_enforce_delete")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
@@ -467,7 +467,7 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
     )
     assert down_res.returncode == 0, f"Alembic downgrade failed:\n{down_res.stdout}\n{down_res.stderr}"
 
-    # Verify gbs_app pre-0043 SELECT/INSERT/UPDATE/DELETE grants were restored without expanding privileges
+    # Verify socionai_app pre-0043 SELECT/INSERT/UPDATE/DELETE grants were restored without expanding privileges
     restored_grants = subprocess.run(
         [
             "docker",
@@ -481,7 +481,7 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
             "-tAc",
             "SELECT count(*) FROM information_schema.role_table_grants "
             "WHERE table_schema='public' AND table_name='organization_audit_logs' "
-            "AND grantee='gbs_app' AND privilege_type IN ('SELECT','INSERT','UPDATE','DELETE');",
+            "AND grantee='socionai_app' AND privilege_type IN ('SELECT','INSERT','UPDATE','DELETE');",
         ],
         check=True,
         capture_output=True,

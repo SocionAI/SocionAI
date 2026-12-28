@@ -8,7 +8,7 @@
 
 ## 1. Purpose & Scope
 
-This blueprint documents a full-stack discovery, UI/UX audit, architectural evaluation, market research benchmark, and five-year redesign roadmap for the **SocionAI** ecosystem (internally also referenced as **GBS AI** / **DAMCO** across repo files). It covers:
+This blueprint documents a full-stack discovery, UI/UX audit, architectural evaluation, market research benchmark, and five-year redesign roadmap for the **SocionAI** ecosystem (internally also referenced as **SocionAI** / **DAMCO** across repo files). It covers:
 
 - **3 Web Portals** (`apps/customer-portal` on `:3000`, `apps/partner-portal` on `:3001`, `apps/admin-portal` on `:3002`)
 - **6 Mobile Applications** (`{customer,partner,admin}-{android,ios}-app`, all wrapping `packages/mobile-core`)
@@ -21,13 +21,13 @@ This blueprint documents a full-stack discovery, UI/UX audit, architectural eval
 ## 2. Top-Level Findings (Verified)
 
 ### 2.1 Strengths of the Current Platform
-1. **Rich Backend Domain Coverage:** 25 modular monolith domains under `apps/backend/app/modules/` with PostgreSQL Row-Level Security (`OrganizationAsyncSession`, `gbs_app` with `NOBYPASSRLS`), AES-256-GCM token vaulting (`app/core/security.py`), SSRF DNS validation (`app/core/ssrf.py`), and environment fail-safes (`app/core/config.py`).
+1. **Rich Backend Domain Coverage:** 25 modular monolith domains under `apps/backend/app/modules/` with PostgreSQL Row-Level Security (`OrganizationAsyncSession`, `socionai_app` with `NOBYPASSRLS`), AES-256-GCM token vaulting (`app/core/security.py`), SSRF DNS validation (`app/core/ssrf.py`), and environment fail-safes (`app/core/config.py`).
 2. **Existing Shared Package Foundation:** `@socion/ui` already provides `AppShell`, `DataTable`, `FilterBar`, `Pagination`, `ThemeToggle`, `Captcha`, `AnalyticsCharts`, `apiRequest`, and `usePaginatedQuery`/`useTableState` hooks; `@socion/mobile-core` already centralizes mobile screens for all 6 mobile apps.
 3. **Strong Automated Test Harness:** 80+ backend Pytest files + 16 Playwright E2E specs + 10 `@socion/ui` Vitest suites + 3 `@socion/mobile-core` Vitest suites.
 
 ### 2.2 Critical Gaps Blocking Commercial Readiness & Trust
-1. **Brand Identity Fragmentation (`SocionAI` vs `GBS AI` vs `DAMCO`):**
-   - `AGENTS.md` / `GEMINI.md` state product-facing identity is **GBS AI**, while portals/mobile use **SocionAI**, workspace packages use `@socion/*`, session storage keys use `damco_*`, and ~12 customer portal panels contain hardcoded `"DAMCO"` strings.
+1. **Brand Identity Fragmentation (`SocionAI` vs `SocionAI` vs `DAMCO`):**
+   - `AGENTS.md` / `GEMINI.md` state product-facing identity is **SocionAI**, while portals/mobile use **SocionAI**, workspace packages use `@socion/*`, session storage keys use `damco_*`, and ~12 customer portal panels contain hardcoded `"DAMCO"` strings.
 2. **Customer & Partner Portal UX / Architecture Flaws:**
    - **No SSR/Middleware Auth Gate:** None of the 3 web portals have `middleware.ts`/`proxy.ts`; all auth gating is client-side inside monolithic shells (`CustomerPortalShell`, `PartnerPortalShell`, `AdminPortalShell`).
    - **Broken Deep-Link Routing in Partner Portal:** `/customers`, `/whitelabel`, `/bookings`, `/payouts`, and `/settings/security` all render the exact same full-page dashboard; `/whitelabel` has no white-label form.
@@ -63,7 +63,7 @@ This blueprint documents a full-stack discovery, UI/UX audit, architectural eval
 | `15` | Customer Conversion Strategy | Funnel, public pages, hero/pricing/checkout CRO |
 | `16` | Payment Readiness | Stripe/gateway compliance vs legal vs trust checklist |
 | `17` | Domain & Subdomain Architecture | `socionai.com`, `partner.*`, `admin.*`, cookies, SSO, CORS |
-| `18` | Content, Brand & Copyright Audit | Placeholders, `DAMCO`/`SocionAI`/`GBS AI`, 3rd-party marks |
+| `18` | Content, Brand & Copyright Audit | Placeholders, `DAMCO`/`SocionAI`/`SocionAI`, 3rd-party marks |
 | `19` | Page-by-Page Redesign Plan | Individual page specs & redesign matrix |
 | `20` | Five-Year Technology Roadmap | `Adopt now` -> `3–5 yr` classification & extensibility |
 | `21` | Redesign Prioritization | Phased 9-stage rollout & complexity table |

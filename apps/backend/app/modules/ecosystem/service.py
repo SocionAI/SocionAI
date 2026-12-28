@@ -101,8 +101,8 @@ async def list_tenant_plugins(db: AsyncSession, ctx: TenantContext) -> list[Tena
 async def create_developer_app(
     db: AsyncSession, ctx: TenantContext, dto: DeveloperAppCreateDTO
 ) -> tuple[DeveloperApp, str]:
-    client_id = f"gbs_app_{secrets.token_hex(12)}"
-    client_secret = f"gbs_sec_{secrets.token_urlsafe(24)}"
+    client_id = f"socionai_app_{secrets.token_hex(12)}"
+    client_secret = f"socionai_sec_{secrets.token_urlsafe(24)}"
     secret_hash = hashlib.sha256(client_secret.encode("utf-8")).hexdigest()
     row = DeveloperApp(
         organization_id=ctx.organization.id,

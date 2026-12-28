@@ -63,7 +63,7 @@ function Import-LocalRuntimeEnvironment {
     }
     Assert-LocalRuntimeEndpoints -Map $map
     foreach ($key in $map.Keys) { [Environment]::SetEnvironmentVariable($key, [string]$map[$key], 'Process') }
-    [Environment]::SetEnvironmentVariable('GBS_ENV_FILE',[IO.Path]::GetFullPath($path),'Process')
+    [Environment]::SetEnvironmentVariable('SOCIONAI_ENV_FILE',[IO.Path]::GetFullPath($path),'Process')
 }
 
 function Show-LatestAuditReport {
@@ -220,7 +220,7 @@ function Get-OperationsWorkerNode {
     $hasher=[Security.Cryptography.SHA256]::Create()
     try { $hash=([BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($Root.ToLowerInvariant())))).Replace('-','').ToLowerInvariant() }
     finally { $hasher.Dispose() }
-    return 'gbs-native-'+$hash.Substring(0,12)+'@localhost'
+    return 'socionai-native-'+$hash.Substring(0,12)+'@localhost'
 }
 
 function Invoke-OperationsPythonProbe {
@@ -277,14 +277,14 @@ try:
 except Exception:
     ready = False
 if ready:
-    print('GBS_READY')
+    print('SOCIONAI_READY')
 sys.exit(0 if ready else 1)
 '@
     try {
         [Environment]::SetEnvironmentVariable('PYTHONPATH',$BackendDir,'Process')
         $identity=if ($Kind -eq 'scheduler') { [string]$ExpectedProcessId } else { $WorkerNode }
         $result=Invoke-External -Executable $VenvPython -Arguments @('-c',$code,$Kind,[string][Math]::Max(1,$TimeoutSeconds),$identity) -Quiet -AllowFailure
-        $readyLines=@($result.Output | Where-Object { ([string]$_).Trim() -eq 'GBS_READY' })
+        $readyLines=@($result.Output | Where-Object { ([string]$_).Trim() -eq 'SOCIONAI_READY' })
         return ($result.ExitCode -eq 0 -and $readyLines.Count -gt 0)
     } catch { return $false }
     finally { [Environment]::SetEnvironmentVariable('PYTHONPATH',$previousPythonPath,'Process') }

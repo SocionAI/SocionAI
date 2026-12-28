@@ -11,7 +11,7 @@ from app.core.config import get_settings
 @pytest.fixture(autouse=True)
 def isolated_settings_cache(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
     for name in (
-        "GBS_ENV_FILE",
+        "SOCIONAI_ENV_FILE",
         "MIGRATION_DATABASE_URL",
         "SMTP_PASSWORD",
         "S3_PUBLIC_ENDPOINT_URL",
@@ -35,7 +35,7 @@ def test_selected_blank_values_do_not_fall_back_to_cwd_secrets(
         "MIGRATION_DATABASE_URL=\nSMTP_PASSWORD=\nS3_PUBLIC_ENDPOINT_URL=\n", encoding="utf-8"
     )
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GBS_ENV_FILE", str(selected))
+    monkeypatch.setenv("SOCIONAI_ENV_FILE", str(selected))
     configured = get_settings()
     assert configured.MIGRATION_DATABASE_URL == ""
     assert configured.alembic_database_url == configured.DATABASE_URL
@@ -49,7 +49,7 @@ def test_missing_explicit_configuration_never_falls_back(
 ) -> None:
     (tmp_path / ".env").write_text("APP_NAME=Wrong file\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GBS_ENV_FILE", selected)
+    monkeypatch.setenv("SOCIONAI_ENV_FILE", selected)
     with pytest.raises(ValueError, match="explicitly selected application environment file"):
         get_settings()
 
@@ -58,6 +58,6 @@ def test_default_dotenv_behavior_remains_when_no_file_is_selected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("APP_NAME", raising=False)
-    (tmp_path / ".env").write_text("APP_NAME=GBS AI fixture\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("APP_NAME=SocionAI fixture\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    assert get_settings().APP_NAME == "GBS AI fixture"
+    assert get_settings().APP_NAME == "SocionAI fixture"

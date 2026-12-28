@@ -110,7 +110,7 @@ async def create_appointment_endpoint(
         customer_name=dto.customer_name.strip(),
         customer_email=dto.customer_email,
         meeting_provider=dto.meeting_provider.upper(),
-        meeting_url=f"https://meet.gbs.local/{uuid.uuid4().hex[:10]}",
+        meeting_url=f"https://meet.socionai.local/{uuid.uuid4().hex[:10]}",
         scheduled_at=dto.scheduled_at,
         duration_minutes=dto.duration_minutes,
         status="CONFIRMED",
@@ -347,7 +347,7 @@ async def create_call_record_endpoint(
         duration_seconds=dto.duration_seconds,
         status="COMPLETED",
         transcript_summary=dto.transcript_summary.strip()
-        or f"Call with {dto.contact_name or dto.phone_number} logged via GBS Softphone.",
+        or f"Call with {dto.contact_name or dto.phone_number} logged via SocionAI Softphone.",
     )
     db.add(row)
     await db.commit()

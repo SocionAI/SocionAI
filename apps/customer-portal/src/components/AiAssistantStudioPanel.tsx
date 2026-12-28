@@ -1,18 +1,13 @@
 "use client";
 
-import { Button, PulseCard, apiRequest } from "@socion/ui";
+import { Button, Icon3D, PulseCard, apiRequest } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Bot,
-  Calendar,
   CheckCircle2,
   Database,
-  FileSearch,
-  HelpCircle,
-  LifeBuoy,
   Send,
-  Sparkles,
   Store,
 } from "lucide-react";
 import React, { useState } from "react";
@@ -52,13 +47,13 @@ interface AssistantReplyDTO {
 }
 
 const ASSISTANT_MODES = [
-  { id: "help", label: "AI Help Assistant", desc: "General workspace guidance", icon: <Bot className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "knowledge_search", label: "AI Knowledge Search", desc: "Query uploaded RAG docs", icon: <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "faq", label: "AI FAQ Assistant", desc: "Instant billing & platform FAQ", icon: <HelpCircle className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "document_search", label: "AI Document Search", desc: "Scan contracts & briefs", icon: <FileSearch className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "recommendations", label: "Recommendation Engine", desc: "Growth & campaign tips", icon: <Sparkles className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "appointments", label: "Appointment Assistant", desc: "Schedule & booking help", icon: <Calendar className="h-4 w-4 text-[var(--brand-primary)]" /> },
-  { id: "support", label: "AI Support Assistant", desc: "Troubleshoot & draft tickets", icon: <LifeBuoy className="h-4 w-4 text-[var(--brand-primary)]" /> },
+  { id: "help", label: "AI Help Assistant", desc: "General workspace guidance", icon: <Icon3D name="robot" size="h-8 w-8" /> },
+  { id: "knowledge_search", label: "AI Knowledge Search", desc: "Query uploaded RAG docs", icon: <Icon3D name="book" size="h-8 w-8" /> },
+  { id: "faq", label: "AI FAQ Assistant", desc: "Instant billing & platform FAQ", icon: <Icon3D name="chat" size="h-8 w-8" /> },
+  { id: "document_search", label: "AI Document Search", desc: "Scan contracts & briefs", icon: <Icon3D name="search" size="h-8 w-8" /> },
+  { id: "recommendations", label: "Recommendation Engine", desc: "Growth & campaign tips", icon: <Icon3D name="sparkles" size="h-8 w-8" /> },
+  { id: "appointments", label: "Appointment Assistant", desc: "Schedule & booking help", icon: <Icon3D name="calendar" size="h-8 w-8" /> },
+  { id: "support", label: "AI Support Assistant", desc: "Troubleshoot & draft tickets", icon: <Icon3D name="bell" size="h-8 w-8" /> },
 ];
 
 export function AiAssistantStudioPanel(): React.ReactElement {

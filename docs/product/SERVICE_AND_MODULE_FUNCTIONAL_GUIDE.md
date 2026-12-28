@@ -132,7 +132,7 @@ Expo SDK 58 + Expo Router + NativeWind:
 | Component / Hook | Purpose |
 | :--- | :--- |
 | `AppShell` | Grouped desktop sidebar with `lucide-react` icons, `Ctrl+K` command palette, sticky acrylic header, mobile bottom nav rail |
-| `ThemeToggle` | Single `Light Mode` / `Dark Mode` toggle button synced across `localStorage` and `gbs-ai-theme` cookie |
+| `ThemeToggle` | Single `Light Mode` / `Dark Mode` toggle button synced across `localStorage` and `socionai-theme` cookie |
 | `UserMenu` | Account avatar dropdown with email, role/status badge, workspace quick links, and Sign Out |
 | `BrandLogo` | Automatic DAMCO primary (`logo.png`) / knockout white (`damco-logo-white.png`) switcher |
 | `DataTable`, `Pagination`, `PageSizeSelector`, `TableToolbar` | `40px` touch-target pagination (`10`/`20`/`50`/`100`), sorting, empty/error/skeleton states |
@@ -150,4 +150,4 @@ Expo SDK 58 + Expo Router + NativeWind:
 ## 5. Progressive Web App (PWA) Support
 
 - **Web Admin (`:3000`) & Web Customer (`:3001`):** Serve `/manifest.webmanifest` (`display: "standalone"`, `theme_color: "#E32200"`) and `/sw.js` (static shell caching for `/icon.svg`, `/branding/logo.png`, `/branding/damco-logo-white.png` while bypassing `/api/`). Registered via `PwaRegistrar` in `@damco/ui`.
-- **Mobile App (`apps/mobile`):** Configured in `app.config.ts` (`web.display: "standalone"`, `web.shortName: "GBS AI"`, `web.themeColor: "#E32200"`).
+- **Mobile App (`apps/mobile`):** Configured in `app.config.ts` (`web.display: "standalone"`, `web.shortName: "SocionAI"`, `web.themeColor: "#E32200"`).

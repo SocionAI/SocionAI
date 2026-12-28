@@ -29,12 +29,12 @@ def test_developer_app_and_visual_workflow(client: TestClient) -> None:
     with fastapi_dependency_overrides(app, user, org) as (mock_db, _ctx):
         app_res = client.post(
             "/api/v1/ecosystem/developer/apps",
-            json={"name": "GBS Webhook App", "redirect_uris": ["https://app.example.com/cb"]},
+            json={"name": "SocionAI Webhook App", "redirect_uris": ["https://app.example.com/cb"]},
         )
         assert app_res.status_code == 201
         app_data = app_res.json()["data"]
-        assert app_data["client_id"].startswith("gbs_app_")
-        assert app_data["client_secret"].startswith("gbs_sec_")
+        assert app_data["client_id"].startswith("socionai_app_")
+        assert app_data["client_secret"].startswith("socionai_sec_")
 
         wf_res = client.post(
             "/api/v1/ecosystem/workflows",
@@ -81,7 +81,7 @@ def test_voice_ai_consent_gate_and_submodels(client: TestClient) -> None:
         )
         assert blocked.status_code in (400, 422)
 
-        allowed = client.post(
+        missing_reference = client.post(
             "/api/v1/ecosystem/voice-ai/interactions",
             json={
                 "caller_number_masked": "+1-555-***-0199",
@@ -90,8 +90,23 @@ def test_voice_ai_consent_gate_and_submodels(client: TestClient) -> None:
                 "sentiment": "POSITIVE",
             },
         )
+        assert missing_reference.status_code == 422
+
+        allowed = client.post(
+            "/api/v1/ecosystem/voice-ai/interactions",
+            json={
+                "caller_number_masked": "+1-555-***-0199",
+                "recording_consent_granted": True,
+                "consent_reference": "CALL-2026-0042 consent captured at call start",
+                "transcript": "Customer requested callback at 2pm.",
+                "sentiment": "POSITIVE",
+            },
+        )
         assert allowed.status_code == 201
         assert allowed.json()["data"]["recording_consent_granted"] is True
+        evidence = allowed.json()["data"].get("consent_evidence_json") or {}
+        assert evidence.get("reference"), "consent reference must be persisted as evidence"
+        assert evidence.get("verification_status") == "USER_DECLARED"
 
         doc_res = client.post(
             "/api/v1/ecosystem/search/documents",

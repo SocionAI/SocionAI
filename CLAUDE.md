@@ -1,6 +1,6 @@
 # CLAUDE.md — Claude Code & Anthropic Agent Configuration
 
-> **Project:** Enterprise AI Business Growth & Marketing Automation Platform (**GBS AI**)  
+> **Project:** Enterprise AI Business Growth & Marketing Automation Platform (**SocionAI**)  
 > **Master Charter:** [AGENTS.md](./AGENTS.md) | **Architecture:** [docs/architecture/](./docs/architecture/) | **Product:** [docs/product/](./docs/product/)
 
 ---

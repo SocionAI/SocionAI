@@ -1,6 +1,6 @@
 "use client";
 
-import { PulseCard, apiRequest, useBrand } from "@socion/ui";
+import { PulseCard, apiRequest, useBrand, Icon3D } from "@socion/ui";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerFooterGroups } from "@/lib/site-footer";
@@ -8,18 +8,13 @@ import { CustomerProviderLogo } from "@/components/CustomerProviderLogo";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  BarChart3,
   Building2,
-  CalendarClock,
   CheckCircle2,
   Cpu,
   Database,
   Gauge,
-  Inbox,
   Layers,
   Lock,
-  MapPin,
-  PhoneCall,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -390,32 +385,32 @@ export function PublicMarketingLanding({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               {
-                icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="sparkles" size="h-6 w-6" />,
                 title: "Save Hours with AI Studio",
                 desc: "Create on-brand social posts, posters, Google Business updates, and ad copy in seconds with predictable token caps.",
               },
               {
-                icon: <MapPin className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="pin" size="h-6 w-6" />,
                 title: "Win Local Search & Reviews",
                 desc: "Keep your Google Business Profile locations accurate, reply faster to customer reviews, and monitor SEO rankings.",
               },
               {
-                icon: <CalendarClock className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="calendar" size="h-6 w-6" />,
                 title: "Automate With Confidence",
                 desc: "Schedule campaigns across channels while keeping human approval gates on sensitive replies and budgets.",
               },
               {
-                icon: <Inbox className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="inbox" size="h-6 w-6" />,
                 title: "Never Miss a Lead",
                 desc: "Answer WhatsApp, Meta, LinkedIn, and Google reviews in one unified inbox and track every lead in your CRM.",
               },
               {
-                icon: <BarChart3 className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="chartbar" size="h-6 w-6" />,
                 title: "Measure Real ROI",
                 desc: "Combine GA4 traffic, Search Console visibility, and campaign performance in clear executive reports.",
               },
               {
-                icon: <PhoneCall className="h-4 w-4" aria-hidden="true" />,
+                icon: <Icon3D name="phone" size="h-6 w-6" />,
                 title: "Integrated Business Calling",
                 desc: "Place and log customer calls directly from your workspace with call notes and instant lead follow-up.",
               },
@@ -838,7 +833,7 @@ export function PublicMarketingLanding({
       <SiteFooter
         fullWidth={true}
         brandTitle="SocionAI Workspace"
-        description="AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses."
+        description="Grow your business with AI: plan and publish social content, manage Google and Facebook business profiles, nurture leads in the built-in CRM, and track results with clear analytics."
         groups={customerFooterGroups()}
       />
     </div>

@@ -2231,7 +2231,7 @@ async def _seed_enterprise_crm(
                 "tags_json": ["expansion"],
                 "products": [
                     {
-                        "name": "GBS AI Enterprise Seat Bundle (12 Locations)",
+                        "name": "SocionAI Enterprise Seat Bundle (12 Locations)",
                         "quantity": 1,
                         "unit_price_cents": 1850000,
                         "discount_cents": 0,

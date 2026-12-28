@@ -1,4 +1,4 @@
-# Render Backend Deployment Guide (`Social_Media_Tool` / GBS AI)
+# Render Backend Deployment Guide (`Social_Media_Tool` / SocionAI)
 
 **Document ID:** `ENG-DEP-003`  
 **Complements:** [`VERCEL_DEPLOYMENT_GUIDE.md`](VERCEL_DEPLOYMENT_GUIDE.md), [`VPS_DEPLOYMENT_GUIDE.md`](VPS_DEPLOYMENT_GUIDE.md), and [`ENVIRONMENT_MATRIX.md`](ENVIRONMENT_MATRIX.md)  
@@ -12,9 +12,9 @@ When hosting the backend stack on Render while Vercel serves `apps/web-admin` an
 
 | Render Resource | Type | Root / Command | Notes |
 | :--- | :--- | :--- | :--- |
-| `gbs-ai-backend` | Web Service (Python `uv`/3.12+) | Build: `cd apps/backend && pip install uv && uv sync --frozen` · Start: `cd apps/backend && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT` | Expose `/health` and run `platform_ops.analyzer` + pre-deploy backup check before migrations |
-| `gbs-ai-celery-worker` | Background Worker | Start: `cd apps/backend && uv run celery -A app.core.celery_app worker -Q publishing,ai_gen,sync,webhooks -l info` | Shares secret Env Group with API |
-| `gbs-ai-celery-beat` | Background Worker (Single Instance) | Start: `cd apps/backend && uv run celery -A app.core.celery_app beat -l info` | Never scale Beat > 1 instance; relies on Redlock |
+| `socionai-backend` | Web Service (Python `uv`/3.12+) | Build: `cd apps/backend && pip install uv && uv sync --frozen` · Start: `cd apps/backend && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT` | Expose `/health` and run `platform_ops.analyzer` + pre-deploy backup check before migrations |
+| `socionai-celery-worker` | Background Worker | Start: `cd apps/backend && uv run celery -A app.core.celery_app worker -Q publishing,ai_gen,sync,webhooks -l info` | Shares secret Env Group with API |
+| `socionai-celery-beat` | Background Worker (Single Instance) | Start: `cd apps/backend && uv run celery -A app.core.celery_app beat -l info` | Never scale Beat > 1 instance; relies on Redlock |
 | PostgreSQL 16 & Redis | Managed DB / Key Value | Internal private URLs | Keep `DEV`, `QA`, `PROD` strictly isolated per `ENVIRONMENT_MATRIX.md` |
 
 ## 2. Database Migrations & Security Rules

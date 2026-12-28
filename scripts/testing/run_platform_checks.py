@@ -172,7 +172,7 @@ def child_environment(
     environment = os.environ.copy()
     environment.pop("FORCE_COLOR", None)
     environment.pop("NO_COLOR", None)
-    environment.pop("GBS_ENV_FILE", None)
+    environment.pop("SOCIONAI_ENV_FILE", None)
     environment["PYTHONUTF8"] = "1"
     environment["PNPM_CONFIG_PM_ON_FAIL"] = "ignore"
     environment["CI"] = "1"

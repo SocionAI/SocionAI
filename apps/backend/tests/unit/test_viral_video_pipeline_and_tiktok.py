@@ -50,7 +50,7 @@ async def test_tiktok_adapter_sandbox_oauth_and_publish() -> None:
     pub = await adapter.publish_video_by_url(
         access_token=bundle.access_token,
         title="Viral Test",
-        video_url="https://sandbox.gbs.local/media/test.mp4",
+        video_url="https://sandbox.socionai.local/media/test.mp4",
     )
     assert pub["lifecycle_status"] == "PUBLISHED"
     assert pub["publish_id"].startswith("tt_pub_")
@@ -73,7 +73,7 @@ async def test_fal_ai_adapter_audio_and_ffmpeg_stitch_sandbox() -> None:
     assert audio["audio_url"].endswith(".mp3")
 
     stitched = await fal.stitch_video_audio(
-        video_urls=["https://sandbox.gbs.local/media/s1.mp4"],
+        video_urls=["https://sandbox.socionai.local/media/s1.mp4"],
         audio_url=audio["audio_url"],
         sandbox_mode=True,
     )

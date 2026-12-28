@@ -186,8 +186,8 @@ class TikTokAdapter(IntegrationProviderAdapterPort):
             suf = _suffix(access_token)
             return DiscoveredExternalAccount(
                 provider_account_id=f"tt_open_{suf}",
-                account_name=f"@gbs_creator_{suf}",
-                display_name=f"GBS Creator ({suf})",
+                account_name=f"@socionai_creator_{suf}",
+                display_name=f"SocionAI Creator ({suf})",
                 account_type="TIKTOK_CREATOR",
                 provider_user_id=f"tt_open_{suf}",
                 granted_scopes=scopes,
@@ -197,13 +197,13 @@ class TikTokAdapter(IntegrationProviderAdapterPort):
                     if cap.is_supported
                 ],
                 provider_metadata={
-                    "username": f"gbs_creator_{suf}",
+                    "username": f"socionai_creator_{suf}",
                     "follower_count": 12400,
                     "following_count": 180,
                     "likes_count": 98500,
                     "video_count": 42,
                     "is_verified": False,
-                    "profile_deep_link": f"https://www.tiktok.com/@gbs_creator_{suf}",
+                    "profile_deep_link": f"https://www.tiktok.com/@socionai_creator_{suf}",
                 },
             )
 
@@ -335,7 +335,7 @@ class TikTokAdapter(IntegrationProviderAdapterPort):
             return {
                 "publish_id": f"tt_pub_{suf}",
                 "tiktok_video_id": f"tt_vid_{suf}",
-                "share_url": f"https://www.tiktok.com/@gbs_creator/video/{suf}",
+                "share_url": f"https://www.tiktok.com/@socionai_creator/video/{suf}",
                 "lifecycle_status": "PUBLISHED",
             }
         resp = await self.client.init_video_publish_by_url(

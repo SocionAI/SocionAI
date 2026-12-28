@@ -201,7 +201,7 @@ def quality_checks(root: Path, files: list[StagedFile]) -> None:
             or observed.stdout.decode("utf-8").strip() != f"v{version}"
         ):
             raise HookFailure("The private Node runtime does not match .node-version.")
-        with TemporaryDirectory(prefix="gbs-staged-spell-") as directory:
+        with TemporaryDirectory(prefix="socionai-staged-spell-") as directory:
             mirror = Path(directory).resolve()
             spell_paths: list[str] = []
             for file in spell_files:

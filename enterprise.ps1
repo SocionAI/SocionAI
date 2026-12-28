@@ -222,7 +222,7 @@ function Test-PortInUse([int]$Port) {
 function Show-Banner([string]$Subtitle) {
     Write-Host ''
     Write-Host '  ===================================================================' -ForegroundColor Cyan
-    Write-Host "  |  GBS AI ENTERPRISE PLATFORM - $Subtitle" -ForegroundColor White
+    Write-Host "  |  SocionAI ENTERPRISE PLATFORM - $Subtitle" -ForegroundColor White
     Write-Host '  |  Architecture: Option C (Enterprise + Multi-Tenant + Sandbox)   |' -ForegroundColor DarkGray
     Write-Host '  ===================================================================' -ForegroundColor Cyan
     Write-Host ''
@@ -310,7 +310,7 @@ print(json.dumps(roles))
 }
 
 function Show-Dashboard {
-    $activeEnvPath = if ($env:GBS_ENV_FILE) { $env:GBS_ENV_FILE } else { try { Resolve-EnvFilePath } catch { '' } }
+    $activeEnvPath = if ($env:SOCIONAI_ENV_FILE) { $env:SOCIONAI_ENV_FILE } else { try { Resolve-EnvFilePath } catch { '' } }
     $activeMap = if ($activeEnvPath) { Read-EnvMap $activeEnvPath } else { @{} }
     $activeEnvironment = if ($activeMap.ContainsKey('ENVIRONMENT')) { $activeMap['ENVIRONMENT'] } elseif ($env:ENVIRONMENT) { $env:ENVIRONMENT } else { 'development' }
     $activeChannel = if ($activeMap.ContainsKey('RELEASE_CHANNEL')) { $activeMap['RELEASE_CHANNEL'] } else { $TargetEnv }

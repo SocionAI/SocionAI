@@ -9,7 +9,7 @@
 1. **Hybrid Threat Analysis Engine (`url_threat_service.py`):**
    - Validate all submitted URLs and redirect hops through `app.core.ssrf.validate_external_url` to prevent SSRF against RFC 1918, loopback, or cloud metadata endpoints.
    - Extract IOCs (domains, resolved IPs, redirect chain) and compute deterministic phishing/typosquatting/brand-impersonation/IDN-homograph heuristics.
-   - Support optional **NixGuard AI** enrichment (`NIXGUARD_API_URL` + `NIXGUARD_API_KEY`) with automatic fallback to **Native GBS AI** threat synthesis so the pipeline works with zero external dependencies.
+   - Support optional **NixGuard AI** enrichment (`NIXGUARD_API_URL` + `NIXGUARD_API_KEY`) with automatic fallback to **Native SocionAI** threat synthesis so the pipeline works with zero external dependencies.
 2. **PostgreSQL RLS & Auditability (`url_threat_analyses`):**
    - Persist scan results, redirect chains, IOCs, AI summaries, and routed notification channels in `url_threat_analyses` with `ENABLE` + `FORCE ROW LEVEL SECURITY` scoped by `organization_id` (and platform-admin SOC visibility when `app.current_tenant_id` is unset).
 3. **SOAR Severity Routing & Signed Webhooks:**

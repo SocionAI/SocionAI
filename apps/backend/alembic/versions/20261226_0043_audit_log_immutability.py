@@ -38,7 +38,7 @@ def upgrade() -> None:
     # 1. Create restricted roles:
     #    - socion_audit_purge_owner: NOLOGIN NOSUPERUSER BYPASSRLS (owns guard + purge fn only)
     #    - socion_audit_retention: NOLOGIN NOSUPERUSER NOBYPASSRLS (capability role)
-    #    - gbs_audit_retention_svc: LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT (retention job principal)
+    #    - socionai_audit_retention_svc: LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT (retention job principal)
     op.execute(
         sa.text(
             """
@@ -52,8 +52,8 @@ def upgrade() -> None:
                     CREATE ROLE socion_audit_retention
                         NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT;
                 END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbs_audit_retention_svc') THEN
-                    CREATE ROLE gbs_audit_retention_svc
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'socionai_audit_retention_svc') THEN
+                    CREATE ROLE socionai_audit_retention_svc
                         LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT;
                 END IF;
             END
@@ -61,7 +61,7 @@ def upgrade() -> None:
             """
         )
     )
-    op.execute(sa.text("GRANT socion_audit_retention TO gbs_audit_retention_svc;"))
+    op.execute(sa.text("GRANT socion_audit_retention TO socionai_audit_retention_svc;"))
 
     # 2. Private guard schema & table owned by socion_audit_purge_owner
     op.execute(sa.text("CREATE SCHEMA IF NOT EXISTS audit_internal AUTHORIZATION socion_audit_purge_owner;"))
@@ -71,8 +71,8 @@ def upgrade() -> None:
             """
             DO $$
             BEGIN
-                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbs_app') THEN
-                    REVOKE ALL ON SCHEMA audit_internal FROM gbs_app;
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'socionai_app') THEN
+                    REVOKE ALL ON SCHEMA audit_internal FROM socionai_app;
                 END IF;
             END
             $$;
@@ -140,7 +140,7 @@ def upgrade() -> None:
         op.execute(
             sa.text(
                 f"REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.{table_name} "
-                "FROM PUBLIC, socion_audit_retention, gbs_audit_retention_svc;"
+                "FROM PUBLIC, socion_audit_retention, socionai_audit_retention_svc;"
             )
         )
         op.execute(
@@ -151,8 +151,8 @@ def upgrade() -> None:
                 f"""
                 DO $$
                 BEGIN
-                    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbs_app') THEN
-                        REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.{table_name} FROM gbs_app;
+                    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'socionai_app') THEN
+                        REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.{table_name} FROM socionai_app;
                     END IF;
                 END
                 $$;
@@ -308,8 +308,8 @@ def upgrade() -> None:
             """
             DO $$
             BEGIN
-                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbs_app') THEN
-                    REVOKE ALL ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) FROM gbs_app;
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'socionai_app') THEN
+                    REVOKE ALL ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) FROM socionai_app;
                 END IF;
             END
             $$;

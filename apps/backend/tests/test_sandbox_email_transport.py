@@ -70,7 +70,7 @@ async def test_capture_rejects_unapproved_hosts_and_dns_addresses(
     network.assert_not_called()
 
 
-@pytest.mark.parametrize("host", ["mailpit", "dev-mail", "gbs-e2e-" + "a" * 32 + "-mail"])
+@pytest.mark.parametrize("host", ["mailpit", "dev-mail", "socionai-e2e-" + "a" * 32 + "-mail"])
 async def test_container_capture_pins_the_validated_private_address(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:

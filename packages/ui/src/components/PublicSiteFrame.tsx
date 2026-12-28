@@ -122,7 +122,7 @@ export function PublicSiteFrame({
   onSignIn,
   renderLink,
   brandTitle = "SocionAI Workspace",
-  description = "AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses.",
+  description = "Grow your business with AI: plan and publish social content, manage Google and Facebook business profiles, nurture leads in the built-in CRM, and track results with clear analytics.",
   newsletter,
   headerBanner,
   fullWidthFooter = true,

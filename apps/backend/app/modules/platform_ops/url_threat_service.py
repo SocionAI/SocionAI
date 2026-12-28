@@ -1,10 +1,10 @@
 """
-Automated URL Phishing & Threat Analysis SOAR Service (NixGuard AI + Native GBS AI Hybrid).
+Automated URL Phishing & Threat Analysis SOAR Service (NixGuard AI + Native SocionAI Hybrid).
 
 Mirrors n8n workflow #5937 ("Automated URL phishing & threat analysis with NixGuard AI"):
 1. Trigger / Ingestion: Manual SOC scan, tenant check, or HMAC-signed SOAR webhook.
 2. Inspection & Enrichment: SSRF-hardened redirect tracing, DNS/IOC extraction, lexical
-   phishing heuristics, and NixGuard AI / Native GBS AI threat summarization.
+   phishing heuristics, and NixGuard AI / Native SocionAI threat summarization.
 3. Severity Routing & SOAR Actions: Records PlatformSecurityEvent, auto-escalates
    HIGH/CRITICAL threats to PlatformIncident, and dispatches Slack + Email alerts.
 """
@@ -352,7 +352,7 @@ def _synthesize_native_verdict(
     indicators: list[str],
     iocs: dict[str, Any],
 ) -> dict[str, Any]:
-    """Deterministic native GBS AI threat synthesis from IOCs and heuristics."""
+    """Deterministic native SocionAI threat synthesis from IOCs and heuristics."""
     if heuristic_score >= 75:
         verdict = "PHISHING"
         if any("malware" in ind.lower() or "ssrf" in ind.lower() for ind in indicators):
@@ -461,7 +461,7 @@ async def _dispatch_soar_notifications(
                     slack_url,
                     json={
                         "text": (
-                            f":rotating_light: *GBS AI SOC URL Threat Alert* ({analysis.severity})\n"
+                            f":rotating_light: *SocionAI SOC URL Threat Alert* ({analysis.severity})\n"
                             f"*Verdict:* {analysis.verdict} ({analysis.risk_score}/100)\n"
                             f"*URL:* `{analysis.submitted_url}`\n"
                             f"*Summary:* {analysis.ai_summary}"

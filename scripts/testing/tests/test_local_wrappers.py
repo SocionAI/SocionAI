@@ -76,7 +76,7 @@ def test_enterprise_ps1_fails_closed_on_blocked_remote_actions(
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell entry points")
 @pytest.mark.parametrize("shell", SHELLS)
 def test_enterprise_ps1_rejects_missing_explicit_env_file(shell: str) -> None:
-    with tempfile.TemporaryDirectory(prefix="gbs-missing-env-") as directory:
+    with tempfile.TemporaryDirectory(prefix="socionai-missing-env-") as directory:
         missing = Path(directory) / "missing.env"
         completed = subprocess.run(
             [

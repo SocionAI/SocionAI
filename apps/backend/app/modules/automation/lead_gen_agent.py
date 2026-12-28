@@ -1,4 +1,4 @@
-"""Lead Generation Agent pipeline (n8n #7423 parity) for GBS AI.
+"""Lead Generation Agent pipeline (n8n #7423 parity) for SocionAI.
 
 Implements the 7-stage automated B2B lead generation workflow:
 1. Form / preset parameters (industry, location, max_leads, email_tone, value_proposition)
@@ -295,7 +295,7 @@ async def _fetch_website_text(url: str) -> str:
         return ""
     try:
         async with create_safe_async_client(timeout=10.0, require_https=True) as client:
-            resp = await client.get(url, headers={"User-Agent": "GBS-AI-LeadGenBot/1.0"})
+            resp = await client.get(url, headers={"User-Agent": "SocionAI-LeadGenBot/1.0"})
             if resp.status_code >= 400:
                 return ""
             raw = resp.text[:40000]

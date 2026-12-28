@@ -42,7 +42,7 @@ def test_disposable_run_refuses_unsafe_adoption_and_cleanup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
     run_id = uuid.UUID(int=1).hex
-    prefix = "gbs-compose-" + run_id
+    prefix = "socionai-compose-" + run_id
     (tmp_path / ".local/run").mkdir(parents=True)
     historical_proof = tmp_path / ".local/run/container-build-context.json"
     historical_proof.write_text('{"payload_sha256":"verified-build"}', encoding="utf-8")

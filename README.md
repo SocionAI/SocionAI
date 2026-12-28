@@ -1,4 +1,4 @@
-# GBS AI — Enterprise Business Growth & Marketing Automation
+# SocionAI — Enterprise Business Growth & Marketing Automation
 
 Prompt 33 audit and stabilization are in progress. Read the
 [audit and reporting guide](docs/project-management/PROMPT_33_AUDIT.md).

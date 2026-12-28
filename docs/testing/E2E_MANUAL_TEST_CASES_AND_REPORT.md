@@ -1,4 +1,4 @@
-# GBS AI — Full E2E Test Report & Manual Test Case Guide
+# SocionAI — Full E2E Test Report & Manual Test Case Guide
 
 Generated directly from Playwright E2E execution results and `test.step(...)` definitions.
 

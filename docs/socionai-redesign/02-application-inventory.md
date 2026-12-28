@@ -12,12 +12,12 @@
 | `APP-WEB-002` | `apps/partner-portal` | Partner & Agency Web | Next.js `16.4.6`, React `19.1.0`, Tailwind | `:3001` (`partner.socionai.com`) | Implemented (section routing & white-label incomplete; many stubs) |
 | `APP-WEB-003` | `apps/admin-portal` | Platform Admin Web | Next.js `16.4.6`, React `19.1.0`, Tailwind | `:3002` (`admin.socionai.com`) | Implemented (23 unique tabs; duplicate `ecosystem_governance` bug) |
 | `APP-API-001` | `apps/backend` | Backend API & Workers | Python `3.12+`, FastAPI, SQLAlchemy 2.0, Celery | `:8000` | Implemented (25 domain modules, Alembic, PgBouncer/RLS) |
-| `APP-MOB-001` | `apps/customer-android-app` | Customer Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.customer` | Partial wrapper around `@socion/mobile-core` (1 route) |
-| `APP-MOB-002` | `apps/customer-ios-app` | Customer iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.customer` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
-| `APP-MOB-003` | `apps/partner-android-app` | Partner Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.partner` | Partial wrapper around `@socion/mobile-core` (1 route) |
-| `APP-MOB-004` | `apps/partner-ios-app` | Partner iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.partner` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
-| `APP-MOB-005` | `apps/admin-android-app` | Admin Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.admin` | Partial wrapper around `@socion/mobile-core` (1 route) |
-| `APP-MOB-006` | `apps/admin-ios-app` | Admin iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.gbsai.admin` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
+| `APP-MOB-001` | `apps/customer-android-app` | Customer Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.customer` | Partial wrapper around `@socion/mobile-core` (1 route) |
+| `APP-MOB-002` | `apps/customer-ios-app` | Customer iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.customer` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
+| `APP-MOB-003` | `apps/partner-android-app` | Partner Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.partner` | Partial wrapper around `@socion/mobile-core` (1 route) |
+| `APP-MOB-004` | `apps/partner-ios-app` | Partner iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.partner` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
+| `APP-MOB-005` | `apps/admin-android-app` | Admin Android | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.admin` | Partial wrapper around `@socion/mobile-core` (1 route) |
+| `APP-MOB-006` | `apps/admin-ios-app` | Admin iOS | Expo SDK `58.1.0`, Expo Router `~58.0.33`, RN `0.88.1` | `com.socionai.admin` | Partial wrapper around `@socion/mobile-core` (no `eas.projectId`) |
 
 ---
 

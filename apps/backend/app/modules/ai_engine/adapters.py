@@ -1120,7 +1120,7 @@ class FalAiAdapter(AiProviderAdapterPort):
                 f"sfx:{resolved_model}:{prompt}:{duration_seconds}".encode()
             ).hexdigest()[:12]
             return {
-                "audio_url": f"https://sandbox.gbs.local/media/fal-sfx-{digest}.mp3",
+                "audio_url": f"https://sandbox.socionai.local/media/fal-sfx-{digest}.mp3",
                 "model_key": resolved_model,
                 "duration_seconds": duration_seconds,
                 "is_sandbox": True,
@@ -1159,7 +1159,7 @@ class FalAiAdapter(AiProviderAdapterPort):
                 f"stitch:{'|'.join(video_urls)}:{audio_url or ''}".encode()
             ).hexdigest()[:12]
             return {
-                "video_url": f"https://sandbox.gbs.local/media/seedance-final-{digest}.mp4",
+                "video_url": f"https://sandbox.socionai.local/media/seedance-final-{digest}.mp4",
                 "model_key": "fal-ai/ffmpeg-api/compose",
                 "is_sandbox": True,
             }

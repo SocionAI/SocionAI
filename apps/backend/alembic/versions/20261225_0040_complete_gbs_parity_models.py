@@ -1,4 +1,4 @@
-"""Complete GBS Parity Models (Phase 9).
+"""Complete SocionAI Parity Models (Phase 9).
 
 Revision ID: 20261225_0040
 Revises: 20261225_0039

@@ -2,7 +2,7 @@
 
 ## Active product and version directives
 
-- Product-facing identity is **GBS AI**. Preserve tenant branding and internal
+- Product-facing identity is **SocionAI**. Preserve tenant branding and internal
   package/API compatibility identifiers while sharing tokens and components.
 - Use latest stable software verified from official maintainers. This user
   instruction supersedes historical Python 3.12, Node.js 22 and framework version
@@ -19,7 +19,7 @@
 - Marketing Automation remains gated on resolution and verification of critical
   audit findings. QA and PROD still require separate explicit approval.
 
-> **Target Systems:** Antigravity, Codex, Gemini CLI, Claude Code, Cursor, Agent Skills | **Repo:** Enterprise AI Business Growth & Marketing Automation (`GBS AI`) | **Architecture:** Polyglot Monorepo & Modular Monolith | **Tenancy:** Option C (Enterprise + Multi-Tenant SaaS + Sandbox)
+> **Target Systems:** Antigravity, Codex, Gemini CLI, Claude Code, Cursor, Agent Skills | **Repo:** Enterprise AI Business Growth & Marketing Automation (`SocionAI`) | **Architecture:** Polyglot Monorepo & Modular Monolith | **Tenancy:** Option C (Enterprise + Multi-Tenant SaaS + Sandbox)
 
 ---
 

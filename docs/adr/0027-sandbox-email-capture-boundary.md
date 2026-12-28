@@ -24,7 +24,7 @@ Capture transport refuses inherited relay credentials and TLS settings. Preserve
 explicit non-sandbox SMTP for governed environments. Provider failures return a
 human-readable message and log only the error class, never the raw provider
 response, password, OTP or recipient details. Preserve the common email delivery
-audit path. Product-default email text uses GBS AI; tenant content and internal
+audit path. Product-default email text uses SocionAI; tenant content and internal
 compatibility identifiers remain unchanged.
 
 ## Verification and limits

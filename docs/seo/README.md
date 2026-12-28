@@ -2,7 +2,7 @@
 
 ## 1. Architecture Overview
 
-The SEO & SMO module (`apps/backend/app/modules/seo/`) extends the GBS AI / DAMCO modular monolith with search engine integration, SSRF-hardened website auditing, domain ownership verification, keyword tracking with strict provenance, local SEO NAP & Google Business Profile consistency analysis, public-only competitor snapshots, extensible backlink provider ports, multi-network Social Media Optimization (SMO), AI-assisted content briefs, and BI reporting.
+The SEO & SMO module (`apps/backend/app/modules/seo/`) extends the SocionAI / DAMCO modular monolith with search engine integration, SSRF-hardened website auditing, domain ownership verification, keyword tracking with strict provenance, local SEO NAP & Google Business Profile consistency analysis, public-only competitor snapshots, extensible backlink provider ports, multi-network Social Media Optimization (SMO), AI-assisted content briefs, and BI reporting.
 
 See [ADR-0031](../adr/0031-enterprise-seo-and-smo-architecture.md) for architectural decisions, tenant isolation boundaries, and honesty guarantees.
 

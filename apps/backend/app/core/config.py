@@ -430,7 +430,7 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Provides cached singleton application configuration."""
-    selected_file = os.environ.get("GBS_ENV_FILE")
+    selected_file = os.environ.get("SOCIONAI_ENV_FILE")
     if selected_file is not None:
         if not selected_file.strip() or not Path(selected_file).is_file():
             raise ValueError("The explicitly selected application environment file is unavailable.")

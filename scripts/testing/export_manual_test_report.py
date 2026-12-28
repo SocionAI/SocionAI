@@ -73,7 +73,7 @@ def _walk_suites(suite: dict[str, Any], prefix: str = "") -> list[dict[str, Any]
 
 def generate_report(json_path: Path | None, output_path: Path) -> None:
     lines: list[str] = [
-        "# GBS AI — Full E2E Test Report & Manual Test Case Guide",
+        "# SocionAI — Full E2E Test Report & Manual Test Case Guide",
         "",
         "Generated directly from Playwright E2E execution results and `test.step(...)` definitions.",
         "",

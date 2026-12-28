@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Social_Media_Tool (GBS AI) Local Orchestrator Compatibility Wrapper (setup_local.ps1)
+    Social_Media_Tool (SocionAI) Local Orchestrator Compatibility Wrapper (setup_local.ps1)
 .DESCRIPTION
     Delegates local development, Docker backing infrastructure, verification, and E2E testing
     cleanly to the authoritative `.\enterprise.ps1` orchestrator without duplicating process or DB logic.

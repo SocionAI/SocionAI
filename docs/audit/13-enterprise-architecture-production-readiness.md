@@ -1,4 +1,4 @@
-# SocionAI / GBS AI — Enterprise Architecture & Production Readiness Assessment
+# SocionAI — Enterprise Architecture & Production Readiness Assessment
 
 **Assessment Date:** 2026-12-26  
 **Scope:** Full Monorepo (Read-Only Evidence-Based Audit)  
@@ -17,7 +17,7 @@
 
 **Overall Production Readiness Verdict: NOT READY FOR PRODUCTION (NO-GO)**
 
-SocionAI / GBS AI demonstrates strong foundational engineering in several critical areas—most notably PostgreSQL Row-Level Security (`ENABLE` + `FORCE ROW LEVEL SECURITY`), unprivileged DB role verification (`assert_application_database_role`), AES-256-GCM token encryption with 12-byte CSPRNG IVs, SSRF DNS validation (`apps/backend/app/core/ssrf.py`), transactional domain outbox (`apps/backend/app/common/events.py`), and Redis-leased Celery Beat leadership (`LeaseScheduler`).
+SocionAI demonstrates strong foundational engineering in several critical areas—most notably PostgreSQL Row-Level Security (`ENABLE` + `FORCE ROW LEVEL SECURITY`), unprivileged DB role verification (`assert_application_database_role`), AES-256-GCM token encryption with 12-byte CSPRNG IVs, SSRF DNS validation (`apps/backend/app/core/ssrf.py`), transactional domain outbox (`apps/backend/app/common/events.py`), and Redis-leased Celery Beat leadership (`LeaseScheduler`).
 
 However, **6 P0 (Critical)** and **11 P1 (High)** defects block production deployment:
 1. **Broken PROD CI/CD Alembic migration** (`MIGRATION_DATABASE_URL` omitted in `.github/workflows/deploy-prod.yml`).
@@ -90,7 +90,7 @@ flowchart TB
 | **Mobile (Admin)** | `apps/admin-android-app`, `apps/admin-ios-app` | Expo / React Native (`mobile-core`) | Partially Implemented | Single route (`app/index.tsx`); no push/deep-links/permissions |
 | **Mobile (Partner)** | `apps/partner-android-app`, `apps/partner-ios-app` | Expo / React Native (`mobile-core`) | Partially Implemented | Single route (`app/index.tsx`); no push/deep-links/permissions |
 | **Shared Packages** | `packages/{ui,ts-types,mobile-core,config}` | TypeScript, pnpm workspaces, Turborepo | Implemented but Not Verified | `pnpm` not on PATH in this environment |
-| **Database** | `db` (`pgvector/pgvector:pg16`) | PostgreSQL 16 + pgvector + `init-app-role.sh` | Implemented but Not Verified | Unprivileged `gbs_app` role enforced at startup & checkout |
+| **Database** | `db` (`pgvector/pgvector:pg16`) | PostgreSQL 16 + pgvector + `init-app-role.sh` | Implemented but Not Verified | Unprivileged `socionai_app` role enforced at startup & checkout |
 | **Cache / Broker** | `redis` (`redis:7.2-alpine`) | Redis 7.2 AOF + password auth | Implemented but Not Verified | DB 0 cache/OTP/CB, DB 1 Celery broker, DB 2 results |
 | **Object Storage** | `minio` (`docker.io/pgsty/silo:latest`) | S3-compatible Silo/MinIO + AWS SigV4 | Partially Implemented | No bucket-policy tenant enforcement; TikTok S3 key unvalidated |
 | **DEV Mail** | `mailpit` (`axllent/mailpit:v1.34.0`) | SMTP `:1025` / Web `:8025` | Implemented but Not Verified | Disabled in `docker-compose.prod.yml` via profile |
@@ -232,7 +232,7 @@ flowchart TB
 | ID | Module / File | Location | Evidence & Impact | Recommended Fix |
 | :--- | :--- | :--- | :--- | :--- |
 | `ARCH-P3-001` | `apps/backend/app/main.py` | `create_application` (L82–84) | Swagger `/docs`, `/redoc`, `/openapi.json` remain enabled regardless of `ENVIRONMENT == "production"`. | Disable `docs_url`, `redoc_url`, `openapi_url` when `settings.ENVIRONMENT == "production"`. |
-| `ARCH-P3-002` | `apps/backend/app/core/config.py` | `APP_NAME` / `SMTP_FROM_EMAIL` | `config.py` uses `no-reply@socionai.example.com` while `docker-compose.yml` uses `noreply@damco.local` / `GBS AI`. | Standardize branding defaults across `config.py` and `docker-compose.yml`. |
+| `ARCH-P3-002` | `apps/backend/app/core/config.py` | `APP_NAME` / `SMTP_FROM_EMAIL` | `config.py` uses `no-reply@socionai.example.com` while `docker-compose.yml` uses `noreply@damco.local` / `SocionAI`. | Standardize branding defaults across `config.py` and `docker-compose.yml`. |
 | `ARCH-P3-003` | `apps/backend/app/modules/identity/router.py` | `bootstrap_admin_endpoint` (L92–104) | Does not record `iam_sec.record_user_session` unlike `/register` and `/login`. | Record initial admin session in `iam_sec` for audit parity. |
 
 ---

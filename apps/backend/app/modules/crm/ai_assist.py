@@ -101,7 +101,7 @@ async def generate_crm_ai_assistance(
     ai_req = AiGenerationRequest(
         model_key="",
         system_instructions=(
-            "You are an enterprise CRM copilot for GBS AI. Use ONLY provided non-PII CRM facts. "
+            "You are an enterprise CRM copilot for SocionAI. Use ONLY provided non-PII CRM facts. "
             "Never execute mutations or claim unverified customer attributes. Mark all suggestions for human review."
         ),
         user_prompt=f"Generate CRM assistance for {dto.capability} from verified context:\n{json.dumps(facts, default=str)}",

@@ -50,7 +50,7 @@ class ComposeConfigurationTests(unittest.TestCase):
             raise RuntimeError(
                 "Docker Compose CLI is required for configuration verification."
             )
-        cls.temporary = tempfile.TemporaryDirectory(prefix="gbs-compose-config-")
+        cls.temporary = tempfile.TemporaryDirectory(prefix="socionai-compose-config-")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.directory = Path(cls.temporary.name)
         cls.client_config = cls.directory / "docker-client"
@@ -99,7 +99,7 @@ class ComposeConfigurationTests(unittest.TestCase):
                 "--project-directory",
                 str(ROOT),
                 "--project-name",
-                "gbs-config-" + uuid4().hex,
+                "socionai-config-" + uuid4().hex,
                 "--env-file",
                 str(env_file),
             ]
@@ -310,7 +310,7 @@ class ComposeConfigurationTests(unittest.TestCase):
     def test_dev_containers_use_mailpit_service_even_when_env_uses_localhost(
         self,
     ) -> None:
-        with tempfile.TemporaryDirectory(prefix="gbs-compose-mailpit-") as directory:
+        with tempfile.TemporaryDirectory(prefix="socionai-compose-mailpit-") as directory:
             env_file = Path(directory) / "dev.env"
             fixture = self.fixture("dev")
             fixture["SMTP_HOST"] = "localhost"
@@ -327,7 +327,7 @@ class ComposeConfigurationTests(unittest.TestCase):
                 "--project-directory",
                 str(ROOT),
                 "--project-name",
-                "gbs-mailpit-" + uuid4().hex,
+                "socionai-mailpit-" + uuid4().hex,
                 "--env-file",
                 str(env_file),
                 "--file",

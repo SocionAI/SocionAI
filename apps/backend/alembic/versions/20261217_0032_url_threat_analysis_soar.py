@@ -24,7 +24,7 @@ def upgrade() -> None:
             final_url TEXT,
             source_channel VARCHAR(32) NOT NULL DEFAULT 'manual',
             engine_mode VARCHAR(32) NOT NULL DEFAULT 'hybrid',
-            engine_used VARCHAR(32) NOT NULL DEFAULT 'gbs_ai_native',
+            engine_used VARCHAR(32) NOT NULL DEFAULT 'socionai_native',
             verdict VARCHAR(24) NOT NULL DEFAULT 'SAFE',
             severity VARCHAR(24) NOT NULL DEFAULT 'LOW',
             risk_score INTEGER NOT NULL DEFAULT 0,

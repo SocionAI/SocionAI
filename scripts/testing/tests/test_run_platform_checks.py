@@ -280,14 +280,14 @@ class PlatformCheckRunnerTests(unittest.TestCase):
             "NO_COLOR": "1",
             "FORCE_COLOR": "1",
             "PATH": "original",
-            "GBS_ENV_FILE": "parent-config",
+            "SOCIONAI_ENV_FILE": "parent-config",
             "GIT_CONFIG_VALUE_0": "",
         }
         with patch.object(runner.os, "environ", parent):
             environment = runner.child_environment(self.root / "node")
             self.assertNotIn("NO_COLOR", environment)
             self.assertNotIn("FORCE_COLOR", environment)
-            self.assertNotIn("GBS_ENV_FILE", environment)
+            self.assertNotIn("SOCIONAI_ENV_FILE", environment)
             self.assertEqual(environment["GIT_CONFIG_VALUE_0"], "")
             self.assertEqual(environment["PNPM_CONFIG_PM_ON_FAIL"], "ignore")
             self.assertTrue(environment["PATH"].startswith(str(self.root / "node")))

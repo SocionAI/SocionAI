@@ -36,7 +36,7 @@ const fixtureApiOrigins = ["http://localhost:8000", "http://127.0.0.1:8000"];
 const environmentMetadataFixture = {
   environment: "development",
   environment_tier: "DEV",
-  app_name: "GBS AI UI fixture",
+  app_name: "SocionAI UI fixture",
   app_version: "ui-test",
   commit_sha: "mocked-metadata",
   release_channel: "dev",

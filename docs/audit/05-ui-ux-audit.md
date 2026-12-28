@@ -7,4 +7,4 @@
 ## Accessibility & Branding Findings
 - **Form Labeling (`ISS-03`):** Partner Portal login/register/reset inputs previously relied only on `placeholder` attributes. Added explicit `aria-label` attributes to all inputs in `PartnerPortalShell.tsx`.
 - **BrandLogo Component (`ISS-09`):** `BrandLogo` renders an inline SVG/wordmark `<div>` (`data-testid="socion-brand-logo"`), not an `<img>`. Updated `cookie-portal-workflows.spec.ts` to assert `toBeVisible()`.
-- **Theme Persistence (`ISS-10`):** Admin theme persistence across all 5 viewports passed (`5/5`) after stubbing `/api/v1/public/bootstrap`. Customer OAuth popup tests in `theme-persistence.spec.ts` still reference legacy `"GBS AI"` copy instead of `"SocionAI"`.
+- **Theme Persistence (`ISS-10`):** Admin theme persistence across all 5 viewports passed (`5/5`) after stubbing `/api/v1/public/bootstrap`. Customer OAuth popup tests in `theme-persistence.spec.ts` still reference legacy `"SocionAI"` copy instead of `"SocionAI"`.

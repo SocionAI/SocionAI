@@ -47,7 +47,7 @@ function Run-Case([string]$Name, [scriptblock]$Operation) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $failure = ''
     $savedEnvironment=@{}
-    $isolatedKeys=@('GBS_ENV_FILE','ENVIRONMENT','ENABLE_SANDBOX_MODE','DATABASE_URL','DATABASE_URL_SYNC','MIGRATION_DATABASE_URL','REDIS_URL','CELERY_BROKER_URL','CELERY_RESULT_BACKEND','S3_ENDPOINT_URL','S3_PUBLIC_ENDPOINT_URL','SMTP_HOST','SMTP_PORT','SMTP_USERNAME','SMTP_PASSWORD','EMAIL_PROVIDER','PYTHONPATH','PYTHONDONTWRITEBYTECODE')
+    $isolatedKeys=@('SOCIONAI_ENV_FILE','ENVIRONMENT','ENABLE_SANDBOX_MODE','DATABASE_URL','DATABASE_URL_SYNC','MIGRATION_DATABASE_URL','REDIS_URL','CELERY_BROKER_URL','CELERY_RESULT_BACKEND','S3_ENDPOINT_URL','S3_PUBLIC_ENDPOINT_URL','SMTP_HOST','SMTP_PORT','SMTP_USERNAME','SMTP_PASSWORD','EMAIL_PROVIDER','PYTHONPATH','PYTHONDONTWRITEBYTECODE')
     foreach ($key in $isolatedKeys) { $savedEnvironment[$key]=[Environment]::GetEnvironmentVariable($key,'Process'); [Environment]::SetEnvironmentVariable($key,$null,'Process') }
     try { & $Operation; Write-Host "PASS $Name" }
     catch { $failure = $_.Exception.Message; Write-Host "FAIL $Name - $failure" }
@@ -241,7 +241,7 @@ ENABLE_SANDBOX_MODE=true"
     }
     Run-Case 'Explicit local migration target overrides inherited ambiguity and imports safely' {
         [Environment]::SetEnvironmentVariable('MIGRATION_DATABASE_URL','postgresql://remote.example.invalid/unmarked','Process')
-        [Environment]::SetEnvironmentVariable('GBS_ENV_FILE','unrelated.env','Process')
+        [Environment]::SetEnvironmentVariable('SOCIONAI_ENV_FILE','unrelated.env','Process')
         $lines=@('ENVIRONMENT=development','ENABLE_SANDBOX_MODE=true')
         foreach ($key in $urlFixtures.Keys) { $lines+=$key+'='+$urlFixtures[$key] }
         $lines+=@('SMTP_HOST=localhost','SMTP_PORT=1025','EMAIL_PROVIDER=local_capture','SMTP_USERNAME=','SMTP_PASSWORD=')
@@ -249,17 +249,17 @@ ENABLE_SANDBOX_MODE=true"
         Import-LocalRuntimeEnvironment
         Assert-Condition ($env:MIGRATION_DATABASE_URL -eq $urlFixtures.MIGRATION_DATABASE_URL) 'The explicit migration target was not selected.'
         Assert-Condition ($env:DATABASE_URL -eq $urlFixtures.DATABASE_URL) 'The explicit application target was not selected.'
-        Assert-Condition ($env:GBS_ENV_FILE -eq [IO.Path]::GetFullPath((Join-Path $Root '.env'))) 'The explicit selected file did not replace the inherited settings selector.'
+        Assert-Condition ($env:SOCIONAI_ENV_FILE -eq [IO.Path]::GetFullPath((Join-Path $Root '.env'))) 'The explicit selected file did not replace the inherited settings selector.'
     }
     Run-Case 'Alternate DEV file selection replaces any inherited configuration selector' {
         & {
             $EnvFile=Join-Path $RunDir 'selected-local.env'
-            [Environment]::SetEnvironmentVariable('GBS_ENV_FILE','unrelated.env','Process')
+            [Environment]::SetEnvironmentVariable('SOCIONAI_ENV_FILE','unrelated.env','Process')
             $lines=@('ENVIRONMENT=development','ENABLE_SANDBOX_MODE=true','SMTP_HOST=localhost','SMTP_PORT=1025','EMAIL_PROVIDER=local_capture','SMTP_USERNAME=','SMTP_PASSWORD=')
             foreach ($key in $urlFixtures.Keys) { $lines+=$key+'='+$urlFixtures[$key] }
             Set-Content -LiteralPath $EnvFile -Value ($lines -join [Environment]::NewLine)
             Import-LocalRuntimeEnvironment
-            Assert-Condition ($env:GBS_ENV_FILE -eq [IO.Path]::GetFullPath($EnvFile)) 'An alternate DEV file was not bound as the settings source.'
+            Assert-Condition ($env:SOCIONAI_ENV_FILE -eq [IO.Path]::GetFullPath($EnvFile)) 'An alternate DEV file was not bound as the settings source.'
         }
     }
     foreach ($missingSetting in @('DATABASE_URL','DATABASE_URL_SYNC','MIGRATION_DATABASE_URL','REDIS_URL','CELERY_BROKER_URL','CELERY_RESULT_BACKEND','S3_ENDPOINT_URL','S3_PUBLIC_ENDPOINT_URL','SMTP_HOST','SMTP_PORT','EMAIL_PROVIDER','SMTP_USERNAME','SMTP_PASSWORD')) {
@@ -281,7 +281,7 @@ ENABLE_SANDBOX_MODE=true"
         Import-LocalRuntimeEnvironment
         Assert-Condition ([string]::IsNullOrEmpty($env:MIGRATION_DATABASE_URL)) 'Optional migration override was not cleared.'
         Assert-Condition ([string]::IsNullOrEmpty($env:S3_PUBLIC_ENDPOINT_URL)) 'Optional public storage override was not cleared.'
-        Assert-Condition ($env:GBS_ENV_FILE -eq [IO.Path]::GetFullPath((Join-Path $Root '.env'))) 'Blank settings were not bound to the selected file.'
+        Assert-Condition ($env:SOCIONAI_ENV_FILE -eq [IO.Path]::GetFullPath((Join-Path $Root '.env'))) 'Blank settings were not bound to the selected file.'
     }
     foreach ($setting in @('SMTP_HOST','SMTP_PORT','EMAIL_PROVIDER','SMTP_USERNAME','SMTP_PASSWORD')) {
         Run-Case "Inherited $setting requires explicit selected-file configuration" {
@@ -685,14 +685,14 @@ class AsyncClient:
                 'DEBUG=true',
                 'EMAIL_PROVIDER=local_capture',
                 'POSTGRES_DB=marketing_platform',
-                'APP_POSTGRES_USER=gbs_app',
+                'APP_POSTGRES_USER=socionai_app',
                 "APP_POSTGRES_PASSWORD=$sentinelSecret",
                 "POSTGRES_PASSWORD=$sentinelSecret",
                 "REDIS_PASSWORD=$sentinelSecret",
                 "JWT_SECRET_KEY=$sentinelSecret",
                 "AES_SECRET_KEY=$sentinelSecret"
             )
-            [Environment]::SetEnvironmentVariable('GBS_ENV_FILE', $EnvFile, 'Process')
+            [Environment]::SetEnvironmentVariable('SOCIONAI_ENV_FILE', $EnvFile, 'Process')
             function Get-DockerServiceContainerState { param([string]$ServiceName) return $null }
             $outputText = (& {
                 $InformationPreference = 'Continue'

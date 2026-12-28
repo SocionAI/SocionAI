@@ -360,12 +360,6 @@ export function PartnerPortalShell({
           <div className="flex w-full flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
             <div className="space-y-1">
               <p className="opacity-70">&copy; {new Date().getFullYear()} SocionAI. All rights reserved.</p>
-              <p className="max-w-2xl text-[11px] leading-relaxed opacity-60">
-                Google, Google Business Profile, Google Analytics, Google Ads, YouTube, Meta,
-                Facebook, Instagram, LinkedIn, X (Twitter), WhatsApp, Pinterest, and TikTok are
-                trademarks of their respective owners. SocionAI is not affiliated with, endorsed
-                by, or sponsored by these companies.
-              </p>
             </div>
             <nav className="flex flex-wrap gap-3 font-medium">
               <Link href="/privacy" className="hover:text-[var(--brand-primary)]">Privacy</Link>

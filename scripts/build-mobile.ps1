@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Enterprise Mobile Build & Verification Orchestrator for GBS AI (Android & iOS).
+    Enterprise Mobile Build & Verification Orchestrator for SocionAI (Android & iOS).
 .DESCRIPTION
-    Interactive or CLI-driven builder for the 6 GBS AI mobile apps:
+    Interactive or CLI-driven builder for the 6 SocionAI mobile apps:
       - apps/customer-android-app, apps/customer-ios-app
       - apps/partner-android-app,  apps/partner-ios-app
       - apps/admin-android-app,    apps/admin-ios-app
@@ -236,7 +236,7 @@ function Ensure-EasProjectConfigured {
 }
 
 try {
-    Write-Host "=== GBS AI Enterprise Mobile Build Orchestrator ===" -ForegroundColor Cyan
+    Write-Host "=== SocionAI Enterprise Mobile Build Orchestrator ===" -ForegroundColor Cyan
 
     if (-not $NonInteractive) {
         if (-not $PSBoundParameters.ContainsKey('App')) {

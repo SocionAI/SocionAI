@@ -1,4 +1,4 @@
-"""Full GBS Parity REST Endpoints for Remaining Ecosystem, CRM, Billing, Ops & Reference Models."""
+"""Full SocionAI Parity REST Endpoints for Remaining Ecosystem, CRM, Billing, Ops & Reference Models."""
 
 import hashlib
 import secrets

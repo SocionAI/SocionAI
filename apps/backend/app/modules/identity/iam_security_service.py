@@ -106,7 +106,7 @@ def verify_totp_code(secret: str, code: str, window: int = 1) -> bool:
     return False
 
 
-def build_otpauth_uri(email: str, secret: str, issuer: str = "GBS AI") -> str:
+def build_otpauth_uri(email: str, secret: str, issuer: str = "SocionAI") -> str:
     label = quote(f"{issuer}:{email}")
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
 

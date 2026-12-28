@@ -866,12 +866,12 @@ def render_report(
         """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>"""
         + esc(title)
-        + """ | GBS AI</title>
+        + """ | SocionAI</title>
 <style>
 :root{--background:#f4f6fa;--surface:#fff;--text:#182235;--muted:#526174;--border:#d8deea;--primary:#3156a5;--space:1rem;--radius:.5rem;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--background:#121923;--surface:#1b2533;--text:#e8edf5;--muted:#b4c0d0;--border:#3a495b;--primary:#a8c2ff}}
 *{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--text);font:1rem/1.5 system-ui,sans-serif}header,main,footer{padding:var(--space) clamp(1rem,3vw,3rem)}header{background:var(--surface);border-bottom:1px solid var(--border)}h1{font-size:1.75rem;margin:.5rem 0}h2{font-size:1.2rem}a{color:var(--primary)}nav{font-size:.875rem;line-height:2}section{margin:1.5rem 0}.meta,.empty{color:var(--muted)}.filters{display:flex;gap:var(--space);flex-wrap:wrap}label{display:grid;gap:.25rem}input,select,button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.5rem}button{cursor:pointer}a:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--primary);outline-offset:2px}.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}table{border-collapse:collapse;width:100%;background:var(--surface);font-size:.875rem}th,td{padding:.75rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}th button{font-weight:600;border:0;padding:0;white-space:nowrap}details p{white-space:pre-wrap;max-width:60ch}code{overflow-wrap:anywhere}footer{font-size:.875rem}tr[hidden]{display:none}
-</style></head><body><header><strong>GBS AI · Platform Assurance</strong><h1>"""
+</style></head><body><header><strong>SocionAI · Platform Assurance</strong><h1>"""
         + esc(title)
         + """</h1><nav aria-label="Report navigation"><a href="index.html">Overview</a> · """
         + navigation

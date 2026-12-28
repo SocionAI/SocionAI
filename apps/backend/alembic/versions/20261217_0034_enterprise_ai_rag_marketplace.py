@@ -22,7 +22,7 @@ _TENANT_TABLES = [
             tenant_id UUID NOT NULL,
             name VARCHAR(160) NOT NULL,
             description TEXT NOT NULL DEFAULT '',
-            embedding_model VARCHAR(120) NOT NULL DEFAULT 'gbs-tfidf-v1',
+            embedding_model VARCHAR(120) NOT NULL DEFAULT 'socionai-tfidf-v1',
             status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
             created_at TIMESTAMP WITH TIME ZONE NOT NULL,
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL,

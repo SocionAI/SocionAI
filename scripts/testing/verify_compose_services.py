@@ -24,18 +24,18 @@ from build_container_images import verify_container_builds
 from platform_audit import provenance, redact_details, source_inventory, utc_now
 
 ROOT = Path(__file__).resolve().parents[2]
-OWNER = "com.gbs-ai.audit-owner"
+OWNER = "com.socionai.audit-owner"
 IMAGES = {
     "db": "pgvector/pgvector:pg16",
     "redis": "redis:7.2-alpine",
     "minio": "docker.io/pgsty/silo:latest",
     **{
-        name: "gbs-ai/backend:audit-local"
+        name: "socionai/backend:audit-local"
         for name in ("migrate", "backend", "worker", "beat")
     },
     "mailpit": "axllent/mailpit:v1.34.0",
-    "web-admin": "gbs-ai/web-admin:audit-local",
-    "web-customer": "gbs-ai/web-customer:audit-local",
+    "web-admin": "socionai/web-admin:audit-local",
+    "web-customer": "socionai/web-customer:audit-local",
 }
 DATA_MOUNTS = {
     "db": ("postgres_data", "/var/lib/postgresql/data"),
@@ -59,7 +59,7 @@ def resource_is_missing(result: subprocess.CompletedProcess[str]) -> bool:
 
 def main() -> int:
     run_id = uuid.uuid4().hex
-    prefix = "gbs-compose-" + run_id
+    prefix = "socionai-compose-" + run_id
     report = ROOT / "reports/test-reports" / prefix
     temporary = ROOT / ".local/run" / prefix
     report.mkdir(parents=True)
@@ -158,15 +158,15 @@ def main() -> int:
             "ENABLE_SANDBOX_MODE": "true",
             "POSTGRES_USER": "postgres",
             "POSTGRES_PASSWORD": database_secret,
-            "POSTGRES_DB": "gbs_compose_test",
-            "APP_POSTGRES_USER": "gbs_app",
+            "POSTGRES_DB": "socionai_compose_test",
+            "APP_POSTGRES_USER": "socionai_app",
             "APP_POSTGRES_PASSWORD": app_secret,
             "REDIS_PASSWORD": redis_secret,
             "JWT_SECRET_KEY": jwt_secret,
             "AES_SECRET_KEY": aes_secret,
-            "S3_ACCESS_KEY": "gbs_test",
+            "S3_ACCESS_KEY": "socionai_test",
             "S3_SECRET_KEY": storage_secret,
-            "S3_BUCKET_NAME": "gbs-compose-test",
+            "S3_BUCKET_NAME": "socionai-compose-test",
             "EMAIL_PROVIDER": "local_capture",
             "SMTP_HOST": "mailpit",
             "SMTP_PORT": "1025",
@@ -407,11 +407,11 @@ def main() -> int:
                     "-U",
                     "postgres",
                     "-d",
-                    "gbs_compose_test",
+                    "socionai_compose_test",
                     "-v",
                     "ON_ERROR_STOP=1",
                     "-Atc",
-                    "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='gbs_app' AND NOT rolsuper AND NOT rolbypassrls) THEN RAISE EXCEPTION 'Unsafe runtime role'; END IF; END $$; SELECT version_num FROM alembic_version;",
+                    "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='socionai_app' AND NOT rolsuper AND NOT rolbypassrls) THEN RAISE EXCEPTION 'Unsafe runtime role'; END IF; END $$; SELECT version_num FROM alembic_version;",
                 ],
                 "database-role-and-migration",
             ),
@@ -463,7 +463,7 @@ def main() -> int:
                 [
                     "python",
                     "-c",
-                    "import smtplib; from email.message import EmailMessage; m=EmailMessage(); m['Subject']='GBS AI Compose verification'; m['From']='audit@gbs.local'; m['To']='capture@gbs.local'; m.set_content('Disposable DEV test'); s=smtplib.SMTP('mailpit',1025,timeout=10); s.send_message(m); s.quit(); print('Captured DEV message accepted')",
+                    "import smtplib; from email.message import EmailMessage; m=EmailMessage(); m['Subject']='SocionAI Compose verification'; m['From']='audit@socionai.local'; m['To']='capture@socionai.local'; m.set_content('Disposable DEV test'); s=smtplib.SMTP('mailpit',1025,timeout=10); s.send_message(m); s.quit(); print('Captured DEV message accepted')",
                 ],
                 "smtp-capture",
             ),
@@ -472,7 +472,7 @@ def main() -> int:
             script = (
                 "(async()=>{const o='http://127.0.0.1:" + str(port) + "';"
                 "const r=await fetch(o);if(!r.ok)throw Error('Page failed');"
-                "const h=await r.text();if(!h.includes('GBS AI'))throw Error('Brand missing');"
+                "const h=await r.text();if(!h.includes('SocionAI'))throw Error('Brand missing');"
                 'const a=[...h.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(p=>p.startsWith(\'/_next/static/\'));'
                 "if(!a.length)throw Error('Assets missing');for(const p of [...new Set(a)]){const x=await fetch(o+p);if(!x.ok)throw Error('Asset failed');}"
                 "console.log('Page and static assets HTTP 200');})().catch(e=>{console.error(e.message);process.exitCode=1;});"

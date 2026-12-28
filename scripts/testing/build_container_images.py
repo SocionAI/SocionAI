@@ -23,19 +23,19 @@ from platform_audit import provenance, redact_details, source_inventory, utc_now
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = Path(".local/run/container-build-context.json")
-INPUT_LABEL = "com.gbs-ai.build-input-sha256"
+INPUT_LABEL = "com.socionai.build-input-sha256"
 TARGETS = {
     "backend": (
         "infrastructure/docker/Dockerfile.backend",
-        "gbs-ai/backend:audit-local",
+        "socionai/backend:audit-local",
     ),
     "web-admin": (
         "infrastructure/docker/Dockerfile.web-admin",
-        "gbs-ai/web-admin:audit-local",
+        "socionai/web-admin:audit-local",
     ),
     "web-customer": (
         "infrastructure/docker/Dockerfile.web-customer",
-        "gbs-ai/web-customer:audit-local",
+        "socionai/web-customer:audit-local",
     ),
 }
 BUILD_ENVIRONMENT = {

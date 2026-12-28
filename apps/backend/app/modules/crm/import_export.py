@@ -569,7 +569,7 @@ async def create_export_job(
             )
 
     rows = [[r.get(f, "") for f in selected_fields] for r in records]
-    title = f"GBS AI CRM {dto.entity_type} Export"
+    title = f"SocionAI CRM {dto.entity_type} Export"
     subtitle = f"Organization {ctx.organization.name} | PII Redacted: {not allow_pii}"
     if dto.export_format == "XLSX":
         data = render_xlsx_bytes(title=title, subtitle=subtitle, headers=selected_fields, rows=rows)

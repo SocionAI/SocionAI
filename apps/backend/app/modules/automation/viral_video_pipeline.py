@@ -1,6 +1,6 @@
 """
 AI Viral & ASMR YouTube Shorts Pipeline (GPT-4 Ideation + Seedance + Fal AI Audio/FFmpeg -> YouTube Shorts, TikTok, Reels).
-Mirrors n8n Workflows #5110 (ASMR YouTube Shorts) and #5338 natively inside GBS AI with
+Mirrors n8n Workflows #5110 (ASMR YouTube Shorts) and #5338 natively inside SocionAI with
 PostgreSQL RLS, FinOps metering, SSRF-safe S3 staging, notifications, and deterministic sandbox execution.
 """
 
@@ -472,7 +472,7 @@ async def _execute_viral_video_run(
             if use_sandbox:
                 digest = hashlib.sha256(f"{run.id}:scene:{idx}:{prompt}".encode()).hexdigest()[:12]
                 scene_urls.append(
-                    f"https://sandbox.gbs.local/media/seedance-scene-{idx + 1}-{digest}.mp4"
+                    f"https://sandbox.socionai.local/media/seedance-scene-{idx + 1}-{digest}.mp4"
                 )
             else:
                 res = await fal_adapter.generate_video(

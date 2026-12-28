@@ -91,7 +91,7 @@ export function NavigationFooter({
       className={`border-t border-[#CBD5E1] bg-white py-8 text-xs dark:border-[#334155] dark:bg-[#090D16] ${className}`}
     >
       <div
-        className={`grid w-full grid-cols-1 gap-x-8 gap-y-8 px-4 sm:px-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(auto-fit,minmax(10rem,1fr))] lg:px-10 ${
+        className={`grid w-full grid-cols-1 gap-x-8 gap-y-8 px-4 sm:px-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))_1.8fr] lg:px-10 ${
           fullWidth ? "" : "mx-auto max-w-7xl"
         }`}
       >
@@ -214,9 +214,16 @@ export function NavigationFooter({
                 )}
               </div>
             ) : null}
+          </div>
+        )}
 
+        <div className="col-span-full space-y-1.5 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p>
+              &copy; {new Date().getFullYear()} SocionAI. All rights reserved.
+            </p>
             {socialLinks.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2.5" aria-label="Social media links">
+              <div className="flex flex-wrap items-center gap-2" aria-label="Social media links">
                 {socialLinks.map((link) => (
                   <a
                     key={link.label}
@@ -224,7 +231,7 @@ export function NavigationFooter({
                     aria-label={link.label}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#CBD5E1] text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:text-[#2DD4BF] dark:hover:bg-white/10"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#CBD5E1] text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:text-[#2DD4BF] dark:hover:bg-white/10"
                   >
                     {link.icon}
                   </a>
@@ -232,18 +239,6 @@ export function NavigationFooter({
               </div>
             ) : null}
           </div>
-        )}
-
-        <div className="col-span-full space-y-1.5 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
-          <p>
-            &copy; {new Date().getFullYear()} SocionAI. All rights reserved.
-          </p>
-          <p className="text-[11px] leading-relaxed">
-            Google, Google Business Profile, Google Analytics, Google Ads, YouTube, Meta, Facebook,
-            Instagram, LinkedIn, X (Twitter), WhatsApp, Pinterest, and TikTok are trademarks of
-            their respective owners. SocionAI is not affiliated with, endorsed by, or sponsored by
-            these companies.
-          </p>
         </div>
       </div>
     </footer>

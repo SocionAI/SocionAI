@@ -8,7 +8,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$BackendImage='gbs-ai/backend:audit-local',
+    [string]$BackendImage='socionai/backend:audit-local',
     [string]$DatabaseImage='pgvector/pgvector:pg16',
     [string]$RedisImage='redis:7.2-alpine',
     [string]$StorageImage='docker.io/pgsty/silo:latest',
@@ -22,8 +22,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $repoRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $runId=[Guid]::NewGuid().ToString('N')
-$resourcePrefix='gbs-e2e-' + $runId
-$ownerLabel='com.gbs-ai.audit-owner'
+$resourcePrefix='socionai-e2e-' + $runId
+$ownerLabel='com.socionai.audit-owner'
 $networkName="$resourcePrefix-network"
 $gatewayNetworkName="$resourcePrefix-gateway-network"
 $gatewayName="$resourcePrefix-gateway"
@@ -473,7 +473,7 @@ finally:
     $hostEnvironment['NO_PROXY']='localhost,127.0.0.1,::1'
     $hostEnvironment['CI']='1'
     $hostEnvironment['MIGRATION_DATABASE_URL']=$null
-    $hostEnvironment['GBS_ENV_FILE']=$null
+    $hostEnvironment['SOCIONAI_ENV_FILE']=$null
     $testsStarted=$true
     $junitPath=Join-Path $ReportDirectory 'backend-e2e-junit.xml'
     $testResult=Invoke-LoggedCommand $PythonExecutable @('-m','pytest','apps/backend/tests/e2e','-q',"--junitxml=$junitPath",'-p','no:cacheprovider',"--basetemp=$(Join-Path $ReportDirectory 'pytest-temp')") 'backend-e2e' -Environment $hostEnvironment -TimeoutSeconds $TestTimeoutSeconds -AllowFailure
@@ -551,7 +551,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(sys.argv[1]) / 'scripts' / 'testing'))
 from platform_audit import redact_details
 root = Path(sys.argv[2])
-secrets = json.loads(os.environ['GBS_E2E_REDACTIONS'])
+secrets = json.loads(os.environ['SOCIONAI_E2E_REDACTIONS'])
 def clean(value):
     for secret in secrets:
         if secret:
@@ -583,7 +583,7 @@ if evidence.exists():
         evidence.unlink()
 '@
 try {
-    Invoke-LoggedCommand $PythonExecutable @('-c',$sanitize,$repoRoot,$ReportDirectory) 'sanitize-evidence' -Environment @{ GBS_E2E_REDACTIONS=(ConvertTo-Json -InputObject $secretValues.ToArray() -Compress) } | Out-Null
+    Invoke-LoggedCommand $PythonExecutable @('-c',$sanitize,$repoRoot,$ReportDirectory) 'sanitize-evidence' -Environment @{ SOCIONAI_E2E_REDACTIONS=(ConvertTo-Json -InputObject $secretValues.ToArray() -Compress) } | Out-Null
 } catch {
     $failure+=' Evidence sanitization failed; verification is blocked.'
     $status='BLOCKED'

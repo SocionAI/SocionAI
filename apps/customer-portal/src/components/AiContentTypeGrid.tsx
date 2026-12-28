@@ -1,22 +1,11 @@
 "use client";
 
 import type { AiUsageSummaryDTO } from "@socion/ts-types";
+import { Icon3D } from "@socion/ui";
 import {
-  Camera,
   Coins,
-  FileText,
-  Globe,
   Hash,
-  Image as ImageIcon,
-  Mail,
-  MapPin,
-  Megaphone,
-  MessageSquare,
-  Search,
-  ShoppingBag,
   Sparkles,
-  Star,
-  Video,
 } from "lucide-react";
 import React, { useState } from "react";
 
@@ -48,7 +37,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Visual poster with brand logo & SEO tags",
     platform: "Design",
     targetSubTab: "creative_studio",
-    icon: <ImageIcon className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="camera" size="h-7 w-7" />,
   },
   {
     id: "SOCIAL_CAPTION",
@@ -56,7 +45,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Instagram / Facebook / LinkedIn copy",
     platform: "Social",
     targetSubTab: "social",
-    icon: <Camera className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="sparkles" size="h-7 w-7" />,
   },
   {
     id: "GOOGLE_POST",
@@ -64,7 +53,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "GBP update & local offer post",
     platform: "GBP",
     targetSubTab: "social",
-    icon: <MapPin className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="pin" size="h-7 w-7" />,
   },
   {
     id: "REVIEW_REPLY",
@@ -72,7 +61,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Professional customer review response",
     platform: "Reviews",
     targetSubTab: "social",
-    icon: <Star className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="star" size="h-7 w-7" />,
   },
   {
     id: "BLOG_ARTICLE",
@@ -80,7 +69,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Long-form SEO article with headings",
     platform: "Blog",
     targetSubTab: "blog",
-    icon: <FileText className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="doc" size="h-7 w-7" />,
   },
   {
     id: "EMAIL_CAMPAIGN",
@@ -88,7 +77,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Marketing email with subject & CTA",
     platform: "Email",
     targetSubTab: "seo",
-    icon: <Mail className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="mail" size="h-7 w-7" />,
   },
   {
     id: "SMS_WHATSAPP",
@@ -96,7 +85,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Short promotional messaging copy",
     platform: "Messaging",
     targetSubTab: "seo",
-    icon: <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="chat" size="h-7 w-7" />,
   },
   {
     id: "AD_COPY",
@@ -104,7 +93,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Google / Meta paid ad copy variants",
     platform: "Ads",
     targetSubTab: "seo",
-    icon: <Megaphone className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="megaphone" size="h-7 w-7" />,
   },
   {
     id: "LANDING_PAGE",
@@ -112,7 +101,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Conversion-focused web copy",
     platform: "Web",
     targetSubTab: "blog",
-    icon: <Globe className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="globe" size="h-7 w-7" />,
   },
   {
     id: "PRODUCT_DESC",
@@ -120,7 +109,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Catalogue & e-commerce listing copy",
     platform: "Shop",
     targetSubTab: "seo",
-    icon: <ShoppingBag className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="shop" size="h-7 w-7" />,
   },
   {
     id: "SEO_META",
@@ -128,7 +117,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "Title, description & keyword tags",
     platform: "SEO",
     targetSubTab: "seo",
-    icon: <Search className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="search" size="h-7 w-7" />,
   },
   {
     id: "VIDEO_SCRIPT",
@@ -136,7 +125,7 @@ const CONTENT_TYPE_CARDS: ContentTypeCardDef[] = [
     desc: "YouTube / Reel script & hooks",
     platform: "Video",
     targetSubTab: "video",
-    icon: <Video className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />,
+    icon: <Icon3D name="video" size="h-7 w-7" />,
   },
 ];
 
@@ -213,7 +202,7 @@ export function AiContentTypeGrid({
               }`}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="rounded-[6px] bg-[var(--brand-primary)]/10 p-1.5">{card.icon}</span>
+                {card.icon}
                 <span className="rounded bg-[var(--brand-ink)]/5 px-1.5 py-0.5 text-[10px] font-bold uppercase opacity-70 dark:bg-white/10">
                   {card.platform}
                 </span>

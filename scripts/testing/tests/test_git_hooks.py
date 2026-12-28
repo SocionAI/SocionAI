@@ -15,7 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location(
-    "gbs_staged_hook", ROOT / "scripts/hooks/verify_staged.py"
+    "socionai_staged_hook", ROOT / "scripts/hooks/verify_staged.py"
 )
 assert SPEC is not None and SPEC.loader is not None
 HOOK = importlib.util.module_from_spec(SPEC)

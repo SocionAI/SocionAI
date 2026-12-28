@@ -111,7 +111,7 @@ async def test_fal_audio_sfx_mmaudio_sandbox() -> None:
         prompt="Crisp glass slicing",
         duration_seconds=10,
         model_key="fal-ai/mmaudio-v2",
-        video_url="https://sandbox.gbs.local/media/clip.mp4",
+        video_url="https://sandbox.socionai.local/media/clip.mp4",
         sandbox_mode=True,
     )
     assert res["is_sandbox"] is True

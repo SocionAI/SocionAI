@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_postgres_secret}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-      APP_POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      APP_POSTGRES_USER: ${APP_POSTGRES_USER:-socionai_app}
       APP_POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
     ports:
       - "${HOST_BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-5432}:5432"
@@ -104,14 +104,14 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-socionai_app}
       POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
       OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:3002/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:3002/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
@@ -136,7 +136,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
@@ -176,14 +176,14 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-socionai_app}
       POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
       OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:3002/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:3002/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
@@ -207,7 +207,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}
@@ -247,14 +247,14 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      POSTGRES_USER: ${APP_POSTGRES_USER:-gbs_app}
+      POSTGRES_USER: ${APP_POSTGRES_USER:-socionai_app}
       POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-dev_redis_secret}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["localhost","127.0.0.1","backend"]}
       OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-["http://localhost:3000/integrations/callback","http://localhost:3001/integrations/callback","http://localhost:3002/integrations/callback","http://localhost:8000/api/v1/integrations/oauth/callback","http://127.0.0.1:3000/integrations/callback","http://127.0.0.1:3001/integrations/callback","http://127.0.0.1:3002/integrations/callback","http://127.0.0.1:8000/api/v1/integrations/oauth/callback"]}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/0
       CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/1
       CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-dev_redis_secret}@redis:6379/2
@@ -278,7 +278,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-GBS AI}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
       OTP_RESEND_COOLDOWN_SECONDS: ${OTP_RESEND_COOLDOWN_SECONDS:-60}

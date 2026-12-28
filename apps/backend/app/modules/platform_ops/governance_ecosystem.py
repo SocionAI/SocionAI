@@ -256,7 +256,7 @@ async def create_api_key_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
-    raw_secret = f"gbs_live_{secrets.token_urlsafe(24)}"
+    raw_secret = f"socionai_live_{secrets.token_urlsafe(24)}"
     key_prefix = raw_secret[:14]
     key_hash = hashlib.sha256(raw_secret.encode("utf-8")).hexdigest()
     row = TenantApiKey(

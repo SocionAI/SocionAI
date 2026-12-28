@@ -2,14 +2,11 @@
 
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   Globe,
-  ShieldCheck,
   Smartphone,
-  TrendingUp,
-  User,
 } from "lucide-react";
+import { Icon3D } from "@socion/ui";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
@@ -58,7 +55,7 @@ const SOLUTIONS: SolutionItem[] = [
     recommendedPlan: "Growth Starter ($79/mo)",
     href: "/creative-studio",
     ctaLabel: "Explore AI Studio",
-    icon: <User className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="users" size="h-10 w-10" />,
   },
   {
     id: "multi-location",
@@ -75,7 +72,7 @@ const SOLUTIONS: SolutionItem[] = [
     recommendedPlan: "Business Growth Pro ($249/mo)",
     href: "/publishing",
     ctaLabel: "Explore Publishing & GBP",
-    icon: <Building2 className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="chart" size="h-10 w-10" />,
   },
   {
     id: "marketing-teams",
@@ -92,7 +89,7 @@ const SOLUTIONS: SolutionItem[] = [
     recommendedPlan: "Business Growth Pro ($249/mo)",
     href: "/automations",
     ctaLabel: "Explore Automations",
-    icon: <TrendingUp className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="rocket" size="h-10 w-10" />,
   },
   {
     id: "enterprise-security",
@@ -109,7 +106,7 @@ const SOLUTIONS: SolutionItem[] = [
     recommendedPlan: "Enterprise (Custom Contract)",
     href: "/security",
     ctaLabel: "Security Trust Center",
-    icon: <ShieldCheck className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="shield" size="h-10 w-10" />,
   },
 ];
 

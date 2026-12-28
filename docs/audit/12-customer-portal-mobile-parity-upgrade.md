@@ -16,9 +16,9 @@
   - Fixed React `act(...)` console warnings in `src/__tests__/oauth_popup.test.tsx`.
 
 ### 1.2 Customer Android & iOS Apps (`apps/customer-android-app`, `apps/customer-ios-app`, `packages/mobile-core`)
-- **Previous State:** Single-screen `<CustomerMobileApp />` wrapper with 5 tabs (`Dashboard`, `Publishing`, `Inbox & CRM`, `Campaigns`, `Security`), raw ISO text input for scheduling, `MobileEndpointCard` count stubs, no offline queue, no light/dark theme tokens, and legacy `gbsai-customer` / `#E32200` branding.
+- **Previous State:** Single-screen `<CustomerMobileApp />` wrapper with 5 tabs (`Dashboard`, `Publishing`, `Inbox & CRM`, `Campaigns`, `Security`), raw ISO text input for scheduling, `MobileEndpointCard` count stubs, no offline queue, no light/dark theme tokens, and legacy `socionai-customer` / `#E32200` branding.
 - **Upgraded Architecture:**
-  - **App Config & Deep Linking:** Updated `app.config.ts` in both Android and iOS to `scheme: "socionai-customer"` and Android adaptive icon `#4F46E5` (preserving `com.gbsai.customer` bundle/package ID for EAS continuity). Added Expo Router `_layout.tsx` (`StatusBar` + `Stack`, `gestureEnabled: true` on iOS) and `app/integrations/callback.tsx` for OAuth deep-link return.
+  - **App Config & Deep Linking:** Updated `app.config.ts` in both Android and iOS to `scheme: "socionai-customer"` and Android adaptive icon `#4F46E5` (preserving `com.socionai.customer` bundle/package ID for EAS continuity). Added Expo Router `_layout.tsx` (`StatusBar` + `Stack`, `gestureEnabled: true` on iOS) and `app/integrations/callback.tsx` for OAuth deep-link return.
   - **Shared Mobile Design System (`packages/mobile-core/src/theme/socionTheme.ts` & `MobileUiPrimitives.tsx`):** Standardized light/dark palette matching Web (`#4F46E5`, `#0D9488`, `#0F172A`, `#F8FAFC`, `#111827`), `44px` minimum touch targets, `accessibilityRole`/`accessibilityLabel`, loading/empty/error/success banners, stat cards, and chip selectors.
   - **Offline Resilience (`packages/mobile-core/src/offlineQueue.ts` & `customerSession.tsx`):** Persistent offline mutation queue with automatic `Idempotency-Key`, retry on `0`/`408`/`5xx` errors, and `Sync Now` banner; deduplicated 401 refresh via `refreshMobileSession`.
   - **Full 5-Tab Customer Mobile Suite (`packages/mobile-core/src/screens/customer/`):**

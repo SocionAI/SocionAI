@@ -17,7 +17,7 @@
 | `COMP-UI-007` | `AnalyticsCharts` (`ResponsiveTrendChart`, `BreakdownBarChart`) | Data Viz | Custom SVG trend & bar charts | Customer, Admin | Yes | Add tooltips, WCAG contrast patterns, empty states |
 | `COMP-UI-008` | `ConfirmDialog` / `ToastProvider` / `FormErrorBanner` / `FormSubmitButton` | Feedback / Forms | Accessible modal, toast queue, RFC 7807 error banner | Customer, Admin (partial Partner) | Yes | Adopt `ConfirmDialog` & `ToastProvider` in Partner |
 | `COMP-UI-009` | `Captcha` | Security | Audio/visual challenge + verify | Customer, Partner, Admin | Yes | Keep; pair with Passkey-first auth UX |
-| `COMP-UI-010` | `ThemeToggle` / `ThemeScript` / `BrandProvider` / `BrandLogo` | Theming | Light/Dark/System + CSS vars | Customer, Partner, Admin | Yes | Unify brand name (`GBS AI` vs `SocionAI`) & semantic tokens |
+| `COMP-UI-010` | `ThemeToggle` / `ThemeScript` / `BrandProvider` / `BrandLogo` | Theming | Light/Dark/System + CSS vars | Customer, Partner, Admin | Yes | Unify brand name (`SocionAI` vs `SocionAI`) & semantic tokens |
 | `COMP-UI-011` | `LoadingStates` (`PageLoader`, `LoadingSpinner`), `EmptyState`, `ErrorState` | States | Skeleton/spinner/empty/error | Customer, Admin | Yes | Adopt in Partner; add `TableSkeleton` |
 | `COMP-UI-012` | `usePagination`, `usePaginatedQuery`, `useTableState`, `useFilters`, `useDebouncedSearch`, `useSorting`, `useInfiniteQuery`, `useLazyLoad`, `useUnsavedChangesWarning` | Hooks | TanStack Query + URL/state helpers | Customer, Admin | Yes | Adopt in Partner |
 

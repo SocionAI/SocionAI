@@ -36,7 +36,7 @@ return {redis.call('get', KEYS[1]), redis.call('pttl', KEYS[1])}
 
 
 def _lease_key() -> str:
-    return f"gbs-ai:{get_settings().ENVIRONMENT}:celery-beat:leader"
+    return f"socionai:{get_settings().ENVIRONMENT}:celery-beat:leader"
 
 
 def _redis_client() -> Redis:

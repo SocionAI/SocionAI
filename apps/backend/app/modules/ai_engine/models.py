@@ -689,7 +689,7 @@ class AiKnowledgeBase(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     embedding_model: Mapped[str] = mapped_column(
-        String(120), default="gbs-tfidf-v1", nullable=False
+        String(120), default="socionai-tfidf-v1", nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE", nullable=False)
 

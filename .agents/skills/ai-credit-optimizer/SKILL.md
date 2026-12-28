@@ -3,7 +3,7 @@ name: ai-credit-optimizer
 description: Enforces Social_Media_Tool project-wise token scales (T0-T4), targeted Windows PowerShell/git searches, bounded reads, and filtered test runs without weakening AGENTS.md governance, RLS, security, or Prompt 33 verification.
 ---
 
-# AI Credit Optimizer (`Social_Media_Tool` / GBS AI)
+# AI Credit Optimizer (`Social_Media_Tool` / SocionAI)
 
 ## Objective
 

@@ -9,7 +9,7 @@ from app.modules.platform_ops.governance_ecosystem import _validate_public_https
 
 
 def test_validate_public_https_url_accepts_public_domain() -> None:
-    assert _validate_public_https_url("https://hooks.example.com/gbs") == "https://hooks.example.com/gbs"
+    assert _validate_public_https_url("https://hooks.example.com/socionai") == "https://hooks.example.com/socionai"
 
 
 @pytest.mark.parametrize(

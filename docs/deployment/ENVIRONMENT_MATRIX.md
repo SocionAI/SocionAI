@@ -72,7 +72,7 @@ Native control commands require explicit database, migration, Redis, S3 and mail
 settings in the selected DEV file. Optional MIGRATION_DATABASE_URL and
 S3_PUBLIC_ENDPOINT_URL overrides may be blank. Older files need missing fields
 added explicitly; no private file is rewritten automatically. After validation,
-GBS_ENV_FILE binds the backend to that exact file, preventing an unrelated cwd
+SOCIONAI_ENV_FILE binds the backend to that exact file, preventing an unrelated cwd
 .env from supplying blank or omitted settings on Windows. See
 [ADR-0025](../adr/0025-explicit-local-operation-targets.md). Docker environment
 configuration remains separate; no QA/PROD runtime operation is authorized here.

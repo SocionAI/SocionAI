@@ -391,7 +391,7 @@ async def trigger_deduplicated_alert(
             db,
             EmailSendRequest(
                 to_emails=[notify_email],
-                subject=f"[{severity.upper()}] GBS AI Alert: {title}",
+                subject=f"[{severity.upper()}] SocionAI Alert: {title}",
                 text_body=f"Environment: {environment_key}\nCategory: {category}\nTitle: {title}",
                 category="ALERT",
                 template_key="platform_alert",

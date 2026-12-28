@@ -1,5 +1,5 @@
 """
-Test Suite: Phase 9 Full GBS Parity Models & Endpoints (/api/v1/ecosystem/*).
+Test Suite: Phase 9 Full SocionAI Parity Models & Endpoints (/api/v1/ecosystem/*).
 """
 
 import hashlib
@@ -21,7 +21,7 @@ def client() -> TestClient:
     return TestClient(app)
 
 
-def test_full_gbs_parity_endpoints(client: TestClient) -> None:
+def test_full_socionai_parity_endpoints(client: TestClient) -> None:
     user = create_mock_user(email="parity@example.com")
     org = create_mock_organization(name="Parity Org")
 

@@ -1,8 +1,8 @@
-# GBS AI product requirements registry
+# SocionAI product requirements registry
 
 Updated: December 1, 2026. Scope: approved Prompt 33 audit, stabilization and automation.
 
-GBS AI requirements are detailed in [Product Vision](PRODUCT_VISION.md),
+SocionAI requirements are detailed in [Product Vision](PRODUCT_VISION.md),
 [Business Model](BUSINESS_MODEL.md), [Module Catalog](MODULE_CATALOG.md) and
 [User Journeys](USER_JOURNEYS.md). Internal package/API identifiers remain compatible.
 
@@ -18,7 +18,7 @@ This registry does not reconstruct missing original acceptance criteria.
 | OPS-002 | Separate environments with approved releases and verified backups | Negative gate tests and actual deployment evidence |
 | TEST-001 | Test backend, portals, mobile, shared components and operations | Actual exit codes, durations and machine-readable results |
 | TEST-002 | Generate HTML and environment comparison reports | Commit, workspace, environment and run provenance; explicit unknowns |
-| UX-001 | Share GBS AI branding, tokens, navigation and components | Browser, responsive and accessibility checks |
+| UX-001 | Share SocionAI branding, tokens, navigation and components | Browser, responsive and accessibility checks |
 | UX-002 | Persist Light, Dark and System themes without startup flash | Component and browser route/reload tests |
 | SEC-001 | Protect sessions, credentials, tenant boundaries and provider actions | Authentication, isolation, encryption and sandbox tests |
 | AUTO-001 | Start automation only after critical audit findings are resolved | Recorded verification gate |

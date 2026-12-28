@@ -444,7 +444,7 @@ class UrlThreatAnalyzeRequestDTO(BaseModel):
     environment_key: str | None = Field(default=None, pattern="^(DEV|QA|PROD|dev|qa|prod)$")
     organization_id: uuid.UUID | None = None
     engine_mode: str = Field(
-        default="hybrid", pattern="^(hybrid|nixguard_ai|socionai_native|gbs_ai_native)$"
+        default="hybrid", pattern="^(hybrid|nixguard_ai|socionai_native)$"
     )
     source_channel: str = Field(default="manual", min_length=2, max_length=32)
     auto_escalate: bool = True
@@ -459,7 +459,7 @@ class UrlThreatWebhookPayloadDTO(BaseModel):
     environment_key: str | None = Field(default=None, pattern="^(DEV|QA|PROD|dev|qa|prod)$")
     organization_id: uuid.UUID | None = None
     engine_mode: str = Field(
-        default="hybrid", pattern="^(hybrid|nixguard_ai|socionai_native|gbs_ai_native)$"
+        default="hybrid", pattern="^(hybrid|nixguard_ai|socionai_native)$"
     )
     auto_escalate: bool = True
     async_mode: bool = False

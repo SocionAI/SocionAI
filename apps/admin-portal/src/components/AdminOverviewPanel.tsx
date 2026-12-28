@@ -3,6 +3,7 @@
 import type { EnterpriseControlCenterDTO } from "@socion/ts-types";
 import {
   ErrorState,
+  Icon3D,
   KpiStatCard,
   PageLoader,
   PulseCard,
@@ -11,19 +12,8 @@ import {
 } from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
-  AlertTriangle,
-  Building2,
-  CreditCard,
-  Database,
   DollarSign,
-  HardDrive,
-  LayoutDashboard,
   Megaphone,
-  Server,
-  Share2,
-  ShieldAlert,
-  Users,
 } from "lucide-react";
 import React from "react";
 import { useAdminSessionStore } from "@/store/session";
@@ -57,7 +47,7 @@ export function AdminOverviewPanel({
         variant="hero"
         eyebrow="ENTERPRISE CONTROL CENTER"
         title="Platform-Wide Governance & Telemetry Overview"
-        icon={<LayoutDashboard className="h-5 w-5" />}
+        icon={<Icon3D name="chartbar" size="h-6 w-6" />}
         hint={{
           what: "Cross-tenant platform telemetry summarizing active organizations, API health, background Celery queues, AI spend, and open incidents.",
           when: "Refreshes on dashboard load and every 30s query stale window or manual workspace navigation.",
@@ -108,7 +98,7 @@ export function AdminOverviewPanel({
                 title="Organizations & Agencies"
                 value={data.tenancy.total_organizations}
                 valueTestId="admin-kpi-orgs"
-                icon={<Building2 className="h-4 w-4" />}
+                icon={<Icon3D name="shop" size="h-5 w-5" />}
                 subtitle={`${data.tenancy.active_organizations} active · ${data.tenancy.agency_organizations} agencies`}
                 hint={{
                   what: "Total provisioned tenant organizations, active workspaces, and multi-client agency accounts.",
@@ -120,7 +110,7 @@ export function AdminOverviewPanel({
               <KpiStatCard
                 title="Users & Active Campaigns"
                 value={data.users.active_users}
-                icon={<Users className="h-4 w-4" />}
+                icon={<Icon3D name="users" size="h-5 w-5" />}
                 subtitle={`${data.users.total_users} total · ${data.platform_overview?.active_campaigns ?? 0} active campaigns`}
                 hint={{
                   what: "Active authenticated platform users and currently running marketing campaigns across tenants.",
@@ -132,7 +122,7 @@ export function AdminOverviewPanel({
               <KpiStatCard
                 title="Subscriptions & AI Usage"
                 value={data.billing.subscriptions_active}
-                icon={<CreditCard className="h-4 w-4" />}
+                icon={<Icon3D name="money" size="h-5 w-5" />}
                 subtitle={`${data.billing.subscriptions_trialing} trialing · ${data.ai_totals.total_tokens.toLocaleString()} AI tokens`}
                 hint={{
                   what: "Active paid subscriptions, trialing tenants, and cumulative AI token consumption.",
@@ -148,7 +138,7 @@ export function AdminOverviewPanel({
                     ? `${Math.round((data.platform_overview.storage_consumption.bytes ?? 0) / (1024 * 1024))} MB`
                     : "Unavailable"
                 }
-                icon={<HardDrive className="h-4 w-4" />}
+                icon={<Icon3D name="key" size="h-5 w-5" />}
                 subtitle={`${data.release_governance.pending_promotions} pending promos · ${data.release_governance.open_alerts} open alerts`}
                 hint={{
                   what: "Object storage footprint (MinIO/S3) alongside pending release promotions and open governance alerts.",
@@ -162,7 +152,7 @@ export function AdminOverviewPanel({
             {data.system_health && data.system_health.length > 0 && (
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
-                  <Server className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                  <Icon3D name="gear" size="h-5 w-5" />
                   System Health Probes
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -171,7 +161,7 @@ export function AdminOverviewPanel({
                       key={svc.service_key}
                       tone="surface"
                       title={svc.service_name}
-                      icon={<Activity className="h-4 w-4" />}
+                      icon={<Icon3D name="chart" size="h-5 w-5" />}
                       badge={<StatusBadge status={svc.status} />}
                       value={
                         svc.response_time_ms != null ? (
@@ -196,14 +186,14 @@ export function AdminOverviewPanel({
             {data.operational_activity && (
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
-                  <Activity className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                  <Icon3D name="chart" size="h-5 w-5" />
                   Operational Activity Summary
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <KpiStatCard
                     tone="surface"
                     title="Open Incidents & Tickets"
-                    icon={<AlertTriangle className="h-4 w-4" />}
+                    icon={<Icon3D name="bell" size="h-5 w-5" />}
                     value={`${data.operational_activity.open_incidents} / ${data.operational_activity.open_support_tickets}`}
                     subtitle="incidents · support tickets"
                     hint={{
@@ -215,7 +205,7 @@ export function AdminOverviewPanel({
                   <KpiStatCard
                     tone="surface"
                     title="Failures & Errors"
-                    icon={<AlertTriangle className="h-4 w-4" />}
+                    icon={<Icon3D name="gear" size="h-5 w-5" />}
                     value={`${data.operational_activity.failed_background_jobs} / ${data.operational_activity.failed_integrations}`}
                     subtitle={`${data.operational_activity.system_errors_in_buffer} buffered system errors`}
                     hint={{
@@ -227,7 +217,7 @@ export function AdminOverviewPanel({
                   <KpiStatCard
                     tone="surface"
                     title="Security Alerts"
-                    icon={<ShieldAlert className="h-4 w-4" />}
+                    icon={<Icon3D name="shield" size="h-5 w-5" />}
                     value={data.operational_activity.security_alerts}
                     subtitle="high/critical alerts"
                     hint={{
@@ -239,7 +229,7 @@ export function AdminOverviewPanel({
                   <KpiStatCard
                     tone="surface"
                     title="Latest Backup"
-                    icon={<Database className="h-4 w-4" />}
+                    icon={<Icon3D name="book" size="h-5 w-5" />}
                     value={
                       data.operational_activity.latest_backup
                         ? data.operational_activity.latest_backup.status
@@ -270,7 +260,7 @@ export function AdminOverviewPanel({
                     key={env.env_key}
                     tone="surface"
                     title={env.env_key}
-                    icon={<Server className="h-4 w-4" />}
+                    icon={<Icon3D name="gear" size="h-5 w-5" />}
                     badge={
                       <StatusBadge
                         status={
@@ -305,7 +295,7 @@ export function AdminOverviewPanel({
               <KpiStatCard
                 tone="surface"
                 title="Social Fleet & Webhooks"
-                icon={<Share2 className="h-4 w-4" />}
+                icon={<Icon3D name="globe" size="h-5 w-5" />}
                 value={`${data.integrations.connected_connections} / ${data.integrations.total_connections}`}
                 subtitle={`${data.integrations.total_providers} platforms · ${data.integrations.attention_connections} reauth · ${data.integrations.failed_webhook_events} failed webhooks`}
                 hint={{

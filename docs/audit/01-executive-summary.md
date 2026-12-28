@@ -1,7 +1,7 @@
 # 01 — Executive Summary & Master Issue Tracker
 
 **Audit Date:** 2026-12-26  
-**Platform:** SocionAI / GBS AI Enterprise Ecosystem  
+**Platform:** SocionAI Enterprise Ecosystem  
 **Environment:** Local Docker Compose DEV (`127.0.0.1:3000`, `:3001`, `:3002`, `:8000`, PostgreSQL 16 `:5432`, Redis 7.2 `:6379`, MinIO/Silo `:9000`, Mailpit `:1025/:8025`)
 
 ## Overall Platform Status

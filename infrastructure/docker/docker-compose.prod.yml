@@ -28,7 +28,7 @@ services:
     container_name: damco_prod_pgbouncer
     restart: unless-stopped
     environment:
-      DB_USER: ${APP_POSTGRES_USER:-gbs_app}
+      DB_USER: ${APP_POSTGRES_USER:-socionai_app}
       DB_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set a separate application database password}
       DB_HOST: db
       DB_PORT: "5432"
@@ -61,8 +61,8 @@ services:
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
@@ -82,8 +82,8 @@ services:
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
@@ -101,8 +101,8 @@ services:
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-gbs_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
 

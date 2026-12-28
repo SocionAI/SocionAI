@@ -21,7 +21,7 @@ import. Reject query/fragment routing overrides and ambiguous inherited values.
 Require capture-only or disabled mail with loopback capture settings. Never print
 endpoint values or credentials in guard errors.
 
-After validation, set GBS_ENV_FILE to the exact resolved selected file. Backend
+After validation, set SOCIONAI_ENV_FILE to the exact resolved selected file. Backend
 get_settings reads this file exclusively when selected and fails closed if it is
 missing; otherwise the existing default dotenv behavior is preserved. This binds
 blank and populated fields to the selected file. Existing private

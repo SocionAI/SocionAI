@@ -2,23 +2,14 @@
 
 import {
   ArrowRight,
-  BarChart3,
-  Bot,
-  CalendarDays,
   CheckCircle2,
   CreditCard,
-  Inbox,
-  MapPin,
-  Palette,
-  PhoneCall,
   Search,
-  ShieldCheck,
-  Smartphone,
-  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
+import { Icon3D } from "@socion/ui";
 import { CustomerProviderLogo } from "@/components/CustomerProviderLogo";
 import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
@@ -71,7 +62,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Brand Kit voice & color guardrails", "Automatic provider failover", "Real-time token metering"],
     href: "/creative-studio",
     ctaLabel: "Open AI Studio",
-    icon: <Palette className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="palette" size="h-10 w-10" />,
   },
   {
     id: "publishing",
@@ -83,7 +74,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Visual calendar & queue views", "Per-channel formatting", "Scheduled & immediate publishing"],
     href: "/publishing",
     ctaLabel: "Open Publishing",
-    icon: <CalendarDays className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="calendar" size="h-10 w-10" />,
   },
   {
     id: "gbp",
@@ -95,7 +86,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Multi-location profile sync", "Review monitoring & drafts", "Local post scheduling"],
     href: "/publishing",
     ctaLabel: "Manage Locations",
-    icon: <MapPin className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="pin" size="h-10 w-10" />,
   },
   {
     id: "approvals",
@@ -107,7 +98,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Configurable approval gates", "Revision & comment history", "Role-based reviewer permissions"],
     href: "/approvals",
     ctaLabel: "View Approvals",
-    icon: <CheckCircle2 className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="check" size="h-10 w-10" />,
   },
   {
     id: "inbox",
@@ -119,7 +110,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["24-hour messaging window tracking", "Pre-approved WhatsApp templates", "One-click lead capture"],
     href: "/inbox",
     ctaLabel: "Open Unified Inbox",
-    icon: <Inbox className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="inbox" size="h-10 w-10" />,
   },
   {
     id: "crm",
@@ -131,7 +122,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Companies, contacts & deals", "Activity & follow-up timeline", "Bulk import & export"],
     href: "/crm",
     ctaLabel: "Open CRM",
-    icon: <Users className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="users" size="h-10 w-10" />,
   },
   {
     id: "automation",
@@ -143,7 +134,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Visual workflow builder", "Live run & error monitoring", "Approval-gated actions"],
     href: "/automations",
     ctaLabel: "Open Automations",
-    icon: <Bot className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="robot" size="h-10 w-10" />,
   },
   {
     id: "telephony",
@@ -155,7 +146,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["In-app dialer & call logs", "Disposition & follow-up tasks", "Sandbox test mode supported"],
     href: "/crm",
     ctaLabel: "View Call Workflows",
-    icon: <PhoneCall className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="phone" size="h-10 w-10" />,
   },
   {
     id: "seo",
@@ -167,7 +158,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["On-page SEO & CRO audits", "Competitor tracking", "Site verification workflows"],
     href: "/seo",
     ctaLabel: "Open SEO Tools",
-    icon: <Search className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="search" size="h-10 w-10" />,
   },
   {
     id: "analytics",
@@ -179,7 +170,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Cross-channel KPIs", "GA4 & Ads attribution (with OAuth)", "Downloadable BI exports"],
     href: "/analytics",
     ctaLabel: "Open Analytics",
-    icon: <BarChart3 className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="chartbar" size="h-10 w-10" />,
   },
   {
     id: "security-billing",
@@ -191,7 +182,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["PostgreSQL RLS isolation", "Encrypted OAuth credential vault", "Self-serve billing & invoices"],
     href: "/settings/security",
     ctaLabel: "Security Settings",
-    icon: <ShieldCheck className="h-5 w-5 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="shield" size="h-10 w-10" />,
   },
   {
     id: "mobile",
@@ -203,7 +194,7 @@ const FEATURES: FeatureItem[] = [
     highlights: ["Shared backend source of truth", "Expo SecureStore token encryption", "Offline mutation queue"],
     href: "/dashboard",
     ctaLabel: "Open Web Dashboard",
-    icon: <Smartphone className="h-5 w-5 text-[#0D9488] dark:text-[#2DD4BF]" aria-hidden="true" />,
+    icon: <Icon3D name="mobile" size="h-10 w-10" />,
   },
 ];
 

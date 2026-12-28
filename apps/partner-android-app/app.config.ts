@@ -6,7 +6,7 @@ export default {
   plugins: ["expo-notifications"],
   android: {
     package: "com.socionai.partner",
-    adaptiveIcon: { backgroundColor: "#E32200" },
+    adaptiveIcon: { backgroundColor: "#0F766E" },
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.CAMERA",

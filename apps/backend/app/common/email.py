@@ -36,7 +36,7 @@ def _capture_address(host: str, port: int) -> str:
     name = host.lower().rstrip(".").strip("[]")
     local = name in {"localhost", "127.0.0.1", "::1"}
     container = name in {"mailpit", "dev-mail"} or bool(
-        re.fullmatch(r"gbs-e2e-[0-9a-f]{32}-mail", name)
+        re.fullmatch(r"socionai-e2e-[0-9a-f]{32}-mail", name)
     )
     if not local and not container:
         raise _CaptureTransportRefused

@@ -1,4 +1,4 @@
-# GBS AI — Locked UI/UX Controls & Single-Page Performance Specification
+# SocionAI — Locked UI/UX Controls & Single-Page Performance Specification
 
 **Purpose:** Canonical contract of agreed UI/UX controls, properties, and behavior across all portals and mobile screens.  
 **Governance Rule:** No AI agent may modify any locked control, layout, or behavior without presenting a visual/structural diff and receiving explicit user confirmation.
@@ -66,7 +66,7 @@ MOBILE (< md):
 | Control | Service Scope | Locked Properties & Behavior |
 | :--- | :--- | :--- |
 | **Desktop Group Headers** | Admin (`5` groups) & Customer (`6` groups) | Displays `groupIcons[group]` (`lucide-react`), uppercase group label, and chevron (`aria-expanded`); by default only the active landing group (`Overview` / Dashboard) is expanded (`aria-expanded="true"`) and all other groups start collapsed (`aria-expanded="false"`) until clicked. |
-| **Navigation Item Buttons** | Admin (`19` tabs) & Customer (`26` tabs) | `min-h-10`, `lucide-react` icon + label, solid `#E32200` active state, `aria-current="page"`. |
+| **Navigation Item Buttons** | Admin (`19` tabs) & Customer (`26` tabs) | `min-h-10`, `lucide-react` icon + label, solid `#0F766E` active state, `aria-current="page"`. |
 | **Mobile 5-Slot Bottom Rail** | Admin & Customer (`< md`) | 4 primary `[Icon]` + `shortLabel` items + `More` (`${navTestIdPrefix}-more`) opening slide-up `All Workspaces` sheet (`${navTestIdPrefix}-more-sheet`) with `Escape`/backdrop close. |
 | **Mobile App Bottom Tabs** | `apps/mobile` (`_layout.tsx`, `more.tsx`) | 5 primary tabs (`Dash`, `Campaigns`, `Inbox`, `Calendar`, `More`) + `More Workspaces` hub screen for secondary routes (`CRM`, `Analytics`, `SEO & SMO`, `Creative`, `Approvals`, `Accounts`, `Automations`). |
 | **Lazy SPA Tabs & Query Cache** | `web-admin`, `web-customer` | All tab panels loaded via `next/dynamic(..., { loading: PageLoader })`; `QueryProvider` sets `staleTime: 30_000`, `gcTime: 300_000`. |
@@ -77,11 +77,11 @@ MOBILE (< md):
 
 | Control / Capability | Service Scope | Locked Properties & Behavior |
 | :--- | :--- | :--- |
-| **Web App Manifest** | `web-admin` & `web-customer` (`/manifest.webmanifest`) | `MetadataRoute.Manifest` (`display: "standalone"`, `theme_color: "#E32200"`, `background_color: "#FFFFFF"`, `start_url: "/"`, icons `/icon.svg`, `/branding/logo.png`). |
+| **Web App Manifest** | `web-admin` & `web-customer` (`/manifest.webmanifest`) | `MetadataRoute.Manifest` (`display: "standalone"`, `theme_color: "#0F766E"`, `background_color: "#FFFFFF"`, `start_url: "/"`, icons `/icon.svg`, `/branding/logo.png`). |
 | **Service Worker (`sw.js`)** | `web-admin` & `web-customer` (`public/sw.js`) | Static shell asset caching (`/icon.svg`, `/branding/logo.png`, `/branding/damco-logo-white.png`); explicitly bypasses `/api/` and cross-origin requests so tenant-scoped data is never cached. |
 | **PWA Registration (`PwaRegistrar`)** | `@damco/ui` (`PwaRegistrar.tsx` mounted in `QueryProvider`) | Registers `/sw.js` (`scope: "/"`) in standard browsers; skips `file:` and `navigator.webdriver` automation contexts so Playwright `context.route` interception remains warning-free. |
-| **Apple Web App & Viewport Meta** | `web-admin` & `web-customer` (`layout.tsx`) | `manifest: "/manifest.webmanifest"`, `appleWebApp` (`capable: true`, `statusBarStyle: "default"`), `viewport.themeColor: "#E32200"`. |
-| **Expo Web PWA Config** | `apps/mobile` (`app.config.ts`) | `web` block (`bundler: "metro"`, `output: "single"`, `shortName: "GBS AI"`, `themeColor: "#E32200"`, `backgroundColor: "#FFFFFF"`, `display: "standalone"`). |
+| **Apple Web App & Viewport Meta** | `web-admin` & `web-customer` (`layout.tsx`) | `manifest: "/manifest.webmanifest"`, `appleWebApp` (`capable: true`, `statusBarStyle: "default"`), `viewport.themeColor: "#0F766E"`. |
+| **Expo Web PWA Config** | `apps/mobile` (`app.config.ts`) | `web` block (`bundler: "metro"`, `output: "single"`, `shortName: "SocionAI"`, `themeColor: "#0F766E"`, `backgroundColor: "#FFFFFF"`, `display: "standalone"`). |
 
 ---
 

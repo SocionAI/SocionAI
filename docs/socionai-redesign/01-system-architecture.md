@@ -32,7 +32,7 @@
               ┌────────────▼───┐      ┌───────▼──────┐  ┌─────▼──────────┐
               │ PostgreSQL 16  │      │  Redis 7.2   │  │  S3 / MinIO    │
               │ pgvector + RLS │      │ Broker/Cache │  │ Media & Assets │
-              │ (gbs_app role) │      │ Lease Lock   │  │                │
+              │ (socionai_app role) │      │ Lease Lock   │  │                │
               └────────────────┘      └──────┬───────┘  └────────────────┘
                                              │
                        ┌─────────────────────┴────────────────────┐
@@ -52,7 +52,7 @@
 `ai_engine`, `analytics`, `approvals`, `automation`, `billing`, `branding`, `business`, `business_ops`, `campaigns`, `cms`, `creative_studio`, `crm`, `ecosystem`, `engagement`, `health`, `identity`, `inbox`, `integrations` (`adapters`, `gbp`, `google_ads`, `google_analytics`, `gsc`, `linkedin`, `meta`, `pinterest`, `ports`, `tiktok`, `whatsapp`, `x`, `youtube`), `notifications`, `platform_ops`, `publishing`, `sample_jobs`, `seo`, `telephony`, `tenancy`.
 
 ### 2.2 Core Security, Tenancy & Infrastructure (`app/core/` & `app/common/`)
-- **Multi-Tenant RLS (`app/core/database.py`):** `OrganizationAsyncSession` & `restore_organization_transaction` execute `set_config('app.current_organization_id', :org_id, true)` on `after_begin`. Pool checkout verifies `NOBYPASSRLS` non-superuser role (`gbs_app`); checkin runs `RESET ALL`.
+- **Multi-Tenant RLS (`app/core/database.py`):** `OrganizationAsyncSession` & `restore_organization_transaction` execute `set_config('app.current_organization_id', :org_id, true)` on `after_begin`. Pool checkout verifies `NOBYPASSRLS` non-superuser role (`socionai_app`); checkin runs `RESET ALL`.
 - **Auth & RBAC (`app/core/tenancy.py`, `app/core/authorization.py`):** Supports `HttpOnly` cookie and `Authorization: Bearer` tokens, JWT `sub` + `token_version` validation, `Permission`, `PlatformAdminRole`, `PlatformPermission`.
 - **Encryption & SSRF (`app/core/security.py`, `app/core/ssrf.py`):** Argon2id password hashing; AES-256-GCM OAuth token vaulting with fresh `os.urandom(12)` IV per call; SSRF DNS validation blocking RFC 1918/3927 & metadata IPs.
 - **Email (`app/common/email.py`):** Supports `local_capture` (Mailpit `:1025`/`:8025` in DEV), `smtp`, and `sandbox_noop`.
@@ -81,4 +81,4 @@
 | `ARCH-LIM-002` | Partner Portal Drift | `partner-portal` does not use `@socion/ts-types`, `DataTable`, `FilterBar`, `Pagination`, or `QueryProvider` patterns consistently; `PartnerWorkspaceSuite` omits `organizationId` in `apiRequest` calls. | Align `partner-portal` with `@socion/ui` data primitives and `@socion/ts-types`. |
 | `ARCH-LIM-003` | Mobile Architecture | All 6 mobile apps have only 1 Expo Router file (`app/index.tsx`), no persistent encrypted token storage, no refresh token flow, and no `Idempotency-Key` headers. | Adopt multi-screen Expo Router (`_layout.tsx` + tabs/stacks), `expo-secure-store`, 401 refresh interceptor, and idempotency keys. |
 | `ARCH-LIM-004` | Admin Duplication | `AdminPortalShell.tsx` renders `AdminEcosystemGovernancePanel` twice on `ecosystem_governance`; Role Simulator is duplicated in `AdminEcosystemGovernancePanel` and `AdminRoleSimulatorSection`. | Deduplicate tab branches and consolidate into a single RBAC simulator. |
-| `ARCH-LIM-005` | Brand & Token Drift | Mix of `SocionAI`, `GBS AI`, `DAMCO`, `@socion/*`, and hardcoded `#FAF8F5`/`#181410`/`#26201A` vs `#4F46E5` tokens. | Establish one canonical brand identity and centralized semantic design tokens in `@socion/ui`. |
+| `ARCH-LIM-005` | Brand & Token Drift | Mix of `SocionAI`, `SocionAI`, `DAMCO`, `@socion/*`, and hardcoded `#FAF8F5`/`#181410`/`#26201A` vs `#4F46E5` tokens. | Establish one canonical brand identity and centralized semantic design tokens in `@socion/ui`. |
