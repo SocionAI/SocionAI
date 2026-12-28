@@ -202,6 +202,7 @@ describe("@socion/mobile-core", () => {
   });
 
   const scope: MobileMutationScope = {
+    persona: "customer",
     environment: "http://localhost:8000",
     userId: "user-1",
     organizationId: "org-1",

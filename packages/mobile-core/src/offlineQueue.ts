@@ -25,17 +25,19 @@ export interface QueuedMobileMutation {
 /**
  * Identity an outbox entry belongs to.
  *
- * The outbox is scoped per signed-in identity and workspace, so records saved by one
- * account (or one API environment) are never listed, replayed or cleared for another.
+ * The outbox is scoped per app persona and per signed-in identity and workspace, so
+ * records saved by one account (or one API environment) are never listed, replayed or
+ * cleared for another.
  */
 export interface MobileMutationScope {
+  persona: MobilePersona;
   environment: string;
   userId: string;
   organizationId: string;
 }
 
 export function mobileMutationScopeKey(scope: MobileMutationScope): string {
-  return [scope.environment, scope.userId, scope.organizationId]
+  return [scope.persona, scope.environment, scope.userId, scope.organizationId]
     .map((part) => part.trim().toLowerCase())
     .join("|");
 }
@@ -94,7 +96,8 @@ function resolveQueueStorage(): MobileKeyValueStorage {
 }
 
 function queueStorageKey(scope: MobileMutationScope): string {
-  return `socionai.mobile.offline_queue.${mobileMutationScopeKey(scope)}`;
+  const persona = scope.persona;
+  return `socionai.mobile.offline_queue.${persona}.${mobileMutationScopeKey(scope)}`;
 }
 
 /** Normalizes persisted records so entries written by earlier builds stay usable. */

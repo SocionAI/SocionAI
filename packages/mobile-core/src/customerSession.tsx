@@ -52,7 +52,7 @@ export function CustomerMobileProvider({ apiBaseUrl, platform, initialScheme = "
   const colorScheme: MobileColorScheme = themePreference === "system" ? (systemScheme === "dark" ? "dark" : "light") : themePreference;
   const theme = useMemo(() => getCustomerTheme(colorScheme), [colorScheme]);
   const scope = useMemo<MobileMutationScope | null>(() => session && activeOrgId ? {
-    environment: apiBaseUrl.replace(/\/$/, ""), userId: session.user.id, organizationId: activeOrgId,
+    persona: "customer", environment: apiBaseUrl.replace(/\/$/, ""), userId: session.user.id, organizationId: activeOrgId,
   } : null, [apiBaseUrl, session?.user.id, activeOrgId]);
   const contextKey = scope ? mobileMutationScopeKey(scope) : "signed-out";
   const currentContext = useRef(contextKey);
