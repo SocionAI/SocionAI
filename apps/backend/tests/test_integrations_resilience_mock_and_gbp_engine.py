@@ -31,11 +31,11 @@ from app.modules.integrations.gbp.sync_engine import (
     apply_import_to_socionai,
     build_google_patch_payload,
     compute_location_diff,
-    socionai_hours_to_gbp_regular,
-    socionai_special_hours_to_gbp,
     gbp_regular_to_socionai_hours,
     gbp_special_to_socionai_hours,
     parse_google_datetime,
+    socionai_hours_to_gbp_regular,
+    socionai_special_hours_to_gbp,
     upsert_gbp_account,
     upsert_gbp_location,
 )

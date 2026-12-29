@@ -32,8 +32,8 @@ from app.modules.integrations.gbp.sync_engine import (
     apply_import_to_socionai,
     build_google_patch_payload,
     compute_location_diff,
-    socionai_hours_to_gbp_regular,
     gbp_regular_to_socionai_hours,
+    socionai_hours_to_gbp_regular,
 )
 from tests.business_helpers import create_mock_business, create_mock_location
 from tests.integration_helpers import (

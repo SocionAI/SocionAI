@@ -959,7 +959,7 @@ async def sync_location_profile(
 ) -> dict[str, Any]:
     required_perm = (
         Permission.BUSINESS_UPDATE.value
-        if dto.mode in {"import_to_socionai", "import_to_socionai"}
+        if dto.mode in {"import_to_socionai"}
         else Permission.INTEGRATIONS_SYNC.value
     )
     loc, conn, mapping = await _load_gbp_location_for_tenant(
@@ -982,7 +982,7 @@ async def sync_location_profile(
     )
     gbp_adapter = _resolve_gbp_adapter(adapter)
 
-    if dto.mode in {"import_to_socionai", "import_to_socionai"}:
+    if dto.mode in {"import_to_socionai"}:
         if dto.validate_only:
             diffs, conflicts = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
             return {

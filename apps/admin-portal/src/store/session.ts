@@ -28,22 +28,13 @@ interface AdminSessionState {
 }
 
 const STORAGE_KEY = "socionai_admin_session";
-const LEGACY_STORAGE_KEY = "socionai_admin_session";
 
 function persistPreferredOrg(activeOrgId: string | null): void {
   persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);
-  persistBrowserSessionOrganization(LEGACY_STORAGE_KEY, null);
 }
 
 function readPreferredOrgId(): string | null {
-  const preferred = readBrowserSessionOrganization(STORAGE_KEY);
-  if (preferred) return preferred;
-  const legacy = readBrowserSessionOrganization(LEGACY_STORAGE_KEY);
-  if (legacy) {
-    persistPreferredOrg(legacy);
-    return legacy;
-  }
-  return null;
+  return readBrowserSessionOrganization(STORAGE_KEY);
 }
 
 let sessionRevision = 0;

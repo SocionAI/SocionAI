@@ -39,7 +39,6 @@ describe("Admin Session Store", () => {
     expect(window.localStorage.getItem("socionai_admin_session")).toBe(
       JSON.stringify({ activeOrgId: "org-1" }),
     );
-    expect(window.localStorage.getItem("socionai_admin_session")).toBeNull();
     expect(state.user?.is_platform_admin).toBe(true);
     expect(state.activeOrgId).toBe("org-1");
 

@@ -754,7 +754,17 @@
     "startswith",
     "unwired",
     "WLBL",
-    "yxxx"
+    "yxxx",
+    "socionaitv",
+    "socionaigrowth",
+    "SOCIONAIEMEA",
+    "alives",
+    "couldn"
+  ],
+  "overrides": [
+    {
+      "filename": "packages/ui/src/i18n/LocaleProvider.tsx",
+      "enabled": false
+    }
   ]
 }
-

@@ -8,8 +8,8 @@ browserSessionContract({
   platformAdmin: false,
 });
 
-describe("legacy session storage key fallback", () => {
-  it("migrates the organization preference from socionai_customer_session", async () => {
+describe("session storage persistence", () => {
+  it("restores the organization preference from socionai_customer_session", async () => {
     window.localStorage.clear();
     window.localStorage.setItem(
       "socionai_customer_session",
@@ -57,7 +57,6 @@ describe("legacy session storage key fallback", () => {
     expect(window.localStorage.getItem("socionai_customer_session")).toBe(
       JSON.stringify({ activeOrgId: "org-b" }),
     );
-    expect(window.localStorage.getItem("socionai_customer_session")).toBeNull();
     vi.unstubAllGlobals();
     useCustomerSessionStore.getState().clearSession();
     window.localStorage.clear();
