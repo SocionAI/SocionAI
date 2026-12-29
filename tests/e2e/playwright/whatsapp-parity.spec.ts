@@ -107,4 +107,47 @@ test.describe("WhatsApp & Inbox Parity E2E (Phases 1-4)", () => {
     ).toBe(true);
     expect(consoleErrors).toEqual([]);
   });
+
+  const VIEWPORTS = [
+    { name: "mobile-portrait", width: 390, height: 844 },
+    { name: "mobile-landscape", width: 844, height: 390 },
+    { name: "tablet-portrait", width: 768, height: 1024 },
+    { name: "tablet-landscape", width: 1024, height: 768 },
+    { name: "desktop-lg", width: 1440, height: 900 },
+  ];
+
+  for (const vp of VIEWPORTS) {
+    test(`responsive [${vp.name} ${vp.width}x${vp.height}] /whatsapp, /inbox, /, /status have zero overflow and zero page errors`, async ({
+      page,
+    }) => {
+      const suffix = `${vp.name}-${Date.now().toString(36)}`;
+      const email = `pw_vp_${suffix}@example.com`;
+      const password = "StrongPassword123!";
+      await page.request.post(`${API_BASE_URL}/api/v1/auth/register`, {
+        data: {
+          email,
+          password,
+          full_name: "Viewport Tester",
+          organization_name: `VP Org ${suffix}`,
+        },
+      });
+      const loginResp = await page.request.post(`${API_BASE_URL}/api/v1/auth/login`, {
+        data: { email, password },
+      });
+      expect(loginResp.ok()).toBeTruthy();
+
+      const pageErrors: string[] = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      for (const route of ["/whatsapp", "/inbox", "/", "/status"]) {
+        await page.goto(`${CUSTOMER_BASE_URL}${route}`, { waitUntil: "networkidle" });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        );
+        expect(overflow, `${route} horizontal overflow at ${vp.name}`).toBeLessThanOrEqual(1);
+      }
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });
