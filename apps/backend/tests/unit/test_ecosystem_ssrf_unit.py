@@ -8,7 +8,16 @@ from app.core.exceptions import ValidationException
 from app.modules.platform_ops.governance_ecosystem import _validate_public_https_url
 
 
-def test_validate_public_https_url_accepts_public_domain() -> None:
+def test_validate_public_https_url_accepts_public_domain(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, *args, **kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))
+        ],
+    )
     assert _validate_public_https_url("https://hooks.example.com/socionai") == "https://hooks.example.com/socionai"
 
 

@@ -554,9 +554,10 @@ def component_inventory(root: Path, files: list[str]) -> list[dict[str, Any]]:
             continue
         if not name.startswith(
             (
-                "apps/web-admin/src/",
-                "apps/web-customer/src/",
-                "apps/mobile/",
+                "apps/admin-portal/src/",
+                "apps/customer-portal/src/",
+                "apps/partner-portal/src/",
+                "packages/mobile-core/src/",
                 "packages/ui/src/",
             )
         ):

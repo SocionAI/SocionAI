@@ -12,9 +12,10 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
+from app.core.authorization import Permission
 from app.core.database import get_db_session
 from app.core.exceptions import ResourceNotFoundException
-from app.core.tenancy import TenantContext, get_current_tenant_context
+from app.core.tenancy import TenantContext, get_current_tenant_context, require_permission
 from app.modules.telephony.adapters import resolve_telephony_adapter
 from app.modules.telephony.models import AgentPresenceState, DIDRouteConfig, TelephonyCallLog
 
@@ -69,7 +70,7 @@ class DIDRouteUpsertDTO(BaseModel):
 @router.post("/calls/initiate")
 async def initiate_call(
     payload: CallInitiateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     adapter = resolve_telephony_adapter(payload.provider_code)
@@ -108,7 +109,7 @@ async def initiate_call(
 async def dispose_call(
     call_id: uuid.UUID,
     payload: CallDispositionDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = (
@@ -141,7 +142,7 @@ async def dispose_call(
 async def transfer_call(
     call_id: uuid.UUID,
     payload: CallTransferDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     adapter = resolve_telephony_adapter("sandbox")
@@ -187,7 +188,7 @@ async def list_call_logs(
 @router.put("/presence")
 async def update_agent_presence(
     payload: PresenceUpdateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = AgentPresenceState(
@@ -266,7 +267,7 @@ async def list_did_routes(
 @router.post("/did-routes")
 async def create_did_route(
     payload: DIDRouteUpsertDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = DIDRouteConfig(

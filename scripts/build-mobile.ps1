@@ -441,13 +441,13 @@ function Invoke-Pnpm {
         $tcExit = $LASTEXITCODE
         $ErrorActionPreference = $prevPref
         if ($tcExit -ne 0 -and (($tcOut | Out-String) -match 'ERR_PNPM_VERIFY_DEPS_BEFORE_RUN|workspace structure has changed')) {
-            Write-Host "[Pre-Flight] Workspace dependencies out of sync; running 'pnpm install --no-frozen-lockfile'..." -ForegroundColor Yellow
+            Write-Host "[Pre-Flight] Workspace dependencies out of sync; running 'pnpm install --frozen-lockfile'..." -ForegroundColor Yellow
             $ErrorActionPreference = 'Continue'
-            Invoke-Pnpm @('install', '--no-frozen-lockfile')
+            Invoke-Pnpm @('install', '--frozen-lockfile')
             $installExit = $LASTEXITCODE
             $ErrorActionPreference = $prevPref
             if ($installExit -ne 0) {
-                throw "Workspace dependency sync (pnpm install) failed with exit code $installExit"
+                throw "Workspace dependency sync (pnpm install --frozen-lockfile) failed with exit code $installExit"
             }
             $ErrorActionPreference = 'Continue'
             $tcRetryOut = Invoke-Pnpm @('--filter', '@socion/mobile-core', 'type-check') 2>&1

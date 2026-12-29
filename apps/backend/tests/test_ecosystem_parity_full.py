@@ -21,7 +21,18 @@ def client() -> TestClient:
     return TestClient(app)
 
 
-def test_full_socionai_parity_endpoints(client: TestClient) -> None:
+def test_full_socionai_parity_endpoints(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import socket
+
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, *args, **kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))
+        ],
+    )
     user = create_mock_user(email="parity@example.com")
     org = create_mock_organization(name="Parity Org")
 

@@ -59,6 +59,9 @@ services:
 
   backend:
     container_name: socionai_prod_backend
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -71,8 +74,8 @@ services:
       ENABLE_SANDBOX_MODE: "false"
       RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
@@ -81,6 +84,9 @@ services:
 
   worker:
     container_name: socionai_prod_worker
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -93,14 +99,17 @@ services:
       ENABLE_SANDBOX_MODE: "false"
       RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   beat:
     container_name: socionai_prod_beat
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -113,8 +122,8 @@ services:
       ENABLE_SANDBOX_MODE: "false"
       RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
-      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
+      DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}

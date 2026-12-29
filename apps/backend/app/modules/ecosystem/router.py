@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
+from app.core.authorization import Permission
 from app.core.database import get_db_session
-from app.core.tenancy import TenantContext, get_current_tenant_context
+from app.core.tenancy import TenantContext, get_current_tenant_context, require_permission
 from app.modules.ecosystem import service
 from app.modules.ecosystem.parity_router import parity_router
 from app.modules.ecosystem.schemas import (
@@ -64,7 +65,7 @@ async def list_marketplace_plugins_endpoint(
 )
 async def create_marketplace_plugin_endpoint(
     dto: PluginMarketplaceItemCreateDTO,
-    _ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    _ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PluginMarketplaceItemResponseDTO]:
     row = await service.create_marketplace_plugin(db, dto)
@@ -78,7 +79,7 @@ async def create_marketplace_plugin_endpoint(
 )
 async def install_plugin_endpoint(
     dto: TenantPluginInstallDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[TenantPluginInstallationResponseDTO]:
     row = await service.install_tenant_plugin(db, ctx, dto)
@@ -104,7 +105,7 @@ async def list_installations_endpoint(
 )
 async def create_developer_app_endpoint(
     dto: DeveloperAppCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[DeveloperAppCreatedDTO]:
     row, secret = await service.create_developer_app(db, ctx, dto)
@@ -137,7 +138,7 @@ async def list_sdks_endpoint(
 )
 async def create_workflow_endpoint(
     dto: VisualWorkflowCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[VisualWorkflowResponseDTO]:
     row = await service.create_visual_workflow(db, ctx, dto)
@@ -160,7 +161,7 @@ async def list_workflows_endpoint(
 async def execute_workflow_endpoint(
     workflow_id: uuid.UUID,
     dto: VisualWorkflowExecuteDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[VisualWorkflowExecutionResponseDTO]:
     row = await service.execute_visual_workflow(db, ctx, workflow_id, dto)
@@ -174,7 +175,7 @@ async def execute_workflow_endpoint(
 )
 async def create_voice_interaction_endpoint(
     dto: VoiceAiInteractionCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[VoiceAiInteractionResponseDTO]:
     row = await service.create_voice_interaction(db, ctx, dto)
@@ -197,7 +198,7 @@ async def list_voice_interactions_endpoint(
 )
 async def index_search_doc_endpoint(
     dto: SearchDocumentCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SearchDocumentResponseDTO]:
     row = await service.index_search_document(db, ctx, dto)
@@ -221,7 +222,7 @@ async def query_search_docs_endpoint(
 )
 async def create_saved_search_endpoint(
     dto: SavedSearchCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SavedSearchResponseDTO]:
     row = await service.create_saved_search(db, ctx, dto)
@@ -244,7 +245,7 @@ async def list_saved_searches_endpoint(
 )
 async def create_collab_team_endpoint(
     dto: CollabTeamCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CollabTeamResponseDTO]:
     row = await service.create_collab_team(db, ctx, dto)
@@ -268,7 +269,7 @@ async def list_collab_teams_endpoint(
 async def create_collab_message_endpoint(
     team_id: uuid.UUID,
     dto: CollabMessageCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CollabMessageResponseDTO]:
     row = await service.create_collab_message(db, ctx, team_id, dto)
@@ -295,7 +296,7 @@ async def list_collab_messages_endpoint(
 )
 async def create_routing_rule_endpoint(
     dto: CrmRoutingRuleCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CrmRoutingRuleResponseDTO]:
     row = await service.create_crm_routing_rule(db, ctx, dto)
@@ -318,7 +319,7 @@ async def list_routing_rules_endpoint(
 )
 async def create_quotation_endpoint(
     dto: CustomerQuotationCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CustomerQuotationResponseDTO]:
     row = await service.create_quotation(db, ctx, dto)
@@ -341,7 +342,7 @@ async def list_quotations_endpoint(
 )
 async def create_booking_widget_endpoint(
     dto: BookingWidgetCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[BookingWidgetResponseDTO]:
     row = await service.create_booking_widget(db, ctx, dto)
@@ -364,7 +365,7 @@ async def list_booking_widgets_endpoint(
 )
 async def create_callback_endpoint(
     dto: CallbackScheduleCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INBOX_REPLY.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CallbackScheduleResponseDTO]:
     row = await service.create_callback_schedule(db, ctx, dto)
@@ -387,7 +388,7 @@ async def list_callbacks_endpoint(
 )
 async def create_tax_rate_endpoint(
     dto: TaxRateCreateDTO,
-    ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    ctx: Annotated[TenantContext, Depends(require_permission(Permission.BILLING_MANAGE.value))],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[TaxRateResponseDTO]:
     row = await service.create_tax_rate(db, ctx, dto)

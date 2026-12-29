@@ -35,11 +35,16 @@ def test_p0_001_migration_database_url_required_in_workflows_and_settings() -> N
     assert "MIGRATION_DATABASE_URL:" in promote_qa
 
     qa_without_migration = Settings(
+        _env_file=None,
         ENVIRONMENT="qa",
+        DEBUG=False,
         JWT_SECRET_KEY="qa_isolated_jwt_secret_key_32_chars_min",
         AES_SECRET_KEY="cWFfYWVzXzMyX2J5dGVzX2tleV9mb3JfdGVzdGluZ18=",
         POSTGRES_PASSWORD="qa_db_password",
         REDIS_PASSWORD="qa_redis_password",
+        S3_ACCESS_KEY="qa_s3_access_key",
+        S3_SECRET_KEY="qa_s3_secret_key",
+        ALLOWED_HOSTS=["qa.example.test"],
         MIGRATION_DATABASE_URL=None,
     )
     with pytest.raises(ValueError, match="MIGRATION_DATABASE_URL"):

@@ -66,7 +66,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
     const opts = { accessToken: session.access_token, organizationId: activeOrgId };
     const [convRes, revRes, leadRes] = await Promise.allSettled([
       mobileApiRequest<ConversationItem[]>(apiBaseUrl, "/api/v1/inbox/conversations", opts),
-      mobileApiRequest<ReviewItem[]>(apiBaseUrl, "/api/v1/inbox/reviews", opts),
+      mobileApiRequest<ReviewItem[]>(apiBaseUrl, "/api/v1/inbox/conversations", opts),
       mobileApiRequest<LeadItem[]>(apiBaseUrl, "/api/v1/crm/leads", opts),
     ]);
     if (convRes.status === "fulfilled" && Array.isArray(convRes.value)) {
@@ -115,7 +115,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
     setInfo(null);
     const requiresApproval = (rev.rating ?? 5) < 3;
     try {
-      const res = await requestWithOfflineSupport(`/api/v1/inbox/reviews/${rev.id}/reply`, {
+      const res = await requestWithOfflineSupport(`/api/v1/inbox/conversations/${rev.id}/reply`, {
         method: "POST",
         label: "Reply to review",
         body: {

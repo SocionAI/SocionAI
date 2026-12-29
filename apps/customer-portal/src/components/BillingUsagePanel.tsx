@@ -33,6 +33,7 @@ export function BillingUsagePanel(): React.ReactElement {
   const queryClient = useQueryClient();
 
   const [couponCode, setCouponCode] = useState("");
+  const [selectedProvider, setSelectedProvider] = useState<"stripe" | "razorpay">("stripe");
   const [legalNameInput, setLegalNameInput] = useState("");
   const [billingEmailInput, setBillingEmailInput] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -123,12 +124,12 @@ export function BillingUsagePanel(): React.ReactElement {
           plan_code: plan.code,
           billing_cycle: plan.billing_cycle,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
-          payment_provider: "mock",
+          payment_provider: selectedProvider,
           success_url: `${origin}/dashboard?tab=billing&checkout=success`,
           cancel_url: `${origin}/dashboard?tab=billing&checkout=cancelled`,
         },
       });
-      setFeedback(`Subscribed cleanly to "${plan.name}" via Sandbox Payment Gateway.`);
+      setFeedback(`Subscribed cleanly to "${plan.name}".`);
       await queryClient.invalidateQueries({ queryKey: ["customer-subscription", activeOrgId] });
       await queryClient.invalidateQueries({ queryKey: ["customer-usage-summary", activeOrgId] });
       await queryClient.invalidateQueries({ queryKey: ["customer-invoices", activeOrgId] });
@@ -304,15 +305,27 @@ export function BillingUsagePanel(): React.ReactElement {
         eyebrow="SUBSCRIPTION CATALOGUE"
         title="Available Commercial Plans"
         actions={
-          <input
-            type="text"
-            aria-label="Promo code"
-            data-testid="checkout-coupon-input"
-            value={couponCode}
-            onChange={(e) => setCouponCode(e.target.value)}
-            placeholder="Promo code (e.g. SOCION25)"
-            className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Payment provider"
+              data-testid="checkout-provider-select"
+              value={selectedProvider}
+              onChange={(e) => setSelectedProvider(e.target.value as "stripe" | "razorpay")}
+              className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
+            >
+              <option value="stripe">Stripe</option>
+              <option value="razorpay">Razorpay</option>
+            </select>
+            <input
+              type="text"
+              aria-label="Promo code"
+              data-testid="checkout-coupon-input"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              placeholder="Promo code (e.g. SOCION25)"
+              className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/25 bg-white px-3 py-2 text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/25 dark:bg-[var(--brand-ink)] dark:focus-visible:ring-[#2DD4BF]"
+            />
+          </div>
         }
       
         hint={{

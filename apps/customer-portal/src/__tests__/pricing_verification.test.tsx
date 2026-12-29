@@ -227,7 +227,7 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
     expect(JSON.parse(String(checkout?.[1]?.body))).toMatchObject({
       plan_code: "STARTER_MONTHLY",
       billing_cycle: "MONTHLY",
-      payment_provider: "mock",
+      payment_provider: "stripe",
       success_url: `${window.location.origin}/dashboard?tab=billing&checkout=success`,
       cancel_url: `${window.location.origin}/dashboard?tab=billing&checkout=cancelled`,
     });
