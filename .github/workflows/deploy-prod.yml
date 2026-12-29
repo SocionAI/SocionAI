@@ -159,8 +159,6 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12.25.1
 
       - name: Install dependencies & build PROD portals
         env:
@@ -168,6 +166,8 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.PROD_API_URL }}
         run: |
           pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm type-check
           pnpm build
 
       - name: Trigger Render / Vercel / Cloud deploy hooks (when configured)

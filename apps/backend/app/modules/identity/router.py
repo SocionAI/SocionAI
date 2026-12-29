@@ -2,6 +2,7 @@
 RESTful Authentication Endpoints (/api/v1/auth/*).
 """
 
+import logging
 import uuid
 from typing import Annotated
 
@@ -30,6 +31,7 @@ from app.modules.identity.schemas import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Identity & Authentication"])
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
@@ -194,8 +196,8 @@ async def logout_endpoint(
             user = await services.get_user_by_id(db, uuid.UUID(user_id_raw))
             if user is not None:
                 await iam_sec.revoke_all_user_sessions(db, user)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Logout session revocation skipped: %s", type(exc).__name__)
 
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/api/v1/auth")
@@ -242,8 +244,8 @@ async def get_session_check_endpoint(
                             organizations=orgs,
                         )
                     )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Session check access cookie ignored: %s", type(exc).__name__)
 
     if refresh_token_cookie:
         try:

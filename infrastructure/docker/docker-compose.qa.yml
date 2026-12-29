@@ -108,3 +108,5 @@ volumes:
     name: socionai_qa_redis_data
   minio_data:
     name: socionai_qa_minio_data
+  beat_data:
+    name: socionai_qa_beat_data

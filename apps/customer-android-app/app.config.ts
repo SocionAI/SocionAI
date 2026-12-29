@@ -6,10 +6,12 @@ export default {
   slug: "customer-android-app",
   scheme: "socionai-customer",
   version: "1.0.0",
+  icon: "./assets/icon.png",
+  splash: { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#0F172A" },
   plugins: ["expo-notifications"],
   android: {
     package: "com.socionai.customer",
-    adaptiveIcon: { backgroundColor: "#4F46E5" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#4F46E5" },
     permissions: [
       "android.permission.CAMERA",
       "android.permission.READ_MEDIA_IMAGES",

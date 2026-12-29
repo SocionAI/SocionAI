@@ -6,10 +6,12 @@ export default {
   slug: "partner-android-app",
   scheme: "socionai-partner",
   version: "1.0.0",
+  icon: "./assets/icon.png",
+  splash: { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#0F172A" },
   plugins: ["expo-notifications"],
   android: {
     package: "com.socionai.partner",
-    adaptiveIcon: { backgroundColor: "#0F766E" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#0F766E" },
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.CAMERA",

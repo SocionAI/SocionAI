@@ -8,6 +8,8 @@ export default {
   slug: "partner-ios-app",
   scheme: "socionai-partner",
   version: "1.0.0",
+  icon: "./assets/icon.png",
+  splash: { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#0F172A" },
   plugins: ["expo-notifications"],
   ios: {
     bundleIdentifier: "com.socionai.partner",

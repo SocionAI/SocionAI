@@ -166,3 +166,5 @@ volumes:
     name: socionai_prod_redis_data
   minio_data:
     name: socionai_prod_minio_data
+  beat_data:
+    name: socionai_prod_beat_data

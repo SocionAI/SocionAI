@@ -126,13 +126,17 @@ def _secret_str(value: Any) -> str:
     return str(value or "").strip()
 
 
+_SEEN_WEBHOOK_SIGNATURES: dict[str, int] = {}
+_MAX_SEEN_WEBHOOK_SIGNATURES = 10_000
+
+
 def verify_url_threat_webhook_signature(
     *,
     raw_body: bytes,
     signature_header: str | None,
     timestamp_header: str | None,
 ) -> None:
-    """Verifies HMAC-SHA256 signature and 5-minute replay window for inbound SOAR webhooks."""
+    """Verifies HMAC-SHA256 signature, 5-minute window, and replay dedup for inbound SOAR webhooks."""
     settings = get_settings()
     secret = _secret_str(getattr(settings, "URL_THREAT_WEBHOOK_SECRET", ""))
     if not secret:
@@ -148,7 +152,9 @@ def verify_url_threat_webhook_signature(
     except ValueError as exc:
         raise ValidationException("Invalid webhook timestamp header.") from exc
 
-    if abs(int(time.time()) - ts) > settings.WEBHOOK_REPLAY_WINDOW_SECONDS:
+    now_ts = int(time.time())
+    window = settings.WEBHOOK_REPLAY_WINDOW_SECONDS
+    if abs(now_ts - ts) > window:
         raise ValidationException("Webhook timestamp outside allowed replay window.")
 
     signed_payload = f"{ts}.".encode() + raw_body
@@ -156,6 +162,17 @@ def verify_url_threat_webhook_signature(
     provided = signature_header.removeprefix("sha256=").strip()
     if not hmac.compare_digest(expected, provided):
         raise ValidationException("Invalid webhook HMAC signature.")
+
+    replay_key = hashlib.sha256(f"{ts}:{provided}".encode("utf-8")).hexdigest()
+    expired = [k for k, exp in _SEEN_WEBHOOK_SIGNATURES.items() if exp < now_ts]
+    for k in expired:
+        _SEEN_WEBHOOK_SIGNATURES.pop(k, None)
+    if replay_key in _SEEN_WEBHOOK_SIGNATURES:
+        raise ValidationException("Duplicate webhook delivery rejected (replay detected).")
+    if len(_SEEN_WEBHOOK_SIGNATURES) >= _MAX_SEEN_WEBHOOK_SIGNATURES:
+        oldest_key = min(_SEEN_WEBHOOK_SIGNATURES, key=_SEEN_WEBHOOK_SIGNATURES.get)
+        _SEEN_WEBHOOK_SIGNATURES.pop(oldest_key, None)
+    _SEEN_WEBHOOK_SIGNATURES[replay_key] = now_ts + window
 
 
 def _compute_heuristic_signals(url: str, redirect_chain: list[dict[str, Any]]) -> dict[str, Any]:

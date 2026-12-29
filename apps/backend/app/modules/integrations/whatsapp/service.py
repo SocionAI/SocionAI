@@ -61,6 +61,12 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 from app.modules.integrations.whatsapp.adapter import WhatsAppBusinessAdapter
+from app.modules.integrations.whatsapp.bulk_helpers import (
+    build_csv_bytes,
+    build_official_groups_eligibility,
+    parse_campaign_recipients,
+    validate_campaign_pacing,
+)
 from app.modules.integrations.whatsapp.client import WhatsAppProviderException
 from app.modules.integrations.whatsapp.models import (
     WhatsAppAccount,
@@ -111,12 +117,6 @@ from app.modules.integrations.whatsapp.schemas import (
     WhatsAppSendMessageRequestDTO,
     WhatsAppTemplateCreateRequestDTO,
     WhatsAppWalletTopUpRequestDTO,
-)
-from app.modules.integrations.whatsapp.bulk_helpers import (
-    build_csv_bytes,
-    build_official_groups_eligibility,
-    parse_campaign_recipients,
-    validate_campaign_pacing,
 )
 from app.modules.integrations.whatsapp.validators import (
     WHATSAPP_DEFAULT_SCOPES,

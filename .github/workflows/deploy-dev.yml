@@ -78,8 +78,6 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 12.25.1
 
       - name: Build & verify web portals for DEV
         if: vars.DEV_API_URL != ''

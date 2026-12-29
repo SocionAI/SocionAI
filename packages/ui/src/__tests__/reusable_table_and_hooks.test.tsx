@@ -370,7 +370,9 @@ describe("@socion/ui reusable query, table, filter, loading, and form primitives
 
     const trigger = getByTestId(container, "channel-multiselect").querySelector("button")!;
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    clickElement(trigger);
+    act(() => {
+      clickElement(trigger);
+    });
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
     const listbox = container.querySelector('[role="listbox"]')!;
@@ -383,13 +385,19 @@ describe("@socion/ui reusable query, table, filter, loading, and form primitives
     // Multi-select: pick two values and confirm onChange receives both.
     const optionButtons = Array.from(listbox.querySelectorAll<HTMLButtonElement>("li button"));
     expect(optionButtons.length).toBe(3);
-    clickElement(optionButtons[0]!);
+    act(() => {
+      clickElement(optionButtons[0]!);
+    });
     expect(onChange).toHaveBeenLastCalledWith(["facebook"]);
-    clickElement(optionButtons[2]!);
+    act(() => {
+      clickElement(optionButtons[2]!);
+    });
 
     // Search filters the option list.
     const search = listbox.querySelector<HTMLInputElement>('input[type="search"]')!;
-    setInputValue(search, "linked");
+    act(() => {
+      setInputValue(search, "linked");
+    });
     const filteredOptions = listbox.querySelectorAll('[role="option"]');
     expect(filteredOptions.length).toBe(1);
     expect(filteredOptions[0]!.textContent).toContain("LinkedIn");

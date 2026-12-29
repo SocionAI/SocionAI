@@ -135,3 +135,30 @@ async def test_p0_006_tiktok_rejects_cross_tenant_s3_key_and_ssrf_url() -> None:
     )
     with pytest.raises(SSRFBlockedException):
         await tiktok_service.create_tiktok_video(db, dto=ssrf_dto, tenant_context=tenant_ctx)
+
+
+def test_url_threat_webhook_rejects_duplicate_replay(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.platform_ops import url_threat_service
+
+    secret = "whsec_soar_replay_test_secret_12345"
+    monkeypatch.setattr(
+        url_threat_service,
+        "get_settings",
+        lambda: SimpleNamespace(
+            ENVIRONMENT="production",
+            URL_THREAT_WEBHOOK_SECRET=secret,
+            WEBHOOK_REPLAY_WINDOW_SECONDS=300,
+        ),
+    )
+    url_threat_service._SEEN_WEBHOOK_SIGNATURES.clear()
+    ts = str(int(time.time()))
+    body = b'{"url":"https://suspicious.example.test/login"}'
+    sig = hmac.new(secret.encode("utf-8"), f"{ts}.".encode("utf-8") + body, hashlib.sha256).hexdigest()
+
+    url_threat_service.verify_url_threat_webhook_signature(
+        raw_body=body, signature_header=f"sha256={sig}", timestamp_header=ts
+    )
+    with pytest.raises(ValidationException, match="Duplicate webhook delivery"):
+        url_threat_service.verify_url_threat_webhook_signature(
+            raw_body=body, signature_header=f"sha256={sig}", timestamp_header=ts
+        )

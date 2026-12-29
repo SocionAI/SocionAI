@@ -245,7 +245,9 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.backend
     container_name: marketing_platform_beat
     restart: unless-stopped
-    command: celery -A app.core.celery_app beat -l info -s /tmp/celerybeat-schedule --pidfile=/tmp/celerybeat.pid
+    command: celery -A app.core.celery_app beat -l info -s /var/lib/celerybeat/celerybeat-schedule --pidfile=/tmp/celerybeat.pid
+    volumes:
+      - beat_data:/var/lib/celerybeat
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
@@ -439,3 +441,5 @@ volumes:
     name: marketing_platform_redis_data
   minio_data:
     name: marketing_platform_minio_data
+  beat_data:
+    name: marketing_platform_beat_data

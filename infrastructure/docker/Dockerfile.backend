@@ -49,9 +49,9 @@ RUN groupadd -g 10001 appuser && \
 
 COPY --from=builder /usr/local/lib/python3.15/site-packages /usr/local/lib/python3.15/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
-COPY apps/backend /app/apps/backend
+COPY --chown=appuser:appuser apps/backend /app/apps/backend
 
-RUN chown -R appuser:appuser /app
+RUN mkdir -p /var/lib/celerybeat && chown appuser:appuser /var/lib/celerybeat
 
 USER appuser
 
