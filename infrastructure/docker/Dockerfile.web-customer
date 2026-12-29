@@ -37,6 +37,7 @@ ENV NODE_ENV=production
 COPY --from=installer /app/ .
 COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
 COPY --from=pruner /app/out/full/ .
+COPY --from=pruner /app/tests/unit/browser-session-contract.ts ./tests/unit/browser-session-contract.ts
 RUN pnpm --filter customer-portal build
 
 # ── Stage 4: Production Runner ────────────────────────────────────────────────

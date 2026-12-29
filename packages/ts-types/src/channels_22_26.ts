@@ -559,6 +559,7 @@ export interface WhatsAppContact {
   opt_in_source?: string | null;
   opt_in_at?: string | null;
   opt_out_at?: string | null;
+  opt_out_reason?: string | null;
   marketing_cooldown_until?: string | null;
   last_inbound_at?: string | null;
   last_outbound_at?: string | null;
@@ -625,6 +626,16 @@ export interface WhatsAppCampaign {
   name: string;
   status: string;
   scheduled_for?: string | null;
+  timezone_name?: string;
+  min_delay_seconds?: number;
+  max_delay_seconds?: number;
+  batch_size?: number;
+  batch_break_seconds?: number;
+  daily_send_cap?: number | null;
+  warmup_enabled?: boolean;
+  auto_pause_on_quality_drop?: boolean;
+  rotation_phone_ids_json?: string[];
+  paused_reason?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
   total_recipients: number;
@@ -701,6 +712,143 @@ export interface WhatsAppStatusSummary {
   unread_notifications_count: number;
   wallet_available_usd: string;
   latest_connection_status?: string | null;
+  official_groups_api_enabled?: boolean;
+}
+
+export interface WhatsAppCampaignRecipientInput {
+  phone_e164: string;
+  profile_name?: string | null;
+  variables: Record<string, string>;
+}
+
+export interface WhatsAppCampaignParseRecipientsResponse {
+  headers: string[];
+  total_rows: number;
+  valid_count: number;
+  invalid_count: number;
+  duplicate_count: number;
+  rows: WhatsAppCampaignRecipientInput[];
+  sample_errors: string[];
+}
+
+export interface WhatsAppCampaignFunnel {
+  campaign_id: string;
+  campaign_name: string;
+  status: string;
+  total_recipients: number;
+  pending_count: number;
+  sent_count: number;
+  delivered_count: number;
+  read_count: number;
+  replied_count: number;
+  failed_count: number;
+  suppressed_131049_count: number;
+  opt_out_skipped_count: number;
+  delivery_rate_pct: number;
+  read_rate_pct: number;
+  reply_rate_pct: number;
+  failure_rate_pct: number;
+}
+
+export interface WhatsAppCampaignRecipient {
+  id: string;
+  campaign_db_id: string;
+  contact_db_id: string;
+  message_db_id?: string | null;
+  recipient_phone_e164: string;
+  status: string;
+  error_code?: string | null;
+  retry_count: number;
+  resolved_vars_json: Record<string, unknown>;
+}
+
+export interface WhatsAppGroupsEligibility {
+  feature_flag: string;
+  enabled: boolean;
+  eligible_account_type: string;
+  join_model: string;
+  max_participants_per_group: number;
+  max_groups_per_phone: number;
+  required_webhook_fields: string[];
+  required_permissions: string[];
+  unsupported_features: string[];
+  consumer_group_scraping_allowed: boolean;
+  policy_note: string;
+}
+
+export interface WhatsAppPhoneAiConfig {
+  phone_db_id: string;
+  display_phone_number: string;
+  ai_auto_reply_enabled: boolean;
+  ai_mode: "DRAFT_ONLY" | "AUTONOMOUS";
+  ai_knowledge_base_id?: string | null;
+  ai_confidence_threshold: number;
+  ai_handoff_keywords_json: string[];
+}
+
+export interface WhatsAppPhoneAiTestResponse {
+  phone_db_id: string;
+  ai_mode: string;
+  confidence_score: number;
+  handoff_required: boolean;
+  handoff_reason?: string | null;
+  auto_send_allowed: boolean;
+  suggested_reply: string;
+  citations: Array<Record<string, unknown>>;
+}
+
+export interface WhatsAppDripSequence {
+  id: string;
+  organization_id: string;
+  whatsapp_phone_db_id: string;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+  stop_on_reply: boolean;
+  stop_on_opt_out: boolean;
+  steps_json: Array<{
+    step_order: number;
+    delay_hours: number;
+    template_db_id: string;
+    variables_payload?: Record<string, unknown>;
+  }>;
+  total_enrolled: number;
+  total_completed: number;
+  total_exited_reply: number;
+  total_exited_opt_out: number;
+  created_at: string;
+}
+
+export interface WhatsAppDripExecuteSummary {
+  processed: number;
+  sent: number;
+  completed: number;
+  exited_reply: number;
+  exited_opt_out: number;
+  failed: number;
+}
+
+export interface WhatsAppLeadRadarItem {
+  conversation_id: string;
+  contact_id: string;
+  phone_e164: string;
+  profile_name?: string | null;
+  whatsapp_phone_db_id: string;
+  last_activity_at: string;
+  idle_hours: number;
+  urgency: "WARM" | "COOLING" | "COLD";
+  window_24h_open: boolean;
+  recommended_action: "FREEFORM_NUDGE" | "APPROVED_TEMPLATE";
+  opt_in_status: string;
+}
+
+export interface WhatsAppLeadRadarResponse {
+  idle_hours_threshold: number;
+  total_cold_chats: number;
+  warm_count: number;
+  cooling_count: number;
+  cold_count: number;
+  items: WhatsAppLeadRadarItem[];
 }
 
 // ── Google Ads (Prompt 25) ──

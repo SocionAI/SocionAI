@@ -205,6 +205,7 @@ class Settings(BaseSettings):
     WHATSAPP_DEFAULT_SYNC_INTERVAL_SECONDS: int = 300
     WHATSAPP_ENABLE_PREPAID_WALLET: bool = True
     WHATSAPP_DEFAULT_DAILY_TIER_LIMIT: int = 250
+    WHATSAPP_OFFICIAL_GROUPS_API_ENABLED: bool = False
 
     # Google Ads API Integration Settings
     GOOGLE_ADS_API_VERSION: str = "v26"

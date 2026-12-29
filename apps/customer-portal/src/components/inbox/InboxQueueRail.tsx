@@ -41,6 +41,7 @@ export interface InboxQueueRailProps {
   unreadTotal: number;
   selectedConversationId: string | null;
   onSelectConversation: (id: string) => void;
+  onTogglePin?: (conversationId: string, nextPinned: boolean) => void;
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -88,6 +89,7 @@ export function InboxQueueRail({
   unreadTotal,
   selectedConversationId,
   onSelectConversation,
+  onTogglePin,
 }: InboxQueueRailProps): React.ReactElement {
   const [newViewName, setNewViewName] = React.useState("");
 
@@ -275,6 +277,35 @@ export function InboxQueueRail({
                     {PLATFORM_LABELS[conv.platform] || conv.platform}
                   </span>
                   <div className="flex items-center gap-1">
+                    {conv.is_pinned && (
+                      <span
+                        title="Pinned priority chat"
+                        className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-extrabold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                      >
+                        PIN
+                      </span>
+                    )}
+                    {onTogglePin && (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={conv.is_pinned ? "Unpin conversation" : "Pin conversation"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTogglePin(conv.id, !conv.is_pinned);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onTogglePin(conv.id, !conv.is_pinned);
+                          }
+                        }}
+                        className="rounded px-1 py-0.5 text-[10px] font-bold opacity-60 hover:bg-[var(--brand-ink)]/10 hover:opacity-100"
+                      >
+                        {conv.is_pinned ? "Unpin" : "Pin"}
+                      </span>
+                    )}
                     {conv.star_rating ? (
                       <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                         {conv.star_rating}★

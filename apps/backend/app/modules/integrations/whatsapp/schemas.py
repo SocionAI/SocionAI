@@ -133,14 +133,92 @@ class WhatsAppConversationStatusUpdateDTO(BaseModel):
     mark_read: bool = False
 
 
+class WhatsAppCampaignRecipientInputDTO(BaseModel):
+    phone_e164: str = Field(min_length=7, max_length=32)
+    profile_name: str | None = Field(default=None, max_length=255)
+    variables: dict[str, Any] = Field(default_factory=dict)
+
+
+class WhatsAppCampaignParseRecipientsRequestDTO(BaseModel):
+    source_format: str = Field(default="PASTE", pattern="^(CSV|XLSX|PASTE)$")
+    content_text: str | None = Field(default=None, max_length=5_000_000)
+    content_base64: str | None = Field(default=None, max_length=7_000_000)
+    phone_column: str | None = Field(default=None, max_length=128)
+    name_column: str | None = Field(default=None, max_length=128)
+
+
+class WhatsAppCampaignParseRecipientsResponseDTO(BaseModel):
+    headers: list[str]
+    total_rows: int
+    valid_count: int
+    invalid_count: int
+    duplicate_count: int
+    rows: list[WhatsAppCampaignRecipientInputDTO]
+    sample_errors: list[str]
+
+
+class WhatsAppCampaignPauseRequestDTO(BaseModel):
+    reason: str | None = Field(default="Manual operator pause", max_length=255)
+
+
+class WhatsAppContactOptStatusUpdateDTO(BaseModel):
+    opt_in_status: str = Field(pattern="^(OPTED_IN|OPTED_OUT|PENDING|UNKNOWN)$")
+    reason: str = Field(default="MANUAL_OPERATOR_UPDATE", min_length=2, max_length=255)
+
+
+class WhatsAppCampaignFunnelDTO(BaseModel):
+    campaign_id: uuid.UUID
+    campaign_name: str
+    status: str
+    total_recipients: int
+    pending_count: int
+    sent_count: int
+    delivered_count: int
+    read_count: int
+    replied_count: int
+    failed_count: int
+    suppressed_131049_count: int
+    opt_out_skipped_count: int
+    delivery_rate_pct: float
+    read_rate_pct: float
+    reply_rate_pct: float
+    failure_rate_pct: float
+
+
+class WhatsAppGroupsEligibilityDTO(BaseModel):
+    feature_flag: str = "WHATSAPP_OFFICIAL_GROUPS_API_ENABLED"
+    enabled: bool
+    eligible_account_type: str = "Official Business Account (OBA) on Cloud API"
+    join_model: str = "INVITE_ONLY_LINK"
+    max_participants_per_group: int = 8
+    max_groups_per_phone: int = 10000
+    required_webhook_fields: list[str]
+    required_permissions: list[str]
+    unsupported_features: list[str]
+    consumer_group_scraping_allowed: bool = False
+    policy_note: str
+
+
 class WhatsAppCampaignCreateRequestDTO(BaseModel):
     whatsapp_phone_db_id: uuid.UUID
     template_db_id: uuid.UUID
     name: str = Field(min_length=2, max_length=255)
-    recipient_contact_ids: list[uuid.UUID] = Field(min_length=1, max_length=5000)
+    recipient_contact_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5000)
+    recipient_rows: list[WhatsAppCampaignRecipientInputDTO] = Field(
+        default_factory=list, max_length=5000
+    )
     variables_payload: dict[str, Any] = Field(default_factory=dict)
     business_id: uuid.UUID | None = None
     scheduled_for: datetime | None = None
+    timezone_name: str = Field(default="UTC", min_length=1, max_length=64)
+    min_delay_seconds: int = Field(default=0, ge=0, le=300)
+    max_delay_seconds: int = Field(default=0, ge=0, le=600)
+    batch_size: int = Field(default=50, ge=1, le=500)
+    batch_break_seconds: int = Field(default=0, ge=0, le=3600)
+    daily_send_cap: int | None = Field(default=None, ge=1, le=100000)
+    warmup_enabled: bool = False
+    auto_pause_on_quality_drop: bool = True
+    rotation_phone_ids: list[uuid.UUID] = Field(default_factory=list, max_length=25)
     dispatch_immediately: bool = False
 
 
@@ -380,6 +458,16 @@ class WhatsAppCampaignResponseDTO(BaseModel):
     name: str
     status: str
     scheduled_for: datetime | None = None
+    timezone_name: str = "UTC"
+    min_delay_seconds: int = 0
+    max_delay_seconds: int = 0
+    batch_size: int = 50
+    batch_break_seconds: int = 0
+    daily_send_cap: int | None = None
+    warmup_enabled: bool = False
+    auto_pause_on_quality_drop: bool = True
+    rotation_phone_ids_json: list[str] = Field(default_factory=list)
+    paused_reason: str | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
     total_recipients: int
@@ -499,3 +587,4 @@ class WhatsAppStatusResponseDTO(BaseModel):
     unread_notifications_count: int
     wallet_available_usd: Decimal
     latest_connection_status: str | None = None
+    official_groups_api_enabled: bool = False

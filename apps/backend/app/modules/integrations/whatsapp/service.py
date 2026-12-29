@@ -96,15 +96,27 @@ from app.modules.integrations.whatsapp.schemas import (
     WhatsAppAnalyticsQueryRequestDTO,
     WhatsAppBusinessProfileUpdateRequestDTO,
     WhatsAppCampaignCreateRequestDTO,
+    WhatsAppCampaignFunnelDTO,
+    WhatsAppCampaignParseRecipientsRequestDTO,
+    WhatsAppCampaignParseRecipientsResponseDTO,
+    WhatsAppCampaignPauseRequestDTO,
+    WhatsAppContactOptStatusUpdateDTO,
     WhatsAppContactUpsertRequestDTO,
     WhatsAppConversationStatusUpdateDTO,
     WhatsAppEmbeddedSignupCompleteRequestDTO,
+    WhatsAppGroupsEligibilityDTO,
     WhatsAppMappingCreateRequestDTO,
     WhatsAppMediaPresignRequestDTO,
     WhatsAppPhoneRegisterRequestDTO,
     WhatsAppSendMessageRequestDTO,
     WhatsAppTemplateCreateRequestDTO,
     WhatsAppWalletTopUpRequestDTO,
+)
+from app.modules.integrations.whatsapp.bulk_helpers import (
+    build_csv_bytes,
+    build_official_groups_eligibility,
+    parse_campaign_recipients,
+    validate_campaign_pacing,
 )
 from app.modules.integrations.whatsapp.validators import (
     WHATSAPP_DEFAULT_SCOPES,
@@ -2096,21 +2108,87 @@ async def create_campaign(
             f"Campaign template '{tpl.name}' must have Meta status APPROVED before launch."
         )
 
-    contacts = list(
-        (
-            await db.execute(
-                select(WhatsAppContact).where(
-                    WhatsAppContact.organization_id == org_id,
-                    WhatsAppContact.id.in_(list(dict.fromkeys(dto.recipient_contact_ids))),
-                    WhatsAppContact.is_deleted.is_(False),
+    validate_campaign_pacing(dto.min_delay_seconds, dto.max_delay_seconds)
+    contacts_by_id: dict[uuid.UUID, WhatsAppContact] = {}
+    recipient_vars_by_contact_id: dict[uuid.UUID, dict[str, Any]] = {}
+
+    if dto.recipient_contact_ids:
+        existing_contacts = list(
+            (
+                await db.execute(
+                    select(WhatsAppContact).where(
+                        WhatsAppContact.organization_id == org_id,
+                        WhatsAppContact.id.in_(list(dict.fromkeys(dto.recipient_contact_ids))),
+                        WhatsAppContact.is_deleted.is_(False),
+                    )
                 )
             )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
+        for c in existing_contacts:
+            contacts_by_id[c.id] = c
+            recipient_vars_by_contact_id[c.id] = {
+                **dict(dto.variables_payload),
+                **({"name": c.profile_name} if c.profile_name else {}),
+            }
+
+    if dto.recipient_rows:
+        for row_in in dto.recipient_rows:
+            norm_phone = normalize_e164_phone(row_in.phone_e164)
+            contact = (
+                await db.execute(
+                    select(WhatsAppContact).where(
+                        WhatsAppContact.organization_id == org_id,
+                        WhatsAppContact.phone_e164 == norm_phone,
+                        WhatsAppContact.is_deleted.is_(False),
+                    )
+                )
+            ).scalar_one_or_none()
+            if contact is None:
+                contact = WhatsAppContact(
+                    id=uuid.uuid4(),
+                    organization_id=org_id,
+                    business_id=dto.business_id,
+                    phone_e164=norm_phone,
+                    wa_id=norm_phone.lstrip("+"),
+                    profile_name=row_in.profile_name,
+                    opt_in_status=WhatsAppOptInStatus.OPTED_IN.value,
+                    opt_in_source="BULK_CAMPAIGN_IMPORT",
+                    opt_in_at=datetime.now(timezone.utc),
+                    tags_json=["bulk-import"],
+                )
+                db.add(contact)
+                await db.flush()
+            elif row_in.profile_name and not contact.profile_name:
+                contact.profile_name = row_in.profile_name
+            contacts_by_id[contact.id] = contact
+            merged_vars = dict(dto.variables_payload)
+            if contact.profile_name:
+                merged_vars.setdefault("name", contact.profile_name)
+            merged_vars.update(dict(row_in.variables or {}))
+            recipient_vars_by_contact_id[contact.id] = merged_vars
+
+    contacts = list(contacts_by_id.values())
     if not contacts:
-        raise ValidationException("No valid contacts found for campaign recipients.")
+        raise ValidationException("No valid contacts or recipient rows provided for campaign.")
+
+    valid_rotation_ids: list[str] = []
+    if dto.rotation_phone_ids:
+        rot_phones = list(
+            (
+                await db.execute(
+                    select(WhatsAppPhoneNumber.id).where(
+                        WhatsAppPhoneNumber.organization_id == org_id,
+                        WhatsAppPhoneNumber.id.in_(list(dict.fromkeys(dto.rotation_phone_ids))),
+                        WhatsAppPhoneNumber.is_deleted.is_(False),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        valid_rotation_ids = [str(pid) for pid in rot_phones]
 
     init_status = (
         WhatsAppCampaignStatus.SCHEDULED.value
@@ -2128,6 +2206,15 @@ async def create_campaign(
         status=init_status,
         scheduled_for=dto.scheduled_for
         or (datetime.now(timezone.utc) if dto.dispatch_immediately else None),
+        timezone_name=(dto.timezone_name or "UTC").strip()[:64],
+        min_delay_seconds=dto.min_delay_seconds,
+        max_delay_seconds=dto.max_delay_seconds,
+        batch_size=dto.batch_size,
+        batch_break_seconds=dto.batch_break_seconds,
+        daily_send_cap=dto.daily_send_cap,
+        warmup_enabled=dto.warmup_enabled,
+        auto_pause_on_quality_drop=dto.auto_pause_on_quality_drop,
+        rotation_phone_ids_json=valid_rotation_ids,
         variables_payload_json=dict(dto.variables_payload),
         total_recipients=len(contacts),
         idempotency_key=idempotency_key,
@@ -2154,7 +2241,9 @@ async def create_campaign(
                 contact_db_id=c.id,
                 recipient_phone_e164=c.phone_e164,
                 status=recip_status,
-                resolved_vars_json=dict(dto.variables_payload),
+                resolved_vars_json=recipient_vars_by_contact_id.get(
+                    c.id, dict(dto.variables_payload)
+                ),
             )
         )
     camp.opt_out_skipped_count = skipped
@@ -2184,10 +2273,35 @@ async def dispatch_campaign(
     ).scalar_one_or_none()
     if camp is None:
         raise ResourceNotFoundException("WhatsAppCampaign", str(campaign_id))
+    if camp.status == WhatsAppCampaignStatus.CANCELLED.value:
+        raise ConflictException("Cancelled campaign cannot be dispatched.")
+    if camp.status == WhatsAppCampaignStatus.PAUSED.value:
+        raise ConflictException("Paused campaign must be resumed before dispatch.")
+
+    # Auto-pause guard when primary sender quality drops to RED
+    primary_phone = (
+        await db.execute(
+            select(WhatsAppPhoneNumber).where(
+                WhatsAppPhoneNumber.id == camp.whatsapp_phone_db_id,
+                WhatsAppPhoneNumber.organization_id == org_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if (
+        camp.auto_pause_on_quality_drop
+        and primary_phone is not None
+        and str(primary_phone.quality_rating or "").upper() == "RED"
+    ):
+        camp.status = WhatsAppCampaignStatus.PAUSED.value
+        camp.paused_reason = "AUTO_PAUSED_QUALITY_RATING_RED"
+        await db.commit()
+        await db.refresh(camp)
+        return camp
 
     now = datetime.now(timezone.utc)
     camp.status = WhatsAppCampaignStatus.DISPATCHING.value
     camp.started_at = camp.started_at or now
+    camp.paused_reason = None
     recipients = list(
         (
             await db.execute(
@@ -2201,9 +2315,25 @@ async def dispatch_campaign(
         .scalars()
         .all()
     )
-    for rec in recipients:
+
+    sender_pool: list[uuid.UUID] = [camp.whatsapp_phone_db_id]
+    for raw_pid in camp.rotation_phone_ids_json or []:
+        try:
+            pid = uuid.UUID(str(raw_pid))
+            if pid not in sender_pool:
+                sender_pool.append(pid)
+        except ValueError:
+            continue
+
+    dispatched_this_run = 0
+    cap_hit = False
+    for idx, rec in enumerate(recipients):
+        if camp.daily_send_cap is not None and (camp.sent_count >= camp.daily_send_cap):
+            cap_hit = True
+            break
+        selected_phone_id = sender_pool[idx % len(sender_pool)]
         send_dto = WhatsAppSendMessageRequestDTO(
-            whatsapp_phone_db_id=camp.whatsapp_phone_db_id,
+            whatsapp_phone_db_id=selected_phone_id,
             to_phone_e164=rec.recipient_phone_e164,
             message_type="template",
             template_id=camp.template_db_id,
@@ -2221,6 +2351,7 @@ async def dispatch_campaign(
             rec.message_db_id = msg.id
             rec.status = WhatsAppRecipientStatus.DISPATCHED.value
             camp.sent_count += 1
+            dispatched_this_run += 1
         except BasePlatformException as exc:
             err_code = str(getattr(exc, "wa_error_code", None) or exc.code)
             rec.error_code = err_code
@@ -2234,15 +2365,327 @@ async def dispatch_campaign(
                 rec.status = WhatsAppRecipientStatus.FAILED.value
                 camp.failed_count += 1
 
-    camp.completed_at = datetime.now(timezone.utc)
-    camp.status = (
-        WhatsAppCampaignStatus.PARTIAL_FAILURE.value
-        if camp.failed_count > 0
-        else WhatsAppCampaignStatus.COMPLETED.value
-    )
+    if cap_hit:
+        camp.status = WhatsAppCampaignStatus.PAUSED.value
+        camp.paused_reason = f"DAILY_SEND_CAP_REACHED ({camp.daily_send_cap})"
+    else:
+        camp.completed_at = datetime.now(timezone.utc)
+        camp.status = (
+            WhatsAppCampaignStatus.PARTIAL_FAILURE.value
+            if camp.failed_count > 0
+            else WhatsAppCampaignStatus.COMPLETED.value
+        )
     await db.commit()
     await db.refresh(camp)
     return camp
+
+
+async def pause_campaign(
+    db: AsyncSession,
+    *,
+    campaign_id: uuid.UUID,
+    dto: WhatsAppCampaignPauseRequestDTO,
+    tenant_context: TenantContext,
+) -> WhatsAppCampaign:
+    if not tenant_context.has_permission(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value)
+    camp = (
+        await db.execute(
+            select(WhatsAppCampaign).where(
+                WhatsAppCampaign.id == campaign_id,
+                WhatsAppCampaign.organization_id == tenant_context.organization.id,
+                WhatsAppCampaign.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if camp is None:
+        raise ResourceNotFoundException("WhatsAppCampaign", str(campaign_id))
+    if camp.status in {
+        WhatsAppCampaignStatus.COMPLETED.value,
+        WhatsAppCampaignStatus.CANCELLED.value,
+    }:
+        raise ConflictException(f"Cannot pause campaign in status '{camp.status}'.")
+    camp.status = WhatsAppCampaignStatus.PAUSED.value
+    camp.paused_reason = (dto.reason or "Manual operator pause").strip()[:255]
+    await db.commit()
+    await db.refresh(camp)
+    return camp
+
+
+async def resume_campaign(
+    db: AsyncSession,
+    *,
+    campaign_id: uuid.UUID,
+    tenant_context: TenantContext,
+) -> WhatsAppCampaign:
+    if not tenant_context.has_permission(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value)
+    camp = (
+        await db.execute(
+            select(WhatsAppCampaign).where(
+                WhatsAppCampaign.id == campaign_id,
+                WhatsAppCampaign.organization_id == tenant_context.organization.id,
+                WhatsAppCampaign.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if camp is None:
+        raise ResourceNotFoundException("WhatsAppCampaign", str(campaign_id))
+    if camp.status != WhatsAppCampaignStatus.PAUSED.value:
+        raise ConflictException(f"Only PAUSED campaigns can be resumed (got '{camp.status}').")
+    camp.status = WhatsAppCampaignStatus.SCHEDULED.value
+    camp.paused_reason = None
+    await db.commit()
+    await db.refresh(camp)
+    return camp
+
+
+async def cancel_campaign(
+    db: AsyncSession,
+    *,
+    campaign_id: uuid.UUID,
+    tenant_context: TenantContext,
+) -> WhatsAppCampaign:
+    if not tenant_context.has_permission(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_CAMPAIGNS_MANAGE.value)
+    camp = (
+        await db.execute(
+            select(WhatsAppCampaign).where(
+                WhatsAppCampaign.id == campaign_id,
+                WhatsAppCampaign.organization_id == tenant_context.organization.id,
+                WhatsAppCampaign.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if camp is None:
+        raise ResourceNotFoundException("WhatsAppCampaign", str(campaign_id))
+    if camp.status == WhatsAppCampaignStatus.COMPLETED.value:
+        raise ConflictException("Completed campaign cannot be cancelled.")
+    camp.status = WhatsAppCampaignStatus.CANCELLED.value
+    camp.paused_reason = "CANCELLED_BY_OPERATOR"
+    await db.commit()
+    await db.refresh(camp)
+    return camp
+
+
+async def get_campaign_funnel(
+    db: AsyncSession,
+    *,
+    campaign_id: uuid.UUID,
+    tenant_context: TenantContext,
+) -> WhatsAppCampaignFunnelDTO:
+    if not tenant_context.has_permission(Permission.WHATSAPP_VIEW.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_VIEW.value)
+    org_id = tenant_context.organization.id
+    camp = (
+        await db.execute(
+            select(WhatsAppCampaign).where(
+                WhatsAppCampaign.id == campaign_id,
+                WhatsAppCampaign.organization_id == org_id,
+                WhatsAppCampaign.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if camp is None:
+        raise ResourceNotFoundException("WhatsAppCampaign", str(campaign_id))
+
+    recipients = list(
+        (
+            await db.execute(
+                select(WhatsAppCampaignRecipient).where(
+                    WhatsAppCampaignRecipient.organization_id == org_id,
+                    WhatsAppCampaignRecipient.campaign_db_id == campaign_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    pending_count = sum(1 for r in recipients if r.status == WhatsAppRecipientStatus.PENDING.value)
+    sent_count = max(
+        camp.sent_count,
+        sum(
+            1
+            for r in recipients
+            if r.status
+            in {
+                WhatsAppRecipientStatus.DISPATCHED.value,
+                WhatsAppRecipientStatus.DELIVERED.value,
+                WhatsAppRecipientStatus.READ.value,
+            }
+        ),
+    )
+    delivered_count = max(
+        camp.delivered_count,
+        sum(
+            1
+            for r in recipients
+            if r.status
+            in {WhatsAppRecipientStatus.DELIVERED.value, WhatsAppRecipientStatus.READ.value}
+        ),
+    )
+    read_count = max(
+        camp.read_count,
+        sum(1 for r in recipients if r.status == WhatsAppRecipientStatus.READ.value),
+    )
+    failed_count = max(
+        camp.failed_count,
+        sum(1 for r in recipients if r.status == WhatsAppRecipientStatus.FAILED.value),
+    )
+    # Count distinct contacts who sent an inbound message after campaign started
+    replied_count = 0
+    if camp.started_at and recipients:
+        contact_ids = [r.contact_db_id for r in recipients]
+        replied_count = int(
+            (
+                await db.execute(
+                    select(func.count(func.distinct(WhatsAppMessage.contact_db_id))).where(
+                        WhatsAppMessage.organization_id == org_id,
+                        WhatsAppMessage.contact_db_id.in_(contact_ids),
+                        WhatsAppMessage.direction == WhatsAppMessageDirection.INBOUND.value,
+                        WhatsAppMessage.created_at >= camp.started_at,
+                    )
+                )
+            ).scalar_one()
+            or 0
+        )
+
+    denom = max(sent_count, 1)
+    return WhatsAppCampaignFunnelDTO(
+        campaign_id=camp.id,
+        campaign_name=camp.name,
+        status=camp.status,
+        total_recipients=camp.total_recipients,
+        pending_count=pending_count,
+        sent_count=sent_count,
+        delivered_count=delivered_count,
+        read_count=read_count,
+        replied_count=replied_count,
+        failed_count=failed_count,
+        suppressed_131049_count=camp.suppressed_131049_count,
+        opt_out_skipped_count=camp.opt_out_skipped_count,
+        delivery_rate_pct=round((delivered_count / denom) * 100, 1) if sent_count else 0.0,
+        read_rate_pct=round((read_count / denom) * 100, 1) if sent_count else 0.0,
+        reply_rate_pct=round((replied_count / denom) * 100, 1) if sent_count else 0.0,
+        failure_rate_pct=round((failed_count / max(camp.total_recipients, 1)) * 100, 1)
+        if camp.total_recipients
+        else 0.0,
+    )
+
+
+async def export_campaign_recipients_csv(
+    db: AsyncSession,
+    *,
+    campaign_id: uuid.UUID,
+    tenant_context: TenantContext,
+) -> bytes:
+    recipients = await list_campaign_recipients(
+        db, campaign_id=campaign_id, tenant_context=tenant_context
+    )
+    rows = [
+        [
+            str(r.id),
+            r.recipient_phone_e164,
+            r.status,
+            r.error_code or "",
+            r.retry_count,
+            str(r.resolved_vars_json or {}),
+        ]
+        for r in recipients
+    ]
+    return build_csv_bytes(
+        ["recipient_id", "phone_e164", "status", "error_code", "retry_count", "variables"],
+        rows,
+    )
+
+
+async def update_contact_opt_status(
+    db: AsyncSession,
+    *,
+    contact_id: uuid.UUID,
+    dto: WhatsAppContactOptStatusUpdateDTO,
+    tenant_context: TenantContext,
+) -> WhatsAppContact:
+    if not tenant_context.has_permission(Permission.WHATSAPP_CONTACTS_MANAGE.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_CONTACTS_MANAGE.value)
+    org_id = tenant_context.organization.id
+    contact = (
+        await db.execute(
+            select(WhatsAppContact).where(
+                WhatsAppContact.id == contact_id,
+                WhatsAppContact.organization_id == org_id,
+                WhatsAppContact.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if contact is None:
+        raise ResourceNotFoundException("WhatsAppContact", str(contact_id))
+    now = datetime.now(timezone.utc)
+    next_status = dto.opt_in_status.upper().strip()
+    contact.opt_in_status = next_status
+    if next_status == WhatsAppOptInStatus.OPTED_OUT.value:
+        contact.opt_out_at = now
+        contact.opt_out_reason = dto.reason.strip()[:255]
+    elif next_status == WhatsAppOptInStatus.OPTED_IN.value:
+        contact.opt_in_at = now
+        contact.opt_in_source = dto.reason.strip()[:120]
+        contact.opt_out_at = None
+        contact.opt_out_reason = None
+    await db.commit()
+    await db.refresh(contact)
+    return contact
+
+
+async def export_opt_outs_csv(
+    db: AsyncSession,
+    *,
+    tenant_context: TenantContext,
+) -> bytes:
+    if not tenant_context.has_permission(Permission.WHATSAPP_VIEW.value):
+        raise PermissionDeniedException(Permission.WHATSAPP_VIEW.value)
+    rows_orm = list(
+        (
+            await db.execute(
+                select(WhatsAppContact)
+                .where(
+                    WhatsAppContact.organization_id == tenant_context.organization.id,
+                    WhatsAppContact.is_deleted.is_(False),
+                    WhatsAppContact.opt_in_status == WhatsAppOptInStatus.OPTED_OUT.value,
+                )
+                .order_by(WhatsAppContact.opt_out_at.desc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    rows = [
+        [
+            c.phone_e164,
+            c.profile_name or "",
+            c.opt_in_status,
+            c.opt_out_at.isoformat() if c.opt_out_at else "",
+            c.opt_out_reason or "",
+            ",".join(c.tags_json or []),
+        ]
+        for c in rows_orm
+    ]
+    return build_csv_bytes(
+        ["phone_e164", "profile_name", "opt_in_status", "opt_out_at", "opt_out_reason", "tags"],
+        rows,
+    )
+
+
+def get_official_groups_eligibility() -> WhatsAppGroupsEligibilityDTO:
+    settings = get_settings()
+    return build_official_groups_eligibility(
+        enabled=bool(getattr(settings, "WHATSAPP_OFFICIAL_GROUPS_API_ENABLED", False))
+    )
+
+
+def parse_bulk_campaign_recipients(
+    dto: WhatsAppCampaignParseRecipientsRequestDTO,
+) -> WhatsAppCampaignParseRecipientsResponseDTO:
+    return parse_campaign_recipients(dto)
 
 
 # ── Pricing Analytics (Replaces Deprecated conversation_analytics) ───────────
@@ -2860,6 +3303,9 @@ async def get_whatsapp_status(
         "unread_notifications_count": unread_notif,
         "wallet_available_usd": wallet.available_balance_usd if wallet else Decimal("0.0000"),
         "latest_connection_status": latest_conn.status if latest_conn else None,
+        "official_groups_api_enabled": bool(
+            getattr(settings, "WHATSAPP_OFFICIAL_GROUPS_API_ENABLED", False)
+        ),
     }
 
 
@@ -2936,21 +3382,28 @@ async def list_templates(
     )
 
 
-async def list_contacts(db: AsyncSession, tenant_context: TenantContext) -> list[WhatsAppContact]:
+async def list_contacts(
+    db: AsyncSession,
+    tenant_context: TenantContext,
+    *,
+    opt_in_status: str | None = None,
+    q: str | None = None,
+) -> list[WhatsAppContact]:
     if not tenant_context.has_permission(Permission.WHATSAPP_VIEW.value):
         raise PermissionDeniedException(Permission.WHATSAPP_VIEW.value)
-    return list(
-        (
-            await db.execute(
-                select(WhatsAppContact)
-                .where(
-                    WhatsAppContact.organization_id == tenant_context.organization.id,
-                    WhatsAppContact.is_deleted.is_(False),
-                )
-                .order_by(WhatsAppContact.created_at.desc())
-                .limit(200)
-            )
+    stmt = select(WhatsAppContact).where(
+        WhatsAppContact.organization_id == tenant_context.organization.id,
+        WhatsAppContact.is_deleted.is_(False),
+    )
+    if opt_in_status and opt_in_status.strip():
+        stmt = stmt.where(WhatsAppContact.opt_in_status == opt_in_status.upper().strip())
+    if q and q.strip():
+        pat = f"%{q.strip()}%"
+        stmt = stmt.where(
+            WhatsAppContact.phone_e164.ilike(pat) | WhatsAppContact.profile_name.ilike(pat)
         )
+    return list(
+        (await db.execute(stmt.order_by(WhatsAppContact.created_at.desc()).limit(500)))
         .scalars()
         .all()
     )

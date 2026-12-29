@@ -413,6 +413,11 @@ export interface InboxConversationSummaryDTO {
   messaging_window_expires_at?: string | null;
   star_rating?: number | null;
   has_owner_reply: boolean;
+  is_pinned?: boolean;
+  pinned_at?: string | null;
+  auto_translate_enabled?: boolean;
+  customer_language?: string | null;
+  agent_language?: string;
   sync_status: string;
   requires_reply_approval: boolean;
   last_message_preview?: string | null;

@@ -429,6 +429,11 @@ class InboxConversation(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMix
     )
     star_rating: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     has_owner_reply: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    auto_translate_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    customer_language: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    agent_language: Mapped[str] = mapped_column(String(16), default="en", nullable=False)
     sync_status: Mapped[str] = mapped_column(
         String(24), default=InboxSyncStatus.SYNCED.value, nullable=False
     )

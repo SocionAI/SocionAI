@@ -33,6 +33,17 @@ export interface InboxThreadWorkspaceProps {
     target_language?: string;
     draft_input_text?: string;
   }) => Promise<InboxAiDraftDTO | void>;
+  onCreateSavedReply?: (payload: {
+    title: string;
+    shortcut?: string;
+    body_template: string;
+  }) => Promise<void>;
+  onDeleteSavedReply?: (replyId: string) => Promise<void>;
+  onUpdateTranslationSettings?: (payload: {
+    auto_translate_enabled: boolean;
+    customer_language?: string | null;
+    agent_language?: string;
+  }) => Promise<void>;
 }
 
 export function InboxThreadWorkspace({
@@ -47,7 +58,14 @@ export function InboxThreadWorkspace({
   onModerateItem,
   onAddInternalNote,
   onGenerateAiAssist,
+  onCreateSavedReply,
+  onDeleteSavedReply,
+  onUpdateTranslationSettings,
 }: InboxThreadWorkspaceProps): React.ReactElement {
+  const [showQrManager, setShowQrManager] = useState(false);
+  const [qrTitle, setQrTitle] = useState("");
+  const [qrShortcut, setQrShortcut] = useState("");
+  const [qrBody, setQrBody] = useState("");
   const [composerMode, setComposerMode] = useState<"public" | "internal">("public");
   const [replyText, setReplyText] = useState("");
   const [attachmentUrl, setAttachmentUrl] = useState("");
@@ -395,6 +413,22 @@ export function InboxThreadWorkspace({
             >
               Translate
             </button>
+            {onUpdateTranslationSettings && (
+              <label className="ml-1 inline-flex items-center gap-1 rounded border border-[var(--brand-ink)]/20 px-2 py-1 text-[10px] font-bold dark:border-white/20">
+                <input
+                  type="checkbox"
+                  checked={Boolean(detail.auto_translate_enabled)}
+                  onChange={(e) =>
+                    void onUpdateTranslationSettings({
+                      auto_translate_enabled: e.target.checked,
+                      customer_language: aiTargetLang || null,
+                      agent_language: "en",
+                    })
+                  }
+                />
+                Auto-Translate
+              </label>
+            )}
           </div>
         </div>
 
@@ -470,21 +504,134 @@ export function InboxThreadWorkspace({
               </div>
             ) : (
               <>
-                {savedReplies.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="font-bold opacity-70">Saved Replies:</span>
-                    {savedReplies.slice(0, 5).map((sr) => (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold opacity-70">Quick Replies (type /):</span>
+                      {savedReplies.map((sr) => (
+                        <button
+                          key={sr.id}
+                          type="button"
+                          onClick={() => applySavedReply(sr.body_template)}
+                          className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 font-semibold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
+                        >
+                          {sr.shortcut ? `/${sr.shortcut.replace(/^\//, "")}` : sr.title}
+                        </button>
+                      ))}
+                    </div>
+                    {(onCreateSavedReply || onDeleteSavedReply) && (
                       <button
-                        key={sr.id}
                         type="button"
-                        onClick={() => applySavedReply(sr.body_template)}
-                        className="rounded border border-[var(--brand-ink)]/20 px-2 py-0.5 font-semibold hover:bg-[#F0FDFA] dark:border-white/20 dark:hover:bg-[#1E293B]"
+                        onClick={() => setShowQrManager((v) => !v)}
+                        className="text-[10px] font-bold text-[var(--brand-primary)] underline"
                       >
-                        {sr.title}
+                        {showQrManager ? "Hide Manager" : "Manage"}
                       </button>
-                    ))}
+                    )}
                   </div>
-                )}
+
+                  {showQrManager && (
+                    <div className="space-y-2 rounded-[6px] border border-[var(--brand-ink)]/15 bg-[#F8FAFC] p-2.5 text-[11px] dark:border-white/15 dark:bg-[#0F172A]">
+                      {onCreateSavedReply && (
+                        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4">
+                          <input
+                            type="text"
+                            value={qrTitle}
+                            onChange={(e) => setQrTitle(e.target.value)}
+                            placeholder="Title (e.g. Pricing)"
+                            className="rounded border px-2 py-1 text-[11px] dark:bg-[#1E293B]"
+                          />
+                          <input
+                            type="text"
+                            value={qrShortcut}
+                            onChange={(e) => setQrShortcut(e.target.value)}
+                            placeholder="Shortcut (e.g. pricing)"
+                            className="rounded border px-2 py-1 text-[11px] dark:bg-[#1E293B]"
+                          />
+                          <input
+                            type="text"
+                            value={qrBody}
+                            onChange={(e) => setQrBody(e.target.value)}
+                            placeholder="Reply template text..."
+                            className="rounded border px-2 py-1 text-[11px] dark:bg-[#1E293B]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!qrTitle.trim() || !qrBody.trim()) return;
+                              void onCreateSavedReply({
+                                title: qrTitle.trim(),
+                                shortcut: qrShortcut.trim() || undefined,
+                                body_template: qrBody.trim(),
+                              }).then(() => {
+                                setQrTitle("");
+                                setQrShortcut("");
+                                setQrBody("");
+                              });
+                            }}
+                            className="rounded bg-[var(--brand-primary)] px-2 py-1 font-bold text-white"
+                          >
+                            + Save Reply
+                          </button>
+                        </div>
+                      )}
+                      {savedReplies.length > 0 && onDeleteSavedReply && (
+                        <div className="max-h-28 space-y-1 overflow-y-auto">
+                          {savedReplies.map((sr) => (
+                            <div
+                              key={sr.id}
+                              className="flex items-center justify-between gap-2 rounded bg-white px-2 py-1 dark:bg-[#1E293B]"
+                            >
+                              <span className="truncate">
+                                <strong>{sr.title}</strong>
+                                {sr.shortcut ? ` (/${sr.shortcut.replace(/^\//, "")})` : ""}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void onDeleteSavedReply(sr.id)}
+                                className="text-[10px] font-bold text-red-600"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {replyText.startsWith("/") && savedReplies.length > 0 && (() => {
+                    const q = replyText.slice(1).toLowerCase();
+                    const matches = savedReplies.filter(
+                      (sr) =>
+                        (sr.shortcut ?? "").toLowerCase().includes(q) ||
+                        sr.title.toLowerCase().includes(q)
+                    );
+                    if (matches.length === 0) return null;
+                    return (
+                      <div
+                        data-testid="inbox-slash-command-menu"
+                        className="max-h-36 overflow-y-auto rounded-[6px] border border-[var(--brand-primary)]/40 bg-white p-1 text-xs shadow-sm dark:bg-[#1E293B]"
+                      >
+                        {matches.map((sr) => (
+                          <button
+                            key={sr.id}
+                            type="button"
+                            onClick={() => applySavedReply(sr.body_template)}
+                            className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#F0FDFA] dark:hover:bg-slate-700"
+                          >
+                            <span className="font-bold">
+                              /{(sr.shortcut || sr.title).replace(/^\//, "")}
+                            </span>
+                            <span className="ml-2 truncate text-[11px] opacity-70">
+                              {sr.body_template}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
 
                 <textarea
                   rows={3}

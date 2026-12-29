@@ -27,6 +27,7 @@ export * from "./components/PulseCard";
 export * from "./components/PwaRegistrar";
 export * from "./components/SoftphoneDrawer";
 export * from "./components/StatusBadge";
+export * from "./components/TextScaleToggle";
 export * from "./components/ThemeToggle";
 export * from "./components/ThemeScript";
 export * from "./components/ToastProvider";

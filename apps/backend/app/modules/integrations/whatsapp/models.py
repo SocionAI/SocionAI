@@ -141,6 +141,7 @@ class WhatsAppCampaignStatus(str, enum.Enum):
     DRAFT = "DRAFT"
     SCHEDULED = "SCHEDULED"
     DISPATCHING = "DISPATCHING"
+    PAUSED = "PAUSED"
     COMPLETED = "COMPLETED"
     PARTIAL_FAILURE = "PARTIAL_FAILURE"
     CANCELLED = "CANCELLED"
@@ -310,6 +311,19 @@ class WhatsAppPhoneNumber(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteM
         JSON, default=dict, nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), default="CONNECTED", nullable=False)
+    ai_auto_reply_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    ai_mode: Mapped[str] = mapped_column(String(24), default="DRAFT_ONLY", nullable=False)
+    ai_knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ai_knowledge_bases.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    ai_confidence_threshold: Mapped[float] = mapped_column(default=0.7, nullable=False)
+    ai_handoff_keywords_json: Mapped[list[str]] = mapped_column(
+        JSON,
+        default=lambda: ["agent", "human", "support", "manager"],
+        nullable=False,
+    )
     raw_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
     waba: Mapped[WhatsAppAccount] = relationship("WhatsAppAccount", back_populates="phone_numbers")
@@ -648,6 +662,16 @@ class WhatsAppCampaign(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixi
     variables_payload_json: Mapped[dict[str, Any]] = mapped_column(
         JSON, default=dict, nullable=False
     )
+    timezone_name: Mapped[str] = mapped_column(String(64), default="UTC", nullable=False)
+    min_delay_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_delay_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    batch_size: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
+    batch_break_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    daily_send_cap: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    warmup_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    auto_pause_on_quality_drop: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    rotation_phone_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    paused_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     total_recipients: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     sent_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -979,3 +1003,79 @@ class WhatsAppNotification(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class WhatsAppDripSequence(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
+    """Multi-day automated WhatsApp follow-up sequence using approved templates."""
+
+    __tablename__ = "whatsapp_drip_sequences"
+    __table_args__ = (
+        Index("ix_wa_drip_sequences_org_created", "organization_id", desc("created_at")),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    whatsapp_phone_db_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("whatsapp_phone_numbers.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    stop_on_reply: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    stop_on_opt_out: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    steps_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    total_enrolled: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_completed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_exited_reply: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_exited_opt_out: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class WhatsAppDripEnrollment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Per-contact progression through a WhatsApp multi-day follow-up sequence."""
+
+    __tablename__ = "whatsapp_drip_enrollments"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "sequence_id",
+            "contact_db_id",
+            name="uq_wa_drip_enroll_org_seq_contact",
+        ),
+        Index(
+            "ix_wa_drip_enrollments_org_status_next",
+            "organization_id",
+            "status",
+            "next_run_at",
+        ),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    sequence_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("whatsapp_drip_sequences.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    contact_db_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("whatsapp_contacts.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    current_step_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="ACTIVE", index=True, nullable=False)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)

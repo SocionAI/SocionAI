@@ -46,3 +46,19 @@
 | `130429` | Cloud API throughput exceeded (`80 MPS` / `1,000 MPS` / `20 MPS` Coexistence) | Exponential backoff retry in Celery (`publishing` queue) + `ProviderRateLimitState` telemetry. |
 | `131057` | Account in throughput auto-upgrade transition (~1 min) | Short jittered backoff retry (`<= 90s`), non-fatal. |
 | `190` | Expired / invalidated OAuth or System User token | Transition `IntegrationConnection` to `REAUTHORIZATION_REQUIRED`, emit notification alert, block automated sends until reauthenticated. |
+
+---
+
+## 4. Official Meta WhatsApp Groups API — Research & Feature-Flag Gate
+
+> **Feature Flag:** `WHATSAPP_OFFICIAL_GROUPS_API_ENABLED` (default: `false`).
+> **Status:** Researched against official Meta WhatsApp Business Platform Cloud API Groups documentation (`developers.facebook.com`). Consumer group scraping/broadcasting remains **blocked** (`422`).
+
+| Requirement / Limit | Official Meta Specification | SocionAI Handling |
+| :--- | :--- | :--- |
+| **Account Eligibility** | **Official Business Account (OBA)** badge required; active **Cloud API** phone number only. | Gated behind `WHATSAPP_OFFICIAL_GROUPS_API_ENABLED=false`; API returns `422` eligibility notice when disabled. |
+| **Exclusions** | Not available for consumer/standard WhatsApp Business mobile app numbers or Multi-solution Conversations. | Surfaced in `/api/v1/integrations/whatsapp/groups/eligibility` and UI badge. |
+| **Join Model** | **Invite-only** via invite links (cannot forcibly add users programmatically). | Enforces consent-first model; no automated phone scraping. |
+| **Participant & Group Limits** | Max **8 participants** per group; max **10,000 groups** per business phone number. | Documented & capped in eligibility metadata. |
+| **Required Webhook Fields** | `group_lifecycle_update`, `group_participants_update`, `group_settings_update`, `group_status_update` + `whatsapp_business_messaging`. | Checked before enabling flag in production environments. |
+| **Unsupported Inside Groups** | Calling API, disappearing messages, view-once media, authentication templates, commerce messages, interactive messages. | Validated pre-flight when flag is enabled. |

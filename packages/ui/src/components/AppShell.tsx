@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { TextScaleToggle } from "./TextScaleToggle";
 
 export interface AppShellNavItem {
   id: string;
@@ -305,6 +306,7 @@ export function AppShell({
             className="order-2 flex min-w-0 shrink-0 items-center gap-2 md:order-3 md:gap-3"
           >
             {showThemeToggle ? <ThemeToggle /> : null}
+            <TextScaleToggle className="hidden sm:inline-flex" />
             <LocaleSwitcher className="hidden sm:inline-flex" />
             {trailing}
           </div>

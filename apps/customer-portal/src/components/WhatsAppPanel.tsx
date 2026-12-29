@@ -8,6 +8,7 @@ import type {
   WhatsAppCampaign,
   WhatsAppContact,
   WhatsAppConversation,
+  WhatsAppGroupsEligibility,
   WhatsAppMessage,
   WhatsAppNotification,
   WhatsAppPhoneNumber,
@@ -20,6 +21,15 @@ import { ApiClientError, PulseCard, StatusBadge, apiRequest, ProviderBrandIcon }
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
+import { WhatsAppBulkCampaignStudio } from "./whatsapp/WhatsAppBulkCampaignStudio";
+import { WhatsAppOptOutManager } from "./whatsapp/WhatsAppOptOutManager";
+import {
+  WhatsAppGroupsEligibilityCard,
+  WhatsAppInteractiveBuilder,
+} from "./whatsapp/WhatsAppTemplateBuilderExtras";
+import { WhatsAppPhase2AutomationHub } from "./whatsapp/WhatsAppPhase2AutomationHub";
+import { WhatsAppCallingOverlay } from "./whatsapp/WhatsAppCallingOverlay";
+import { WhatsAppAppCenter } from "./whatsapp/WhatsAppAppCenter";
 
 export function WhatsAppPanel(): React.ReactElement {
   const { user, accessToken, activeOrgId } = useCustomerSessionStore();
@@ -49,6 +59,8 @@ export function WhatsAppPanel(): React.ReactElement {
     "Hi {{1}}, your order {{2}} is confirmed and out for delivery."
   );
   const [tplFooter, setTplFooter] = useState("Reply STOP to opt out");
+  const [tplHeaderType, setTplHeaderType] = useState<string | null>(null);
+  const [tplComponents, setTplComponents] = useState<Array<Record<string, unknown>>>([]);
 
   // Campaign state
   const [campaignName, setCampaignName] = useState("VIP Winter Re-engagement");
@@ -83,6 +95,21 @@ export function WhatsAppPanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
         })
+      ).data,
+  });
+
+  const groupsEligibilityQuery = useQuery({
+    queryKey: ["wa-groups-eligibility", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
+    queryFn: async () =>
+      (
+        await apiRequest<WhatsAppGroupsEligibility>(
+          "/api/v1/integrations/whatsapp/groups/eligibility",
+          {
+            accessToken,
+            organizationId: activeOrgId,
+          }
+        )
       ).data,
   });
 
@@ -297,8 +324,10 @@ export function WhatsAppPanel(): React.ReactElement {
           name: tplName,
           language: "en_US",
           category: tplCategory,
+          header_type: tplHeaderType,
           body_text: tplBody,
           footer_text: tplFooter,
+          components: tplComponents,
         },
       });
       setFeedback(`Submitted WhatsApp template '${tplName}'.`);
@@ -880,6 +909,15 @@ export function WhatsAppPanel(): React.ReactElement {
               placeholder="Footer text (optional)"
               className="w-full rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-3 py-1.5 text-xs dark:border-white/20 dark:bg-[#1E293B]"
             />
+            <WhatsAppInteractiveBuilder
+              bodyText={tplBody}
+              footerText={tplFooter}
+              onApplyComponents={(comps, hdrType) => {
+                setTplComponents(comps);
+                setTplHeaderType(hdrType);
+                setFeedback(`Attached ${comps.length} interactive template components.`);
+              }}
+            />
             <button
               type="submit"
               data-testid="whatsapp-create-template-btn"
@@ -1016,6 +1054,66 @@ export function WhatsAppPanel(): React.ReactElement {
             </div>
           )}
         </PulseCard>
+      </div>
+
+      <div className="mt-4 space-y-4">
+        <WhatsAppAppCenter
+          status={statusQuery.data}
+          onJumpSection={(sectionId) => {
+            const el = document.getElementById(sectionId);
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+
+        <div id="wa-bulk">
+          <WhatsAppBulkCampaignStudio
+            accessToken={accessToken}
+            activeOrgId={activeOrgId}
+            selectedBusinessId={selectedBusinessId || undefined}
+            phones={phonesQuery.data ?? []}
+            templates={templatesQuery.data ?? []}
+            campaigns={campaignsQuery.data ?? []}
+            onRefresh={invalidateWhatsAppQueries}
+            onFeedback={setFeedback}
+            onError={setErrorMsg}
+          />
+        </div>
+
+        <div id="wa-optout" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <WhatsAppOptOutManager
+            accessToken={accessToken}
+            activeOrgId={activeOrgId}
+            contacts={contactsQuery.data ?? []}
+            onRefresh={invalidateWhatsAppQueries}
+            onFeedback={setFeedback}
+            onError={setErrorMsg}
+          />
+          <div id="wa-groups">
+            <WhatsAppGroupsEligibilityCard eligibility={groupsEligibilityQuery.data} />
+          </div>
+        </div>
+
+        <div id="wa-ai">
+          <WhatsAppPhase2AutomationHub
+            accessToken={accessToken}
+            activeOrgId={activeOrgId}
+            phones={phonesQuery.data ?? []}
+            templates={templatesQuery.data ?? []}
+            contacts={contactsQuery.data ?? []}
+            onFeedback={setFeedback}
+            onError={setErrorMsg}
+          />
+        </div>
+
+        <div id="wa-calling">
+          <WhatsAppCallingOverlay
+            accessToken={accessToken}
+            activeOrgId={activeOrgId}
+            defaultPhone={contactPhone}
+            onFeedback={setFeedback}
+            onError={setErrorMsg}
+          />
+        </div>
       </div>
     </div>
   );

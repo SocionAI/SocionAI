@@ -405,6 +405,17 @@ export function UnifiedInboxPanel(): React.ReactElement {
                 setSelectedConversationId(id);
                 setBannerError(null);
               }}
+              onTogglePin={(id, nextPinned) => {
+                void apiRequest(`/api/v1/inbox/conversations/${id}`, {
+                  ...authOpts,
+                  method: "PATCH",
+                  body: { is_pinned: nextPinned },
+                }).then(() => {
+                  setBannerMsg(nextPinned ? "Conversation pinned." : "Conversation unpinned.");
+                  void queryClient.invalidateQueries({ queryKey: ["inbox-conversations"] });
+                  void queryClient.invalidateQueries({ queryKey: ["inbox-detail", id] });
+                });
+              }}
             />
           </div>
 
@@ -414,6 +425,40 @@ export function UnifiedInboxPanel(): React.ReactElement {
               capability={activeCapability}
               members={membersQuery.data || []}
               savedReplies={savedRepliesQuery.data || []}
+              onCreateSavedReply={async (payload) => {
+                await apiRequest("/api/v1/inbox/saved-replies", {
+                  ...authOpts,
+                  method: "POST",
+                  body: payload,
+                });
+                setBannerMsg(`Saved Quick Reply "${payload.title}".`);
+                await queryClient.invalidateQueries({ queryKey: ["inbox-saved-replies"] });
+              }}
+              onDeleteSavedReply={async (replyId) => {
+                await apiRequest(`/api/v1/inbox/saved-replies/${replyId}`, {
+                  ...authOpts,
+                  method: "DELETE",
+                });
+                setBannerMsg("Deleted Quick Reply.");
+                await queryClient.invalidateQueries({ queryKey: ["inbox-saved-replies"] });
+              }}
+              onUpdateTranslationSettings={async (payload) => {
+                if (!selectedConversationId) return;
+                await apiRequest(`/api/v1/inbox/conversations/${selectedConversationId}`, {
+                  ...authOpts,
+                  method: "PATCH",
+                  body: payload,
+                });
+                setBannerMsg(
+                  payload.auto_translate_enabled
+                    ? `Live auto-translation enabled (${payload.customer_language || "auto"} ↔ ${payload.agent_language || "en"}).`
+                    : "Live auto-translation disabled."
+                );
+                await queryClient.invalidateQueries({
+                  queryKey: ["inbox-detail", selectedConversationId],
+                });
+                await queryClient.invalidateQueries({ queryKey: ["inbox-conversations"] });
+              }}
               isSendingReply={Boolean(busyFlag.reply)}
               isGeneratingAi={Boolean(busyFlag.ai)}
               isAddingNote={Boolean(busyFlag.note)}

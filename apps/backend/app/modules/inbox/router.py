@@ -38,6 +38,7 @@ from app.modules.inbox.schemas import (
     InboxReputationAnalyticsDTO,
     InboxSavedReplyCreateDTO,
     InboxSavedReplyDTO,
+    InboxSavedReplyUpdateDTO,
     InboxSavedViewCreateDTO,
     InboxSavedViewDTO,
     InboxSlaPolicyCreateDTO,
@@ -107,6 +108,8 @@ async def list_conversations_endpoint(
     team_queue: bool = Query(default=False),
     potential_leads_only: bool = Query(default=False),
     unread_only: bool = Query(default=False),
+    pinned_only: bool = Query(default=False),
+    external_account_id: str | None = Query(default=None),
     star_rating: int | None = Query(default=None, ge=1, le=5),
     label_id: uuid.UUID | None = Query(default=None),
     q: str | None = Query(default=None),
@@ -133,6 +136,8 @@ async def list_conversations_endpoint(
         team_queue=team_queue,
         potential_leads_only=potential_leads_only,
         unread_only=unread_only,
+        pinned_only=pinned_only,
+        external_account_id=external_account_id,
         star_rating=star_rating,
         label_id=label_id,
         q=q,
@@ -480,6 +485,37 @@ async def create_saved_reply_endpoint(
 ) -> StandardResponseEnvelope[InboxSavedReplyDTO]:
     row = await service.create_saved_reply(db, dto=dto, tenant_context=tenant_context)
     return StandardResponseEnvelope(data=row)
+
+
+@router.patch(
+    "/saved-replies/{reply_id}",
+    response_model=StandardResponseEnvelope[InboxSavedReplyDTO],
+    summary="Update Reusable Saved Reply Template",
+)
+async def update_saved_reply_endpoint(
+    reply_id: uuid.UUID,
+    dto: InboxSavedReplyUpdateDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[InboxSavedReplyDTO]:
+    row = await service.update_saved_reply(
+        db, reply_id=reply_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=row)
+
+
+@router.delete(
+    "/saved-replies/{reply_id}",
+    response_model=StandardResponseEnvelope[dict],
+    summary="Delete Reusable Saved Reply Template",
+)
+async def delete_saved_reply_endpoint(
+    reply_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict]:
+    res = await service.delete_saved_reply(db, reply_id=reply_id, tenant_context=tenant_context)
+    return StandardResponseEnvelope(data=res)
 
 
 # ── SLA Policies, Reputation Analytics & Audit Logs ───────────────────────────

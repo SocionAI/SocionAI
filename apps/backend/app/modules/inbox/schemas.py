@@ -214,6 +214,11 @@ class InboxConversationSummaryDTO(BaseModel):
     messaging_window_expires_at: datetime | None = None
     star_rating: int | None = None
     has_owner_reply: bool
+    is_pinned: bool = False
+    pinned_at: datetime | None = None
+    auto_translate_enabled: bool = False
+    customer_language: str | None = None
+    agent_language: str = "en"
     sync_status: str
     requires_reply_approval: bool
     last_message_preview: str | None = None
@@ -260,6 +265,10 @@ class InboxConversationStatusUpdateDTO(BaseModel):
     intent: str | None = None
     is_potential_lead: bool | None = None
     lead_status: str | None = None
+    is_pinned: bool | None = None
+    auto_translate_enabled: bool | None = None
+    customer_language: str | None = Field(default=None, max_length=16)
+    agent_language: str | None = Field(default=None, max_length=16)
     mark_read: bool = False
 
 
@@ -290,6 +299,15 @@ class InboxSavedReplyCreateDTO(BaseModel):
     platforms: list[str] = Field(default_factory=list)
     business_id: uuid.UUID | None = None
     is_shared: bool = True
+
+
+class InboxSavedReplyUpdateDTO(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    shortcut: str | None = Field(default=None, max_length=64)
+    category: str | None = Field(default=None, max_length=64)
+    body_template: str | None = Field(default=None, min_length=1, max_length=5000)
+    platforms: list[str] | None = None
+    is_shared: bool | None = None
 
 
 class InboxSavedReplyDTO(BaseModel):

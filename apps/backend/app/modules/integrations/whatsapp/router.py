@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
@@ -28,21 +28,40 @@ from app.modules.integrations.schemas import (
     ProviderCapabilityDTO,
     WebhookIngestResponseDTO,
 )
-from app.modules.integrations.whatsapp import service
+from app.modules.integrations.whatsapp import phase2_service, service
+from app.modules.integrations.whatsapp.phase2_schemas import (
+    WhatsAppDripEnrollmentResponseDTO,
+    WhatsAppDripEnrollRequestDTO,
+    WhatsAppDripExecuteSummaryDTO,
+    WhatsAppDripSequenceCreateDTO,
+    WhatsAppDripSequenceResponseDTO,
+    WhatsAppLeadRadarNudgeRequestDTO,
+    WhatsAppLeadRadarResponseDTO,
+    WhatsAppPhoneAiConfigDTO,
+    WhatsAppPhoneAiConfigUpdateDTO,
+    WhatsAppPhoneAiTestRequestDTO,
+    WhatsAppPhoneAiTestResponseDTO,
+)
 from app.modules.integrations.whatsapp.schemas import (
     WhatsAppAccountResponseDTO,
     WhatsAppAnalyticsQueryRequestDTO,
     WhatsAppAnalyticsSummaryDTO,
     WhatsAppBusinessProfileUpdateRequestDTO,
     WhatsAppCampaignCreateRequestDTO,
+    WhatsAppCampaignFunnelDTO,
+    WhatsAppCampaignParseRecipientsRequestDTO,
+    WhatsAppCampaignParseRecipientsResponseDTO,
+    WhatsAppCampaignPauseRequestDTO,
     WhatsAppCampaignRecipientResponseDTO,
     WhatsAppCampaignResponseDTO,
+    WhatsAppContactOptStatusUpdateDTO,
     WhatsAppContactResponseDTO,
     WhatsAppContactUpsertRequestDTO,
     WhatsAppConversationResponseDTO,
     WhatsAppConversationStatusUpdateDTO,
     WhatsAppDiscoverRequestDTO,
     WhatsAppEmbeddedSignupCompleteRequestDTO,
+    WhatsAppGroupsEligibilityDTO,
     WhatsAppMappingCreateRequestDTO,
     WhatsAppMappingResponseDTO,
     WhatsAppMediaAssetResponseDTO,
@@ -421,6 +440,196 @@ async def delete_template_endpoint(
     return StandardResponseEnvelope(data=res)
 
 
+# ── Phase 2: 24/7 RAG AI Agent, Multi-Day Drip Sequences & Lead Radar ────────
+
+
+@router.get(
+    "/phone-numbers/{phone_db_id}/ai-agent",
+    response_model=StandardResponseEnvelope[WhatsAppPhoneAiConfigDTO],
+    summary="Get 24/7 RAG AI Agent Configuration for WhatsApp Phone Number",
+)
+async def get_phone_ai_config_endpoint(
+    phone_db_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppPhoneAiConfigDTO]:
+    cfg = await phase2_service.get_phone_ai_config(
+        db, phone_db_id=phone_db_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=cfg)
+
+
+@router.patch(
+    "/phone-numbers/{phone_db_id}/ai-agent",
+    response_model=StandardResponseEnvelope[WhatsAppPhoneAiConfigDTO],
+    summary="Update 24/7 RAG AI Agent Binding, Mode & Handoff Thresholds",
+)
+async def update_phone_ai_config_endpoint(
+    phone_db_id: uuid.UUID,
+    dto: WhatsAppPhoneAiConfigUpdateDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppPhoneAiConfigDTO]:
+    cfg = await phase2_service.update_phone_ai_config(
+        db, phone_db_id=phone_db_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=cfg)
+
+
+@router.post(
+    "/phone-numbers/{phone_db_id}/ai-agent/test",
+    response_model=StandardResponseEnvelope[WhatsAppPhoneAiTestResponseDTO],
+    summary="Test 24/7 RAG AI Agent Reply & Human Handoff Decision",
+)
+async def test_phone_ai_reply_endpoint(
+    phone_db_id: uuid.UUID,
+    dto: WhatsAppPhoneAiTestRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppPhoneAiTestResponseDTO]:
+    res = await phase2_service.test_phone_ai_reply(
+        db, phone_db_id=phone_db_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=res)
+
+
+@router.post(
+    "/drip-sequences",
+    response_model=StandardResponseEnvelope[WhatsAppDripSequenceResponseDTO],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create Multi-Day WhatsApp Drip Follow-Up Sequence",
+)
+async def create_drip_sequence_endpoint(
+    dto: WhatsAppDripSequenceCreateDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppDripSequenceResponseDTO]:
+    seq = await phase2_service.create_drip_sequence(db, dto=dto, tenant_context=tenant_context)
+    return StandardResponseEnvelope(data=WhatsAppDripSequenceResponseDTO.model_validate(seq))
+
+
+@router.get(
+    "/drip-sequences",
+    response_model=StandardResponseEnvelope[list[WhatsAppDripSequenceResponseDTO]],
+    summary="List Multi-Day WhatsApp Drip Follow-Up Sequences",
+)
+async def list_drip_sequences_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[WhatsAppDripSequenceResponseDTO]]:
+    rows = await phase2_service.list_drip_sequences(db, tenant_context=tenant_context)
+    return StandardResponseEnvelope(
+        data=[WhatsAppDripSequenceResponseDTO.model_validate(r) for r in rows],
+        meta={"total": len(rows)},
+    )
+
+
+@router.patch(
+    "/drip-sequences/{sequence_id}/status",
+    response_model=StandardResponseEnvelope[WhatsAppDripSequenceResponseDTO],
+    summary="Activate or Pause a Drip Follow-Up Sequence",
+)
+async def toggle_drip_sequence_endpoint(
+    sequence_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    is_active: bool = Query(...),
+) -> StandardResponseEnvelope[WhatsAppDripSequenceResponseDTO]:
+    seq = await phase2_service.toggle_drip_sequence(
+        db, sequence_id=sequence_id, is_active=is_active, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=WhatsAppDripSequenceResponseDTO.model_validate(seq))
+
+
+@router.post(
+    "/drip-sequences/{sequence_id}/enroll",
+    response_model=StandardResponseEnvelope[list[WhatsAppDripEnrollmentResponseDTO]],
+    summary="Enroll Contacts Into Multi-Day Drip Sequence",
+)
+async def enroll_drip_contacts_endpoint(
+    sequence_id: uuid.UUID,
+    dto: WhatsAppDripEnrollRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[WhatsAppDripEnrollmentResponseDTO]]:
+    rows = await phase2_service.enroll_contacts_in_drip(
+        db, sequence_id=sequence_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(
+        data=[WhatsAppDripEnrollmentResponseDTO.model_validate(r) for r in rows],
+        meta={"total": len(rows)},
+    )
+
+
+@router.get(
+    "/drip-sequences/{sequence_id}/enrollments",
+    response_model=StandardResponseEnvelope[list[WhatsAppDripEnrollmentResponseDTO]],
+    summary="List Contact Progression in a Drip Sequence",
+)
+async def list_drip_enrollments_endpoint(
+    sequence_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[list[WhatsAppDripEnrollmentResponseDTO]]:
+    rows = await phase2_service.list_drip_enrollments(
+        db, sequence_id=sequence_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(
+        data=[WhatsAppDripEnrollmentResponseDTO.model_validate(r) for r in rows],
+        meta={"total": len(rows)},
+    )
+
+
+@router.post(
+    "/drip-sequences/{sequence_id}/run-due",
+    response_model=StandardResponseEnvelope[WhatsAppDripExecuteSummaryDTO],
+    summary="Execute Due Drip Follow-Up Steps Now",
+)
+async def run_due_drip_steps_endpoint(
+    sequence_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppDripExecuteSummaryDTO]:
+    summary = await phase2_service.execute_due_drip_steps(
+        db, sequence_id=sequence_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=summary)
+
+
+@router.get(
+    "/lead-radar",
+    response_model=StandardResponseEnvelope[WhatsAppLeadRadarResponseDTO],
+    summary="List Quiet / Cold WhatsApp Buyer Chats for Recovery Nudges",
+)
+async def get_lead_radar_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    idle_hours: int = Query(default=24, ge=1, le=720),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> StandardResponseEnvelope[WhatsAppLeadRadarResponseDTO]:
+    data = await phase2_service.get_lead_radar_candidates(
+        db, tenant_context=tenant_context, idle_hours=idle_hours, limit=limit
+    )
+    return StandardResponseEnvelope(data=data)
+
+
+@router.post(
+    "/lead-radar/{conversation_id}/nudge",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Send Lead Radar Recovery Nudge to Idle Chat",
+)
+async def send_lead_radar_nudge_endpoint(
+    conversation_id: uuid.UUID,
+    dto: WhatsAppLeadRadarNudgeRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    res = await phase2_service.send_lead_radar_nudge(
+        db, conversation_id=conversation_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=res)
+
+
 # ── Contacts, Opt-In Consent & Unified Inbox ──────────────────────────────────
 
 
@@ -447,12 +656,61 @@ async def upsert_contact_endpoint(
 async def list_contacts_endpoint(
     tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    opt_in_status: str | None = Query(default=None),
+    q: str | None = Query(default=None),
 ) -> StandardResponseEnvelope[list[WhatsAppContactResponseDTO]]:
-    items = await service.list_contacts(db, tenant_context)
+    items = await service.list_contacts(
+        db, tenant_context, opt_in_status=opt_in_status, q=q
+    )
     return StandardResponseEnvelope(
         data=[WhatsAppContactResponseDTO.model_validate(i) for i in items],
         meta={"total": len(items)},
     )
+
+
+@router.patch(
+    "/contacts/{contact_id}/opt-status",
+    response_model=StandardResponseEnvelope[WhatsAppContactResponseDTO],
+    summary="Update Contact Opt-In / Opt-Out Status With Audit Reason",
+)
+async def update_contact_opt_status_endpoint(
+    contact_id: uuid.UUID,
+    dto: WhatsAppContactOptStatusUpdateDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppContactResponseDTO]:
+    contact = await service.update_contact_opt_status(
+        db, contact_id=contact_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=WhatsAppContactResponseDTO.model_validate(contact))
+
+
+@router.get(
+    "/opt-outs/export",
+    summary="Export Opted-Out / Unsubscribed WhatsApp Contacts as CSV",
+)
+async def export_opt_outs_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Response:
+    csv_bytes = await service.export_opt_outs_csv(db, tenant_context=tenant_context)
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="whatsapp_opt_outs.csv"'},
+    )
+
+
+@router.get(
+    "/groups/eligibility",
+    response_model=StandardResponseEnvelope[WhatsAppGroupsEligibilityDTO],
+    summary="Get Official Meta WhatsApp Groups API Eligibility & Feature Flag State",
+)
+async def get_groups_eligibility_endpoint(
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+) -> StandardResponseEnvelope[WhatsAppGroupsEligibilityDTO]:
+    del tenant_context
+    return StandardResponseEnvelope(data=service.get_official_groups_eligibility())
 
 
 @router.get(
@@ -614,6 +872,105 @@ async def list_campaigns_endpoint(
     return StandardResponseEnvelope(
         data=[WhatsAppCampaignResponseDTO.model_validate(i) for i in items],
         meta={"total": len(items)},
+    )
+
+
+@router.post(
+    "/campaigns/parse-recipients",
+    response_model=StandardResponseEnvelope[WhatsAppCampaignParseRecipientsResponseDTO],
+    summary="Parse CSV, XLSX (base64), or Pasted Recipients With Variable Mapping Preview",
+)
+async def parse_campaign_recipients_endpoint(
+    dto: WhatsAppCampaignParseRecipientsRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+) -> StandardResponseEnvelope[WhatsAppCampaignParseRecipientsResponseDTO]:
+    del tenant_context
+    return StandardResponseEnvelope(data=service.parse_bulk_campaign_recipients(dto))
+
+
+@router.post(
+    "/campaigns/{campaign_id}/pause",
+    response_model=StandardResponseEnvelope[WhatsAppCampaignResponseDTO],
+    summary="Pause Scheduled or Active WhatsApp Campaign",
+)
+async def pause_campaign_endpoint(
+    campaign_id: uuid.UUID,
+    dto: WhatsAppCampaignPauseRequestDTO,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppCampaignResponseDTO]:
+    camp = await service.pause_campaign(
+        db, campaign_id=campaign_id, dto=dto, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=WhatsAppCampaignResponseDTO.model_validate(camp))
+
+
+@router.post(
+    "/campaigns/{campaign_id}/resume",
+    response_model=StandardResponseEnvelope[WhatsAppCampaignResponseDTO],
+    summary="Resume Paused WhatsApp Campaign",
+)
+async def resume_campaign_endpoint(
+    campaign_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppCampaignResponseDTO]:
+    camp = await service.resume_campaign(
+        db, campaign_id=campaign_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=WhatsAppCampaignResponseDTO.model_validate(camp))
+
+
+@router.post(
+    "/campaigns/{campaign_id}/cancel",
+    response_model=StandardResponseEnvelope[WhatsAppCampaignResponseDTO],
+    summary="Cancel WhatsApp Campaign",
+)
+async def cancel_campaign_endpoint(
+    campaign_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppCampaignResponseDTO]:
+    camp = await service.cancel_campaign(
+        db, campaign_id=campaign_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=WhatsAppCampaignResponseDTO.model_validate(camp))
+
+
+@router.get(
+    "/campaigns/{campaign_id}/funnel",
+    response_model=StandardResponseEnvelope[WhatsAppCampaignFunnelDTO],
+    summary="Get WhatsApp Campaign Delivery, Read, Reply & Suppression Funnel Metrics",
+)
+async def get_campaign_funnel_endpoint(
+    campaign_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[WhatsAppCampaignFunnelDTO]:
+    funnel = await service.get_campaign_funnel(
+        db, campaign_id=campaign_id, tenant_context=tenant_context
+    )
+    return StandardResponseEnvelope(data=funnel)
+
+
+@router.get(
+    "/campaigns/{campaign_id}/recipients/export",
+    summary="Export Campaign Per-Recipient Delivery Results as CSV",
+)
+async def export_campaign_recipients_endpoint(
+    campaign_id: uuid.UUID,
+    tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Response:
+    csv_bytes = await service.export_campaign_recipients_csv(
+        db, campaign_id=campaign_id, tenant_context=tenant_context
+    )
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="whatsapp_campaign_{campaign_id}.csv"'
+        },
     )
 
 

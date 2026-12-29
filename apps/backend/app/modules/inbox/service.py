@@ -95,6 +95,7 @@ from app.modules.inbox.schemas import (
     InboxReplyRequestDTO,
     InboxReputationAnalyticsDTO,
     InboxSavedReplyCreateDTO,
+    InboxSavedReplyUpdateDTO,
     InboxSavedViewCreateDTO,
     InboxSlaPolicyCreateDTO,
     InboxSyncSummaryDTO,
@@ -477,6 +478,11 @@ async def _hydrate_conversation_summaries(
             messaging_window_expires_at=conv.messaging_window_expires_at,
             star_rating=conv.star_rating,
             has_owner_reply=conv.has_owner_reply,
+            is_pinned=bool(getattr(conv, "is_pinned", False)),
+            pinned_at=getattr(conv, "pinned_at", None),
+            auto_translate_enabled=bool(getattr(conv, "auto_translate_enabled", False)),
+            customer_language=getattr(conv, "customer_language", None),
+            agent_language=getattr(conv, "agent_language", "en") or "en",
             sync_status=conv.sync_status,
             requires_reply_approval=conv.requires_reply_approval,
             last_message_preview=conv.last_message_preview,
@@ -907,6 +913,8 @@ async def list_conversations(
     team_queue: bool = False,
     potential_leads_only: bool = False,
     unread_only: bool = False,
+    pinned_only: bool = False,
+    external_account_id: str | None = None,
     star_rating: int | None = None,
     label_id: uuid.UUID | None = None,
     q: str | None = None,
@@ -994,6 +1002,10 @@ async def list_conversations(
         stmt = stmt.where(InboxConversation.is_potential_lead.is_(True))
     if unread_only:
         stmt = stmt.where(InboxConversation.unread_count > 0)
+    if pinned_only:
+        stmt = stmt.where(InboxConversation.is_pinned.is_(True))
+    if external_account_id and external_account_id.strip():
+        stmt = stmt.where(InboxConversation.external_account_id == external_account_id.strip())
     if star_rating is not None:
         stmt = stmt.where(InboxConversation.star_rating == star_rating)
     if label_id is not None:
@@ -1037,7 +1049,9 @@ async def list_conversations(
     rows = list(
         (
             await db.execute(
-                stmt.order_by(desc(InboxConversation.last_activity_at))
+                stmt.order_by(
+                    desc(InboxConversation.is_pinned), desc(InboxConversation.last_activity_at)
+                )
                 .limit(min(limit, 100))
                 .offset(max(offset, 0))
             )
@@ -1887,6 +1901,15 @@ async def update_conversation_status_or_triage(
         conv.intent = it
     if dto.is_potential_lead is not None:
         conv.is_potential_lead = dto.is_potential_lead
+    if dto.is_pinned is not None:
+        conv.is_pinned = dto.is_pinned
+        conv.pinned_at = now if dto.is_pinned else None
+    if dto.auto_translate_enabled is not None:
+        conv.auto_translate_enabled = dto.auto_translate_enabled
+    if dto.customer_language is not None:
+        conv.customer_language = dto.customer_language.strip()[:16] or None
+    if dto.agent_language is not None:
+        conv.agent_language = dto.agent_language.strip()[:16] or "en"
     if dto.lead_status is not None:
         ls = dto.lead_status.upper().strip()
         if ls not in {item_val.value for item_val in InboxLeadStatus}:
@@ -2470,6 +2493,67 @@ async def create_saved_reply(
     await db.commit()
     await db.refresh(row)
     return row
+
+
+async def update_saved_reply(
+    db: AsyncSession,
+    *,
+    reply_id: uuid.UUID,
+    dto: InboxSavedReplyUpdateDTO,
+    tenant_context: TenantContext,
+) -> InboxSavedReply:
+    if not tenant_context.has_permission(Permission.INBOX_REPLY.value):
+        raise PermissionDeniedException(Permission.INBOX_REPLY.value)
+    row = (
+        await db.execute(
+            select(InboxSavedReply).where(
+                InboxSavedReply.id == reply_id,
+                InboxSavedReply.organization_id == tenant_context.organization.id,
+                InboxSavedReply.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise ResourceNotFoundException("InboxSavedReply", str(reply_id))
+    if dto.title is not None:
+        row.title = dto.title.strip()
+    if dto.shortcut is not None:
+        row.shortcut = dto.shortcut.strip() or None
+    if dto.category is not None:
+        row.category = dto.category.upper().strip()
+    if dto.body_template is not None:
+        row.body_template = dto.body_template
+    if dto.platforms is not None:
+        row.platforms_json = [p.lower().strip() for p in dto.platforms]
+    if dto.is_shared is not None:
+        row.is_shared = dto.is_shared
+    await db.commit()
+    await db.refresh(row)
+    return row
+
+
+async def delete_saved_reply(
+    db: AsyncSession,
+    *,
+    reply_id: uuid.UUID,
+    tenant_context: TenantContext,
+) -> dict[str, Any]:
+    if not tenant_context.has_permission(Permission.INBOX_REPLY.value):
+        raise PermissionDeniedException(Permission.INBOX_REPLY.value)
+    row = (
+        await db.execute(
+            select(InboxSavedReply).where(
+                InboxSavedReply.id == reply_id,
+                InboxSavedReply.organization_id == tenant_context.organization.id,
+                InboxSavedReply.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise ResourceNotFoundException("InboxSavedReply", str(reply_id))
+    row.is_deleted = True
+    await db.commit()
+    return {"id": str(row.id), "deleted": True}
 
 
 async def list_sla_policies(

@@ -1159,3 +1159,16 @@ build validation. These focused checks precede the final combined checkpoint.
   - Added Next.js App Router `robots.ts` and `sitemap.ts` across all 3 portals (`200 OK` on all 6 endpoints after container rebuild).
   - Cleaned ESLint unused vars (`AdminBrandStudioPanel.tsx`, `AdminCmsPanel.tsx`, `EngagementOpsPanel.tsx`), Ruff `I001` (`20261225_0041_*`), `cspell.json`, `cookie-portal-workflows.spec.ts` (`2/2`), and `theme-persistence.spec.ts` (`16/16`).
 - **Verification:** `tsc --noEmit` (13/13), `eslint` (13/13), `ruff check` (0 errors), `cspell` (0 issues), Vitest (`214/214`), Pytest (`124/124` across unit, RLS/security/auth, health, billing, integration, and webhook suites), and live HTTP `200` across all 61 routes + 6 SEO endpoints. Native Android/iOS emulators remain blocked on Windows host (`mobile-app.spec.ts` skipped).
+
+---
+
+## WhatsApp Business Platform & Unified Inbox Parity (Pro Sender Benchmark — Phases 1–4)
+
+- **Status:** Completed & deployed in local DEV (`2026-12-30`; Alembic head `20261230_0049`).
+- **Scope (Meta Cloud API `v25.0` Compliant):**
+  - **Phase 1 (Bulk Sender, Inbox Pinning, Quick Replies, Opt-Out Center & Official Groups Gate):** CSV/XLSX/Paste recipient parser (`bulk_helpers.py`) with per-recipient `{{var}}` mapping and formula-injection-safe CSV export; campaign pacing, warm-up, daily send cap, sender rotation, `RED`-quality auto-pause, Pause/Resume/Cancel, delivery funnel analytics, Unsubscribe/Blacklist manager, interactive template builder + preview, Inbox `is_pinned`/`pinned_at`, `/shortcut` Quick Replies CRUD, and `WHATSAPP_OFFICIAL_GROUPS_API_ENABLED` (default `false`; OBA invite-only max 8/group research in `docs/integrations/whatsapp/api-capabilities.md`).
+  - **Phase 2 (24/7 RAG AI Agent, Live Auto-Translation, Drip Sequences & Lead Radar):** Per-phone KB binding (`DRAFT_ONLY`/`AUTONOMOUS`, confidence threshold, handoff keywords, test endpoint), persisted `auto_translate_enabled`/`customer_language`/`agent_language` on `inbox_conversations`, RLS-enforced `whatsapp_drip_sequences` & `whatsapp_drip_enrollments` (`tenant_isolation_policy` on `app.current_organization_id`), and Lead Radar cold-chat recovery.
+  - **Phase 3 (Calling Overlay, Screen Share & Call Logs):** `WhatsAppCallingOverlay.tsx` wired to `/api/v1/telephony/calls` with WebRTC demo/screen-share room (`getDisplayMedia`) and consent-gated local `MediaRecorder` `.webm` recording.
+  - **Phase 4 (9-Language i18n, `AA` Text Scaling & App Center):** Expanded `LocaleProvider.tsx` to 9 locales (`en`, `es`, `fr`, `de`, `pt`, `ru`, `ar` RTL, `hi`, `zh-CN`), added `TextScaleToggle.tsx` (`90%`–`125%`) in `AppShell.tsx`, and built `WhatsAppAppCenter.tsx` (4 KPIs, 13 quick-launch tiles, announcements, Request a Feature).
+  - **Ops Fixes:** Fixed `Dockerfile.web-customer` `turbo prune` gap (`tests/unit/browser-session-contract.ts`) and bumped Celery worker healthcheck timeout in `docker-compose.yml` (`timeout: 20s`, `retries: 5`).
+- **Verification:** `9/9` Phase 1+2 backend unit tests, `WA_ROUTES: 57`, `INBOX_ROUTES: 30`, `alembic_0049_chain`, live PostgreSQL RLS `t`/`t` across all 4 tables, `15/15` OpenAPI paths live, `tsc` + `eslint` + `cspell` clean (`0` issues), Next.js 16 production Docker build (`34/34` routes), all DEV services `Healthy`.
