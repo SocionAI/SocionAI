@@ -31,6 +31,7 @@ services:
       NODE_ENV: development
     volumes:
       - ./apps/admin-portal:/app/apps/admin-portal
+      - ./packages:/app/packages
       - /app/apps/admin-portal/.next
       - /app/node_modules
     command: pnpm --filter admin-portal dev --port 3002
@@ -43,6 +44,7 @@ services:
       NODE_ENV: development
     volumes:
       - ./apps/customer-portal:/app/apps/customer-portal
+      - ./packages:/app/packages
       - /app/apps/customer-portal/.next
       - /app/node_modules
     command: pnpm --filter customer-portal dev --port 3000
@@ -55,6 +57,7 @@ services:
       NODE_ENV: development
     volumes:
       - ./apps/partner-portal:/app/apps/partner-portal
+      - ./packages:/app/packages
       - /app/apps/partner-portal/.next
       - /app/node_modules
     command: pnpm --filter partner-portal dev --port 3001

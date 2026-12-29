@@ -971,7 +971,7 @@ function Invoke-DatabaseBackup {
 
     try {
         $containerTmp = "/tmp/backup_$timestamp.sql"
-        Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'pg_dump', '-U', $pgUser, '-d', $pgDb, '-f', $containerTmp)) -Quiet | Out-Null
+        Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump -w -U "$1" -d "$2" -f "$3"', '--', $pgUser, $pgDb, $containerTmp)) -Quiet | Out-Null
         Invoke-External -Executable 'docker' -Arguments ($composeBase + @('cp', "db:$containerTmp", $destFile)) -Quiet | Out-Null
         Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'rm', '-f', $containerTmp)) -Quiet -AllowFailure | Out-Null
         Write-Host "  [PASS] Backup saved (UTF-8): $destFile" -ForegroundColor Green
@@ -1051,7 +1051,7 @@ function Invoke-LocalDatabaseRestore {
     $containerTmp = '/tmp/restore_local.sql'
     Invoke-External -Executable 'docker' -Arguments ($composeBase + @('cp', $resolvedBackup, "db:$containerTmp")) -Quiet | Out-Null
     try {
-        Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', $pgUser, '-d', $pgDb, '-f', $containerTmp)) -Quiet | Out-Null
+        Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -w -v ON_ERROR_STOP=1 -U "$1" -d "$2" -f "$3"', '--', $pgUser, $pgDb, $containerTmp)) -Quiet | Out-Null
     } finally {
         Invoke-External -Executable 'docker' -Arguments ($composeBase + @('exec', '-T', 'db', 'rm', '-f', $containerTmp)) -Quiet -AllowFailure | Out-Null
     }

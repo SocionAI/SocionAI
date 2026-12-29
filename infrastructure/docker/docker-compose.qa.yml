@@ -6,14 +6,17 @@
 services:
   db:
     container_name: socionai_qa_db
+    ports: !reset []
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
 
   redis:
     container_name: socionai_qa_redis
+    ports: !reset []
 
   minio:
     container_name: socionai_qa_minio
+    ports: !reset []
 
   mailpit:
     profiles: ["disabled-in-qa"]
