@@ -34,7 +34,7 @@ def client() -> TestClient:
 
 def test_rbac_blocks_viewer_on_mutations_allows_calendar_reads(client: TestClient) -> None:
     org = create_mock_organization()
-    viewer = create_mock_user(email="viewer@damco.example.com")
+    viewer = create_mock_user(email="viewer@socionai.example.com")
 
     with fastapi_dependency_overrides(app, user=viewer, org=org, role="VIEWER"):
         # Schedule mutation blocked -> 403
@@ -65,7 +65,7 @@ def test_rbac_blocks_viewer_on_mutations_allows_calendar_reads(client: TestClien
 
 def test_cross_tenant_schedule_lookup_returns_404(client: TestClient) -> None:
     org_b = create_mock_organization()
-    owner_b = create_mock_user(email="ownerb@damco.example.com")
+    owner_b = create_mock_user(email="ownerb@socionai.example.com")
     mock_db = create_mock_db_session()
 
     with fastapi_dependency_overrides(app, user=owner_b, org=org_b, role="OWNER", mock_db=mock_db):
@@ -81,7 +81,7 @@ def test_idempotency_replay_returns_existing_schedule_without_new_reservation(
     client: TestClient,
 ) -> None:
     org = create_mock_organization()
-    owner = create_mock_user(email="owner@damco.example.com")
+    owner = create_mock_user(email="owner@socionai.example.com")
     sched_id = uuid.uuid4()
     biz_id = uuid.uuid4()
     existing = ContentSchedule(

@@ -8,7 +8,7 @@
 
 - `POST /discover` — Queries OIDC userinfo + `channels.list(part=id,snippet,contentDetails,statistics,status,brandingSettings&mine=true)`, persists `YouTubeChannel` & `ExternalAccount`, and registers `WebhookRoutingIndex` (`route_key = channel_id`).
 - `GET /channels`, `GET /channels/{id}`, `POST /channels/{id}/sync-metadata`, `GET /channels/{id}/health`, `POST /channels/{id}/disconnect`.
-- `POST /mappings`, `GET /mappings`, `DELETE /mappings/{id}` — Maps each channel to a DAMCO `Business` and optional `BusinessLocation` branch via `authorize_business_access`.
+- `POST /mappings`, `GET /mappings`, `DELETE /mappings/{id}` — Maps each channel to a SocionAI `Business` and optional `BusinessLocation` branch via `authorize_business_access`.
 
 ## 2. Resumable Video Upload, Metadata, Thumbnails & Captions
 

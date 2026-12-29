@@ -29,7 +29,7 @@ flowchart TD
 ```
 
 - **Configurable Per Organization (`ai_provider_configurations`):** Owners/Admins (`ai:providers_manage`) can override fallback priority, timeout (`2s–120s`), max retries (`0–5`), per-minute rate limit, preferred model, and custom HTTPS gateway URL (validated with SSRF DNS/IP blocking via `validate_external_url_sync`).
-- **Redis Circuit Breaker:** Five consecutive failures open `damco:ai:circuit:{provider_key}` for 120 seconds outside sandbox mode so unhealthy upstreams do not exhaust worker threads.
+- **Redis Circuit Breaker:** Five consecutive failures open `socionai:ai:circuit:{provider_key}` for 120 seconds outside sandbox mode so unhealthy upstreams do not exhaust worker threads.
 - **Deterministic Sandbox Mode:** When `ENABLE_SANDBOX_MODE=True` or `ENVIRONMENT` is `development`/`testing`/`sandbox` and no live vendor key is configured, `SandboxDeterministicAiAdapter` handles text and PNG image generation deterministically for repeatable testing and local development without external API charges.
 - **Strict Honest Video Capability Gate:** Sandbox and non-video providers **never fake or simulate live video files**. `POST /api/v1/ai/generate/video` rejects cleanly with HTTP `422` (`AI_VIDEO_CAPABILITY_UNAVAILABLE`) unless an explicitly enabled video-capable provider + credential (e.g., licensed Replicate token) is active.
 

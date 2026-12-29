@@ -1,5 +1,5 @@
 {
-  "name": "damco-enterprise-platform",
+  "name": "socionai-enterprise-platform",
   "private": true,
   "version": "1.0.0",
   "packageManager": "pnpm@12.25.1",

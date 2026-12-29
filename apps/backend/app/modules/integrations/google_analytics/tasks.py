@@ -20,7 +20,7 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.modules.integrations.tasks import _with_tenant_async_session
 
-logger = get_logger("damco.integrations.google_analytics.tasks")
+logger = get_logger("socionai.integrations.google_analytics.tasks")
 
 
 async def _find_orgs_with_due_ga4_sync() -> list[str]:

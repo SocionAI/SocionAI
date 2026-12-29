@@ -49,7 +49,7 @@ def test_live_email_otp_verification_and_password_reset(
     run_id: str,
 ) -> None:
     test_name = "test_live_email_otp_verification_and_password_reset"
-    email = f"otp.e2e.{run_id}@damco.example.com"
+    email = f"otp.e2e.{run_id}@socionai.example.com"
     password = f"OtpPass!{run_id}"
     new_password = f"OtpReset!{run_id}"
 
@@ -178,7 +178,7 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
         test_name=test_name,
         summary="Register Org A for Campaign E2E",
         json_body={
-            "email": f"camp.a.{run_id}@damco.example.com",
+            "email": f"camp.a.{run_id}@socionai.example.com",
             "password": f"CampPassA!{run_id}",
             "full_name": "Campaign Owner A",
             "organization_name": f"Campaign Studio A {run_id}",
@@ -196,7 +196,7 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
         test_name=test_name,
         summary="Register Org B for Tenant Isolation",
         json_body={
-            "email": f"camp.b.{run_id}@damco.example.com",
+            "email": f"camp.b.{run_id}@socionai.example.com",
             "password": f"CampPassB!{run_id}",
             "full_name": "Campaign Owner B",
             "organization_name": f"Campaign Studio B {run_id}",
@@ -237,8 +237,8 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
         idempotency_key=f"camp-biz-{run_id}",
         json_body={
             "organization_id": org_a,
-            "name": f"Damco Flagship {run_id}",
-            "website": "https://damco.example.com",
+            "name": f"SocionAI Flagship {run_id}",
+            "website": "https://socionai.example.com",
         },
     )
     assert biz_resp.status_code == 201, biz_resp.text
@@ -272,13 +272,13 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
                     "provider_key": "linkedin",
                     "channel_type": "SOCIAL_ORGANIC",
                     "publishing_mode": "ORGANIC_POST",
-                    "external_account_name": "DAMCO LinkedIn",
+                    "external_account_name": "SocionAI LinkedIn",
                 },
                 {
                     "provider_key": "google_ads",
                     "channel_type": "PAID_ADS",
                     "publishing_mode": "PAID_SEARCH",
-                    "external_account_name": "DAMCO Search Ads",
+                    "external_account_name": "SocionAI Search Ads",
                 },
             ],
         },
@@ -354,7 +354,7 @@ def test_live_campaigns_lifecycle_approvals_budget_utm_and_rls(
         org_id=org_a,
         json_body={
             "label": "Search Hero CTA",
-            "base_url": "https://damco.example.com/demo",
+            "base_url": "https://socionai.example.com/demo",
             "utm_source": "google",
             "utm_medium": "cpc",
             "utm_campaign": f"holiday_{run_id}",

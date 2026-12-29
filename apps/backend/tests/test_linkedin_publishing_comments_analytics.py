@@ -1,5 +1,5 @@
 """
-Test Suite: LinkedIn Publishing Workflows, Idempotency, DAMCO Celery Scheduling,
+Test Suite: LinkedIn Publishing Workflows, Idempotency, SocionAI Celery Scheduling,
 S3 Presigned Uploads, Manual Comment Moderation (Zero Auto-Reply), Scoped Analytics,
 Webhook Verification Endpoint, and RBAC Enforcement.
 """
@@ -95,7 +95,7 @@ async def test_linkedin_idempotent_publish_scheduled_dispatch_and_rbac() -> None
         connection_id=conn.id,
         organization_urn="urn:li:organization:5501",
         linkedin_org_id="5501",
-        localized_name="DAMCO B2B Marketing",
+        localized_name="SocionAI B2B Marketing",
         acl_roles_json=["ADMINISTRATOR", "CONTENT_ADMIN"],
         acl_state="APPROVED",
         can_publish_org_posts=True,
@@ -143,7 +143,7 @@ async def test_linkedin_idempotent_publish_scheduled_dispatch_and_rbac() -> None
             linkedin_organization_db_id=li_org.id,
             content_format="ARTICLE",
             commentary="Read our Enterprise AI Marketing Benchmark",
-            article_url="https://www.damcogroup.example.com/benchmark",
+            article_url="https://www.socionai.example.com/benchmark",
             article_title="2026 B2B Benchmark",
             publish_now=True,
         )
@@ -253,7 +253,7 @@ async def test_linkedin_manual_comment_moderation_and_scoped_member_analytics_ga
         connection_id=conn.id,
         organization_urn="urn:li:organization:5501",
         linkedin_org_id="5501",
-        localized_name="DAMCO B2B",
+        localized_name="SocionAI B2B",
         acl_roles_json=["ADMINISTRATOR"],
         acl_state="APPROVED",
         can_publish_org_posts=True,

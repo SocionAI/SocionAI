@@ -248,7 +248,7 @@ async def update_x_sync_policy_endpoint(
     "/mappings",
     status_code=status.HTTP_201_CREATED,
     response_model=StandardResponseEnvelope[XMappingResponseDTO],
-    summary="Map X Account to DAMCO Business or Branch Location",
+    summary="Map X Account to SocionAI Business or Branch Location",
 )
 async def create_x_mapping_endpoint(
     dto: XMappingCreateRequestDTO,
@@ -381,7 +381,7 @@ async def update_x_post_endpoint(
 @router.post(
     "/posts/{post_id}/schedule",
     response_model=StandardResponseEnvelope[XPostResponseDTO],
-    summary="Schedule Draft X Post or Thread via DAMCO Celery Beat",
+    summary="Schedule Draft X Post or Thread via SocionAI Celery Beat",
 )
 async def schedule_x_post_endpoint(
     post_id: uuid.UUID,

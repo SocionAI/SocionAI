@@ -95,7 +95,7 @@ def _resolve_external_media_url(media_item: dict[str, Any]) -> str | None:
     if get_settings().ENABLE_SANDBOX_MODE:
         token = str(media_item.get("media_ref_token") or media_item.get("id") or "staged")
         safe_name = str(media_item.get("filename") or "asset.bin").replace("/", "_")
-        return f"https://media-sandbox.damco-cdn.example/staged/{token}/{safe_name}"
+        return f"https://media-sandbox.socionai-cdn.example/staged/{token}/{safe_name}"
     return None
 
 

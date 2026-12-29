@@ -80,7 +80,7 @@ from app.modules.integrations.gbp.schemas import (
     GBPReviewReplyRequestDTO,
 )
 from app.modules.integrations.gbp.sync_engine import (
-    apply_import_to_damco,
+    apply_import_to_socionai,
     build_google_patch_payload,
     compute_location_diff,
     create_gbp_sync_log,
@@ -102,7 +102,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.gbp.service")
+logger = get_logger("socionai.integrations.gbp.service")
 
 
 async def _enforce_optional_gbp_entitlement(
@@ -502,7 +502,7 @@ async def get_gbp_status(db: AsyncSession, tenant_context: TenantContext) -> dic
         "api_limitations": [
             "Google My Business Q&A API and Q&A notifications were discontinued on November 3, 2025.",
             "Customer reviews cannot be deleted via the Google Business Profile API (reporting/appeals are UI-only).",
-            "Local posts have no native Google scheduled_at parameter; DAMCO Celery scheduler dispatches scheduled posts.",
+            "Local posts have no native Google scheduled_at parameter; SocionAI Celery scheduler dispatches scheduled posts.",
             "Unverified or suspended locations are read-only and cannot publish posts, update business info, or reply to reviews.",
             "New Google Cloud projects default to 0 QPM until Google approves Basic Business Profile API Access.",
         ],
@@ -860,7 +860,7 @@ async def unmap_gbp_location(
 # ── Business Profile Comparison & Selective Bidirectional Sync ────────────────
 
 
-async def _load_mapped_damco_entities(
+async def _load_mapped_socionai_entities(
     db: AsyncSession, *, organization_id: uuid.UUID, mapping: GoogleBusinessLocationMapping
 ) -> tuple[
     Business, BusinessLocation | None, list[BusinessOperatingHours], list[BusinessSpecialHours]
@@ -877,11 +877,11 @@ async def _load_mapped_damco_entities(
     if business is None:
         raise ResourceNotFoundException("Business", str(mapping.business_id))
 
-    damco_loc: BusinessLocation | None = None
+    socionai_loc: BusinessLocation | None = None
     op_hours: list[BusinessOperatingHours] = []
     sp_hours: list[BusinessSpecialHours] = []
     if mapping.location_id is not None:
-        damco_loc = (
+        socionai_loc = (
             await db.execute(
                 select(BusinessLocation).where(
                     BusinessLocation.id == mapping.location_id,
@@ -891,12 +891,12 @@ async def _load_mapped_damco_entities(
                 )
             )
         ).scalar_one_or_none()
-        if damco_loc is not None:
+        if socionai_loc is not None:
             op_hours = list(
                 (
                     await db.execute(
                         select(BusinessOperatingHours).where(
-                            BusinessOperatingHours.location_id == damco_loc.id
+                            BusinessOperatingHours.location_id == socionai_loc.id
                         )
                     )
                 )
@@ -907,14 +907,14 @@ async def _load_mapped_damco_entities(
                 (
                     await db.execute(
                         select(BusinessSpecialHours).where(
-                            BusinessSpecialHours.location_id == damco_loc.id
+                            BusinessSpecialHours.location_id == socionai_loc.id
                         )
                     )
                 )
                 .scalars()
                 .all()
             )
-    return business, damco_loc, op_hours, sp_hours
+    return business, socionai_loc, op_hours, sp_hours
 
 
 async def get_location_diff(
@@ -931,12 +931,12 @@ async def get_location_diff(
     )
     if mapping is None:
         raise ValidationException(
-            "GBP location must be mapped to a DAMCO Business/Branch before inspecting profile diffs."
+            "GBP location must be mapped to a SocionAI Business/Branch before inspecting profile diffs."
         )
-    business, damco_loc, op_hours, sp_hours = await _load_mapped_damco_entities(
+    business, socionai_loc, op_hours, sp_hours = await _load_mapped_socionai_entities(
         db, organization_id=tenant_context.organization.id, mapping=mapping
     )
-    diffs, conflict_count = compute_location_diff(loc, business, damco_loc, op_hours, sp_hours)
+    diffs, conflict_count = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
     return {
         "gbp_location_id": loc.id,
         "business_id": mapping.business_id,
@@ -959,7 +959,7 @@ async def sync_location_profile(
 ) -> dict[str, Any]:
     required_perm = (
         Permission.BUSINESS_UPDATE.value
-        if dto.mode in {"import_to_damco", "import_to_socionai"}
+        if dto.mode in {"import_to_socionai", "import_to_socionai"}
         else Permission.INTEGRATIONS_SYNC.value
     )
     loc, conn, mapping = await _load_gbp_location_for_tenant(
@@ -970,21 +970,21 @@ async def sync_location_profile(
     )
     if mapping is None:
         raise ValidationException(
-            "GBP location must be mapped to a DAMCO Business/Branch before syncing profile data."
+            "GBP location must be mapped to a SocionAI Business/Branch before syncing profile data."
         )
     org_id = tenant_context.organization.id
     await _enforce_optional_gbp_entitlement(
         db, organization_id=org_id, feature_key="gbp.sync", reserve=True
     )
 
-    business, damco_loc, op_hours, sp_hours = await _load_mapped_damco_entities(
+    business, socionai_loc, op_hours, sp_hours = await _load_mapped_socionai_entities(
         db, organization_id=org_id, mapping=mapping
     )
     gbp_adapter = _resolve_gbp_adapter(adapter)
 
-    if dto.mode in {"import_to_damco", "import_to_socionai"}:
+    if dto.mode in {"import_to_socionai", "import_to_socionai"}:
         if dto.validate_only:
-            diffs, conflicts = compute_location_diff(loc, business, damco_loc, op_hours, sp_hours)
+            diffs, conflicts = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
             return {
                 "gbp_location_id": loc.id,
                 "mode": dto.mode,
@@ -993,17 +993,17 @@ async def sync_location_profile(
                 "skipped_fields": [],
                 "conflicts_remaining": conflicts,
                 "has_pending_edits": loc.has_pending_edits,
-                "message": "Dry-run import validation completed without modifying DAMCO profile.",
+                "message": "Dry-run import validation completed without modifying SocionAI profile.",
                 "location": GBPLocationResponseDTO.model_validate(loc),
             }
 
-        applied, skipped = await apply_import_to_damco(
-            db, requested_fields=dto.fields, gbp_loc=loc, business=business, damco_loc=damco_loc
+        applied, skipped = await apply_import_to_socionai(
+            db, requested_fields=dto.fields, gbp_loc=loc, business=business, socionai_loc=socionai_loc
         )
-        _, damco_loc, op_hours, sp_hours = await _load_mapped_damco_entities(
+        _, socionai_loc, op_hours, sp_hours = await _load_mapped_socionai_entities(
             db, organization_id=org_id, mapping=mapping
         )
-        _, remaining = compute_location_diff(loc, business, damco_loc, op_hours, sp_hours)
+        _, remaining = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
         create_gbp_sync_log(
             db,
             organization_id=org_id,
@@ -1035,11 +1035,11 @@ async def sync_location_profile(
             "skipped_fields": skipped,
             "conflicts_remaining": remaining,
             "has_pending_edits": loc.has_pending_edits,
-            "message": f"Imported {len(applied)} GBP fields into DAMCO business profile.",
+            "message": f"Imported {len(applied)} GBP fields into SocionAI business profile.",
             "location": GBPLocationResponseDTO.model_validate(loc),
         }
 
-    # Push DAMCO -> Google
+    # Push SocionAI -> Google
     if not loc.is_verified or loc.is_suspended:
         raise GBPProviderException(
             "Cannot push updates to Google: GBP location is not verified or is suspended.",
@@ -1051,12 +1051,12 @@ async def sync_location_profile(
         requested_fields=dto.fields,
         gbp_loc=loc,
         business=business,
-        damco_loc=damco_loc,
+        socionai_loc=socionai_loc,
         op_hours=op_hours,
         sp_hours=sp_hours,
     )
     if not update_mask:
-        raise ValidationException("No non-empty writable DAMCO fields available to push to Google.")
+        raise ValidationException("No non-empty writable SocionAI fields available to push to Google.")
 
     await _run_with_token_refresh_retry(
         db,
@@ -1115,7 +1115,7 @@ async def sync_location_profile(
         await db.commit()
         await db.refresh(loc)
 
-    _, remaining = compute_location_diff(loc, business, damco_loc, op_hours, sp_hours)
+    _, remaining = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
     return {
         "gbp_location_id": loc.id,
         "mode": dto.mode,
@@ -1420,7 +1420,7 @@ def reject_unsupported_review_deletion(review_id: uuid.UUID) -> None:
     )
 
 
-# ── Local Posts & DAMCO Celery Scheduler ──────────────────────────────────────
+# ── Local Posts & SocionAI Celery Scheduler ──────────────────────────────────────
 
 
 async def _validate_post_payload(

@@ -5,15 +5,15 @@
 
 services:
   db:
-    container_name: damco_prod_db
+    container_name: socionai_prod_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
 
   redis:
-    container_name: damco_prod_redis
+    container_name: socionai_prod_redis
 
   minio:
-    container_name: damco_prod_minio
+    container_name: socionai_prod_minio
 
   mailpit:
     profiles: ["disabled-in-prod"]
@@ -25,7 +25,7 @@ services:
 
   pgbouncer:
     image: edoburu/pgbouncer:v1.23.1-p3
-    container_name: damco_prod_pgbouncer
+    container_name: socionai_prod_pgbouncer
     restart: unless-stopped
     environment:
       DB_USER: ${APP_POSTGRES_USER:-socionai_app}
@@ -49,7 +49,7 @@ services:
       - marketing-network
 
   backend:
-    container_name: damco_prod_backend
+    container_name: socionai_prod_backend
     deploy:
       resources:
         limits:
@@ -70,7 +70,7 @@ services:
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-release-required}
 
   worker:
-    container_name: damco_prod_worker
+    container_name: socionai_prod_worker
     deploy:
       resources:
         limits:
@@ -89,7 +89,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   beat:
-    container_name: damco_prod_beat
+    container_name: socionai_prod_beat
     deploy:
       resources:
         limits:
@@ -110,7 +110,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: PROD
-    container_name: damco_prod_web_admin
+    container_name: socionai_prod_web_admin
     environment:
       NEXT_PUBLIC_APP_ENV: PROD
 
@@ -118,7 +118,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: PROD
-    container_name: damco_prod_web_customer
+    container_name: socionai_prod_web_customer
     environment:
       NEXT_PUBLIC_APP_ENV: PROD
 
@@ -126,18 +126,18 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: PROD
-    container_name: damco_prod_partner_portal
+    container_name: socionai_prod_partner_portal
     environment:
       NEXT_PUBLIC_APP_ENV: PROD
 
 networks:
   marketing-network:
-    name: damco_prod_network
+    name: socionai_prod_network
 
 volumes:
   postgres_data:
-    name: damco_prod_postgres_data
+    name: socionai_prod_postgres_data
   redis_data:
-    name: damco_prod_redis_data
+    name: socionai_prod_redis_data
   minio_data:
-    name: damco_prod_minio_data
+    name: socionai_prod_minio_data

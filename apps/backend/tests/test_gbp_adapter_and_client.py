@@ -35,7 +35,7 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
                     "accounts": [
                         {
                             "name": "accounts/123456",
-                            "accountName": "DAMCO Live Group",
+                            "accountName": "SocionAI Live Group",
                             "type": "LOCATION_GROUP",
                         }
                     ]
@@ -48,7 +48,7 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
                     "locations": [
                         {
                             "name": "locations/987654",
-                            "title": "DAMCO Midtown",
+                            "title": "SocionAI Midtown",
                             "metadata": {"locationVerified": True, "placeId": "ChIJ_live"},
                         }
                     ]
@@ -61,7 +61,7 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
             decoded_url = unquote(url_str)
             assert "updateMask=title,websiteUri" in decoded_url
             assert "validateOnly=true" in decoded_url
-            return httpx.Response(200, json={"name": "locations/987654", "title": "DAMCO Updated"})
+            return httpx.Response(200, json={"name": "locations/987654", "title": "SocionAI Updated"})
         if "mybusiness.googleapis.com/v4/accounts/123456/locations/987654/reviews" in url_str:
             if request.method == "GET":
                 return httpx.Response(
@@ -101,7 +101,7 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
                 200,
                 json={
                     "name": "accounts/123456/notificationSetting",
-                    "pubsubTopic": "projects/damco/topics/gbp-events",
+                    "pubsubTopic": "projects/socionai/topics/gbp-events",
                     "notificationTypes": ["NEW_REVIEW", "UPDATED_REVIEW"],
                 },
             )
@@ -126,12 +126,12 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
     patched = await adapter.patch_gbp_location(
         access_token="live_tok",
         location_name="locations/987654",
-        payload={"title": "DAMCO Updated", "websiteUri": "https://damco.example.com"},
+        payload={"title": "SocionAI Updated", "websiteUri": "https://socionai.example.com"},
         update_mask=["title", "websiteUri"],
         validate_only=True,
         is_verified=True,
     )
-    assert patched["title"] == "DAMCO Updated"
+    assert patched["title"] == "SocionAI Updated"
 
     revs = await adapter.fetch_gbp_reviews(
         access_token="live_tok", v4_location_path="accounts/123456/locations/987654"
@@ -166,10 +166,10 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
     notification_cfg = await client.update_notification_setting(
         "live_tok",
         account_name="accounts/123456",
-        pubsub_topic="projects/damco/topics/gbp-events",
+        pubsub_topic="projects/socionai/topics/gbp-events",
         notification_types=["NEW_REVIEW", "UPDATED_REVIEW"],
     )
-    assert notification_cfg["pubsubTopic"] == "projects/damco/topics/gbp-events"
+    assert notification_cfg["pubsubTopic"] == "projects/socionai/topics/gbp-events"
     assert len(recorded_calls) == 8
 
 
@@ -270,7 +270,7 @@ def test_gbp_pubsub_webhook_verification_and_qa_rejection() -> None:
         "type": "NEW_REVIEW",
     }
     envelope = {
-        "subscription": "projects/damco/subscriptions/gbp-sub",
+        "subscription": "projects/socionai/subscriptions/gbp-sub",
         "message": {
             "messageId": "msg-gbp-1001",
             "publishTime": now_iso,
@@ -289,12 +289,12 @@ def test_gbp_pubsub_webhook_verification_and_qa_rejection() -> None:
     assert verified.is_valid is True
     assert verified.event_id == "msg-gbp-1001"
     assert verified.event_type == "NEW_REVIEW"
-    assert verified.route_key == "projects/damco/subscriptions/gbp-sub"
+    assert verified.route_key == "projects/socionai/subscriptions/gbp-sub"
 
     # 2. Discontinued Q&A Pub/Sub notification is rejected explicitly
     qa_inner = {"account": "accounts/100abc01", "type": "NEW_QUESTION"}
     qa_env = {
-        "subscription": "projects/damco/subscriptions/gbp-sub",
+        "subscription": "projects/socionai/subscriptions/gbp-sub",
         "message": {
             "messageId": "msg-gbp-qa",
             "publishTime": now_iso,

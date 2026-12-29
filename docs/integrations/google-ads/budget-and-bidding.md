@@ -6,9 +6,9 @@ Google Ads API represents monetary amounts in **micros**, where `1,000,000 micro
 - `$25.00 USD = 25,000,000 micros`
 - `$0.50 USD = 500,000 micros`
 
-DAMCO stores exact 64-bit `BigInteger` `amount_micros` on `google_ads_budgets` and `cost_micros` on `google_ads_performance_records`, avoiding floating-point rounding drift during aggregation.
+SocionAI stores exact 64-bit `BigInteger` `amount_micros` on `google_ads_budgets` and `cost_micros` on `google_ads_performance_records`, avoiding floating-point rounding drift during aggregation.
 
-> **Important Spend Disclaimer:** DAMCO budget values are target daily **configuration caps** synced to Google Ads (`CampaignBudget`). Depending on Google Ads overdelivery rules (up to 2x daily budget on individual days within a monthly billing limit), actual advertising spend is governed by Google Ads billing systems, not DAMCO local counters.
+> **Important Spend Disclaimer:** SocionAI budget values are target daily **configuration caps** synced to Google Ads (`CampaignBudget`). Depending on Google Ads overdelivery rules (up to 2x daily budget on individual days within a monthly billing limit), actual advertising spend is governed by Google Ads billing systems, not SocionAI local counters.
 
 ## Spend-Affecting Confirmation & Ceilings
 

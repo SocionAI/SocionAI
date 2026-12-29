@@ -89,7 +89,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
       hydrated: true,
       user: {
         id: "u1",
-        email: "owner@damco.com",
+        email: "owner@socionai.com",
         full_name: "Priya Owner",
         is_active: true,
         is_verified: true,
@@ -98,7 +98,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Growth",
+          organization_name: "SocionAI Growth",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -125,7 +125,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
                 business_id: "biz-1",
                 provider_key: "linkedin",
                 external_account_ref_id: "urn:li:org:1",
-                destination_label: "DAMCO Solutions",
+                destination_label: "SocionAI Solutions",
                 status: "SCHEDULED",
                 timezone: "UTC",
                 attempt_count: 0,
@@ -185,7 +185,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
             {
               provider_key: "linkedin",
               external_account_ref_id: "urn:li:org:1",
-              destination_label: "DAMCO Company",
+              destination_label: "SocionAI Company",
               connection_status: "CONNECTED",
               is_eligible_to_publish: true,
               granted_scopes: [],
@@ -198,7 +198,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
     });
 
     const qEl = mount(<PublishingQueueView onInspectSchedule={onInspect} />);
-    await waitForText(qEl, "DAMCO Solutions");
+    await waitForText(qEl, "SocionAI Solutions");
     await flushMicrotasks();
     expect(qEl.textContent).toContain("SCHEDULED");
 
@@ -213,9 +213,9 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
     expect(nEl.textContent).toContain("Publishing Alerts");
 
     const mEl = mount(<PublishingComposerModal open={true} onClose={vi.fn()} />);
-    await waitForText(mEl, "DAMCO Company");
+    await waitForText(mEl, "SocionAI Company");
     await flushMicrotasks();
-    expect(mEl.textContent).toContain("DAMCO Company");
+    expect(mEl.textContent).toContain("SocionAI Company");
   });
 
   it("WorkflowBuilderView, DelegationsView & ContentReviewDrawer render workflows, templates & versions", async () => {
@@ -285,7 +285,7 @@ describe("Web Customer Publishing & Approvals Workspace Subcomponents", () => {
             id: "inst-1",
             organization_id: "org-1",
             business_id: "biz-1",
-            business_name: "DAMCO HQ",
+            business_name: "SocionAI HQ",
             location_name: null,
             target_entity_type: "PUBLISHING_SCHEDULE",
             target_entity_id: "sched-1",

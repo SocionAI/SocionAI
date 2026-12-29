@@ -16,4 +16,4 @@ Platforms offering full-service third-party campaign management on higher produc
 - Providing core campaign, ad group, ad, budget, and reporting visibility cleanly.
 - Purely read-only internal reporting dashboards have narrower RMF obligations than external campaign management tools.
 
-DAMCO surfaces `project_access_level` (`TEST`, `EXPLORER`, `BASIC`, `STANDARD`) in `GET /api/v1/integrations/google-ads/status` and guards production vs test account operations accordingly.
+SocionAI surfaces `project_access_level` (`TEST`, `EXPLORER`, `BASIC`, `STANDARD`) in `GET /api/v1/integrations/google-ads/status` and guards production vs test account operations accordingly.

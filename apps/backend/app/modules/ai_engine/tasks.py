@@ -15,7 +15,7 @@ from app.core.celery_app import celery_app
 from app.core.logging import get_logger
 from app.modules.integrations.tasks import _with_tenant_async_session
 
-logger = get_logger("damco.ai_engine.tasks")
+logger = get_logger("socionai.ai_engine.tasks")
 
 
 @celery_app.task(

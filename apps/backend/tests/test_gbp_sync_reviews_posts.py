@@ -29,11 +29,11 @@ from app.modules.integrations.gbp.models import (
 )
 from app.modules.integrations.gbp.schemas import GBPPostCreateRequestDTO
 from app.modules.integrations.gbp.sync_engine import (
-    apply_import_to_damco,
+    apply_import_to_socionai,
     build_google_patch_payload,
     compute_location_diff,
-    damco_hours_to_gbp_regular,
-    gbp_regular_to_damco_hours,
+    socionai_hours_to_gbp_regular,
+    gbp_regular_to_socionai_hours,
 )
 from tests.business_helpers import create_mock_business, create_mock_location
 from tests.integration_helpers import (
@@ -65,7 +65,7 @@ def _create_mock_gbp_entities(
         connection_id=conn_id,
         external_account_id=ext_account_id,
         google_account_name="accounts/100abc01",
-        account_name="DAMCO Locations",
+        account_name="SocionAI Locations",
         account_type="LOCATION_GROUP",
         last_discovered_at=now,
     )
@@ -124,16 +124,16 @@ def _create_mock_gbp_entities(
 @pytest.mark.asyncio
 async def test_gbp_diff_hours_conversion_and_patch_payload_rules() -> None:
     org = create_mock_organization()
-    biz = create_mock_business(org.id, name="DAMCO HQ")
-    biz.long_description = "DAMCO enterprise description"
-    damco_loc = create_mock_location(org.id, biz.id, name="DAMCO HQ Branch")
-    damco_loc.phone = "+1-212-555-0100"
-    damco_loc.website = "https://damco.example.com"
+    biz = create_mock_business(org.id, name="SocionAI HQ")
+    biz.long_description = "SocionAI enterprise description"
+    socionai_loc = create_mock_location(org.id, biz.id, name="SocionAI HQ Branch")
+    socionai_loc.phone = "+1-212-555-0100"
+    socionai_loc.website = "https://socionai.example.com"
 
     op_hours = [
         BusinessOperatingHours(
             id=uuid.uuid4(),
-            location_id=damco_loc.id,
+            location_id=socionai_loc.id,
             day_of_week=0,
             period_index=0,
             open_time=time(8, 30),
@@ -145,15 +145,15 @@ async def test_gbp_diff_hours_conversion_and_patch_payload_rules() -> None:
     sp_hours = [
         BusinessSpecialHours(
             id=uuid.uuid4(),
-            location_id=damco_loc.id,
+            location_id=socionai_loc.id,
             specific_date=date(2026, 12, 25),
             is_closed=True,
         )
     ]
-    gbp_reg = damco_hours_to_gbp_regular(op_hours)
+    gbp_reg = socionai_hours_to_gbp_regular(op_hours)
     assert gbp_reg["periods"][0]["openDay"] == "MONDAY"
     assert gbp_reg["periods"][0]["openTime"] == {"hours": 8, "minutes": 30}
-    roundtrip = gbp_regular_to_damco_hours(damco_loc.id, gbp_reg)
+    roundtrip = gbp_regular_to_socionai_hours(socionai_loc.id, gbp_reg)
     assert roundtrip[0].day_of_week == 0
     assert roundtrip[0].open_time == time(8, 30)
 
@@ -161,7 +161,7 @@ async def test_gbp_diff_hours_conversion_and_patch_payload_rules() -> None:
     conn = create_mock_connection(organization_id=org.id, provider=provider, business_id=biz.id)
     _, gbp_loc = _create_mock_gbp_entities(org_id=org.id, conn_id=conn.id, is_verified=True)
 
-    diffs, conflict_count = compute_location_diff(gbp_loc, biz, damco_loc, op_hours, sp_hours)
+    diffs, conflict_count = compute_location_diff(gbp_loc, biz, socionai_loc, op_hours, sp_hours)
     assert conflict_count >= 4
     diff_map = {d["field_key"]: d for d in diffs}
     assert diff_map["title"]["has_conflict"] is True
@@ -173,38 +173,38 @@ async def test_gbp_diff_hours_conversion_and_patch_payload_rules() -> None:
         requested_fields=["title", "phoneNumbers", "specialHours"],
         gbp_loc=gbp_loc,
         business=biz,
-        damco_loc=damco_loc,
+        socionai_loc=socionai_loc,
         op_hours=op_hours,
         sp_hours=sp_hours,
     )
     assert set(update_mask) == {"title", "phoneNumbers", "specialHours"}
-    assert payload["title"] == "DAMCO HQ Branch"
+    assert payload["title"] == "SocionAI HQ Branch"
 
-    # Special hours rejected when neither DAMCO nor GBP has regularHours
+    # Special hours rejected when neither SocionAI nor GBP has regularHours
     gbp_loc.regular_hours_payload = {}
     with pytest.raises(GBPProviderException) as sp_exc:
         build_google_patch_payload(
             requested_fields=["specialHours"],
             gbp_loc=gbp_loc,
             business=biz,
-            damco_loc=damco_loc,
+            socionai_loc=socionai_loc,
             op_hours=[],
             sp_hours=sp_hours,
         )
     assert sp_exc.value.code == "GBP_REGULAR_HOURS_REQUIRED"
 
-    # Import from GBP updates DAMCO models selectively
+    # Import from GBP updates SocionAI models selectively
     mock_db = create_mock_db_session()
-    applied, _ = await apply_import_to_damco(
+    applied, _ = await apply_import_to_socionai(
         mock_db,
         requested_fields=["title", "phoneNumbers"],
         gbp_loc=gbp_loc,
         business=biz,
-        damco_loc=damco_loc,
+        socionai_loc=socionai_loc,
     )
     assert applied == ["title", "phoneNumbers"]
-    assert damco_loc.name == "Google HQ Title"
-    assert damco_loc.phone == "+1-212-555-9999"
+    assert socionai_loc.name == "Google HQ Title"
+    assert socionai_loc.phone == "+1-212-555-9999"
 
 
 def test_gbp_capabilities_and_unsupported_review_deletion_endpoint() -> None:

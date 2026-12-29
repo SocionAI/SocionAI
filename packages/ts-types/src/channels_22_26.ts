@@ -763,7 +763,7 @@ export interface GoogleAdsCampaign {
   budget_db_id?: string | null;
   business_id?: string | null;
   location_id?: string | null;
-  damco_campaign_ref?: string | null;
+  socionai_campaign_ref?: string | null;
   external_campaign_id: string;
   resource_name: string;
   name: string;

@@ -10,7 +10,7 @@
 - **OAuth Authorization Alone Is Insufficient:** Obtaining a valid `https://www.googleapis.com/auth/adwords` token only proves user consent. API requests still fail against production accounts unless the hosting **Google Cloud Project** holds **Explorer**, **Basic**, or **Standard** access level (`TEST` access permits Google Ads test accounts only).
 - **Developer Token Sunset (September 9, 2026):** Developer tokens were officially sunset by Google on September 9, 2026 in favor of Google Cloud Project-level access controls. Legacy `developer-token` headers are optional and ignored on current servers (to be rejected in future major versions).
 - **Account & User Eligibility:** Not every Google account is an Ads user (`USER_PERMISSION_DENIED`), and child accounts under a Manager Account (MCC) often require the `login-customer-id` header specifying the managing MCC customer ID.
-- **Billing & Policy Enforcement:** Newly created campaigns default to `PAUSED` in DAMCO; Google accounts without valid billing cannot serve live impressions, and newly created ads enter `PENDING_REVIEW` regardless of API `200 OK` acceptance.
+- **Billing & Policy Enforcement:** Newly created campaigns default to `PAUSED` in SocionAI; Google accounts without valid billing cannot serve live impressions, and newly created ads enter `PENDING_REVIEW` regardless of API `200 OK` acceptance.
 
 ---
 
@@ -34,6 +34,6 @@
 | :--- | :--- |
 | `ads.bypass_policy_review` | Google Ads API prohibits bypassing automated/human ad policy review (`PENDING_REVIEW`). |
 | `ads.pmax_traditional_ad_groups` | Performance Max campaigns use `AssetGroup` and Search Themes; traditional keyword `AdGroup` creation is invalid. |
-| `ads.webhooks.realtime_events` | Google Ads API provides no HTTP push webhooks for campaign spend, ad status, or conversion metrics; DAMCO polls hourly via Celery. |
+| `ads.webhooks.realtime_events` | Google Ads API provides no HTTP push webhooks for campaign spend, ad status, or conversion metrics; SocionAI polls hourly via Celery. |
 | `ads.auto_install_tracking_tag` | Creating or modifying website gtag/GTM snippets directly from an API call without explicit tracking configuration is unsupported. |
 | `ads.guaranteed_spend_enforcement` | Google Ads budgets are target pacing configurations, not guaranteed billing caps. |

@@ -74,7 +74,7 @@ def _google_obj_to_time(obj: dict[str, Any] | None) -> time | None:
     return time(max(0, min(23, hours)), max(0, min(59, minutes)))
 
 
-def damco_hours_to_gbp_regular(hours_rows: list[BusinessOperatingHours]) -> dict[str, Any]:
+def socionai_hours_to_gbp_regular(hours_rows: list[BusinessOperatingHours]) -> dict[str, Any]:
     """Converts SocionAI BusinessOperatingHours rows into Google Business Info v1 TimePeriods."""
     periods: list[dict[str, Any]] = []
     ordered = sorted(hours_rows, key=lambda r: (r.day_of_week, r.period_index))
@@ -105,7 +105,7 @@ def damco_hours_to_gbp_regular(hours_rows: list[BusinessOperatingHours]) -> dict
     return {"periods": periods}
 
 
-def gbp_regular_to_damco_hours(
+def gbp_regular_to_socionai_hours(
     location_id: uuid.UUID, regular_hours: dict[str, Any]
 ) -> list[BusinessOperatingHours]:
     """Converts Google Business Info v1 regularHours.periods into BusinessOperatingHours rows."""
@@ -143,7 +143,7 @@ def gbp_regular_to_damco_hours(
     return rows
 
 
-def damco_special_hours_to_gbp(special_rows: list[BusinessSpecialHours]) -> dict[str, Any]:
+def socionai_special_hours_to_gbp(special_rows: list[BusinessSpecialHours]) -> dict[str, Any]:
     """Converts SocionAI BusinessSpecialHours rows into Google specialHourPeriods."""
     periods: list[dict[str, Any]] = []
     for row in sorted(special_rows, key=lambda r: r.specific_date):
@@ -167,7 +167,7 @@ def damco_special_hours_to_gbp(special_rows: list[BusinessSpecialHours]) -> dict
     return {"specialHourPeriods": periods}
 
 
-def gbp_special_to_damco_hours(
+def gbp_special_to_socionai_hours(
     location_id: uuid.UUID, special_hours: dict[str, Any]
 ) -> list[BusinessSpecialHours]:
     rows: list[BusinessSpecialHours] = []
@@ -204,10 +204,10 @@ def _normalized_gbp_address(loc: GoogleBusinessLocation) -> dict[str, Any]:
     }
 
 
-def _normalized_damco_address(
-    business: Business, damco_loc: BusinessLocation | None
+def _normalized_socionai_address(
+    business: Business, socionai_loc: BusinessLocation | None
 ) -> dict[str, Any]:
-    if damco_loc is None:
+    if socionai_loc is None:
         return {
             "country": business.country or "",
             "state": "",
@@ -217,33 +217,33 @@ def _normalized_damco_address(
             "address_line2": None,
         }
     return {
-        "country": damco_loc.country or "",
-        "state": damco_loc.state or "",
-        "city": damco_loc.city or "",
-        "postal_code": damco_loc.postal_code or "",
-        "address_line1": damco_loc.address_line1 or "",
-        "address_line2": damco_loc.address_line2,
+        "country": socionai_loc.country or "",
+        "state": socionai_loc.state or "",
+        "city": socionai_loc.city or "",
+        "postal_code": socionai_loc.postal_code or "",
+        "address_line1": socionai_loc.address_line1 or "",
+        "address_line2": socionai_loc.address_line2,
     }
 
 
 def compute_location_diff(
     gbp_loc: GoogleBusinessLocation,
     business: Business,
-    damco_loc: BusinessLocation | None,
+    socionai_loc: BusinessLocation | None,
     op_hours: list[BusinessOperatingHours],
     sp_hours: list[BusinessSpecialHours],
 ) -> tuple[list[dict[str, Any]], int]:
     """Compares normalized SocionAI business/location state with cached GBP location state."""
-    damco_title = damco_loc.name if damco_loc else business.name
-    damco_phone = (damco_loc.phone if damco_loc and damco_loc.phone else business.phone) or ""
-    damco_website = (
-        damco_loc.website if damco_loc and damco_loc.website else business.website
+    socionai_title = socionai_loc.name if socionai_loc else business.name
+    socionai_phone = (socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone) or ""
+    socionai_website = (
+        socionai_loc.website if socionai_loc and socionai_loc.website else business.website
     ) or ""
-    damco_desc = business.long_description or business.short_description or ""
-    damco_addr = _normalized_damco_address(business, damco_loc)
+    socionai_desc = business.long_description or business.short_description or ""
+    socionai_addr = _normalized_socionai_address(business, socionai_loc)
     gbp_addr = _normalized_gbp_address(gbp_loc)
-    damco_reg_hours = damco_hours_to_gbp_regular(op_hours)
-    damco_sp_hours = damco_special_hours_to_gbp(sp_hours)
+    socionai_reg_hours = socionai_hours_to_gbp_regular(op_hours)
+    socionai_sp_hours = socionai_special_hours_to_gbp(sp_hours)
     gbp_reg_hours = gbp_loc.regular_hours_payload or {"periods": []}
     gbp_sp_hours = gbp_loc.special_hours_payload or {"specialHourPeriods": []}
     gbp_primary_cat = ((gbp_loc.categories_payload or {}).get("primaryCategory") or {}).get(
@@ -257,7 +257,7 @@ def compute_location_diff(
     )
     special_hours_note = unverified_note
     if special_hours_note is None and not (
-        damco_reg_hours.get("periods") or gbp_reg_hours.get("periods")
+        socionai_reg_hours.get("periods") or gbp_reg_hours.get("periods")
     ):
         special_hours_note = "Google API requires regularHours to be populated before specialHours."
 
@@ -265,27 +265,27 @@ def compute_location_diff(
         {
             "field_key": "title",
             "label": "Business / Location Name",
-            "socionai_value": damco_title,
+            "socionai_value": socionai_title,
             "gbp_value": gbp_loc.title,
-            "has_conflict": (damco_title or "").strip() != (gbp_loc.title or "").strip(),
+            "has_conflict": (socionai_title or "").strip() != (gbp_loc.title or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": unverified_note,
         },
         {
             "field_key": "phoneNumbers",
             "label": "Primary Phone",
-            "socionai_value": damco_phone,
+            "socionai_value": socionai_phone,
             "gbp_value": gbp_loc.primary_phone or "",
-            "has_conflict": damco_phone.strip() != (gbp_loc.primary_phone or "").strip(),
+            "has_conflict": socionai_phone.strip() != (gbp_loc.primary_phone or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": unverified_note,
         },
         {
             "field_key": "websiteUri",
             "label": "Website URL",
-            "socionai_value": damco_website,
+            "socionai_value": socionai_website,
             "gbp_value": gbp_loc.website_uri or "",
-            "has_conflict": damco_website.strip().rstrip("/")
+            "has_conflict": socionai_website.strip().rstrip("/")
             != (gbp_loc.website_uri or "").strip().rstrip("/"),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": unverified_note,
@@ -293,18 +293,18 @@ def compute_location_diff(
         {
             "field_key": "profile.description",
             "label": "Business Description",
-            "socionai_value": damco_desc,
+            "socionai_value": socionai_desc,
             "gbp_value": gbp_loc.profile_description or "",
-            "has_conflict": damco_desc.strip() != (gbp_loc.profile_description or "").strip(),
+            "has_conflict": socionai_desc.strip() != (gbp_loc.profile_description or "").strip(),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": unverified_note,
         },
         {
             "field_key": "storefrontAddress",
             "label": "Storefront Address",
-            "socionai_value": damco_addr,
+            "socionai_value": socionai_addr,
             "gbp_value": gbp_addr,
-            "has_conflict": damco_addr != gbp_addr,
+            "has_conflict": socionai_addr != gbp_addr,
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": (
                 unverified_note or "Address updates may trigger Google re-verification."
@@ -313,9 +313,9 @@ def compute_location_diff(
         {
             "field_key": "regularHours",
             "label": "Regular Operating Hours",
-            "socionai_value": damco_reg_hours,
+            "socionai_value": socionai_reg_hours,
             "gbp_value": gbp_reg_hours,
-            "has_conflict": (damco_reg_hours.get("periods") or [])
+            "has_conflict": (socionai_reg_hours.get("periods") or [])
             != (gbp_reg_hours.get("periods") or []),
             "is_writable_to_google": gbp_loc.is_verified and not gbp_loc.is_suspended,
             "restriction_note": unverified_note,
@@ -323,14 +323,14 @@ def compute_location_diff(
         {
             "field_key": "specialHours",
             "label": "Holiday / Special Hours",
-            "socionai_value": damco_sp_hours,
+            "socionai_value": socionai_sp_hours,
             "gbp_value": gbp_sp_hours,
-            "has_conflict": (damco_sp_hours.get("specialHourPeriods") or [])
+            "has_conflict": (socionai_sp_hours.get("specialHourPeriods") or [])
             != (gbp_sp_hours.get("specialHourPeriods") or []),
             "is_writable_to_google": (
                 gbp_loc.is_verified
                 and not gbp_loc.is_suspended
-                and bool(damco_reg_hours.get("periods") or gbp_reg_hours.get("periods"))
+                and bool(socionai_reg_hours.get("periods") or gbp_reg_hours.get("periods"))
             ),
             "restriction_note": special_hours_note,
         },
@@ -353,7 +353,7 @@ def build_google_patch_payload(
     requested_fields: list[str] | None,
     gbp_loc: GoogleBusinessLocation,
     business: Business,
-    damco_loc: BusinessLocation | None,
+    socionai_loc: BusinessLocation | None,
     op_hours: list[BusinessOperatingHours],
     sp_hours: list[BusinessSpecialHours],
 ) -> tuple[dict[str, Any], list[str], list[str]]:
@@ -381,19 +381,19 @@ def build_google_patch_payload(
     update_mask: list[str] = []
     skipped: list[str] = []
 
-    damco_reg = damco_hours_to_gbp_regular(op_hours)
+    socionai_reg = socionai_hours_to_gbp_regular(op_hours)
     has_reg_hours = bool(
-        damco_reg.get("periods") or (gbp_loc.regular_hours_payload or {}).get("periods")
+        socionai_reg.get("periods") or (gbp_loc.regular_hours_payload or {}).get("periods")
     )
 
     for field in candidates:
         if field == "title":
-            val = (damco_loc.name if damco_loc else business.name) or ""
+            val = (socionai_loc.name if socionai_loc else business.name) or ""
             if val:
                 payload["title"] = val
                 update_mask.append("title")
         elif field == "phoneNumbers":
-            phone = (damco_loc.phone if damco_loc and damco_loc.phone else business.phone) or ""
+            phone = (socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone) or ""
             if phone:
                 payload["phoneNumbers"] = {"primaryPhone": phone}
                 update_mask.append("phoneNumbers")
@@ -401,7 +401,7 @@ def build_google_patch_payload(
                 skipped.append("phoneNumbers")
         elif field == "websiteUri":
             site = (
-                damco_loc.website if damco_loc and damco_loc.website else business.website
+                socionai_loc.website if socionai_loc and socionai_loc.website else business.website
             ) or ""
             if site:
                 payload["websiteUri"] = site
@@ -416,36 +416,36 @@ def build_google_patch_payload(
             else:
                 skipped.append("profile.description")
         elif field == "storefrontAddress":
-            if damco_loc is None:
+            if socionai_loc is None:
                 skipped.append("storefrontAddress")
                 continue
-            lines = [damco_loc.address_line1]
-            if damco_loc.address_line2:
-                lines.append(damco_loc.address_line2)
+            lines = [socionai_loc.address_line1]
+            if socionai_loc.address_line2:
+                lines.append(socionai_loc.address_line2)
             payload["storefrontAddress"] = {
-                "regionCode": damco_loc.country,
-                "administrativeArea": damco_loc.state or "",
-                "locality": damco_loc.city,
-                "postalCode": damco_loc.postal_code or "",
+                "regionCode": socionai_loc.country,
+                "administrativeArea": socionai_loc.state or "",
+                "locality": socionai_loc.city,
+                "postalCode": socionai_loc.postal_code or "",
                 "addressLines": lines,
             }
             update_mask.append("storefrontAddress")
         elif field == "regularHours":
-            if damco_reg.get("periods"):
-                payload["regularHours"] = damco_reg
+            if socionai_reg.get("periods"):
+                payload["regularHours"] = socionai_reg
                 update_mask.append("regularHours")
             else:
                 skipped.append("regularHours")
         elif field == "specialHours":
-            damco_sp = damco_special_hours_to_gbp(sp_hours)
+            socionai_sp = socionai_special_hours_to_gbp(sp_hours)
             if not has_reg_hours:
                 raise GBPProviderException(
                     "Google Business Profile API requires regularHours to exist before setting specialHours.",
                     code="GBP_REGULAR_HOURS_REQUIRED",
                     status_code=400,
                 )
-            if damco_sp.get("specialHourPeriods"):
-                payload["specialHours"] = damco_sp
+            if socionai_sp.get("specialHourPeriods"):
+                payload["specialHours"] = socionai_sp
                 update_mask.append("specialHours")
             else:
                 skipped.append("specialHours")
@@ -455,13 +455,13 @@ def build_google_patch_payload(
     return payload, update_mask, skipped
 
 
-async def apply_import_to_damco(
+async def apply_import_to_socionai(
     db: AsyncSession,
     *,
     requested_fields: list[str] | None,
     gbp_loc: GoogleBusinessLocation,
     business: Business,
-    damco_loc: BusinessLocation | None,
+    socionai_loc: BusinessLocation | None,
 ) -> tuple[list[str], list[str]]:
     """Selectively imports verified GBP location fields into SocionAI Business / BusinessLocation."""
     fields = requested_fields or [
@@ -478,15 +478,15 @@ async def apply_import_to_damco(
 
     for field in fields:
         if field == "title":
-            if damco_loc is not None:
-                damco_loc.name = gbp_loc.title[:200]
+            if socionai_loc is not None:
+                socionai_loc.name = gbp_loc.title[:200]
             else:
                 business.name = gbp_loc.title[:200]
             applied.append("title")
         elif field == "phoneNumbers":
             if gbp_loc.primary_phone:
-                if damco_loc is not None:
-                    damco_loc.phone = gbp_loc.primary_phone[:50]
+                if socionai_loc is not None:
+                    socionai_loc.phone = gbp_loc.primary_phone[:50]
                 else:
                     business.phone = gbp_loc.primary_phone[:50]
                 applied.append("phoneNumbers")
@@ -494,8 +494,8 @@ async def apply_import_to_damco(
                 skipped.append("phoneNumbers")
         elif field == "websiteUri":
             if gbp_loc.website_uri:
-                if damco_loc is not None:
-                    damco_loc.website = gbp_loc.website_uri[:500]
+                if socionai_loc is not None:
+                    socionai_loc.website = gbp_loc.website_uri[:500]
                 else:
                     business.website = gbp_loc.website_uri[:500]
                 applied.append("websiteUri")
@@ -511,39 +511,39 @@ async def apply_import_to_damco(
                 skipped.append("profile.description")
         elif field == "storefrontAddress":
             addr = _normalized_gbp_address(gbp_loc)
-            if damco_loc is not None and addr.get("city") and addr.get("address_line1"):
+            if socionai_loc is not None and addr.get("city") and addr.get("address_line1"):
                 if addr.get("country"):
-                    damco_loc.country = str(addr["country"])[:2]
-                damco_loc.state = (addr.get("state") or "")[:100] or None
-                damco_loc.city = str(addr["city"])[:100]
-                damco_loc.postal_code = (addr.get("postal_code") or "")[:30] or None
-                damco_loc.address_line1 = str(addr["address_line1"])[:255]
-                damco_loc.address_line2 = (addr.get("address_line2") or "")[:255] or None
+                    socionai_loc.country = str(addr["country"])[:2]
+                socionai_loc.state = (addr.get("state") or "")[:100] or None
+                socionai_loc.city = str(addr["city"])[:100]
+                socionai_loc.postal_code = (addr.get("postal_code") or "")[:30] or None
+                socionai_loc.address_line1 = str(addr["address_line1"])[:255]
+                socionai_loc.address_line2 = (addr.get("address_line2") or "")[:255] or None
                 applied.append("storefrontAddress")
             else:
                 skipped.append("storefrontAddress")
         elif field == "regularHours":
-            if damco_loc is not None and (gbp_loc.regular_hours_payload or {}).get("periods"):
+            if socionai_loc is not None and (gbp_loc.regular_hours_payload or {}).get("periods"):
                 await db.execute(
                     delete(BusinessOperatingHours).where(
-                        BusinessOperatingHours.location_id == damco_loc.id
+                        BusinessOperatingHours.location_id == socionai_loc.id
                     )
                 )
-                for row in gbp_regular_to_damco_hours(damco_loc.id, gbp_loc.regular_hours_payload):
+                for row in gbp_regular_to_socionai_hours(socionai_loc.id, gbp_loc.regular_hours_payload):
                     db.add(row)
                 applied.append("regularHours")
             else:
                 skipped.append("regularHours")
         elif field == "specialHours":
-            if damco_loc is not None and (gbp_loc.special_hours_payload or {}).get(
+            if socionai_loc is not None and (gbp_loc.special_hours_payload or {}).get(
                 "specialHourPeriods"
             ):
                 await db.execute(
                     delete(BusinessSpecialHours).where(
-                        BusinessSpecialHours.location_id == damco_loc.id
+                        BusinessSpecialHours.location_id == socionai_loc.id
                     )
                 )
-                for row in gbp_special_to_damco_hours(damco_loc.id, gbp_loc.special_hours_payload):
+                for row in gbp_special_to_socionai_hours(socionai_loc.id, gbp_loc.special_hours_payload):
                     db.add(row)
                 applied.append("specialHours")
             else:

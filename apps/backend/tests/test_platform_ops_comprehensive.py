@@ -57,7 +57,7 @@ async def test_platform_ops_and_support_routers_rbac_and_endpoints(
             return_value={
                 "environment": "development",
                 "environment_tier": "DEV",
-                "app_name": "DAMCO Enterprise Platform",
+                "app_name": "SocionAI Enterprise Platform",
                 "app_version": "1.32.0",
                 "commit_sha": "abc1234",
                 "release_id": None,
@@ -95,7 +95,7 @@ async def test_platform_ops_and_support_routers_rbac_and_endpoints(
         ]:
             assert (await anon.get(protected)).status_code == 401
 
-    customer = create_mock_user(email="cust.ops@damco.com", full_name="Customer")
+    customer = create_mock_user(email="cust.ops@socionai.com", full_name="Customer")
     customer.is_platform_admin = False
     customer.platform_role = None
     org = create_mock_organization()
@@ -166,7 +166,7 @@ async def test_platform_ops_and_support_routers_rbac_and_endpoints(
             ]:
                 assert (await client.get(admin_ep)).status_code == 403
 
-    super_admin = create_mock_user(email="root.admin@damco.com", full_name="Super Admin")
+    super_admin = create_mock_user(email="root.admin@socionai.com", full_name="Super Admin")
     super_admin.is_platform_admin = True
     super_admin.platform_role = PlatformAdminRole.SUPER_ADMIN.value
 

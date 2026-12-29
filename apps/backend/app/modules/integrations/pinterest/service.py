@@ -2,7 +2,7 @@
 Pinterest API v5 Domain Service Layer.
 Coordinates RBAC, Tenant/Branch Isolation, Prompt 15 Entitlements, Encrypted Token Vault
 with continuous rotating refresh tokens, /v5/user_account discovery, Boards CRUD,
-S3 staging + 3-step /v5/media video uploads, 8-state Pin lifecycle & DAMCO scheduling,
+S3 staging + 3-step /v5/media video uploads, 8-state Pin lifecycle & SocionAI scheduling,
 Business Account & Pin Analytics (90-day window + derived board rollup),
 and checkpointed 600s polling synchronization.
 """
@@ -94,7 +94,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.pinterest.service")
+logger = get_logger("socionai.integrations.pinterest.service")
 
 
 def _get_pinterest_adapter(*, force_mock: bool = False) -> PinterestAdapter:

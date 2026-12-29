@@ -1,28 +1,28 @@
 ---
 name: brand-guidelines
-description: Governs official DAMCO visual identity, brand palette, typography, logo usage, "The Pulse" motif, and UI/marketing styling standards across web, mobile, and documentation.
+description: Governs official SocionAI visual identity, brand palette, typography, logo usage, "The Pulse" motif, and UI/marketing styling standards across web, mobile, and documentation.
 ---
 
-# DAMCO Brand Guidelines & Visual Identity Skill
+# SocionAI Brand Guidelines & Visual Identity Skill
 
-**Authority:** Canonical Brand Design Specification (`DAMCO` — *"Ensuring Your Success, Always."*)
+**Authority:** Canonical Brand Design Specification (`SocionAI` — *"Ensuring Your Success, Always."*)
 
 ## 1. Purpose
-Enforces the official **DAMCO** corporate design system across `apps/web-admin/`, `apps/web-customer/`, `apps/mobile/`, `packages/ui/`, and all generated reports or UI surfaces.
+Enforces the official **SocionAI** corporate design system across `apps/web-admin/`, `apps/web-customer/`, `apps/mobile/`, `packages/ui/`, and all generated reports or UI surfaces.
 
 > [!IMPORTANT]
-> **Platform vs. Customer Brand Separation:** DAMCO branding applies strictly to DAMCO platform UI, administration consoles, and official reports. Customer businesses manage their own independent brand identities via `BusinessBrandProfile` and `BusinessBrandAsset`.
+> **Platform vs. Customer Brand Separation:** SocionAI branding applies strictly to SocionAI platform UI, administration consoles, and official reports. Customer businesses manage their own independent brand identities via `BusinessBrandProfile` and `BusinessBrandAsset`.
 
 ## 2. Official Brand Assets (Skill Directory)
 Canonical logo files live inside this skill under `.agents/skills/brand-guidelines/assets/`:
-- **Primary Tagline Logo (Light Surfaces):** `assets/logo.png` — Full-color globe in Damco Red (`#E32200`) & Black (`#100D08`), upward red arrow, black wordmark, dark tagline.
-- **Knockout White Logo (Dark Surfaces):** `assets/Damco-Logo_New-Tagline_white.png` — Monochromatic pure white (`#FFFFFF`) tagline logo on transparent background.
+- **Primary Tagline Logo (Light Surfaces):** `assets/logo.png` — Full-color globe in SocionAI Red (`#E32200`) & Black (`#100D08`), upward red arrow, black wordmark, dark tagline.
+- **Knockout White Logo (Dark Surfaces):** `assets/SocionAI-Logo_New-Tagline_white.png` — Monochromatic pure white (`#FFFFFF`) tagline logo on transparent background.
 
-Runtime web applications mirror these canonical files into `apps/web-admin/public/branding/` and `apps/web-customer/public/branding/` (`logo.png` and `damco-logo-white.png`) so Next.js standalone builds serve them directly.
+Runtime web applications mirror these canonical files into `apps/web-admin/public/branding/` and `apps/web-customer/public/branding/` (`logo.png` and `socionai-logo-white.png`) so Next.js standalone builds serve them directly.
 
 ## 3. Logo Variations, Sizing & Clear Space Rules
 1. **Primary Logo (`logo.png`):** Use on White (`#FFFFFF`) or Cream (`#FBEEDB`) backgrounds. Minimum height **36 px** (standard navbar) / **60 px** (hero / tagline variant).
-2. **Knockout Logo (`Damco-Logo_New-Tagline_white.png`):** Use exclusively on dark surfaces (`#100D08`, `#E32200`, `#94122C`, `#330033`).
+2. **Knockout Logo (`SocionAI-Logo_New-Tagline_white.png`):** Use exclusively on dark surfaces (`#100D08`, `#E32200`, `#94122C`, `#330033`).
 3. **Clear Space:** Maintain surrounding clear space on all four sides equal to at least the **full height of the globe icon**. No text, buttons, or borders may encroach inside this buffer.
 4. **Prohibited Treatments (Strictly Forbidden):**
    - Never use the logo with white text and red accents.
@@ -37,7 +37,7 @@ Runtime web applications mirror these canonical files into `apps/web-admin/publi
 
 | Token | Name | HEX | RGB | CMYK | Usage |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `--brand-primary` | **Damco Red** | `#E32200` | `227, 34, 0` | `5, 98, 100, 1` | Primary brand accent, CTA buttons, active focus states |
+| `--brand-primary` | **SocionAI Red** | `#E32200` | `227, 34, 0` | `5, 98, 100, 1` | Primary brand accent, CTA buttons, active focus states |
 | `--brand-black` | **Black** | `#100D08` | `16, 13, 8` | `71, 66, 68, 84` | High-contrast light-mode ink, dark-mode primary surface |
 | `--brand-cream` | **Cream** | `#FBEEDB` | `251, 238, 219` | `1, 5, 13, 0` | Warm neutral surface cards, highlight containers |
 | `--brand-white` | **White** | `#FFFFFF` | `255, 255, 255` | `0, 0, 0, 0` | Light-mode canvas, card backgrounds, dark-surface text |
@@ -59,9 +59,9 @@ Runtime web applications mirror these canonical files into `apps/web-admin/publi
 ## 6. Graphic Motif: "The Pulse"
 - **Anatomy:** Two overlapping rounded rectangles connected at a single top-right corner, with one rectangle proportioned smaller than the other.
 - **Corner Radii:** `30px` for large hero/callout containers; `6px`–`10px` for compact UI cards and badges.
-- **Iconography:** Solid duotone styling split evenly between Damco Red (`#E32200`) and Burgundy (`#94122C`) on light backgrounds, or pure white (`#FFFFFF`) on dark backgrounds, framed in 1:1 square containers.
+- **Iconography:** Solid duotone styling split evenly between SocionAI Red (`#E32200`) and Burgundy (`#94122C`) on light backgrounds, or pure white (`#FFFFFF`) on dark backgrounds, framed in 1:1 square containers.
 
 ## 7. Reusable Data Tables, Forms & State Surfaces
-- **Data Tables & Pagination:** Header row uses `#FBEEDB` (`Cream`) with `#100D08` uppercase bold text in Light mode and `#1C1813` with `#FFFFFF` text in Dark mode; active page/primary actions use solid Damco Red (`#E32200`) with `#FFFFFF` text (zero gradients).
-- **Status Badges & Alert Banners:** Pending states use Yellow (`#FF9408`) with `#100D08` text; errors/destructive actions use Damco Red (`#E32200`) with `#FFFFFF` text; secondary emphasis uses Burgundy (`#94122C`).
+- **Data Tables & Pagination:** Header row uses `#FBEEDB` (`Cream`) with `#100D08` uppercase bold text in Light mode and `#1C1813` with `#FFFFFF` text in Dark mode; active page/primary actions use solid SocionAI Red (`#E32200`) with `#FFFFFF` text (zero gradients).
+- **Status Badges & Alert Banners:** Pending states use Yellow (`#FF9408`) with `#100D08` text; errors/destructive actions use SocionAI Red (`#E32200`) with `#FFFFFF` text; secondary emphasis uses Burgundy (`#94122C`).
 - **Accessibility & Touch Targets:** Minimum `40px` control heights for pagination buttons, filter dropdowns, and mobile bottom navigation tabs; full `aria-label` and focus rings (`#E32200`).

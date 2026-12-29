@@ -1,7 +1,7 @@
 # Tenant Hierarchy & Multi-Tenancy Architecture
 
 > **Target Systems:** Enterprise AI Business Growth & Marketing Automation Platform  
-> **Brand Identity:** DAMCO ("Ensuring Your Success, Always.")  
+> **Brand Identity:** SocionAI ("Ensuring Your Success, Always.")  
 > **Architecture Model:** Polyglot Monorepo & In-Process Modular Monolith  
 > **Tenancy Model:** Multi-Tenancy Architecture — Dual Internal Enterprise + Commercial Multi-Tenant SaaS + Sandbox Mode  
 > **Status:** Active & Implemented (Prompt 14 / Milestone 4)  

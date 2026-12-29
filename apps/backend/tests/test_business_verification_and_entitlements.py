@@ -34,7 +34,7 @@ def client() -> TestClient:
 
 
 def test_business_verification_workflow(client: TestClient) -> None:
-    """Full DAMCO internal lifecycle: Submission -> Admin Review (VERIFIED) -> History Trail."""
+    """Full SocionAI internal lifecycle: Submission -> Admin Review (VERIFIED) -> History Trail."""
     user = create_mock_user()
     org = create_mock_organization()
     business = create_mock_business(org.id)
@@ -44,7 +44,7 @@ def test_business_verification_workflow(client: TestClient) -> None:
         business_id=business.id,
         from_status="NOT_SUBMITTED",
         to_status="VERIFIED",
-        change_reason="Verified by DAMCO admin",
+        change_reason="Verified by SocionAI admin",
     )
 
     mock_db = create_mock_db_session()

@@ -89,9 +89,9 @@ def test_build_s3_headers_and_presigned_url() -> None:
     assert headers["Content-Type"] == "image/png"
 
     presigned = storage_mod.build_presigned_media_url(
-        "/assets/banner.jpg", expires_in_seconds=120, bucket="damco-media", method="GET"
+        "/assets/banner.jpg", expires_in_seconds=120, bucket="socionai-media", method="GET"
     )
-    assert "/damco-media/assets/banner.jpg?" in presigned
+    assert "/socionai-media/assets/banner.jpg?" in presigned
     assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in presigned
     assert "X-Amz-Expires=120" in presigned
     assert "X-Amz-Signature=" in presigned

@@ -142,7 +142,7 @@ async def test_google_search_console_adapter_sandbox_and_mock_http() -> None:
     assert len(accounts) >= 1
     perf = await adapter.query_search_analytics(
         access_token="mock_gsc",
-        site_url="sc-domain:damcogrowth.example.com",
+        site_url="sc-domain:socionaigrowth.example.com",
         start_date="2026-11-01",
         end_date="2026-11-30",
         dimensions=["query"],
@@ -150,8 +150,8 @@ async def test_google_search_console_adapter_sandbox_and_mock_http() -> None:
     assert len(perf["rows"]) > 0
     inspect_res = await adapter.inspect_url(
         access_token="mock_gsc",
-        site_url="sc-domain:damcogrowth.example.com",
-        inspection_url="https://damcogrowth.example.com/",
+        site_url="sc-domain:socionaigrowth.example.com",
+        inspection_url="https://socionaigrowth.example.com/",
     )
     assert inspect_res["inspectionResult"]["indexStatusResult"]["verdict"] == "PASS"
 
@@ -164,7 +164,7 @@ async def test_google_search_console_adapter_sandbox_and_mock_http() -> None:
                 json={
                     "rows": [
                         {
-                            "keys": ["damco seo"],
+                            "keys": ["socionai seo"],
                             "clicks": 15,
                             "impressions": 120,
                             "ctr": 0.125,
@@ -227,7 +227,7 @@ async def test_seo_ai_optimization_uses_gateway_and_finops() -> None:
         ]
     )
     fake_brand = SimpleNamespace(
-        business_name="DAMCO Demo",
+        business_name="SocionAI Demo",
         voice_preset="PROFESSIONAL",
         communication_style="Clear",
         target_audience="SMB Leaders",
@@ -414,28 +414,28 @@ async def test_local_seo_nap_consistency_and_review_reply_drafts() -> None:
 
     biz = SimpleNamespace(
         id=biz_id,
-        name="DAMCO Dental",
+        name="SocionAI Dental",
         phone="+1-555-0100",
-        website="https://damcodental.example.com",
+        website="https://socionaidental.example.com",
         category_id=uuid.uuid4(),
         short_description="Dental clinic",
         long_description="Comprehensive family care.",
     )
     loc = SimpleNamespace(
         id=loc_id,
-        name="DAMCO Dental Downtown",
+        name="SocionAI Dental Downtown",
         address_line1="100 Main St",
         city="Austin",
         country="US",
         phone="+1-555-0100",
-        website="https://damcodental.example.com",
+        website="https://socionaidental.example.com",
         is_primary=True,
     )
     gbp_mapping = SimpleNamespace(location_id=loc_id)
     gbp_loc = SimpleNamespace(
-        title="DAMCO Dental Old Name",
+        title="SocionAI Dental Old Name",
         primary_phone="+1-555-9999",
-        website_uri="https://damcodental.example.com",
+        website_uri="https://socionaidental.example.com",
         address_payload={"locality": "Austin"},
         regular_hours_payload={},
         profile_description="",
@@ -467,7 +467,7 @@ async def test_local_seo_nap_consistency_and_review_reply_drafts() -> None:
     assert report["inconsistencies_total"] >= 2
     assert report["location_scorecards"][0]["consistency_status"] == "NEEDS_REVIEW"
     assert report["recent_reviews"][0]["requires_human_approval"] is True
-    assert "DAMCO Dental" in report["recent_reviews"][0]["suggested_reply_draft"]
+    assert "SocionAI Dental" in report["recent_reviews"][0]["suggested_reply_draft"]
 
 
 @pytest.mark.asyncio
@@ -530,12 +530,12 @@ async def test_smo_analysis_evaluates_real_platform_capabilities() -> None:
     ctx = SimpleNamespace(
         user=user, organization=org, membership=None, role="OWNER", restricted_business_ids=None
     )
-    biz = SimpleNamespace(id=biz_id, name="DAMCO Brand", short_description="Enterprise SaaS")
+    biz = SimpleNamespace(id=biz_id, name="SocionAI Brand", short_description="Enterprise SaaS")
     fb_page = SimpleNamespace(
         page_id="fb-123",
-        page_name="DAMCO Official",
+        page_name="SocionAI Official",
         about="Growth platform",
-        website="https://damco.example.com",
+        website="https://socionai.example.com",
         profile_image_url="https://cdn.example.com/logo.png",
     )
     db.execute = AsyncMock(
@@ -589,7 +589,7 @@ async def test_seo_website_cross_tenant_isolation_and_async_task_job_reuse() -> 
         website_id=site_id,
         trigger_type="MANUAL",
         status="QUEUED",
-        seed_url="https://www.damcogrowth.example.com/",
+        seed_url="https://www.socionaigrowth.example.com/",
         max_pages=20,
         max_depth=2,
         respect_robots_txt=True,

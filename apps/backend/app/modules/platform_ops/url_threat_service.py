@@ -40,7 +40,7 @@ from app.modules.platform_ops.models import (
 )
 from app.modules.platform_ops.telemetry_collector import redact_sensitive_dict
 
-logger = get_logger("damco.url_threat")
+logger = get_logger("socionai.url_threat")
 
 _SUSPICIOUS_TLDS = frozenset(
     {

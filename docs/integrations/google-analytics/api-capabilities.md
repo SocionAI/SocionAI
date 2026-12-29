@@ -15,7 +15,7 @@
 
 ## 2. OAuth 2.0 Scopes (Least Privilege)
 
-| Scope | Usage in DAMCO | Requested by Default? |
+| Scope | Usage in SocionAI | Requested by Default? |
 |---|---|---|
 | `https://www.googleapis.com/auth/analytics.readonly` | All account/property discovery, Admin read-only metadata, Standard/Realtime/Custom reporting | Yes |
 | `https://www.googleapis.com/auth/analytics.edit` | Configuration mutations | No (blocked unless explicitly reauthorized + confirmed) |
@@ -35,7 +35,7 @@
 
 ## 4. Explicitly Unsupported & Restricted Capabilities
 
-| Capability | Reason / Policy | DAMCO Enforcement |
+| Capability | Reason / Policy | SocionAI Enforcement |
 |---|---|---|
 | Raw PII Export (`userId`, `clientId`, `email`, `ipAddress`) | Prohibited by Google Analytics Terms of Service | Rejected (`422 GA4_PROHIBITED_PII_FIELD`) |
 | Deprecated Universal Analytics Fields (`ga:*`, legacy UA goals) | Universal Analytics sunset; GA4 Data API v1beta schema only (`keyEvents`) | Rejected (`422 GA4_DEPRECATED_UA_FIELD`) |

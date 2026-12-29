@@ -81,7 +81,7 @@ async def test_request_agency_access_self_request_rejected():
 async def test_request_agency_access_success():
     """Verifies agency submitting access request to client organization."""
     user = create_mock_user()
-    agency_org = create_mock_organization(name="Damco Agency")
+    agency_org = create_mock_organization(name="SocionAI Agency")
     client_org = create_mock_organization(name="Acme Corp Client")
     db = create_mock_db_session()
 

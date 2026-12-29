@@ -403,13 +403,13 @@ export function GoogleAnalyticsPanel(): React.ReactElement {
         { accessToken, organizationId: activeOrgId }
       );
       const attribution = res.data as GA4GoogleAdsAttributionComparison & {
-        damco_google_ads_campaigns?: Array<Record<string, unknown>>;
+        socionai_google_ads_campaigns?: Array<Record<string, unknown>>;
       };
       setAdsAttribution({
         ...attribution,
         socionai_google_ads_campaigns:
           attribution.socionai_google_ads_campaigns ??
-          attribution.damco_google_ads_campaigns ??
+          attribution.socionai_google_ads_campaigns ??
           [],
       });
       setFeedback("Loaded linked Google Ads + GA4 provenance comparison (double-count safe).");

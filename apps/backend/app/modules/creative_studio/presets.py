@@ -152,7 +152,7 @@ def build_default_canvas(
     include_logo_slot: bool = True,
     logo_url: str | None = None,
 ) -> dict[str, Any]:
-    """Builds a structured, editable canvas document using customer-provided palette (never DAMCO defaults)."""
+    """Builds a structured, editable canvas document using customer-provided palette (never SocionAI defaults)."""
     mx = max(24, int(width * safe_margin_pct / 100))
     my = max(24, int(height * safe_margin_pct / 100))
     inner_w = max(120, width - mx * 2)

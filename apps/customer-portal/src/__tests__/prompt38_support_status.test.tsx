@@ -62,7 +62,7 @@ describe("Prompt 38 Customer Support & Public Status Page", () => {
       refreshToken: "cust-refresh",
       user: {
         id: "u-1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Org Owner",
         is_active: true,
         is_verified: true,

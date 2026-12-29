@@ -167,7 +167,7 @@ def validate_linkedin_post_payload(
     if use_native_scheduling:
         raise ValidationException(
             "LinkedIn REST API (/rest/posts) does not support native scheduled_at parameters. "
-            "Use DAMCO Celery scheduling via scheduled_for instead.",
+            "Use SocionAI Celery scheduling via scheduled_for instead.",
             details={"unsupported_capability": "posts.schedule_native"},
         )
 

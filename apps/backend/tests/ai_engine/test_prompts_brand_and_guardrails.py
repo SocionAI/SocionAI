@@ -1,6 +1,6 @@
 """
 Unit & Integration Tests: Prompt-Injection Guardrails, PII Redaction, Brand Context
-Separation (DAMCO vs Customer), Restricted Terminology, Confidential System Prompt Protection
+Separation (SocionAI vs Customer), Restricted Terminology, Confidential System Prompt Protection
 & Prompt Versioning.
 """
 
@@ -97,7 +97,7 @@ def test_whatsapp_draft_guardrail_adds_non_bypass_notice_and_strips_hashtags() -
 
 
 @pytest.mark.asyncio
-async def test_brand_context_isolates_customer_brand_from_damco_identity() -> None:
+async def test_brand_context_isolates_customer_brand_from_socionai_identity() -> None:
     org = create_mock_organization(name="Harbor Roasters Group")
     user = create_mock_user()
     tc = TenantContext(user=user, organization=org, role="OWNER")
@@ -148,7 +148,7 @@ async def test_brand_context_isolates_customer_brand_from_damco_identity() -> No
     assert "Never confuse platform SocionAI branding with this customer's business" in prompt_block
     assert (
         "#E32200" not in prompt_block
-    )  # DAMCO Signal Red must never leak into customer brand palette!
+    )  # SocionAI Signal Red must never leak into customer brand palette!
 
     # Verify location_id=None tuple unpacking from biz_services.list_products -> (items, total)
     prod = SimpleNamespace(

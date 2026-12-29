@@ -28,4 +28,4 @@ CREATE POLICY tenant_isolation_<table> ON <table>
 
 - **Comments:** AI suggestions save only to `ai_suggested_reply`; `reply_to_youtube_comment` requires `manual_confirm=true` and `COMMENTS_MODERATE` permission.
 - **Deletion:** `DELETE /videos/{id}` and `DELETE /playlists/{pl}/items/{item}` refuse execution unless `confirm=true` is explicitly supplied.
-- **No Mobile Gaps Hidden:** Note `apps/mobile/` is not yet scaffolded in the repository; all REST & `@damco/ts-types` contracts are ready for future mobile integration.
+- **No Mobile Gaps Hidden:** Note `apps/mobile/` is not yet scaffolded in the repository; all REST & `@socion/ts-types` contracts are ready for future mobile integration.

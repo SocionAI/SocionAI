@@ -560,7 +560,7 @@ class ExternalAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class BusinessIntegrationMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a discovered external account to a DAMCO Business and optional Branch."""
+    """Maps a discovered external account to a SocionAI Business and optional Branch."""
 
     __tablename__ = "business_integration_mappings"
     __table_args__ = (

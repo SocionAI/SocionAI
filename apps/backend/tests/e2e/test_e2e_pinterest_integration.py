@@ -24,7 +24,7 @@ async def test_e2e_pinterest_full_workflow_and_tenant_isolation(
     """Validates Pinterest OAuth, discovery, boards, media staging, pins, analytics, calendar & RLS."""
     test_name = "test_e2e_pinterest_full_workflow_and_tenant_isolation"
 
-    admin_email = f"pin-admin-{run_id}@damco.example.com"
+    admin_email = f"pin-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminPin!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Pinterest Platform Admin")
 
@@ -60,14 +60,14 @@ async def test_e2e_pinterest_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for Pinterest Mapping",
+        summary="Create SocionAI Business for Pinterest Mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO Pinterest Studio {run_id}",
-            "email": f"pin-studio.{run_id}@damco.example.com",
+            "name": f"SocionAI Pinterest Studio {run_id}",
+            "email": f"pin-studio.{run_id}@socionai.example.com",
             "phone": "+1-512-555-0155",
             "country": "US",
             "timezone": "America/Chicago",
@@ -126,7 +126,7 @@ async def test_e2e_pinterest_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/integrations/pinterest/mappings",
         test_name=test_name,
-        summary="Map Pinterest account to DAMCO Business",
+        summary="Map Pinterest account to SocionAI Business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -201,7 +201,7 @@ async def test_e2e_pinterest_full_workflow_and_tenant_isolation(
             "pinterest_account_db_id": acct_id,
             "board_db_id": board_id,
             "business_id": biz_a_id,
-            "title": "DAMCO E2E Pinterest Video Pin",
+            "title": "SocionAI E2E Pinterest Video Pin",
             "description": "End-to-end verified Pin publication",
             "media_source_type": "video_id",
             "media_ref_token": pre_data["media_ref_token"],

@@ -89,7 +89,7 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
       hydrated: true,
       user: {
         id: "u1",
-        email: "owner@damco.com",
+        email: "owner@socionai.com",
         full_name: "Priya Owner",
         is_active: true,
         is_verified: true,
@@ -98,7 +98,7 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Growth",
+          organization_name: "SocionAI Growth",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -116,8 +116,8 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
           data: [
             {
               id: "biz-1",
-              name: "Damco Bakery Flagship",
-              slug: "damco-bakery",
+              name: "SocionAI Bakery Flagship",
+              slug: "socionai-bakery",
               business_type: "RETAIL",
               country: "US",
               timezone: "UTC",
@@ -132,8 +132,8 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
           success: true,
           data: {
             id: "org-1",
-            name: "DAMCO Growth",
-            slug: "damco-growth",
+            name: "SocionAI Growth",
+            slug: "socionai-growth",
             org_type: "STANDARD",
             status: "ACTIVE",
           },
@@ -146,8 +146,8 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
             {
               id: "mem-1",
               user_id: "u1",
-              email: "owner@damco.com",
-              user_email: "owner@damco.com",
+              email: "owner@socionai.com",
+              user_email: "owner@socionai.com",
               full_name: "Priya Owner",
               user_full_name: "Priya Owner",
               role: "OWNER",
@@ -179,12 +179,12 @@ describe("Web Customer Core Workspace, Business, Support & Social Panels", () =>
     });
 
     const bizEl = mount(<BusinessesPanel />);
-    await waitForText(bizEl, "Damco Bakery Flagship");
+    await waitForText(bizEl, "SocionAI Bakery Flagship");
     await flushMicrotasks();
     expect(bizEl.textContent).toContain("VERIFIED");
 
     const teamEl = mount(<WorkspaceTeamPanel />);
-    await waitForText(teamEl, "owner@damco.com");
+    await waitForText(teamEl, "owner@socionai.com");
     await flushMicrotasks();
     expect(teamEl.textContent).toContain("OWNER");
 

@@ -62,8 +62,8 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
       refreshToken: "ga4_test_refresh",
       user: {
         id: "u1",
-        email: "ga4@damco.example.com",
-        full_name: "DAMCO Analytics Lead",
+        email: "ga4@socionai.example.com",
+        full_name: "SocionAI Analytics Lead",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -71,7 +71,7 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Analytics Org",
+          organization_name: "SocionAI Analytics Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -114,7 +114,7 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
               connection_id: "conn-1",
               account_id: "41001122",
               resource_name: "accounts/41001122",
-              display_name: "DAMCO Digital Analytics Enterprise",
+              display_name: "SocionAI Digital Analytics Enterprise",
               created_at: new Date().toISOString(),
             },
           ],
@@ -131,9 +131,9 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
               stream_id: "71001",
               resource_name: "properties/412345678/dataStreams/71001",
               stream_type: "WEB_DATA_STREAM",
-              display_name: "DAMCO Global Web Stream",
+              display_name: "SocionAI Global Web Stream",
               measurement_id: "G-41234567",
-              default_uri: "https://damcogrowth.example.com",
+              default_uri: "https://socionaigrowth.example.com",
               enhanced_measurement_enabled: true,
               created_at: new Date().toISOString(),
             },
@@ -152,7 +152,7 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
               property_id: "412345678",
               resource_name: "properties/412345678",
               parent_account_id: "41001122",
-              display_name: "DAMCO Global Storefront (US Web + App)",
+              display_name: "SocionAI Global Storefront (US Web + App)",
               property_type: "PROPERTY_TYPE_ORDINARY",
               service_level: "GOOGLE_ANALYTICS_STANDARD",
               time_zone: "America/New_York",
@@ -178,7 +178,7 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
           data: {
             execution_id: "exec-rt-1",
             property_id: "412345678",
-            property_name: "DAMCO Global Storefront",
+            property_name: "SocionAI Global Storefront",
             is_realtime: true,
             window_minutes: 30,
             dimensions: ["minutesAgo", "country"],
@@ -198,7 +198,7 @@ describe("GoogleAnalyticsPanel GA4 Data & Admin Integration", () => {
     await flushMicrotasks();
 
     expect(el.textContent).toContain("GA4 Web/App Analytics");
-    expect(el.textContent).toContain("DAMCO Global Storefront");
+    expect(el.textContent).toContain("SocionAI Global Storefront");
     expect(el.textContent).toContain("G-41234567");
     expect(el.textContent).toContain("200000 tok");
 

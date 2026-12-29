@@ -76,7 +76,7 @@ describe("Prompt 31 Customer Dashboards, Connected Accounts Hub & Support Panels
       hydrated: true,
       user: {
         id: "user-1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Growth Lead",
         is_active: true,
         is_verified: true,
@@ -85,7 +85,7 @@ describe("Prompt 31 Customer Dashboards, Connected Accounts Hub & Support Panels
       organizations: [
         {
           organization_id: "org-agency-1",
-          organization_name: "DAMCO Digital Agency",
+          organization_name: "SocionAI Digital Agency",
           org_type: "AGENCY",
           role: "OWNER",
           status: "ACTIVE",
@@ -110,7 +110,7 @@ describe("Prompt 31 Customer Dashboards, Connected Accounts Hub & Support Panels
       data: {
         organization: {
           id: "org-agency-1",
-          name: "DAMCO Digital Agency",
+          name: "SocionAI Digital Agency",
           org_type: "AGENCY",
           status: "ACTIVE",
           role: "OWNER",
@@ -201,7 +201,7 @@ describe("Prompt 31 Customer Dashboards, Connected Accounts Hub & Support Panels
       data: {
         is_agency_org: true,
         organization_id: "org-agency-1",
-        organization_name: "DAMCO Digital Agency",
+        organization_name: "SocionAI Digital Agency",
         clients: [
           {
             relationship_id: "rel-1",

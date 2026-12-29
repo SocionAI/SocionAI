@@ -256,33 +256,33 @@ async def analyze_local_seo(
                     {
                         "field": "name",
                         "severity": "HIGH",
-                        "damco_value": loc.name,
+                        "socionai_value": loc.name,
                         "gbp_value": gloc.title,
                         "message": "Business branch name differs from Google Business Profile title.",
                     }
                 )
-            damco_phone = _norm_phone(loc.phone or biz.phone)
+            socionai_phone = _norm_phone(loc.phone or biz.phone)
             gbp_phone = _norm_phone(gloc.primary_phone)
-            if damco_phone and gbp_phone and damco_phone != gbp_phone:
+            if socionai_phone and gbp_phone and socionai_phone != gbp_phone:
                 issues.append(
                     {
                         "field": "phone",
                         "severity": "HIGH",
-                        "damco_value": loc.phone or biz.phone,
+                        "socionai_value": loc.phone or biz.phone,
                         "gbp_value": gloc.primary_phone,
-                        "message": "Phone number mismatch between DAMCO branch and GBP listing.",
+                        "message": "Phone number mismatch between SocionAI branch and GBP listing.",
                     }
                 )
-            damco_web = _norm_str(loc.website or biz.website).rstrip("/")
+            socionai_web = _norm_str(loc.website or biz.website).rstrip("/")
             gbp_web = _norm_str(gloc.website_uri).rstrip("/")
-            if damco_web and gbp_web and damco_web != gbp_web:
+            if socionai_web and gbp_web and socionai_web != gbp_web:
                 issues.append(
                     {
                         "field": "website",
                         "severity": "MEDIUM",
-                        "damco_value": loc.website or biz.website,
+                        "socionai_value": loc.website or biz.website,
                         "gbp_value": gloc.website_uri,
-                        "message": "Website URL mismatch between DAMCO branch and GBP listing.",
+                        "message": "Website URL mismatch between SocionAI branch and GBP listing.",
                     }
                 )
             gbp_addr = gloc.address_payload or {}
@@ -292,9 +292,9 @@ async def analyze_local_seo(
                     {
                         "field": "address",
                         "severity": "HIGH",
-                        "damco_value": f"{loc.address_line1}, {loc.city}",
+                        "socionai_value": f"{loc.address_line1}, {loc.city}",
                         "gbp_value": str(gbp_addr),
-                        "message": "City/address mismatch between DAMCO branch and GBP storefront address.",
+                        "message": "City/address mismatch between SocionAI branch and GBP storefront address.",
                     }
                 )
             if not (gloc.regular_hours_payload or {}).get("periods"):
@@ -1625,5 +1625,5 @@ async def get_seo_dashboard(
             "social_profile_health_score": social_health_avg,
             "social_availability_status": "AVAILABLE" if smo_rows else "NOT_SYNCHRONIZED",
         },
-        "score_disclaimer": "Site health and SMO scores are DAMCO heuristic indicators, not official Google or social platform ranking scores.",
+        "score_disclaimer": "Site health and SMO scores are SocionAI heuristic indicators, not official Google or social platform ranking scores.",
     }

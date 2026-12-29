@@ -34,8 +34,8 @@ async def test_create_organization_service():
     db = create_mock_db_session()
 
     dto = OrganizationCreateDTO(
-        name="Damco Solutions Org",
-        legal_name="Damco Solutions Inc.",
+        name="SocionAI Solutions Org",
+        legal_name="SocionAI Solutions Inc.",
         country="US",
         currency="USD",
     )
@@ -43,8 +43,8 @@ async def test_create_organization_service():
     org = await services.create_organization(db, dto, user)
 
     assert isinstance(org.id, uuid.UUID)
-    assert org.name == "Damco Solutions Org"
-    assert org.legal_name == "Damco Solutions Inc."
+    assert org.name == "SocionAI Solutions Org"
+    assert org.legal_name == "SocionAI Solutions Inc."
     assert org.created_by == user.id
     assert org.status == OrgStatus.ACTIVE.value
     assert db.add.called
@@ -59,10 +59,10 @@ async def test_update_organization_service():
     db = create_mock_db_session()
 
     with patch("app.modules.tenancy.services.get_organization_by_id", return_value=org):
-        dto = OrganizationUpdateDTO(name="Updated Damco Org", website="https://damcogroup.com")
+        dto = OrganizationUpdateDTO(name="Updated SocionAI Org", website="https://socionai.com")
         updated_org = await services.update_organization(db, org.id, dto, user)
-        assert updated_org.name == "Updated Damco Org"
-        assert updated_org.website == "https://damcogroup.com"
+        assert updated_org.name == "Updated SocionAI Org"
+        assert updated_org.website == "https://socionai.com"
         assert db.commit.called
 
 
@@ -86,8 +86,8 @@ async def test_suspend_and_reinstate_organization():
 @pytest.mark.asyncio
 async def test_transfer_ownership_success():
     """Verifies transfer_organization_ownership promotes target member and demotes previous owner."""
-    owner = create_mock_user(email="owner@damco.com")
-    new_owner = create_mock_user(email="newowner@damco.com")
+    owner = create_mock_user(email="owner@socionai.com")
+    new_owner = create_mock_user(email="newowner@socionai.com")
     org = create_mock_organization(created_by=owner.id)
 
     owner_mem = create_mock_membership(org.id, owner.id, role="OWNER")
@@ -156,7 +156,7 @@ def test_organization_crud_api():
             # 1. Create Organization
             res = client.post(
                 "/api/v1/organizations",
-                json={"name": "Damco Tech Inc.", "country": "US", "currency": "USD"},
+                json={"name": "SocionAI Tech Inc.", "country": "US", "currency": "USD"},
                 headers=headers,
             )
             assert res.status_code == 201

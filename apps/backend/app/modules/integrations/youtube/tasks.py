@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.modules.integrations.tasks import _with_tenant_async_session
 
-logger = get_logger("damco.integrations.youtube.tasks")
+logger = get_logger("socionai.integrations.youtube.tasks")
 
 
 async def _find_orgs_with_pending_youtube_work() -> list[str]:

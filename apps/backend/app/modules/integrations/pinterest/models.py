@@ -142,7 +142,7 @@ class PinterestAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixi
 
 
 class PinterestBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a connected Pinterest Account to a DAMCO Business and optional Branch Location."""
+    """Maps a connected Pinterest Account to a SocionAI Business and optional Branch Location."""
 
     __tablename__ = "pinterest_business_mappings"
     __table_args__ = (Index("ix_pin_biz_map_org_created", "organization_id", desc("created_at")),)
@@ -245,7 +245,7 @@ class PinterestBoard(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin)
 
 class PinterestMediaUpload(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """
-    Tracks private DAMCO S3 pre-signed staging + Pinterest 3-step /v5/media processing.
+    Tracks private SocionAI S3 pre-signed staging + Pinterest 3-step /v5/media processing.
     Internal s3_key & S3 form credentials are never exposed in frontend DTOs.
     """
 
@@ -289,7 +289,7 @@ class PinterestMediaUpload(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 class PinterestPin(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     """
-    Pinterest Pin managing the explicit 8-state DAMCO lifecycle:
+    Pinterest Pin managing the explicit 8-state SocionAI lifecycle:
     DRAFT -> PENDING_APPROVAL -> APPROVED -> SCHEDULED -> PUBLISHING -> PUBLISHED / FAILED / CANCELLED.
     """
 

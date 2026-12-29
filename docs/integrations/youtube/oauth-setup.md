@@ -7,7 +7,7 @@
 
 ## 1. Separated Identity Model: Google Account vs YouTube Channel
 
-DAMCO strictly separates the **authenticating Google Account identity** from any **YouTube Channel(s)** authorized in that session:
+SocionAI strictly separates the **authenticating Google Account identity** from any **YouTube Channel(s)** authorized in that session:
 
 - **Google OIDC Identity** (`google_account_sub`, `google_email`, `google_name`) is fetched via `https://openidconnect.googleapis.com/v1/userinfo` and stored in `IntegrationConnection.metadata_json["google_account"]` and mirrored per channel on `YouTubeChannel`.
 - **YouTube Channel Identity** (`channel_id` e.g. `UC...`, `title`, `custom_url`, `uploads_playlist_id`) is fetched via `channels.list(mine=true)`.

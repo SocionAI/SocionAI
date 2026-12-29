@@ -5,7 +5,7 @@
 **Scope:** Prompt 30 — Unified Social Inbox & Customer Engagement Management  
 
 ## Context
-The DAMCO platform integrates seven customer interaction surfaces (`google_business_profile`, `facebook`, `instagram`, `linkedin`, `x`, `youtube`, `whatsapp_business`) alongside `pinterest`, each governed by materially different API capabilities, App Review scopes (`pages_messaging`, `instagram_manage_messages`), 24-hour customer service windows (WhatsApp & Meta), and moderation limits (e.g., Google Business Profile customer reviews cannot be deleted via API; Pinterest provides no organic DM/comment inbox endpoints).
+The SocionAI platform integrates seven customer interaction surfaces (`google_business_profile`, `facebook`, `instagram`, `linkedin`, `x`, `youtube`, `whatsapp_business`) alongside `pinterest`, each governed by materially different API capabilities, App Review scopes (`pages_messaging`, `instagram_manage_messages`), 24-hour customer service windows (WhatsApp & Meta), and moderation limits (e.g., Google Business Profile customer reviews cannot be deleted via API; Pinterest provides no organic DM/comment inbox endpoints).
 
 ## Decision
 1. **Normalized Projection Layer (`apps/backend/app/modules/inbox/`):** Introduce 12 PostgreSQL RLS-enforced tables (`20261125_0020`) centered on `inbox_conversations`, `inbox_items`, and `inbox_contacts` backed idempotently by verified Prompt 18–24 provider records (`GoogleBusinessReview`, `MetaSocialComment`, `LinkedInComment`, `XMentionAndReply`, `YouTubeComment`, `WhatsAppMessage`) and live webhooks (`GBP Pub/Sub`, `Meta webhook`, `WhatsApp webhook`), enforcing monotonic `occurred_at` progression across out-of-order deliveries.

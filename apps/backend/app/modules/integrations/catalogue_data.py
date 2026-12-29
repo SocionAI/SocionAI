@@ -212,7 +212,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 ["https://www.googleapis.com/auth/business.manage"],
                 app_review_required=True,
                 restrictions="Supports STANDARD, EVENT, OFFER, ALERT; product posts not supported via localPosts API.",
-                limitations="No native remote scheduled_at parameter (DAMCO Celery Beat handles scheduling); unverified locations rejected.",
+                limitations="No native remote scheduled_at parameter (SocionAI Celery Beat handles scheduling); unverified locations rejected.",
                 account_types=["GBP_LOCATION"],
             ),
             _cap(
@@ -335,7 +335,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 ["pages_manage_posts", "pages_read_engagement"],
                 app_review_required=True,
                 app_review_notes="Requires CREATE_CONTENT / MANAGE task on Page and pages_manage_posts Advanced Access.",
-                limitations="Scheduled posts orchestrated via DAMCO Celery Beat worker when >10m or unified multi-platform.",
+                limitations="Scheduled posts orchestrated via SocionAI Celery Beat worker when >10m or unified multi-platform.",
                 account_types=["FACEBOOK_PAGE"],
             ),
             _cap(
@@ -680,7 +680,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 [],
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
-                limitations="LinkedIn REST API does not support native scheduled_at; scheduled posts are held in DAMCO and dispatched by Celery Beat.",
+                limitations="LinkedIn REST API does not support native scheduled_at; scheduled posts are held in SocionAI and dispatched by Celery Beat.",
             ),
             _cap(
                 "messaging.private_inmail",
@@ -872,7 +872,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 ["tweet.read", "users.read"],
                 CapabilityAvailability.REQUIRES_ENTERPRISE_TIER,
                 restrictions="Requires Pay-Per-Use event delivery or Enterprise webhook tier (X_WEBHOOKS_ENABLED=true).",
-                limitations="Otherwise DAMCO uses 30-minute adaptive polling.",
+                limitations="Otherwise SocionAI uses 30-minute adaptive polling.",
                 account_types=["X_USER_PROFILE", "X_PREMIUM_PROFILE"],
                 impl_status=CapabilityImplementationStatus.MOCK_SUPPORTED,
             ),
@@ -994,11 +994,11 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
             ),
             _cap(
                 "videos.publish_and_schedule",
-                "Publish, Schedule (Native publishAt / DAMCO Celery) & Verify Processing",
+                "Publish, Schedule (Native publishAt / SocionAI Celery) & Verify Processing",
                 CapabilityAccessType.WRITE,
                 ["https://www.googleapis.com/auth/youtube.upload"],
                 app_review_required=True,
-                restrictions="Native YouTube publishAt is accepted ONLY when privacyStatus='private'. Otherwise DAMCO Celery Beat orchestrates scheduled release.",
+                restrictions="Native YouTube publishAt is accepted ONLY when privacyStatus='private'. Otherwise SocionAI Celery Beat orchestrates scheduled release.",
                 account_types=["YOUTUBE_CHANNEL", "YOUTUBE_BRAND_CHANNEL"],
             ),
             _cap(
@@ -1035,7 +1035,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 [],
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
-                limitations="Live streaming broadcast/stream creation is out of scope for DAMCO YouTube integration.",
+                limitations="Live streaming broadcast/stream creation is out of scope for SocionAI YouTube integration.",
             ),
             _cap(
                 "engagement.comments.read",
@@ -1101,7 +1101,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
         logo_icon_ref="pinterest",
         description=(
             "Connect Pinterest Business or creator accounts via Pinterest API v5: boards CRUD, "
-            "image/carousel/video Pin publishing, DAMCO worker scheduling, analytics & sync."
+            "image/carousel/video Pin publishing, SocionAI worker scheduling, analytics & sync."
         ),
         auth_mechanism=AuthMechanism.OAUTH2_PKCE.value,
         oauth_version="OAuth 2.0",
@@ -1131,7 +1131,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
         default_sync_interval_seconds=600,
         sync_policy_notes=(
             "Organic webhooks are unsupported in Pinterest API v5 (Lead Ads only). "
-            "DAMCO executes scheduled 600s polling with bookmark cursors."
+            "SocionAI executes scheduled 600s polling with bookmark cursors."
         ),
         documentation_ref="docs/integrations/pinterest/README.md",
         authorize_url="https://www.pinterest.com/oauth/",
@@ -1213,16 +1213,16 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 "Delete Published Pin (Confirmed)",
                 CapabilityAccessType.WRITE,
                 ["pins:write"],
-                limitations="Requires explicit DAMCO user confirmation (confirm=true) prior to DELETE /v5/pins/{pin_id}.",
+                limitations="Requires explicit SocionAI user confirmation (confirm=true) prior to DELETE /v5/pins/{pin_id}.",
                 account_types=["PINTEREST_BUSINESS", "PINTEREST_PINNER"],
                 impl_status=CapabilityImplementationStatus.MOCK_SUPPORTED,
             ),
             _cap(
                 "pins.schedule_via_worker",
-                "Scheduled Pin Publishing (DAMCO Celery Beat)",
+                "Scheduled Pin Publishing (SocionAI Celery Beat)",
                 CapabilityAccessType.WRITE,
                 ["pins:write"],
-                limitations="Pinterest API v5 has no native scheduling field; DAMCO Celery workers dispatch POST /v5/pins at scheduled UTC timestamp.",
+                limitations="Pinterest API v5 has no native scheduling field; SocionAI Celery workers dispatch POST /v5/pins at scheduled UTC timestamp.",
                 account_types=["PINTEREST_BUSINESS", "PINTEREST_PINNER"],
                 impl_status=CapabilityImplementationStatus.MOCK_SUPPORTED,
             ),
@@ -1276,7 +1276,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
                 restrictions="Pinterest API v5 webhooks cover Lead Ads only (/v5/ad_accounts/{id}/leads/subscriptions).",
-                limitations="Use DAMCO 600s scheduled polling for organic Boards and Pins.",
+                limitations="Use SocionAI 600s scheduled polling for organic Boards and Pins.",
                 impl_status=CapabilityImplementationStatus.UNSUPPORTED,
             ),
             _cap(
@@ -1287,7 +1287,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
                 restrictions="No dedicated /v5/boards/{board_id}/analytics endpoint in standard public v5 API.",
-                limitations="Use DAMCO derived board rollup across Pin analytics instead.",
+                limitations="Use SocionAI derived board rollup across Pin analytics instead.",
                 impl_status=CapabilityImplementationStatus.UNSUPPORTED,
             ),
         ],
@@ -1590,7 +1590,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 [],
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
-                limitations="Google Ads API does not emit push webhooks for campaign spend or metrics; DAMCO uses hourly GAQL polling.",
+                limitations="Google Ads API does not emit push webhooks for campaign spend or metrics; SocionAI uses hourly GAQL polling.",
             ),
         ],
     ),
@@ -1713,7 +1713,7 @@ INITIAL_PROVIDER_CATALOGUE: list[ProviderSeedSpec] = [
                 [],
                 CapabilityAvailability.UNSUPPORTED,
                 is_supported=False,
-                limitations="DAMCO prohibits modifying GA4 Admin settings automatically without explicit authorization and confirmation.",
+                limitations="SocionAI prohibits modifying GA4 Admin settings automatically without explicit authorization and confirmation.",
             ),
             _cap(
                 "analytics.universal_analytics_legacy",

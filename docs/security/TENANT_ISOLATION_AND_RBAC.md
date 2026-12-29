@@ -1,7 +1,7 @@
 # Tenant Isolation, Authorization & Scoped RBAC Architecture
 
 > **Security Charter:** `AGENTS.md` Sections 1.2, 6, 12, 13  
-> **Brand Identity:** DAMCO ("Ensuring Your Success, Always.")  
+> **Brand Identity:** SocionAI ("Ensuring Your Success, Always.")  
 > **Status:** Active & Implemented (Prompt 14 / Milestone 4)  
 
 ---

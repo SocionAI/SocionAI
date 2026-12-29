@@ -290,8 +290,8 @@ def test_products_services_and_branch_overrides(client: TestClient) -> None:
         assert resolved_item["is_overridden"] is True
 
 
-def test_brand_profile_and_assets_isolation_from_damco(client: TestClient) -> None:
-    """Customer brand profiles and assets maintain independent identity from DAMCO branding."""
+def test_brand_profile_and_assets_isolation_from_socionai(client: TestClient) -> None:
+    """Customer brand profiles and assets maintain independent identity from SocionAI branding."""
     user = create_mock_user()
     org = create_mock_organization()
     business = create_mock_business(org.id, name="Customer Brand")
@@ -324,7 +324,7 @@ def test_brand_profile_and_assets_isolation_from_damco(client: TestClient) -> No
         assert get_resp.status_code == 200
         data = get_resp.json()["data"]
         assert data["primary_color"] == "#00BCD4"
-        assert "DAMCO" not in data["tagline"]
+        assert "SocionAI" not in data["tagline"]
 
         put_resp = client.put(
             f"/api/v1/businesses/{business.id}/brand",

@@ -19,7 +19,7 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.modules.integrations.tasks import _with_tenant_async_session
 
-logger = get_logger("damco.approvals.tasks")
+logger = get_logger("socionai.approvals.tasks")
 
 
 async def process_org_approval_deadlines(

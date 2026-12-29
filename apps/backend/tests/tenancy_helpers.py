@@ -111,7 +111,7 @@ def fastapi_dependency_overrides(
 
 def create_mock_user(
     user_id: uuid.UUID | None = None,
-    email: str = "test.user@damco.com",
+    email: str = "test.user@socionai.com",
     full_name: str = "Test User",
 ) -> User:
     """Creates a mock User instance."""
@@ -130,7 +130,7 @@ def create_mock_user(
 
 def create_mock_organization(
     org_id: uuid.UUID | None = None,
-    name: str = "Damco Enterprise Org",
+    name: str = "SocionAI Enterprise Org",
     created_by: uuid.UUID | None = None,
     org_type: str = OrgType.STANDARD.value,
     status: str = OrgStatus.ACTIVE.value,

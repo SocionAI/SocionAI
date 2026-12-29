@@ -91,7 +91,7 @@ def parse_google_api_error(
     *,
     retry_after_header: str | None = None,
 ) -> GBPProviderException:
-    """Translates Google API error payloads into actionable DAMCO GBP domain exceptions."""
+    """Translates Google API error payloads into actionable SocionAI GBP domain exceptions."""
     err_obj = (body or {}).get("error", {}) if isinstance(body, dict) else {}
     raw_msg = str(err_obj.get("message") or "Google Business Profile API request failed.")
     g_status = str(err_obj.get("status") or "").upper()

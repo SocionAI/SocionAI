@@ -38,7 +38,7 @@
 | `google_business_profile` | `reviews.delete` | GBP API cannot delete customer reviews (policy flagging only). |
 | `facebook` | `posts.create_personal_profile` | Meta deprecated personal profile Graph API publishing in 2018. |
 | `instagram` | `stories.link_stickers` | Instagram Graph API excludes native interactive Story link stickers. |
-| `linkedin` | `posts.schedule_native` | LinkedIn REST API rejects future native schedule timestamps (handled by DAMCO Celery). |
+| `linkedin` | `posts.schedule_native` | LinkedIn REST API rejects future native schedule timestamps (handled by SocionAI Celery). |
 | `linkedin` | `messaging.private_inmail` | Community Management API excludes private corporate InMail boxes. |
 | `x` | `account.update_profile` | Legacy `1.1/account/update_profile` is deprecated and unsupported under OAuth 2.0 API v2. |
 | `x` | `search.historical_unrestricted` | Full-archive search restricted to high-cost Pro / Enterprise X tiers. |
@@ -46,5 +46,5 @@
 | `google_analytics` | `analytics.export_raw_pii`, `analytics.admin.auto_mutate_without_confirmation`, `analytics.universal_analytics_legacy` | Google prohibits raw PII exports (`userId`/`clientId`); automated Admin config mutations require `analytics.edit` + confirmation; Universal Analytics fields (`ga:*`) are sunset. |
 | `youtube` | `channels.discover`, `videos.upload`, `videos.schedule`, `videos.update`, `videos.delete`, `thumbnails.set`, `captions.upload`, `comments.read`, `comments.reply`, `comments.moderate`, `playlists.manage`, `websub.subscribe` | Separate Google OIDC identity vs channel (`mine=true`); unverified Google Cloud apps lock uploads to `private`; live streaming, Brand Account managers & dedicated Shorts endpoint unsupported (`422`). |
 | `youtube_analytics` | `analytics.channel_read`, `analytics.video_read`, `analytics.compare` | Separate `yt-analytics.readonly` scope (`200`/min, 48–72h latency). Targeted `videoThumbnailImpressions` & CTR unavailable (`unavailable_metrics_json`). |
-| `pinterest` | `engagement.comments_and_messaging`, `webhooks.organic_events`, `analytics.native_board_endpoint` | Pinterest API v5 excludes organic comments/DM endpoints, organic push webhooks (Lead Ads only; DAMCO uses 600s polling), native `publish_at` scheduling, and native `/v5/boards/{id}/analytics` (derived rollup across Pins instead); Analytics requires `BUSINESS` account within 90 days. |
+| `pinterest` | `engagement.comments_and_messaging`, `webhooks.organic_events`, `analytics.native_board_endpoint` | Pinterest API v5 excludes organic comments/DM endpoints, organic push webhooks (Lead Ads only; SocionAI uses 600s polling), native `publish_at` scheduling, and native `/v5/boards/{id}/analytics` (derived rollup across Pins instead); Analytics requires `BUSINESS` account within 90 days. |
 | `google_search_console` | `gsc.force_indexing` | Google Indexing API is restricted strictly to `JobPosting` and `BroadcastEvent`; general website URLs cannot be force-indexed via Search Console REST API. |

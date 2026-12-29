@@ -65,7 +65,7 @@ describe("Prompt 38 Enterprise Admin Control Center Panels", () => {
       refreshToken: "admin-p38-refresh",
       user: {
         id: "admin-p38",
-        email: "ops@damco.example.com",
+        email: "ops@socionai.example.com",
         full_name: "Ops Admin",
         is_active: true,
         is_verified: true,

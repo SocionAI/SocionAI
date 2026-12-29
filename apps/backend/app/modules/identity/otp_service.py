@@ -40,7 +40,7 @@ from app.modules.identity.email_models import (
 )
 from app.modules.identity.models import User
 
-logger = get_logger("damco.identity.otp")
+logger = get_logger("socionai.identity.otp")
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -436,7 +436,7 @@ async def confirm_password_reset_otp(
     subject, text_body, html_body = render_notification_email(
         title="Your Password Was Reset",
         message=(
-            "Your DAMCO account password was successfully updated using a single-use verification code. "
+            "Your SocionAI account password was successfully updated using a single-use verification code. "
             "If you did not perform this change, contact your platform administrator immediately."
         ),
         category="SECURITY",

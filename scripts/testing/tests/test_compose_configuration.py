@@ -307,9 +307,9 @@ class ComposeConfigurationTests(unittest.TestCase):
     ) -> None:
         for mode, prefix in (
             ("base", "marketing_platform"),
-            ("dev", "damco_dev"),
-            ("qa", "damco_qa"),
-            ("prod", "damco_prod"),
+            ("dev", "socionai_dev"),
+            ("qa", "socionai_qa"),
+            ("prod", "socionai_prod"),
         ):
             model = self.models[mode]
             self.assertEqual(model["services"]["db"]["container_name"], prefix + "_db")

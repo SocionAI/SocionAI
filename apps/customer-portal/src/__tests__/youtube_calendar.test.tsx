@@ -65,8 +65,8 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
       refreshToken: "test_refresh",
       user: {
         id: "u1",
-        email: "studio@damco.example.com",
-        full_name: "DAMCO Studio",
+        email: "studio@socionai.example.com",
+        full_name: "SocionAI Studio",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -74,7 +74,7 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Org",
+          organization_name: "SocionAI Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -114,11 +114,11 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
               organization_id: "org-1",
               connection_id: "conn-1",
               google_account_sub: "google_sub_1",
-              google_email: "owner.google@damco.example.com",
-              google_name: "DAMCO Admin",
-              channel_id: "UCdamco_1",
-              title: "DAMCO Growth Studio",
-              custom_url: "@DAMCOGrowth",
+              google_email: "owner.google@socionai.example.com",
+              google_name: "SocionAI Admin",
+              channel_id: "UCsocionai_1",
+              title: "SocionAI Growth Studio",
+              custom_url: "@SOCIONAIGrowth",
               thumbnails_json: {},
               country: "US",
               is_linked_brand_account: true,
@@ -146,7 +146,7 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
               youtube_video_id: "yt_mock_1",
               title: "Vertical Growth Short",
               description: "Demo",
-              tags_json: ["damco"],
+              tags_json: ["socionai"],
               category_id: "22",
               made_for_kids: false,
               requested_privacy_status: "public",
@@ -177,8 +177,8 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
 
     const text = el.textContent ?? "";
     expect(el.querySelector('[data-testid="youtube-panel"]')).toBeTruthy();
-    expect(text).toContain("DAMCO Growth Studio");
-    expect(text).toContain("owner.google@damco.example.com");
+    expect(text).toContain("SocionAI Growth Studio");
+    expect(text).toContain("owner.google@socionai.example.com");
     expect(text).toContain("Vertical Growth Short");
     expect(text).toContain("Unavailable Metrics Notice");
   });
@@ -189,8 +189,8 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
       refreshToken: "test_refresh",
       user: {
         id: "u1",
-        email: "studio@damco.example.com",
-        full_name: "DAMCO Studio",
+        email: "studio@socionai.example.com",
+        full_name: "SocionAI Studio",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -198,7 +198,7 @@ describe("YouTubePanel & ContentCalendarPanel", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Org",
+          organization_name: "SocionAI Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",

@@ -129,7 +129,7 @@ def test_x_validators_chars_media_ssrf_search_window_and_sync_floor() -> None:
     # 7-day search window check vs unsupported historical archive
     with pytest.raises(BasePlatformException) as exc:
         validate_recent_search_window(
-            query_string="damco",
+            query_string="socionai",
             start_time=datetime.now(timezone.utc) - timedelta(days=14),
             api_tier="PAY_PER_USE",
         )
@@ -164,8 +164,8 @@ async def test_x_http_client_v2_endpoints_media_upload_and_error_translation() -
                 json={
                     "data": {
                         "id": "99887766",
-                        "name": "DAMCO Official",
-                        "username": "damco_hq",
+                        "name": "SocionAI Official",
+                        "username": "socionai_hq",
                         "verified": True,
                         "verified_type": "business",
                         "public_metrics": {
@@ -229,7 +229,7 @@ async def test_x_http_client_v2_endpoints_media_upload_and_error_translation() -
         provider_key="x", access_token=bundle.access_token, scopes=bundle.granted_scopes
     )
     assert acct.provider_account_id == "99887766"
-    assert acct.account_name == "damco_hq"
+    assert acct.account_name == "socionai_hq"
 
     media_res = await adapter.upload_media_v2(
         access_token=bundle.access_token,

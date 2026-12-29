@@ -1,6 +1,6 @@
 # SaaS Billing & Financial Engine Architecture Specification
 
-> **Platform:** Enterprise AI Business Growth & Marketing Automation Platform (DAMCO)  
+> **Platform:** Enterprise AI Business Growth & Marketing Automation Platform (SocionAI)  
 > **Module:** `apps/backend/app/modules/billing/`  
 > **Schema Migration:** `apps/backend/alembic/versions/20261125_0003_saas_subscription_billing_schema.py`  
 > **Precedence:** Subordinate to [AGENTS.md](../../AGENTS.md) and [SAD.md](../architecture/SAD.md)  

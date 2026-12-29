@@ -200,7 +200,7 @@ async def test_inbox_router_auth_and_endpoints(monkeypatch: pytest.MonkeyPatch) 
         ]:
             assert (await anon.get(path)).status_code == 401
 
-    user = create_mock_user(email="inbox.agent@damco.com", full_name="Agent")
+    user = create_mock_user(email="inbox.agent@socionai.com", full_name="Agent")
     user.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()

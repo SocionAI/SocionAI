@@ -35,5 +35,5 @@ Coordinates multi-domain engineering tasks across the polyglot monorepo by routi
 3. Verify that asynchronous background jobs are routed to designated Celery queues.
 4. Ensure `docs/project-management/IMPLEMENTATION_STATUS.md` is updated upon task completion.
 5. Verify zero console problems (errors, deprecation warnings) and maintain `cspell.json` before running test suites.
-6. Confirm list endpoints/UI reuse `app/common/pagination.py` and `@damco/ui` data/filter/loading primitives, and email/OTP flows reuse `app/common/email.py` & DEV mail capture.
+6. Confirm list endpoints/UI reuse `app/common/pagination.py` and `@socion/ui` data/filter/loading primitives, and email/OTP flows reuse `app/common/email.py` & DEV mail capture.
 7. Enforce `ai-credit-optimizer` (`T0`–`T4` token scales, `git grep`/`Select-String` excluding heavy paths/lockfiles, bounded reads, minimal diffs), ask clarifying options on gaps, diagnose Root Cause + Ownership (`This Repo` vs `External Team`) on failures, preserve dirty trees (`repository-sync`), check responsive UI (`ui-responsiveness-qa`), and append the mandatory Token + Test/Spell summary footer.

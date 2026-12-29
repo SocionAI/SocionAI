@@ -3,7 +3,7 @@ Google Ads API v26 Domain Service Layer.
 Coordinates RBAC, Multi-Tenant & Business/Branch Isolation, AES-256-GCM Token Vault + Refresh,
 MCC Manager Hierarchy (login-customer-id), Channel/Bidding/RSA/Keyword Compatibility,
 Spend-Affecting Confirmation & Approval Workflows, Micros Budget Ceilings, Read-Only Conversion
-Action Discovery, Single-Currency GAQL Reporting, DAMCO Cross-Channel Integration & Audit Logs.
+Action Discovery, Single-Currency GAQL Reporting, SocionAI Cross-Channel Integration & Audit Logs.
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.google_ads.service")
+logger = get_logger("socionai.integrations.google_ads.service")
 
 
 def _get_google_ads_adapter(*, force_sandbox: bool = False) -> GoogleAdsAdapter:
@@ -1018,7 +1018,7 @@ async def create_campaign(
         budget_db_id=budget_row.id,
         business_id=dto.business_id,
         location_id=dto.location_id,
-        damco_campaign_ref=dto.damco_campaign_ref,
+        socionai_campaign_ref=dto.socionai_campaign_ref,
         external_campaign_id=c_res["external_campaign_id"],
         resource_name=c_res["resource_name"],
         name=dto.name,
@@ -1174,8 +1174,8 @@ async def update_campaign(
     )
     if dto.name:
         camp.name = dto.name
-    if dto.damco_campaign_ref is not None:
-        camp.damco_campaign_ref = dto.damco_campaign_ref
+    if dto.socionai_campaign_ref is not None:
+        camp.socionai_campaign_ref = dto.socionai_campaign_ref
     if dto.bidding_strategy_type:
         camp.bidding_strategy_type = dto.bidding_strategy_type
     if dto.target_cpa_micros is not None:
@@ -1914,7 +1914,7 @@ async def get_multi_currency_safe_summary(
 ) -> dict[str, Any]:
     """
     Aggregates spend & conversions strictly grouped by currency_code — never blindly summing USD + EUR.
-    Links into DAMCO shared cross-channel reporting.
+    Links into SocionAI shared cross-channel reporting.
     """
     if not tenant_context.has_permission(Permission.GOOGLE_ADS_REPORTS_READ.value):
         raise PermissionDeniedException(Permission.GOOGLE_ADS_REPORTS_READ.value)

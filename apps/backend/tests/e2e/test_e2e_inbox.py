@@ -34,7 +34,7 @@ def _register_and_subscribe_org_owner(
     run_id: str,
     test_name: str,
 ) -> tuple[str, str, str]:
-    email = f"inbox.{prefix}.{run_id}@damco.example.com"
+    email = f"inbox.{prefix}.{run_id}@socionai.example.com"
     password = f"InboxStrongPass!{run_id}"
     reg = api_client.request(
         "POST",
@@ -83,7 +83,7 @@ async def test_live_unified_inbox_multichannel_engagement_sla_ai_and_rls_isolati
     test_name = "test_live_unified_inbox_multichannel_engagement_sla_ai_and_rls_isolation"
 
     # 1. Seed verified platform integration catalogue (GBP, Meta, LinkedIn, X, YouTube, Pinterest, WhatsApp)
-    admin_email = f"inbox-admin-{run_id}@damco.example.com"
+    admin_email = f"inbox-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminInbox!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Inbox E2E Admin")
 
@@ -121,7 +121,7 @@ async def test_live_unified_inbox_multichannel_engagement_sla_ai_and_rls_isolati
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for Unified Inbox engagement",
+        summary="Create SocionAI Business for Unified Inbox engagement",
         token=token_a,
         org_id=org_a,
         idempotency_key=f"inbox-biz-{run_id}",
@@ -140,7 +140,7 @@ async def test_live_unified_inbox_multichannel_engagement_sla_ai_and_rls_isolati
         "POST",
         f"/api/v1/businesses/{biz_id}/locations",
         test_name=test_name,
-        summary="Create DAMCO Branch location",
+        summary="Create SocionAI Branch location",
         token=token_a,
         org_id=org_a,
         json_body={

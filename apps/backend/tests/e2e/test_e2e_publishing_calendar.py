@@ -28,7 +28,7 @@ async def test_e2e_publishing_calendar_scheduler_full_lifecycle_and_isolation(
 ) -> None:
     test_name = "test_e2e_publishing_calendar_scheduler_full_lifecycle_and_isolation"
 
-    admin_email = f"pub-admin-{run_id}@damco.example.com"
+    admin_email = f"pub-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminPub!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Publishing Admin")
 

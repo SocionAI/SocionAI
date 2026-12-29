@@ -1,7 +1,7 @@
 # Business Management Architecture
 
 > **Document ID:** `BIZ-ARCH-2026-001`  
-> **Brand Identity:** DAMCO ("Ensuring Your Success, Always.")  
+> **Brand Identity:** SocionAI ("Ensuring Your Success, Always.")  
 > **Module Location:** `apps/backend/app/modules/business/`  
 > **Status:** Active & Implemented (Prompt 16 / Milestone 6)
 
@@ -21,7 +21,7 @@ Platform
 ```mermaid
 flowchart TD
     ORG["Organization (Tenant Boundary)"] --> BIZ["Business Profile<br/>Category, Industry, Marketing Metadata"]
-    BIZ --> BRAND["BusinessBrandProfile & Assets<br/>(Customer Brand - Strictly Isolated from DAMCO)"]
+    BIZ --> BRAND["BusinessBrandProfile & Assets<br/>(Customer Brand - Strictly Isolated from SocionAI)"]
     BIZ --> CAT["Products & Services Catalogue<br/>(BusinessProductService)"]
     BIZ --> LOC["BusinessLocation / Branch<br/>(Geo Coordinates, IANA Timezone)"]
     LOC --> HOURS["Operating Hours & Special Closures"]
@@ -41,7 +41,7 @@ flowchart TD
    - An active `AgencyClientRelationship` links `agency_org_id` to `client_org_id`.
    - The caller holds an explicit `AgencyEmployeeAssignment` under that relationship.
    - If `AgencyClientRelationship.restricted_business_ids` is non-empty, access is restricted exclusively to those listed business IDs (`TenantContext.allows_business`).
-3. **Business Brand Separation:** DAMCO branding (`.agents/skills/brand-guidelines/SKILL.md`) applies strictly to DAMCO platform UI and official communications. Customer businesses manage their own independent logos, color palettes, typography, tone, and visual styles via `BusinessBrandProfile` and `BusinessBrandAsset`.
+3. **Business Brand Separation:** SocionAI branding (`.agents/skills/brand-guidelines/SKILL.md`) applies strictly to SocionAI platform UI and official communications. Customer businesses manage their own independent logos, color palettes, typography, tone, and visual styles via `BusinessBrandProfile` and `BusinessBrandAsset`.
 
 ---
 

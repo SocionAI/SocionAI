@@ -1182,7 +1182,7 @@ async def wizard_generate_creative(
     height = dto.custom_height or (int(preset["height"]) if preset else 1080)
     aspect_ratio = compute_aspect_ratio_label(width, height)
 
-    # Resolve palette & typography strictly from customer brand (never DAMCO defaults)
+    # Resolve palette & typography strictly from customer brand (never SocionAI defaults)
     g_palette = (guideline.color_palette_json if guideline else {}) or {}
     g_typo = (guideline.typography_json if guideline else {}) or {}
     colors = brand_ctx.brand_colors or []

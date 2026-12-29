@@ -73,11 +73,11 @@ def test_ssrf_defense_blocks_private_loopback_and_metadata_targets() -> None:
 
     assert (
         validate_external_url_sync(
-            "https://hooks.damco.example.com/webhooks/fb",
+            "https://hooks.socionai.example.com/webhooks/fb",
             require_https=True,
             resolve_dns=False,
         )
-        == "https://hooks.damco.example.com/webhooks/fb"
+        == "https://hooks.socionai.example.com/webhooks/fb"
     )
 
 

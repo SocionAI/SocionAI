@@ -97,7 +97,7 @@ class GBPLocationMapRequestDTO(BaseModel):
     business_id: uuid.UUID
     location_id: uuid.UUID | None = None
     sync_direction: Literal["IMPORT_ONLY", "PUSH_ONLY", "BIDIRECTIONAL"] = "BIDIRECTIONAL"
-    conflict_policy: Literal["MANUAL_REVIEW", "PREFER_GOOGLE", "PREFER_DAMCO"] = "MANUAL_REVIEW"
+    conflict_policy: Literal["MANUAL_REVIEW", "PREFER_GOOGLE", "PREFER_SOCIONAI"] = "MANUAL_REVIEW"
     auto_sync_enabled: bool = True
 
 
@@ -123,10 +123,10 @@ class GBPLocationDiffResponseDTO(BaseModel):
 
 
 class GBPProfileSyncRequestDTO(BaseModel):
-    mode: Literal["import_to_socionai", "import_to_damco", "push_to_google"]
+    mode: Literal["import_to_socionai", "import_to_socionai", "push_to_google"]
     fields: list[str] | None = None
     validate_only: bool = False
-    resolve_conflicts_with: Literal["damco", "google"] = "damco"
+    resolve_conflicts_with: Literal["socionai", "google"] = "socionai"
 
 
 class GBPProfileSyncResultDTO(BaseModel):

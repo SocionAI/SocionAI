@@ -148,7 +148,7 @@ async def test_youtube_adapter_oauth_separate_identity_and_empty_channel() -> No
     google_id, channels = await adapter.discover_channels(
         access_token="tok_healthy", scopes=["https://www.googleapis.com/auth/youtube.readonly"]
     )
-    assert google_id["email"] == "studio.owner@damco.example.com"
+    assert google_id["email"] == "studio.owner@socionai.example.com"
     assert len(channels) == 2
     assert channels[0]["is_linked_brand_account"] is True
 
@@ -267,7 +267,7 @@ def test_websub_atom_xml_xxe_block_and_hmac_verification() -> None:
     assert events[0]["channel_id"] == "UC_xyz"
     assert events[0]["video_id"] == "vid_abc"
 
-    secret = "damco_websub_secret"
+    secret = "socionai_websub_secret"
     sig = "sha1=" + hmac.new(secret.encode(), atom_xml, hashlib.sha1).hexdigest()
     assert verify_websub_hub_signature(atom_xml, sig, secret) is True
     assert verify_websub_hub_signature(atom_xml, "sha1=deadbeef", secret) is False

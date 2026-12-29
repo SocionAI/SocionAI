@@ -223,31 +223,31 @@ class GoogleSearchConsoleAdapter(IntegrationProviderAdapterPort):
         if self._use_mock(access_token):
             return [
                 DiscoveredExternalAccount(
-                    provider_account_id="sc-domain:damcogrowth.example.com",
-                    account_name="sc-domain:damcogrowth.example.com",
-                    display_name="damcogrowth.example.com (Domain Property)",
+                    provider_account_id="sc-domain:socionaigrowth.example.com",
+                    account_name="sc-domain:socionaigrowth.example.com",
+                    display_name="socionaigrowth.example.com (Domain Property)",
                     account_type="GSC_DOMAIN_PROPERTY",
                     profile_image_url=None,
                     granted_scopes=scopes
                     or ["https://www.googleapis.com/auth/webmasters.readonly"],
                     provider_metadata={
                         "permissionLevel": "siteOwner",
-                        "siteUrl": "sc-domain:damcogrowth.example.com",
-                        "profileUrl": "https://damcogrowth.example.com",
+                        "siteUrl": "sc-domain:socionaigrowth.example.com",
+                        "profileUrl": "https://socionaigrowth.example.com",
                     },
                 ),
                 DiscoveredExternalAccount(
-                    provider_account_id="https://www.damcogrowth.example.com/",
-                    account_name="https://www.damcogrowth.example.com/",
-                    display_name="https://www.damcogrowth.example.com/ (URL-Prefix)",
+                    provider_account_id="https://www.socionaigrowth.example.com/",
+                    account_name="https://www.socionaigrowth.example.com/",
+                    display_name="https://www.socionaigrowth.example.com/ (URL-Prefix)",
                     account_type="GSC_SITE_PROPERTY",
                     profile_image_url=None,
                     granted_scopes=scopes
                     or ["https://www.googleapis.com/auth/webmasters.readonly"],
                     provider_metadata={
                         "permissionLevel": "siteFullUser",
-                        "siteUrl": "https://www.damcogrowth.example.com/",
-                        "profileUrl": "https://www.damcogrowth.example.com/",
+                        "siteUrl": "https://www.socionaigrowth.example.com/",
+                        "profileUrl": "https://www.socionaigrowth.example.com/",
                     },
                 ),
             ]

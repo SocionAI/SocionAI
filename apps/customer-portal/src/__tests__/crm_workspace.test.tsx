@@ -53,7 +53,7 @@ describe("Prompt 35 Enterprise CRM Workspace UI", () => {
       hydrated: true,
       user: {
         id: "u1",
-        email: "crm@damco.example.com",
+        email: "crm@socionai.example.com",
         full_name: "CRM Lead",
         is_active: true,
         is_verified: true,

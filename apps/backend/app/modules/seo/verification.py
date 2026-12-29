@@ -21,20 +21,20 @@ from app.modules.seo.analyzers import parse_html_signals
 
 def generate_verification_challenge(*, domain_name: str, method: str) -> tuple[str, str, str]:
     """Returns (challenge_token, expected_record_target, expected_record_value)."""
-    token = f"damco-verify-{secrets.token_urlsafe(24)}"
+    token = f"socionai-verify-{secrets.token_urlsafe(24)}"
     clean_domain = domain_name.strip().lower().rstrip(".")
     if method == "DNS_TXT":
-        return token, f"_damco-verification.{clean_domain}", f"damco-site-verification={token}"
+        return token, f"_socionai-verification.{clean_domain}", f"socionai-site-verification={token}"
     if method == "HTML_FILE":
         return (
             token,
             f"https://{clean_domain}/.well-known/{token}.html",
-            f"damco-site-verification: {token}",
+            f"socionai-site-verification: {token}",
         )
     return (
         token,
         f"https://{clean_domain}/",
-        f'<meta name="damco-site-verification" content="{token}" />',
+        f'<meta name="socionai-site-verification" content="{token}" />',
     )
 
 
@@ -109,11 +109,11 @@ async def verify_domain_challenge(
     sig = parse_html_signals(resp.text)
     if (
         f'content="{challenge_token}"' in resp.text
-        or (sig.open_graph.get("damco-site-verification") == challenge_token)
+        or (sig.open_graph.get("socionai-site-verification") == challenge_token)
         or (
-            f'name="damco-site-verification" content="{challenge_token}"' in resp.text
-            or f"name='damco-site-verification' content='{challenge_token}'" in resp.text
+            f'name="socionai-site-verification" content="{challenge_token}"' in resp.text
+            or f"name='socionai-site-verification' content='{challenge_token}'" in resp.text
         )
     ):
         return True, None, {"mode": "META_TAG_MATCH", "status_code": 200}
-    return False, "Expected <meta name='damco-site-verification'> tag was not found.", {}
+    return False, "Expected <meta name='socionai-site-verification'> tag was not found.", {}

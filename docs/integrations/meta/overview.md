@@ -1,6 +1,6 @@
 # Meta Integration Overview
 
-The DAMCO Meta Integration unifies **Facebook Pages** and **Instagram Professional (`BUSINESS` / `MEDIA_CREATOR`)** workflows on top of DAMCO's Prompt 17 Integration Framework and Prompt 16 Business/Branch Hierarchy.
+The SocionAI Meta Integration unifies **Facebook Pages** and **Instagram Professional (`BUSINESS` / `MEDIA_CREATOR`)** workflows on top of SocionAI's Prompt 17 Integration Framework and Prompt 16 Business/Branch Hierarchy.
 
 - **Graph API Target:** `v27.0` (configured via `META_GRAPH_API_VERSION`).
 - **Registry Aliases:** Supports both `facebook` / `instagram` canonical keys and `meta_facebook` / `meta_instagram` slugs cleanly.

@@ -53,11 +53,11 @@ def _sandbox_account_summaries(access_token: str) -> list[dict[str, Any]]:
         {
             "name": f"accountSummaries/{acct_id}",
             "account": f"accounts/{acct_id}",
-            "displayName": "DAMCO Digital Analytics Enterprise",
+            "displayName": "SocionAI Digital Analytics Enterprise",
             "propertySummaries": [
                 {
                     "property": f"properties/{prop_web_id}",
-                    "displayName": "DAMCO Global Storefront (US Web + App)",
+                    "displayName": "SocionAI Global Storefront (US Web + App)",
                     "propertyType": "PROPERTY_TYPE_ORDINARY",
                     "parent": f"accounts/{acct_id}",
                     "currencyCode": "USD",
@@ -69,7 +69,7 @@ def _sandbox_account_summaries(access_token: str) -> list[dict[str, Any]]:
                 },
                 {
                     "property": f"properties/{prop_emea_id}",
-                    "displayName": "DAMCO EMEA Brand Portal",
+                    "displayName": "SocionAI EMEA Brand Portal",
                     "propertyType": "PROPERTY_TYPE_ORDINARY",
                     "parent": f"accounts/{acct_id}",
                     "currencyCode": "EUR",
@@ -397,7 +397,7 @@ class GoogleAnalyticsAdapter(IntegrationProviderAdapterPort):
             is_valid=False,
             event_id="",
             event_type="UNSUPPORTED",
-            sanitized_reason="Google Analytics 4 does not provide push webhooks; DAMCO uses quota-aware polling.",
+            sanitized_reason="Google Analytics 4 does not provide push webhooks; SocionAI uses quota-aware polling.",
         )
 
     async def fetch_sync_page(
@@ -501,14 +501,14 @@ class GoogleAnalyticsAdapter(IntegrationProviderAdapterPort):
                     "name": f"properties/{pid}/dataStreams/71001",
                     "streamId": "71001",
                     "type": "WEB_DATA_STREAM",
-                    "displayName": f"{summary.get('displayName', 'DAMCO')} Web Stream",
+                    "displayName": f"{summary.get('displayName', 'SocionAI')} Web Stream",
                     "createTime": created_iso,
                     "webStreamData": {
                         "measurementId": f"G-{pid[:8]}",
                         "defaultUri": (
-                            "https://damcogrowth.example.com"
+                            "https://socionaigrowth.example.com"
                             if currency == "USD"
-                            else "https://emea.damcogrowth.example.com"
+                            else "https://emea.socionaigrowth.example.com"
                         ),
                     },
                     "enhancedMeasurementEnabled": True,
@@ -520,11 +520,11 @@ class GoogleAnalyticsAdapter(IntegrationProviderAdapterPort):
                         "name": f"properties/{pid}/dataStreams/71002",
                         "streamId": "71002",
                         "type": "IOS_APP_DATA_STREAM",
-                        "displayName": "DAMCO Growth iOS App",
+                        "displayName": "SocionAI Growth iOS App",
                         "createTime": created_iso,
                         "iosAppStreamData": {
                             "firebaseAppId": f"1:8001122:ios:{pid[:6]}",
-                            "bundleId": "com.damco.growth.ios",
+                            "bundleId": "com.socionai.growth.ios",
                         },
                         "enhancedMeasurementEnabled": False,
                     }
@@ -902,11 +902,11 @@ def _build_sandbox_report_rows(
                 "landingPagePlusQueryString": "/solutions/enterprise?utm_source=google&utm_medium=cpc",
                 "pagePath": "/solutions/enterprise",
                 "pagePathPlusQueryString": "/solutions/enterprise",
-                "pageTitle": "DAMCO Enterprise Solutions",
+                "pageTitle": "SocionAI Enterprise Solutions",
                 "eventName": "generate_lead",
                 "itemId": "SKU-ENT-01",
-                "itemName": "DAMCO Annual Growth Suite",
-                "itemBrand": "DAMCO",
+                "itemName": "SocionAI Annual Growth Suite",
+                "itemBrand": "SocionAI",
                 "itemCategory": "SaaS Subscriptions",
             },
             {
@@ -977,7 +977,7 @@ def _build_sandbox_report_rows(
                 "eventName": "page_view",
                 "itemId": "SKU-PRO-02",
                 "itemName": "Partner Agency Add-on",
-                "itemBrand": "DAMCO",
+                "itemBrand": "SocionAI",
                 "itemCategory": "Add-ons",
             },
             {
@@ -1041,7 +1041,7 @@ def _build_sandbox_realtime_rows(
                 "countryId": "US",
                 "city": "New York",
                 "deviceCategory": "desktop",
-                "unifiedScreenName": "DAMCO Enterprise Solutions",
+                "unifiedScreenName": "SocionAI Enterprise Solutions",
                 "eventName": "page_view",
                 "platform": "web",
             },

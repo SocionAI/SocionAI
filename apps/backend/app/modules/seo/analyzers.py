@@ -2,7 +2,7 @@
 Pure-Python HTML, Technical SEO, On-Page SEO, Structured Data (JSON-LD), and
 Accessibility/UX Analyzers (Prompt 36 Sections 7, 9 & 14).
 
-Computes transparent DAMCO Heuristic Site Health Scores (never presented as official
+Computes transparent SocionAI Heuristic Site Health Scores (never presented as official
 Google ranking scores) and extracts deduplicated issues and recommendations.
 """
 

@@ -18,5 +18,5 @@
 ## Metric/Segment Compatibility & Currency Integrity
 
 - Pre-flight validator blocks incompatible metric/segment combinations (e.g., querying `keyword_view` metrics against non-keyword campaigns or mixing incompatible conversion attribution segments).
-- **Single-Currency Guarantee:** DAMCO refuses to sum `cost_micros` or `conversions_value` across Google Ads customer accounts with differing `currency_code` values without an explicit filter or conversion label, returning per-currency grouped totals when multi-currency aggregation is requested.
+- **Single-Currency Guarantee:** SocionAI refuses to sum `cost_micros` or `conversions_value` across Google Ads customer accounts with differing `currency_code` values without an explicit filter or conversion label, returning per-currency grouped totals when multi-currency aggregation is requested.
 - Comparative reporting computes period-over-period deltas (`current` vs `previous` date range) identically scoped by currency and entity level.

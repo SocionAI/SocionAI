@@ -22,8 +22,8 @@ describe("Plan 5 & Plan 6 UI Controls", () => {
     act(() => {
       root.render(
         <UserMenu
-          email="admin@damco.example.com"
-          displayName="DAMCO Platform Administrator"
+          email="admin@socionai.example.com"
+          displayName="SocionAI Platform Administrator"
           organizationLabel="Platform Control Center"
           roleLabel="SUPER_ADMIN"
           statusLabel="ACTIVE"
@@ -33,7 +33,7 @@ describe("Plan 5 & Plan 6 UI Controls", () => {
     });
 
     const trigger = container.querySelector<HTMLButtonElement>('[data-testid="user-menu-trigger"]');
-    expect(trigger?.textContent).toContain("Hi, DAMCO");
+    expect(trigger?.textContent).toContain("Hi, SocionAI");
 
     act(() => {
       trigger?.click();

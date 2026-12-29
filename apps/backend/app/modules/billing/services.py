@@ -55,7 +55,7 @@ from app.modules.billing.schemas import (
     UsageRecordCreateDTO,
 )
 
-logger = logging.getLogger("damco.billing.services")
+logger = logging.getLogger("socionai.billing.services")
 
 
 # ── Plan & Feature Catalogue Services ──────────────────────────────────────────

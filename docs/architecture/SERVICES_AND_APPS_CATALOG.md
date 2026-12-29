@@ -1,4 +1,4 @@
-# DAMCO Platform — Full Functionality Catalog of Services, Backend Modules, Channels & Apps
+# SocionAI Platform — Full Functionality Catalog of Services, Backend Modules, Channels & Apps
 
 **Document ID:** `ARCH-CAT-2026-001`  
 **Architecture Style:** In-Process Modular Monolith + Distributed Celery Workers + Polyglot Turborepo  
@@ -20,7 +20,7 @@ Defined in [`docker-compose.yml`](../../docker-compose.yml) (plus environment ov
 | **`backend`** | `marketing_platform_backend` | Python 3.15.2 + FastAPI (`Dockerfile.backend`) | `8000` | Runs behind one-shot `migrate` (`alembic upgrade head`) and serves the versioned REST OpenAPI gateway (`/api/v1/*`, `/docs`, `/redoc`). |
 | **`worker`** | `marketing_platform_worker` | Celery Distributed Worker | *(internal)* | Consumes isolated queues `-Q default,publishing,ai_gen,sync` with late acks (`task_acks_late=True`) and worker-lost requeuing. |
 | **`beat`** | `marketing_platform_beat` | Celery Beat Scheduler | *(internal)* | Triggers 18 periodic sweeps (publishing dispatch, approvals SLAs, Inbox SLAs, campaign lifecycle sweeps, and social channel sync/dispatch). |
-| **`web-admin`** | `marketing_platform_web_admin` | Next.js 16.4.6 + React 19.3.1 (`Dockerfile.web-admin`) | `3000` | DAMCO Platform Control Center for platform super-admins, release engineers, billing ops, and AI governance. |
+| **`web-admin`** | `marketing_platform_web_admin` | Next.js 16.4.6 + React 19.3.1 (`Dockerfile.web-admin`) | `3000` | SocionAI Platform Control Center for platform super-admins, release engineers, billing ops, and AI governance. |
 | **`web-customer`** | `marketing_platform_web_customer` | Next.js 16.4.6 + React 19.3.1 (`Dockerfile.web-customer`) | `3001` | Tenant Customer & Agency Portal unifying omnichannel marketing, AI Creative Studio, Campaigns, Approvals, Calendar, Inbox, Analytics, and Billing. |
 
 ### Celery Task Queues & Periodic Beat Schedule ([`celery_app.py`](../../apps/backend/app/core/celery_app.py))
@@ -95,7 +95,7 @@ Mounted under `/api/v1` in [`apps/backend/app/main.py`](../../apps/backend/app/m
 
 ### 3.4 SaaS Subscriptions, Entitlements & Billing (`billing` — `26` OpenAPI operations)
 - [`router.py`](../../apps/backend/app/modules/billing/router.py)
-- Tiered plan catalog (`SANDBOX_FREE`, `STARTER_MONTHLY`, `GROWTH_MONTHLY`, `AGENCY_MONTHLY`, `ENTERPRISE_CUSTOM`), coupon redemption (e.g., `DAMCO25`), upgrade/downgrade/cancellation, grace-period dunning, Stripe/sandbox webhook processing, PDF/JSON invoice ledger, and FinOps usage/entitlement overrides.
+- Tiered plan catalog (`SANDBOX_FREE`, `STARTER_MONTHLY`, `GROWTH_MONTHLY`, `AGENCY_MONTHLY`, `ENTERPRISE_CUSTOM`), coupon redemption (e.g., `SOCIONAI25`), upgrade/downgrade/cancellation, grace-period dunning, Stripe/sandbox webhook processing, PDF/JSON invoice ledger, and FinOps usage/entitlement overrides.
 
 ### 3.5 Business Profiles, Branches & Brand Assets (`business` — `52` OpenAPI operations)
 - [`router.py`](../../apps/backend/app/modules/business/router.py)
@@ -147,7 +147,7 @@ Centralized OAuth 2.0 PKCE + AES-256-GCM TokenVault (`services.py`), determinist
 ## 4. Frontend Applications & Shared Packages
 
 ### 4.1 Platform Administration Console (`apps/web-admin` — Port `3000`)
-Protected by `AdminAuthGate.tsx` (platform admin JWT + role check) and branded per DAMCO platform guidelines (`BrandLogo`, `EnvironmentBanner`, `ThemeToggle`):
+Protected by `AdminAuthGate.tsx` (platform admin JWT + role check) and branded per SocionAI platform guidelines (`BrandLogo`, `EnvironmentBanner`, `ThemeToggle`):
 
 | Navigation Tab / Panel | File | Functionality |
 | :--- | :--- | :--- |
@@ -195,28 +195,28 @@ File-based routing under `apps/mobile/app/` styled with NativeWind, backed by Zu
 - `(tabs)/accounts.tsx`: Organization switcher, connection health summary, and sign-out controls.
 
 ### 4.4 Shared Workspace Packages (`packages/`)
-- **`@damco/ui` ([`packages/ui/src/index.ts`](../../packages/ui/src/index.ts)):**
+- **`@socion/ui` ([`packages/ui/src/index.ts`](../../packages/ui/src/index.ts)):**
   - **Components:** `BrandLogo`, `ConfirmDialog`, `DataTable` (`Pagination`, `PageSizeSelector`, `TableToolbar`), `EnvironmentBanner`, `FilterControls` (`SearchInput`, `FilterBar`, `FilterDropdown`, `DateRangeFilter`, `MultiSelectFilter`, `ActiveFilterChips`), `FormPrimitives` (`FormField`, `FormErrorBanner`, `FormSubmitButton`, `UnsavedChangesBanner`), `LazyMedia` (`LazyImage`, `InfiniteScroll`), `LoadingStates` (`LoadingSpinner`, `SkeletonLoader`, `TableSkeleton`, `PageLoader`, `EmptyState`, `ErrorState`), `PulseCard`, `StatusBadge`, `ThemeToggle`, `apiRequest`/`ApiClient`.
   - **Hooks ([`packages/ui/src/hooks/index.ts`](../../packages/ui/src/hooks/index.ts)):** `useDebouncedSearch`, `usePagination`, `useFilters`, `useSorting`, `useTableState`, `usePaginatedQuery`, `useInfiniteQuery`, `useLazyLoad`, `useUnsavedChangesWarning`.
-- **`@damco/ts-types` ([`packages/ts-types/src/index.ts`](../../packages/ts-types/src/index.ts)):** Strictly typed TypeScript DTO contracts synchronized across backend OpenAPI schemas, `web-admin`, `web-customer`, and `mobile`.
-- **`@damco/config` ([`packages/config/package.json`](../../packages/config/package.json)):** Shared strict `tsconfig.nextjs.json`, `tsconfig.library.json`, and `eslint.library.mjs` configurations.
+- **`@socion/ts-types` ([`packages/ts-types/src/index.ts`](../../packages/ts-types/src/index.ts)):** Strictly typed TypeScript DTO contracts synchronized across backend OpenAPI schemas, `web-admin`, `web-customer`, and `mobile`.
+- **`@socion/config` ([`packages/config/package.json`](../../packages/config/package.json)):** Shared strict `tsconfig.nextjs.json`, `tsconfig.library.json`, and `eslint.library.mjs` configurations.
 
 ---
 
 ## 5. Operator CLI (`enterprise.ps1`) & Seeded DEV Demo Accounts
 
 Root PowerShell orchestrator [`enterprise.ps1`](../../enterprise.ps1) automates environment lifecycle (`up`, `down`, `seed`, `test`, `e2e`, `validate`, `build`, `promote`, etc.) across Docker and local dev workflows. Running `.\enterprise.ps1 -Action seed` executes:
-1. [`scripts/seed_default_accounts.py`](../../scripts/seed_default_accounts.py) — Seeds baseline organizations, 7 default login accounts, SaaS plans/features, coupons (`DAMCO25`), and business/provider taxonomies.
+1. [`scripts/seed_default_accounts.py`](../../scripts/seed_default_accounts.py) — Seeds baseline organizations, 7 default login accounts, SaaS plans/features, coupons (`SOCIONAI25`), and business/provider taxonomies.
 2. [`scripts/seed_dev_demo_data.py`](../../scripts/seed_dev_demo_data.py) — Idempotently populates rich DEV-only Sandbox data across subscriptions, teams, agency client delegation, 2 multi-location businesses + brand kit + operating hours + products, all 10 integration providers, AI brand voices/copy/image assets, approval workflow + delegation, publishing schedules (`APPROVED/SCHEDULED`, `PENDING_APPROVAL`, `DRAFT`), Inbox SLA + saved replies + synced threads + internal note + AI reply draft, 3 campaigns (`ACTIVE` w/ budget pacing + UTM + attached audience + synced metrics + tasks + comment, `DRAFT`, `COMPLETED`), DEV feature flags, monitoring health alert, and sample support ticket.
 
 > **Safety Guardrail:** Both seeders refuse execution if `ENVIRONMENT == "production"` and never dispatch calls to external SaaS APIs (`SandboxMockAdapter`).
 
 | Role | Organization | Email | Password | Portal / App |
 | :--- | :--- | :--- | :--- | :--- |
-| Platform Super Admin | *(Platform Plane)* | `admin@damco.example.com` | `AdminPass123!` | `http://localhost:3000` (`apps/web-admin`) |
-| Tenant Owner | `DAMCO Demo Retail Group` | `owner@damco.example.com` | `OwnerPass123!` | `http://localhost:3001` & `apps/mobile` |
-| Tenant Admin | `DAMCO Demo Retail Group` | `orgadmin@damco.example.com` | `OrgAdminPass123!` | `http://localhost:3001` & `apps/mobile` |
-| Tenant Member | `DAMCO Demo Retail Group` | `member@damco.example.com` | `MemberPass123!` | `http://localhost:3001` & `apps/mobile` |
-| Collaborator | `DAMCO Demo Retail Group` | `collaborator@damco.example.com` | `CollabPass123!` | `http://localhost:3001` & `apps/mobile` |
-| Viewer | `DAMCO Demo Retail Group` | `viewer@damco.example.com` | `ViewerPass123!` | `http://localhost:3001` & `apps/mobile` |
-| Partner Agency Owner | `DAMCO Partner Agency` (`AGENCY`) | `agency@damco.example.com` | `AgencyPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Platform Super Admin | *(Platform Plane)* | `admin@socionai.example.com` | `AdminPass123!` | `http://localhost:3000` (`apps/web-admin`) |
+| Tenant Owner | `SocionAI Demo Retail Group` | `owner@socionai.example.com` | `OwnerPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Tenant Admin | `SocionAI Demo Retail Group` | `orgadmin@socionai.example.com` | `OrgAdminPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Tenant Member | `SocionAI Demo Retail Group` | `member@socionai.example.com` | `MemberPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Collaborator | `SocionAI Demo Retail Group` | `collaborator@socionai.example.com` | `CollabPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Viewer | `SocionAI Demo Retail Group` | `viewer@socionai.example.com` | `ViewerPass123!` | `http://localhost:3001` & `apps/mobile` |
+| Partner Agency Owner | `SocionAI Partner Agency` (`AGENCY`) | `agency@socionai.example.com` | `AgencyPass123!` | `http://localhost:3001` & `apps/mobile` |

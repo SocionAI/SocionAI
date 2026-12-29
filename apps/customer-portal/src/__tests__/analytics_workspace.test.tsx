@@ -38,7 +38,7 @@ describe("Customer AnalyticsWorkspacePanel", () => {
     useCustomerSessionStore.setState({
       user: {
         id: "user-1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Demo Owner",
         is_active: true,
         is_verified: true,

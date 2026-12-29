@@ -23,7 +23,7 @@ async def test_e2e_google_analytics_full_workflow_and_tenant_isolation(
 ) -> None:
     test_name = "test_e2e_google_analytics_full_workflow_and_tenant_isolation"
 
-    admin_email = f"ga4-admin-{run_id}@damco.example.com"
+    admin_email = f"ga4-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminGa4!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "GA4 Platform Admin")
 
@@ -59,11 +59,11 @@ async def test_e2e_google_analytics_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for GA4 property mapping",
+        summary="Create SocionAI Business for GA4 property mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
-        json_body={"organization_id": org_a, "name": f"DAMCO Analytics Brand {run_id}"},
+        json_body={"organization_id": org_a, "name": f"SocionAI Analytics Brand {run_id}"},
     )
     assert biz_resp.status_code == 201
     biz_id = biz_resp.json()["data"]["id"]
@@ -146,7 +146,7 @@ async def test_e2e_google_analytics_full_workflow_and_tenant_isolation(
         json_body={
             "google_analytics_property_db_id": us_prop_id,
             "business_id": biz_id,
-            "website_url": "https://damcogrowth.example.com",
+            "website_url": "https://socionaigrowth.example.com",
             "is_primary": True,
         },
     )
@@ -233,7 +233,7 @@ async def test_e2e_google_analytics_full_workflow_and_tenant_isolation(
     )
     assert admin_guard.status_code == 422
 
-    # 8. Cross-Provider Google Ads Attribution & 10-Platform DAMCO Summary
+    # 8. Cross-Provider Google Ads Attribution & 10-Platform SocionAI Summary
     gads_attr = api_client.request(
         "GET",
         f"/api/v1/integrations/google-analytics/reports/google-ads-attribution?property_db_id={us_prop_id}&start_date=2026-11-01&end_date=2026-11-27",
@@ -249,7 +249,7 @@ async def test_e2e_google_analytics_full_workflow_and_tenant_isolation(
         "GET",
         "/api/v1/integrations/google-analytics/cross-platform-summary",
         test_name=test_name,
-        summary="Verify 10-provider cross-platform normalized DAMCO analytics summary",
+        summary="Verify 10-provider cross-platform normalized SocionAI analytics summary",
         token=token_a,
         org_id=org_a,
     )

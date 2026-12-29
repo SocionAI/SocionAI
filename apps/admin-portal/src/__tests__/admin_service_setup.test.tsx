@@ -108,7 +108,7 @@ describe("Admin Setup & Service Connections Panel", () => {
       hydrated: true,
       user: {
         id: "admin-1",
-        email: "admin@damco.example.com",
+        email: "admin@socionai.example.com",
         full_name: "Platform Admin",
         is_active: true,
         is_verified: true,

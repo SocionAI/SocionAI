@@ -9,12 +9,12 @@
 
 ## 1. Architecture, Admin Discovery & Reporting Pipeline
 
-DAMCO separates `google_analytics` from `google_ads` (Prompt 25) while enabling linked read-only attribution comparison via Admin API `googleAdsLinks`. Full setup, Data API presets, Realtime isolation, custom compatibility builder, quotas, RBAC, troubleshooting, and testing guides reside under [`docs/integrations/google-analytics/README.md`](./google-analytics/README.md) and [`api-capabilities.md`](./google-analytics/api-capabilities.md).
+SocionAI separates `google_analytics` from `google_ads` (Prompt 25) while enabling linked read-only attribution comparison via Admin API `googleAdsLinks`. Full setup, Data API presets, Realtime isolation, custom compatibility builder, quotas, RBAC, troubleshooting, and testing guides reside under [`docs/integrations/google-analytics/README.md`](./google-analytics/README.md) and [`api-capabilities.md`](./google-analytics/api-capabilities.md).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Customer as DAMCO Operator
+    actor Customer as SocionAI Operator
     participant UI as Customer Web UI (GoogleAnalyticsPanel)
     participant API as FastAPI Backend (GoogleAnalyticsAdapter)
     participant Admin as GA4 Admin API v1beta

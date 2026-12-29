@@ -29,7 +29,7 @@ from app.modules.publishing.state_machine import (
     UPLOADING,
 )
 
-logger = get_logger("damco.publishing.tasks")
+logger = get_logger("socionai.publishing.tasks")
 
 
 async def _find_orgs_with_due_publishing_work() -> list[str]:

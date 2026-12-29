@@ -272,8 +272,8 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
         if self.sandbox_mode:
             return DiscoveredExternalAccount(
                 provider_account_id=f"meta_usr_{sfx}",
-                account_name=f"DAMCO Meta Operator ({canonical})",
-                display_name="DAMCO Meta Business Admin",
+                account_name=f"SocionAI Meta Operator ({canonical})",
+                display_name="SocionAI Meta Business Admin",
                 account_type="META_USER",
                 provider_user_id=f"meta_usr_{sfx}",
                 granted_scopes=list(scopes),
@@ -303,14 +303,14 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
             return [
                 {
                     "id": f"fb_page_{sfx}_01",
-                    "name": "DAMCO Personal IG Linked Page",
+                    "name": "SocionAI Personal IG Linked Page",
                     "access_token": f"mock_page_token_{sfx}_01",
                     "category": "Local Business",
                     "tasks": ["CREATE_CONTENT", "MANAGE", "MODERATE"],
                     "followers_count": 420,
                     "instagram_business_account": {
                         "id": f"ig_personal_{sfx}",
-                        "username": "damco.personal.invalid",
+                        "username": "socionai.personal.invalid",
                         "name": "Personal Account",
                         "account_type": "PERSONAL",
                     },
@@ -319,20 +319,20 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
         return [
             {
                 "id": f"fb_page_{sfx}_01",
-                "name": "DAMCO Growth Studio Flagship",
+                "name": "SocionAI Growth Studio Flagship",
                 "access_token": f"mock_page_token_{sfx}_01",
                 "category": "Marketing Agency",
                 "about": "Enterprise AI growth studio and omnichannel marketing operations.",
-                "website": "https://damcogrowth.example.com",
+                "website": "https://socionaigrowth.example.com",
                 "tasks": ["ANALYZE", "ADVERTISE", "MODERATE", "CREATE_CONTENT", "MANAGE"],
                 "followers_count": 18420,
-                "picture": {"data": {"url": "https://cdn.example.com/damco-fb-avatar.png"}},
+                "picture": {"data": {"url": "https://cdn.example.com/socionai-fb-avatar.png"}},
                 "instagram_business_account": {
                     "id": f"ig_biz_{sfx}_01",
-                    "username": "damco.growth.hq",
-                    "name": "DAMCO Growth HQ",
+                    "username": "socionai.growth.hq",
+                    "name": "SocionAI Growth HQ",
                     "account_type": "BUSINESS",
-                    "profile_picture_url": "https://cdn.example.com/damco-ig-avatar.png",
+                    "profile_picture_url": "https://cdn.example.com/socionai-ig-avatar.png",
                     "biography": "Enterprise AI Marketing Automation.",
                     "followers_count": 24150,
                     "follows_count": 310,
@@ -341,14 +341,14 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
             },
             {
                 "id": f"fb_page_{sfx}_02",
-                "name": "DAMCO Austin Retail Branch",
+                "name": "SocionAI Austin Retail Branch",
                 "access_token": f"mock_page_token_{sfx}_02",
                 "category": "Retail Company",
                 "about": "Regional retail showcase page in Austin, TX.",
-                "website": "https://damcogrowth.example.com/austin",
+                "website": "https://socionaigrowth.example.com/austin",
                 "tasks": ["ANALYZE", "MODERATE", "CREATE_CONTENT"],
                 "followers_count": 3910,
-                "picture": {"data": {"url": "https://cdn.example.com/damco-atx-avatar.png"}},
+                "picture": {"data": {"url": "https://cdn.example.com/socionai-atx-avatar.png"}},
             },
         ]
 
@@ -372,8 +372,8 @@ class MetaChannelAdapter(IntegrationProviderAdapterPort):
                 sfx = _suffix(access_token)
                 ig_row = {
                     "ig_user_id": f"ig_creator_{sfx}_direct",
-                    "username": "damco.creator.studio",
-                    "name": "DAMCO Creator Direct",
+                    "username": "socionai.creator.studio",
+                    "name": "SocionAI Creator Direct",
                     "account_type": (
                         "PERSONAL"
                         if self.sandbox_scenario == "ig_personal_rejected"

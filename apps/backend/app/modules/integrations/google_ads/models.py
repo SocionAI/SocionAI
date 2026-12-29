@@ -171,7 +171,7 @@ class GoogleAdsAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixi
 
 
 class GoogleAdsBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Links a connected Google Ads Customer Account to a DAMCO Business & optional Branch."""
+    """Links a connected Google Ads Customer Account to a SocionAI Business & optional Branch."""
 
     __tablename__ = "google_ads_business_mappings"
     __table_args__ = (Index("ix_gads_biz_map_org_created", "organization_id", desc("created_at")),)
@@ -261,7 +261,7 @@ class GoogleAdsBudget(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin
 
 
 class GoogleAdsCampaign(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
-    """Google Ads Campaign with channel compatibility, DAMCO linkage & spend safety tracking."""
+    """Google Ads Campaign with channel compatibility, SocionAI linkage & spend safety tracking."""
 
     __tablename__ = "google_ads_campaigns"
     __table_args__ = (
@@ -305,7 +305,7 @@ class GoogleAdsCampaign(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMix
         index=True,
         nullable=True,
     )
-    damco_campaign_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    socionai_campaign_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
     external_campaign_id: Mapped[str] = mapped_column(String(64), nullable=False)
     resource_name: Mapped[str] = mapped_column(String(255), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)

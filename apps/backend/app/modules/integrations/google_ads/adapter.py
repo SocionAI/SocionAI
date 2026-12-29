@@ -52,7 +52,7 @@ def _default_sandbox_customers(access_token: str) -> list[dict[str, Any]]:
         {
             "customer_id": mcc_id,
             "resource_name": f"customers/{mcc_id}",
-            "descriptive_name": "DAMCO Global Ads MCC Manager",
+            "descriptive_name": "SocionAI Global Ads MCC Manager",
             "is_manager": True,
             "manager_customer_id": None,
             "login_customer_id": mcc_id,
@@ -66,7 +66,7 @@ def _default_sandbox_customers(access_token: str) -> list[dict[str, Any]]:
         {
             "customer_id": usd_id,
             "resource_name": f"customers/{usd_id}",
-            "descriptive_name": "DAMCO North America Search & PMax",
+            "descriptive_name": "SocionAI North America Search & PMax",
             "is_manager": False,
             "manager_customer_id": mcc_id,
             "login_customer_id": mcc_id,
@@ -80,7 +80,7 @@ def _default_sandbox_customers(access_token: str) -> list[dict[str, Any]]:
         {
             "customer_id": eur_id,
             "resource_name": f"customers/{eur_id}",
-            "descriptive_name": "DAMCO EMEA Demand Gen Account",
+            "descriptive_name": "SocionAI EMEA Demand Gen Account",
             "is_manager": False,
             "manager_customer_id": mcc_id,
             "login_customer_id": mcc_id,
@@ -468,7 +468,7 @@ class GoogleAdsAdapter(IntegrationProviderAdapterPort):
             event_type="UNSUPPORTED",
             sanitized_reason=(
                 "Google Ads API does not emit HTTP push webhooks for campaign spend or metrics; "
-                "DAMCO uses hourly GAQL polling."
+                "SocionAI uses hourly GAQL polling."
             ),
         )
 

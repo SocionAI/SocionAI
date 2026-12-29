@@ -172,7 +172,7 @@ class CreativeStudioSettings(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class CreativeBrandGuideline(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
-    """Reusable customer brand guideline kits (multi-brand & agency-client safe; never DAMCO chrome)."""
+    """Reusable customer brand guideline kits (multi-brand & agency-client safe; never SocionAI chrome)."""
 
     __tablename__ = "creative_brand_guidelines"
     __table_args__ = (

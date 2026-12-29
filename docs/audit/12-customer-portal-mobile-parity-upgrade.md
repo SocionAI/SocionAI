@@ -12,7 +12,7 @@
 - **UI/UX & Brand Fixes Applied:**
   - Added dedicated `/features` and `/solutions` pages using `PublicComplianceLayout` and `SocionAI` design tokens (`#4F46E5` Indigo, `#0D9488` Teal, `#0F172A` Slate, `#F8FAFC` Canvas).
   - Updated `PublicComplianceLayout.tsx` and `PublicMarketingLanding.tsx` header/footer/mobile navigation links to route directly to `/features` and `/solutions`.
-  - Replaced legacy `"DAMCO Q4"` default copy in `YouTubePanel.tsx` with `"SocionAI Marketing Automation Launch"`.
+  - Replaced legacy `"SocionAI Q4"` default copy in `YouTubePanel.tsx` with `"SocionAI Marketing Automation Launch"`.
   - Fixed React `act(...)` console warnings in `src/__tests__/oauth_popup.test.tsx`.
 
 ### 1.2 Customer Android & iOS Apps (`apps/customer-android-app`, `apps/customer-ios-app`, `packages/mobile-core`)

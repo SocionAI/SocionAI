@@ -8,13 +8,13 @@
 
 ## Context
 
-Prompt 27 requires an enterprise multi-tenant **AI Content Generation & Creative Studio** integrating Gemini, OpenAI, Anthropic, Stability AI, and Replicate behind a vendor-independent gateway while honoring DAMCO's strict modular monolith boundaries, PostgreSQL RLS multi-tenancy, AES-256-GCM secret protection, Silo/MinIO object storage, two-phase billing quotas, and strict honesty constraints regarding pricing, video synthesis, WhatsApp approvals, and human draft review.
+Prompt 27 requires an enterprise multi-tenant **AI Content Generation & Creative Studio** integrating Gemini, OpenAI, Anthropic, Stability AI, and Replicate behind a vendor-independent gateway while honoring SocionAI's strict modular monolith boundaries, PostgreSQL RLS multi-tenancy, AES-256-GCM secret protection, Silo/MinIO object storage, two-phase billing quotas, and strict honesty constraints regarding pricing, video synthesis, WhatsApp approvals, and human draft review.
 
 ## Decision
 
 1. **Dedicated Modular Monolith Package (`apps/backend/app/modules/ai_engine/`):**
    - Cleanly separates 4 global catalog tables (`ai_providers`, `ai_models`, `ai_model_capabilities`, `ai_system_prompt_templates`) from 11 tenant-scoped tables enforcing `ENABLE + FORCE ROW LEVEL SECURITY` (`organization_id`), composite `(organization_id, created_at DESC)` indexes, and B-tree foreign key indexes.
-   - Reuses existing `business` public domain services via `brand_context.py` without touching internal tables or leaking DAMCO corporate branding into customer prompts.
+   - Reuses existing `business` public domain services via `brand_context.py` without touching internal tables or leaking SocionAI corporate branding into customer prompts.
 2. **Confidential System Prompts & Guardrails:**
    - Built-in and tenant `system_instructions` are never exposed in REST responses (`confidential_system_prompt_hidden=True`); tenant-supplied system instructions are AES-256-GCM encrypted at rest.
    - Input screening blocks prompt injection; output screening redacts PII, masks restricted customer terms, flags unverified promotional claims (`#1`, discounts, prices, certifications), enforces character/hashtag caps, and attaches mandatory WhatsApp template disclaimers.

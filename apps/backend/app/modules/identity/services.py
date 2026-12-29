@@ -128,7 +128,7 @@ async def bootstrap_first_platform_admin(
         email=dto.email,
         password=dto.password,
         full_name=dto.full_name,
-        organization_name=dto.organization_name or "DAMCO Platform Administration",
+        organization_name=dto.organization_name or "SocionAI Platform Administration",
         org_type="ENTERPRISE",
     )
     return await register_user(db, bootstrap_dto, is_platform_admin=True)

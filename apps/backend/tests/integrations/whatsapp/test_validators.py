@@ -125,7 +125,7 @@ def test_window_deadlines_interactive_templates_and_opt_out() -> None:
         language="en_US",
         category="utility",
         body_text="Hi {{1}}, tracking #{{2}} is ready.",
-        footer_text="DAMCO",
+        footer_text="SocionAI",
     )
     assert tpl["name"] == "order_update_alert"
     assert tpl["category"] == "UTILITY"

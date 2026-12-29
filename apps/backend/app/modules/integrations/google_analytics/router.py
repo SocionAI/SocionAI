@@ -324,7 +324,7 @@ async def disconnect_property_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[GoogleAnalyticsMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map GA4 Property to DAMCO Business, Branch, Website or App",
+    summary="Map GA4 Property to SocionAI Business, Branch, Website or App",
 )
 async def create_mapping_endpoint(
     dto: GoogleAnalyticsMappingCreateRequestDTO,
@@ -630,7 +630,7 @@ async def get_google_ads_attribution_endpoint(
 @router.get(
     "/cross-platform-summary",
     response_model=StandardResponseEnvelope[dict[str, Any]],
-    summary="Cross-Platform DAMCO Normalized Analytics Summary (All 10 Providers)",
+    summary="Cross-Platform SocionAI Normalized Analytics Summary (All 10 Providers)",
 )
 async def get_cross_platform_summary_endpoint(
     tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
@@ -763,5 +763,5 @@ async def export_csv_endpoint(
     return Response(
         content=csv_body,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="damco-ga4-metrics.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="socionai-ga4-metrics.csv"'},
     )

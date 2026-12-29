@@ -57,7 +57,7 @@ from tests.tenancy_helpers import (
 
 def _owner_ctx() -> tuple[TenantContext, object]:
     org = create_mock_organization(name="WhatsApp Enterprise Org")
-    user = create_mock_user(email="wa_owner@damco.example.com")
+    user = create_mock_user(email="wa_owner@socionai.example.com")
     return TenantContext(user=user, organization=org, membership=None, role="OWNER"), org
 
 
@@ -71,7 +71,7 @@ def _mock_waba_and_phone(
         organization_id=org_id,
         connection_id=conn.id,
         waba_id="waba_mock_001",
-        name="DAMCO WA Support",
+        name="SocionAI WA Support",
         messaging_limit_tier="TIER_2K",
         daily_portfolio_limit=2000,
     )
@@ -82,7 +82,7 @@ def _mock_waba_and_phone(
         connection_id=conn.id,
         phone_number_id="phone_mock_001",
         display_phone_number="+15550199001",
-        verified_name="DAMCO Support",
+        verified_name="SocionAI Support",
         throughput_mps=80,
         is_registered=True,
     )

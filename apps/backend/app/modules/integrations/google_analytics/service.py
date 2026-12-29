@@ -4,7 +4,7 @@ Coordinates RBAC, Multi-Tenant & Business/Branch/Website Isolation, AES-256-GCM 
 retrieval/refresh, Subscription Entitlements (`ga4.*`), Admin API v1beta discovery,
 Data API v1beta Standard/Realtime/Acquisition/Engagement/Conversions/Ecommerce/Custom reports,
 compatibility checks, CSV export with formula neutralization, Google Ads attribution comparison
-without double counting, and Cross-Platform DAMCO analytics normalization.
+without double counting, and Cross-Platform SocionAI analytics normalization.
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.google_analytics.service")
+logger = get_logger("socionai.integrations.google_analytics.service")
 
 
 def _get_ga4_adapter(*, force_sandbox: bool = False) -> GoogleAnalyticsAdapter:
@@ -1484,7 +1484,7 @@ async def export_metrics_csv(
     return buf.getvalue()
 
 
-# ── Google Ads Relationship & Cross-Platform DAMCO Summary ───────────────────
+# ── Google Ads Relationship & Cross-Platform SocionAI Summary ───────────────────
 
 
 async def get_google_ads_attribution_comparison(
@@ -1496,7 +1496,7 @@ async def get_google_ads_attribution_comparison(
     tenant_context: TenantContext,
 ) -> dict[str, Any]:
     """
-    Combines GA4 session/landing-page attribution metrics with linked DAMCO Google Ads
+    Combines GA4 session/landing-page attribution metrics with linked SocionAI Google Ads
     campaigns when Admin API googleAdsLinks verification matches connected Google Ads IDs.
     Strictly labels source provenance and refuses to double-count conversions.
     """
@@ -1572,7 +1572,7 @@ async def get_google_ads_attribution_comparison(
                     "channel_type": c.advertising_channel_type,
                     "status": c.campaign_status,
                     "currency_code": c.currency_code,
-                    "source": "Google Ads API v26 (DAMCO GoogleAdsCampaign)",
+                    "source": "Google Ads API v26 (SocionAI GoogleAdsCampaign)",
                 }
             )
 
@@ -1582,7 +1582,7 @@ async def get_google_ads_attribution_comparison(
         "property_currency": prop.currency_code,
         "linked_google_ads_customer_ids": sorted(linked_cids),
         "is_google_ads_linked": bool(linked_cids),
-        "matched_damco_google_ads_accounts": len(matched_account_ids),
+        "matched_socionai_google_ads_accounts": len(matched_account_ids),
         "socionai_google_ads_campaigns": gads_campaigns,
         "ga4_paid_traffic_rows": ga4_report["rows"],
         "attribution_disclaimer": (
@@ -1602,7 +1602,7 @@ async def get_cross_platform_summary(
     limit_per_provider: int = 10,
 ) -> dict[str, Any]:
     """
-    Provides normalized source-preserving analytics contracts across all 10 DAMCO providers
+    Provides normalized source-preserving analytics contracts across all 10 SocionAI providers
     without combining incompatible metric semantics or currencies into false totals.
     """
     _require_permission(tenant_context, Permission.ANALYTICS_VIEW.value)
@@ -1906,7 +1906,7 @@ async def get_cross_platform_summary(
         ],
         "records": items,
         "aggregation_policy": (
-            "Cross-provider metrics preserve native definitions, windows, and currencies; DAMCO "
+            "Cross-provider metrics preserve native definitions, windows, and currencies; SocionAI "
             "never adds distinct provider concepts into misleading universal totals."
         ),
     }

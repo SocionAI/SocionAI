@@ -28,7 +28,7 @@ interface AdminSessionState {
 }
 
 const STORAGE_KEY = "socionai_admin_session";
-const LEGACY_STORAGE_KEY = "damco_admin_session";
+const LEGACY_STORAGE_KEY = "socionai_admin_session";
 
 function persistPreferredOrg(activeOrgId: string | null): void {
   persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);

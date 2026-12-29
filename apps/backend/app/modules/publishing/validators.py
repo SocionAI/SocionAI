@@ -244,7 +244,7 @@ def validate_target_content_and_media(
                 errors.append(f"LinkedIn image '{img.get('filename')}' exceeds 5 MB limit.")
         if variant.get("use_native_linkedin_scheduling"):
             errors.append(
-                "LinkedIn REST API does not support native scheduled_at; DAMCO worker handles scheduling."
+                "LinkedIn REST API does not support native scheduled_at; SocionAI worker handles scheduling."
             )
 
     elif pk == "x":

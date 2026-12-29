@@ -34,7 +34,7 @@ describe("LinkedInAutopilotPresetModal", () => {
     mockApiRequest.mockReset();
     mockApiRequest.mockImplementation(async (path: string) => {
       if (path === "/api/v1/businesses") {
-        return { data: [{ id: "biz-1", name: "DAMCO Corp" }] };
+        return { data: [{ id: "biz-1", name: "SocionAI Corp" }] };
       }
       if (path === "/api/v1/integrations/linkedin/status") {
         return { data: { connected: true } };
@@ -44,7 +44,7 @@ describe("LinkedInAutopilotPresetModal", () => {
           data: [
             {
               id: "li-org-1",
-              localized_name: "DAMCO Official",
+              localized_name: "SocionAI Official",
               can_publish_org_posts: true,
             },
           ],

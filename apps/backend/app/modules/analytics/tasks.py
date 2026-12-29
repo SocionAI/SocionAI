@@ -162,7 +162,7 @@ async def _sweep_scheduled_reports_async() -> dict:
                         await db.execute(select(User).where(User.id == actor_id))
                     ).scalar_one_or_none() or User(
                         id=actor_id,
-                        email="scheduler@damco.internal",
+                        email="scheduler@socionai.internal",
                         full_name="Scheduled BI Runner",
                         password_hash="disabled",
                     )

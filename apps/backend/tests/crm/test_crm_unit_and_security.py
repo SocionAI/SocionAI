@@ -961,7 +961,7 @@ async def test_crm_overdue_sweep_and_ai_assist_finops() -> None:
 async def test_crm_admin_overview_route_auth_and_non_pii() -> None:
     from app.core.authorization import PlatformAdminRole
 
-    admin_user = create_mock_user(email="crm.admin@damco.example.com")
+    admin_user = create_mock_user(email="crm.admin@socionai.example.com")
     admin_user.is_platform_admin = True
     admin_user.platform_role = PlatformAdminRole.SUPER_ADMIN.value
     org = create_mock_organization(name="Admin Governance Org")
@@ -1000,7 +1000,7 @@ async def test_crm_admin_overview_route_auth_and_non_pii() -> None:
             assert "email" not in body
             assert "phone_e164" not in body
 
-    non_admin = create_mock_user(email="viewer@damco.example.com")
+    non_admin = create_mock_user(email="viewer@socionai.example.com")
     non_admin.is_platform_admin = False
     with fastapi_dependency_overrides(
         app, user=non_admin, org=org, role=MemberRole.OWNER.value, mock_db=db
@@ -1012,7 +1012,7 @@ async def test_crm_admin_overview_route_auth_and_non_pii() -> None:
 
 @pytest.mark.asyncio
 async def test_crm_list_endpoints_pagination_and_sorting_real_services() -> None:
-    user = create_mock_user(email="crm.list@damco.example.com")
+    user = create_mock_user(email="crm.list@socionai.example.com")
     user.is_platform_admin = False
     org = create_mock_organization(name="CRM Pagination Org")
     db = create_mock_db_session()

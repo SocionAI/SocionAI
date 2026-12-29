@@ -107,7 +107,7 @@ from app.modules.integrations.x.validators import (
     validate_x_post_text,
 )
 
-logger = get_logger("damco.integrations.x.service")
+logger = get_logger("socionai.integrations.x.service")
 SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 
 

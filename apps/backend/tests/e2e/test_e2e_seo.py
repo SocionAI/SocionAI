@@ -24,7 +24,7 @@ def _register_and_subscribe_org(
         test_name=test_name,
         summary=f"Register {prefix} owner for SEO E2E",
         json_body={
-            "email": f"seo.{prefix}.{run_id}@damco.example.com",
+            "email": f"seo.{prefix}.{run_id}@socionai.example.com",
             "password": f"SeoStrongPass!{run_id}",
             "full_name": f"SEO {prefix.title()} Owner",
             "organization_name": f"SEO Org {prefix.title()} {run_id}",
@@ -64,7 +64,7 @@ async def test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e(
 ) -> None:
     test_name = "test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e"
 
-    admin_email = f"seo-admin-{run_id}@damco.example.com"
+    admin_email = f"seo-admin-{run_id}@socionai.example.com"
     admin_pw = f"SeoAdminPass!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "SEO Platform Admin")
     admin_login = api_client.request(
@@ -99,11 +99,11 @@ async def test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO business for SEO & SMO E2E",
+        summary="Create SocionAI business for SEO & SMO E2E",
         token=tok_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
-        json_body={"organization_id": org_a, "name": f"DAMCO Search Brand {run_id}"},
+        json_body={"organization_id": org_a, "name": f"SocionAI Search Brand {run_id}"},
     )
     assert biz_resp.status_code == 201, biz_resp.text
     biz_id = biz_resp.json()["data"]["id"]
@@ -169,11 +169,11 @@ async def test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e(
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "business_id": biz_id,
-            "name": f"DAMCO Growth {run_id}",
-            "website_url": "https://damcogrowth.example.com",
+            "name": f"SocionAI Growth {run_id}",
+            "website_url": "https://socionaigrowth.example.com",
             "preferred_domain_mode": "HTTPS_WWW",
             "gsc_connection_id": gsc_conn_id,
-            "gsc_site_url": "sc-domain:damcogrowth.example.com",
+            "gsc_site_url": "sc-domain:socionaigrowth.example.com",
         },
     )
     assert site_resp.status_code == 201, site_resp.text
@@ -315,7 +315,7 @@ async def test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e(
 
     inspect_resp = api_client.request(
         "POST",
-        f"/api/v1/seo/websites/{site_id}/url-inspect?inspection_url=https://damcogrowth.example.com/",
+        f"/api/v1/seo/websites/{site_id}/url-inspect?inspection_url=https://socionaigrowth.example.com/",
         test_name=test_name,
         summary="Inspect URL via sandbox Search Console URL Inspection API",
         token=tok_a,
@@ -346,7 +346,7 @@ async def test_seo_full_sandbox_lifecycle_celery_and_rls_isolation_e2e(
             "website_id": site_id,
             "business_id": biz_id,
             "competitor_name": "Example Rival",
-            "competitor_url": "https://damco.example.com",
+            "competitor_url": "https://socionai.example.com",
         },
     )
     assert comp_resp.status_code == 201, comp_resp.text

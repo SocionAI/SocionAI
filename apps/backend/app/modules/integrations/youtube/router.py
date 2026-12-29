@@ -295,7 +295,7 @@ async def subscribe_youtube_websub_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[YouTubeMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map YouTube Channel to DAMCO Business / Branch",
+    summary="Map YouTube Channel to SocionAI Business / Branch",
 )
 async def create_youtube_mapping_endpoint(
     dto: YouTubeMappingCreateRequestDTO,

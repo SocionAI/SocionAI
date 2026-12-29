@@ -8,7 +8,7 @@
 - **Unsupported post types:** Product posts cannot be created through `localPosts` (`UNSUPPORTED_OPERATION`).
 - **Allowed Call-To-Action `actionType` values:** `BOOK`, `ORDER`, `SHOP`, `LEARN_MORE`, `SIGN_UP`, `CALL` (non-`CALL` CTA URLs and `media_items[].sourceUrl` undergo strict SSRF validation via `app/core/ssrf.py`).
 
-## 2. DAMCO Scheduled Publishing (No Native Google `scheduled_at`)
+## 2. SocionAI Scheduled Publishing (No Native Google `scheduled_at`)
 
 Because Google Business Profile `localPosts` API publishes immediately upon `POST` and offers no remote scheduling field:
 1. Creating a post with `publish_immediately=false` and `scheduled_for` stores the post in `google_business_posts` with `status = "SCHEDULED"`.

@@ -1,6 +1,6 @@
 /**
  * Playwright shared fixtures, auth helpers, runtime console monitors,
- * and evidence screenshot capture utilities for DAMCO E2E tests.
+ * and evidence screenshot capture utilities for SocionAI E2E tests.
  */
 import fs from "node:fs";
 import path from "node:path";

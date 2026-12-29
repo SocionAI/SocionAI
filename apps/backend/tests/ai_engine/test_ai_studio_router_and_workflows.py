@@ -119,7 +119,7 @@ async def test_ai_router_auth_rbac_and_admin_overview_endpoints(
             resp = await anon.get(path)
             assert resp.status_code == 401
 
-    viewer = create_mock_user(email="viewer.ai@damco.com", full_name="Viewer")
+    viewer = create_mock_user(email="viewer.ai@socionai.com", full_name="Viewer")
     viewer.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()
@@ -163,7 +163,7 @@ async def test_ai_router_auth_rbac_and_admin_overview_endpoints(
             admin_denied = await client.get("/api/v1/ai/admin/overview")
             assert admin_denied.status_code == 403
 
-    admin = create_mock_user(email="admin.ai@damco.com", full_name="Platform Admin")
+    admin = create_mock_user(email="admin.ai@socionai.com", full_name="Platform Admin")
     admin.is_platform_admin = True
     with fastapi_dependency_overrides(
         app, user=admin, org=org, role=MemberRole.OWNER.value, mock_db=db

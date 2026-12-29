@@ -9,7 +9,7 @@
 
 ## 1. Architecture Summary
 
-The Meta integration extends DAMCO's Prompt 17 integration framework (`IntegrationProvider`, `IntegrationConnection`, `TokenVaultService`, `WebhookRoutingIndex`, `SyncJob`, `ProviderRateLimitState`, `IntegrationAuditLog`), Prompt 16 `Business`/`BusinessLocation` ownership & agency delegation rules, and Prompt 15 SaaS entitlements without duplicating generic OAuth, token storage, or webhook tables.
+The Meta integration extends SocionAI's Prompt 17 integration framework (`IntegrationProvider`, `IntegrationConnection`, `TokenVaultService`, `WebhookRoutingIndex`, `SyncJob`, `ProviderRateLimitState`, `IntegrationAuditLog`), Prompt 16 `Business`/`BusinessLocation` ownership & agency delegation rules, and Prompt 15 SaaS entitlements without duplicating generic OAuth, token storage, or webhook tables.
 
 ## 2. Sub-Documentation Index
 

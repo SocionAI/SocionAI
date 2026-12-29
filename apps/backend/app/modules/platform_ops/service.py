@@ -77,7 +77,7 @@ from app.modules.platform_ops.schemas import (
 from app.modules.publishing import service as publishing_service
 from app.modules.tenancy import services as tenancy_service
 
-logger = get_logger("damco.platform_ops.service")
+logger = get_logger("socionai.platform_ops.service")
 
 TEST_SUITE_CATALOG: tuple[dict[str, Any], ...] = (
     {
@@ -233,7 +233,7 @@ async def ensure_platform_ops_baseline(db: AsyncSession) -> None:
             "db_identifier": settings.POSTGRES_DB
             if active_tier in ("DEV", "SANDBOX", "TEST")
             else "marketing_platform_dev",
-            "redis_identifier": "damco_dev_redis",
+            "redis_identifier": "socionai_dev_redis",
             "storage_bucket": f"{settings.S3_BUCKET_NAME}-dev"
             if "-dev" not in settings.S3_BUCKET_NAME and active_tier != "DEV"
             else settings.S3_BUCKET_NAME,
@@ -253,7 +253,7 @@ async def ensure_platform_ops_baseline(db: AsyncSession) -> None:
             "customer_portal_url": "https://customer-qa.example.com",
             "mobile_channel": "preview",
             "db_identifier": "marketing_platform_qa",
-            "redis_identifier": "damco_qa_redis",
+            "redis_identifier": "socionai_qa_redis",
             "storage_bucket": "marketing-platform-media-qa",
             "sandbox_mode_enabled": True,
             "debug_enabled": False,
@@ -264,12 +264,12 @@ async def ensure_platform_ops_baseline(db: AsyncSession) -> None:
             "environment_mode": "production",
             "display_name": "Production Enterprise SaaS",
             "branch_name": "main",
-            "api_base_url": "https://api.damco-platform.com",
-            "admin_portal_url": "https://admin.damco-platform.com",
-            "customer_portal_url": "https://app.damco-platform.com",
+            "api_base_url": "https://api.socionai.com",
+            "admin_portal_url": "https://admin.socionai.com",
+            "customer_portal_url": "https://app.socionai.com",
             "mobile_channel": "production",
             "db_identifier": "marketing_platform_prod",
-            "redis_identifier": "damco_prod_redis",
+            "redis_identifier": "socionai_prod_redis",
             "storage_bucket": "marketing-platform-media-prod",
             "sandbox_mode_enabled": False,
             "debug_enabled": False,

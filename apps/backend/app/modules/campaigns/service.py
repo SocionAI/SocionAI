@@ -102,7 +102,7 @@ from app.modules.integrations.whatsapp.models import (
 from app.modules.publishing.models import ContentSchedule
 from app.modules.publishing.notifications import emit_publishing_notification
 
-logger = get_logger("damco.campaigns.service")
+logger = get_logger("socionai.campaigns.service")
 
 
 async def _enforce_campaign_feature(

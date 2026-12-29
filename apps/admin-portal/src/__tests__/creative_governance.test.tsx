@@ -29,7 +29,7 @@ describe("AdminCreativeStudioPanel", () => {
     useAdminSessionStore.setState({
       user: {
         id: "admin-1",
-        email: "admin@damco.example.com",
+        email: "admin@socionai.example.com",
         full_name: "Admin",
         is_active: true,
         is_verified: true,

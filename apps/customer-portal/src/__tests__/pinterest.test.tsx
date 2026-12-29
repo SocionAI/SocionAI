@@ -65,8 +65,8 @@ describe("PinterestPanel & ContentCalendarPanel Pinterest Integration", () => {
       refreshToken: "pin_test_refresh",
       user: {
         id: "u1",
-        email: "pin@damco.example.com",
-        full_name: "DAMCO Pinterest Studio",
+        email: "pin@socionai.example.com",
+        full_name: "SocionAI Pinterest Studio",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -74,7 +74,7 @@ describe("PinterestPanel & ContentCalendarPanel Pinterest Integration", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Org",
+          organization_name: "SocionAI Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -114,9 +114,9 @@ describe("PinterestPanel & ContentCalendarPanel Pinterest Integration", () => {
               organization_id: "org-1",
               connection_id: "conn-1",
               pinterest_user_id: "pin_acct_123",
-              username: "damco_studio",
-              display_name: "DAMCO Design Studio",
-              business_name: "DAMCO Growth Studio",
+              username: "socionai_studio",
+              display_name: "SocionAI Design Studio",
+              business_name: "SocionAI Growth Studio",
               account_type: "BUSINESS",
               access_tier: "TRIAL",
               follower_count: 4820,
@@ -160,7 +160,7 @@ describe("PinterestPanel & ContentCalendarPanel Pinterest Integration", () => {
               business_id: "biz-1",
               pinterest_pin_id: "pin_remote_1",
               remote_board_id: "pin_brd_1",
-              title: "DAMCO Winter Campaign Pin",
+              title: "SocionAI Winter Campaign Pin",
               media_source_type: "image_url",
               carousel_items_json: [],
               lifecycle_status: "PUBLISHED",
@@ -200,9 +200,9 @@ describe("PinterestPanel & ContentCalendarPanel Pinterest Integration", () => {
 
     const text = el.textContent ?? "";
     expect(el.querySelector('[data-testid="pinterest-panel"]')).toBeTruthy();
-    expect(text).toContain("@damco_studio");
+    expect(text).toContain("@socionai_studio");
     expect(text).toContain("Brand Lookbook 2026");
-    expect(text).toContain("DAMCO Winter Campaign Pin");
+    expect(text).toContain("SocionAI Winter Campaign Pin");
     expect(text).toContain("engagement.comments_and_messaging");
   });
 

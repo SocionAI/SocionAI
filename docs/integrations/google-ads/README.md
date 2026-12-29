@@ -37,4 +37,4 @@ flowchart LR
 14. [troubleshooting.md](./troubleshooting.md) — Common errors (`TEST_ACCOUNT_ONLY`, `NOT_ADS_USER`, permission & currency blocks)
 15. [testing.md](./testing.md) — Unit, contract, RLS, Playwright, and zero-spend sandbox testing
 
-> **Scope & Boundaries:** Google Ads remains strictly decoupled from Google Analytics (GA4), while contributing campaigns and metrics to DAMCO's shared integration reporting and calendar summaries. `apps/mobile/` is absent from the current monorepo and prepared via versioned `/api/v1/integrations/google-ads/*` endpoints and `@damco/ts-types`.
+> **Scope & Boundaries:** Google Ads remains strictly decoupled from Google Analytics (GA4), while contributing campaigns and metrics to SocionAI's shared integration reporting and calendar summaries. `apps/mobile/` is absent from the current monorepo and prepared via versioned `/api/v1/integrations/google-ads/*` endpoints and `@socion/ts-types`.

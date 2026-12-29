@@ -44,7 +44,7 @@ describe("Customer SeoWorkspacePanel", () => {
     useCustomerSessionStore.setState({
       user: {
         id: "u1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Owner",
         is_active: true,
         is_verified: true,
@@ -57,7 +57,7 @@ describe("Customer SeoWorkspacePanel", () => {
 
     mockApiRequest.mockImplementation(async (path: string) => {
       if (path.startsWith("/api/v1/businesses")) {
-        return { success: true, data: [{ id: bizId, name: "DAMCO Retail" }], meta: null };
+        return { success: true, data: [{ id: bizId, name: "SocionAI Retail" }], meta: null };
       }
       if (path.startsWith("/api/v1/seo/websites/") && path.includes("/backlinks")) {
         return {
@@ -80,10 +80,10 @@ describe("Customer SeoWorkspacePanel", () => {
               id: siteId,
               organization_id: orgId,
               business_id: bizId,
-              name: "DAMCO Main Site",
-              website_url: "https://damcogrowth.example.com",
-              normalized_url: "https://www.damcogrowth.example.com",
-              primary_domain: "damcogrowth.example.com",
+              name: "SocionAI Main Site",
+              website_url: "https://socionaigrowth.example.com",
+              normalized_url: "https://www.socionaigrowth.example.com",
+              primary_domain: "socionaigrowth.example.com",
               preferred_domain_mode: "HTTPS_WWW",
               verification_status: "VERIFIED",
               latest_health_score: 91,
@@ -119,7 +119,7 @@ describe("Customer SeoWorkspacePanel", () => {
               social_profile_health_score: 84,
               social_availability_status: "AVAILABLE",
             },
-            score_disclaimer: "Site health and SMO scores are DAMCO heuristic indicators.",
+            score_disclaimer: "Site health and SMO scores are SocionAI heuristic indicators.",
           },
         };
       }
@@ -130,7 +130,7 @@ describe("Customer SeoWorkspacePanel", () => {
             {
               id: "rec-1",
               source: "WEBSITE_AUDIT",
-              affected_resource: "https://www.damcogrowth.example.com/",
+              affected_resource: "https://www.socionaigrowth.example.com/",
               title: "Add FAQPage Schema",
               description: "Structured data opportunity.",
               priority: "MEDIUM",

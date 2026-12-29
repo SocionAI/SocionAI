@@ -17,7 +17,7 @@ test.describe("Reusable UI Controls, Navigation Icons, Command Palette & Agent O
     page,
   }) => {
     const errors = attachRuntimeErrorGuard(page);
-    const email = `ui-controls-${Date.now()}@damco.example.com`;
+    const email = `ui-controls-${Date.now()}@socionai.example.com`;
 
     await test.step("1. Register Customer account and land on Dashboard", async () => {
       await registerCustomerPortalAccount(page, {

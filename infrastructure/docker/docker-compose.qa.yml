@@ -5,15 +5,15 @@
 
 services:
   db:
-    container_name: damco_qa_db
+    container_name: socionai_qa_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
 
   redis:
-    container_name: damco_qa_redis
+    container_name: socionai_qa_redis
 
   minio:
-    container_name: damco_qa_minio
+    container_name: socionai_qa_minio
 
   mailpit:
     profiles: ["disabled-in-qa"]
@@ -24,7 +24,7 @@ services:
       MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_qa}
 
   backend:
-    container_name: damco_qa_backend
+    container_name: socionai_qa_backend
     environment:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
@@ -39,7 +39,7 @@ services:
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-qa-candidate}
 
   worker:
-    container_name: damco_qa_worker
+    container_name: socionai_qa_worker
     environment:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
@@ -52,7 +52,7 @@ services:
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
 
   beat:
-    container_name: damco_qa_beat
+    container_name: socionai_qa_beat
     environment:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
@@ -68,7 +68,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: QA
-    container_name: damco_qa_web_admin
+    container_name: socionai_qa_web_admin
     environment:
       NEXT_PUBLIC_APP_ENV: QA
 
@@ -76,7 +76,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: QA
-    container_name: damco_qa_web_customer
+    container_name: socionai_qa_web_customer
     environment:
       NEXT_PUBLIC_APP_ENV: QA
 
@@ -84,18 +84,18 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: QA
-    container_name: damco_qa_partner_portal
+    container_name: socionai_qa_partner_portal
     environment:
       NEXT_PUBLIC_APP_ENV: QA
 
 networks:
   marketing-network:
-    name: damco_qa_network
+    name: socionai_qa_network
 
 volumes:
   postgres_data:
-    name: damco_qa_postgres_data
+    name: socionai_qa_postgres_data
   redis_data:
-    name: damco_qa_redis_data
+    name: socionai_qa_redis_data
   minio_data:
-    name: damco_qa_minio_data
+    name: socionai_qa_minio_data

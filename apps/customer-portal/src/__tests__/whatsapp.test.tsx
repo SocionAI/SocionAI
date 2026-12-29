@@ -62,8 +62,8 @@ describe("WhatsAppPanel Business Platform Integration", () => {
       refreshToken: "wa_test_refresh",
       user: {
         id: "u1",
-        email: "wa@damco.example.com",
-        full_name: "DAMCO WhatsApp Operator",
+        email: "wa@socionai.example.com",
+        full_name: "SocionAI WhatsApp Operator",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -71,7 +71,7 @@ describe("WhatsAppPanel Business Platform Integration", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Org",
+          organization_name: "SocionAI Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -112,7 +112,7 @@ describe("WhatsAppPanel Business Platform Integration", () => {
               organization_id: "org-1",
               connection_id: "c1",
               waba_id: "waba_123",
-              name: "DAMCO Support WABA",
+              name: "SocionAI Support WABA",
               currency: "USD",
               account_review_status: "APPROVED",
               business_verification_status: "VERIFIED",
@@ -129,7 +129,7 @@ describe("WhatsAppPanel Business Platform Integration", () => {
                   connection_id: "c1",
                   phone_number_id: "pid_1",
                   display_phone_number: "+15550199001",
-                  verified_name: "DAMCO Concierge",
+                  verified_name: "SocionAI Concierge",
                   name_status: "APPROVED",
                   quality_rating: "GREEN",
                   code_verification_status: "VERIFIED",
@@ -206,7 +206,7 @@ describe("WhatsAppPanel Business Platform Integration", () => {
     await flushMicrotasks();
 
     expect(el.textContent).toContain("WhatsApp Business Platform Command Center");
-    expect(el.textContent).toContain("DAMCO Concierge");
+    expect(el.textContent).toContain("SocionAI Concierge");
     expect(el.textContent).toContain("80 MPS");
     expect(el.textContent).toContain("$25.00");
     expect(el.textContent).toContain("24h OPEN");

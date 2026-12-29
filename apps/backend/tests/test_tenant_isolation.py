@@ -260,7 +260,7 @@ async def test_require_permission_dependency():
 # ── Security & Cryptography Tests ────────────────────────────────────────────
 def test_password_hashing_and_verification():
     """Verifies Argon2id password hashing with a fresh salt."""
-    raw_password = "DamcoSecurePass2026!#"
+    raw_password = "SocionAISecurePass2026!#"
     hashed = hash_password(raw_password)
 
     assert hashed != raw_password

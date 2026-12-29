@@ -34,7 +34,7 @@ Do **not** read large documentation files in full on session start. Operate stri
 3. **No Hallucinated APIs:** Verify third-party capabilities in `docs/integrations/`.
 4. **Enforce Tenancy & Env Governance:** Enforce PostgreSQL RLS, `DEV`/`QA`/`PROD` separation, `platform_ops.analyzer` impact analysis, and verified pre-deploy backups.
 5. **Console & `cspell` Hygiene:** Remove warnings/deprecations, run `npx cspell lint` on modified files, and register domain words in `cspell.json`.
-6. **Reuse Shared Primitives:** Reuse `app/common/pagination.py`, `@damco/ui` data/filter/loading primitives, `app/common/email.py`, and DEV SMTP capture (`:1025` / `:8025`).
+6. **Reuse Shared Primitives:** Reuse `app/common/pagination.py`, `@socion/ui` data/filter/loading primitives, `app/common/email.py`, and DEV SMTP capture (`:1025` / `:8025`).
 7. **Token Scales (`ai-credit-optimizer`):** Work inside this repository root with repo-local skills only; exclude `node_modules`, `.next`, `.turbo`, `dist`, `build`, `.venv`, `.local`, `reports`, `pnpm-lock.yaml`, and `uv.lock`; use `git grep -n` / `Select-String` (not `rg`); never skip tests, RLS, or security checks.
 
 ---

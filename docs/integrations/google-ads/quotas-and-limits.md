@@ -11,5 +11,5 @@
 ## Error Differentiation & Backoff
 
 - **`RESOURCE_EXHAUSTED` (Daily Quota Exhausted):** Do not hammer retries in a tight loop; log actionable Cloud Project tier warning (`BASIC` -> `STANDARD` upgrade needed) and halt polling until quota resets.
-- **`RESOURCE_TEMPORARILY_EXHAUSTED` (QPS Burst / Short-Term Token Bucket):** Honors `retry-after` and triggers bounded exponential backoff with jitter via DAMCO resilience state (`ProviderRateLimitState`), strictly isolated per tenant and connection.
+- **`RESOURCE_TEMPORARILY_EXHAUSTED` (QPS Burst / Short-Term Token Bucket):** Honors `retry-after` and triggers bounded exponential backoff with jitter via SocionAI resilience state (`ProviderRateLimitState`), strictly isolated per tenant and connection.
 - **Default Polling Cadence:** `3600s` (hourly) incremental sync using `GoogleAdsSyncCheckpoint` (`last_synced_date`, `next_page_token`) to prevent redundant heavy GAQL scans.

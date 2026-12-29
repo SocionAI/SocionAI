@@ -2,7 +2,7 @@
 Lightweight Zero-Dependency Local Development SMTP Capture Server & Web Inbox.
 Maintains full Windows-native parity (runs cleanly without Docker via enterprise.ps1)
 and exposes Mailpit-compatible REST endpoints (/api/v1/messages, /api/v1/message/{id},
-DELETE /api/v1/messages) plus a DAMCO-styled HTML inspection inbox on :8025.
+DELETE /api/v1/messages) plus a SocionAI-styled HTML inspection inbox on :8025.
 """
 
 from __future__ import annotations
@@ -105,8 +105,8 @@ class CapturedMailboxStore:
         parsed_recipients = rcpt_to or [str(x).strip() for x in header_to if str(x).strip()]
         record = CapturedEmail(
             id=str(uuid.uuid4()),
-            message_id=str(msg.get("Message-ID") or f"<{uuid.uuid4()}@damco.local>"),
-            sender=mail_from or str(msg.get("From") or "no-reply@damco-platform.local"),
+            message_id=str(msg.get("Message-ID") or f"<{uuid.uuid4()}@socionai.local>"),
+            sender=mail_from or str(msg.get("From") or "no-reply@socionai.local"),
             recipients=parsed_recipients,
             subject=str(msg.get("Subject") or "(No Subject)"),
             text_body="\n".join(text_parts).strip(),
@@ -194,12 +194,12 @@ def _render_html_inbox(store: CapturedMailboxStore, selected_id: str | None = No
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>DAMCO DEV Email Capture Inbox</title>
+  <title>SocionAI DEV Email Capture Inbox</title>
 </head>
 <body style="margin:0;font-family:'Calibri','Segoe UI',system-ui,sans-serif;background:#F9F6F0;color:#100D08;">
   <header style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:#100D08;color:#FFFFFF;border-bottom:3px solid #E32200;">
     <div>
-      <strong style="font-size:16px;letter-spacing:0.4px;">DAMCO DEV SMTP Capture Inbox</strong>
+      <strong style="font-size:16px;letter-spacing:0.4px;">SocionAI DEV SMTP Capture Inbox</strong>
       <span style="margin-left:10px;background:#E32200;color:#FFFFFF;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">LOCAL DEV ONLY</span>
     </div>
     <div style="font-size:12px;">
@@ -232,7 +232,7 @@ def _make_http_handler(store: CapturedMailboxStore) -> type[BaseHTTPRequestHandl
         def do_GET(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
             if parsed.path in ("/livez", "/readyz", "/health"):
-                self._send_json(200, {"status": "healthy", "service": "damco-dev-mail-capture"})
+                self._send_json(200, {"status": "healthy", "service": "socionai-dev-mail-capture"})
                 return
             if parsed.path == "/api/v1/messages":
                 qs = parse_qs(parsed.query)
@@ -284,7 +284,7 @@ async def _handle_smtp_client(
     writer: asyncio.StreamWriter,
     store: CapturedMailboxStore,
 ) -> None:
-    writer.write(b"220 damco-dev-mail ESMTP Ready\r\n")
+    writer.write(b"220 socionai-dev-mail ESMTP Ready\r\n")
     await writer.drain()
 
     mail_from = ""
@@ -320,7 +320,7 @@ async def _handle_smtp_client(
             line = raw_line.decode("utf-8", "replace").strip()
             upper = line.upper()
             if upper.startswith("EHLO"):
-                writer.write(b"250-damco-dev-mail\r\n250-8BITMIME\r\n250 OK\r\n")
+                writer.write(b"250-socionai-dev-mail\r\n250-8BITMIME\r\n250 OK\r\n")
             elif upper.startswith("HELO") or upper.startswith("NOOP"):
                 writer.write(b"250 OK\r\n")
             elif upper.startswith("RSET"):
@@ -400,7 +400,7 @@ async def _serve_forever(host: str, smtp_port: int, web_port: int) -> None:
     handle = DevMailServerHandle(host=host, smtp_port=smtp_port, web_port=web_port)
     await handle.start()
     print(
-        f"[damco-dev-mail] SMTP listening on {host}:{handle.smtp_port} | "
+        f"[socionai-dev-mail] SMTP listening on {host}:{handle.smtp_port} | "
         f"Web Inbox on http://{host}:{handle.web_port}",
         flush=True,
     )
@@ -420,7 +420,7 @@ async def _serve_forever(host: str, smtp_port: int, web_port: int) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="DAMCO DEV SMTP Capture Server & Web Inbox")
+    parser = argparse.ArgumentParser(description="SocionAI DEV SMTP Capture Server & Web Inbox")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--smtp-port", type=int, default=1025)
     parser.add_argument("--web-port", type=int, default=8025)

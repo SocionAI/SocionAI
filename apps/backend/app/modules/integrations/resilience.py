@@ -20,7 +20,7 @@ from app.core.logging import get_logger
 from app.core.redis import get_redis_client
 from app.modules.integrations.models import CircuitState, ProviderRateLimitState
 
-logger = get_logger("damco.integrations.resilience")
+logger = get_logger("socionai.integrations.resilience")
 
 
 class ProviderErrorCategory(str, enum.Enum):
@@ -173,7 +173,7 @@ async def check_and_consume_rate_limit(
         )
 
     # 3. Tenant-isolated Redis window token check (gracefully degrades if Redis temporarily unreachable)
-    redis_key = f"damco:int:{bucket_key}"
+    redis_key = f"socionai:int:{bucket_key}"
     try:
         redis_client = get_redis_client()
         count = await redis_client.incr(redis_key)

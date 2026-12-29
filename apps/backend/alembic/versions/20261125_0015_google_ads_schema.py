@@ -230,7 +230,7 @@ def upgrade() -> None:
         sa.Column("budget_db_id", sa.Uuid(), nullable=True),
         sa.Column("business_id", sa.Uuid(), nullable=True),
         sa.Column("location_id", sa.Uuid(), nullable=True),
-        sa.Column("damco_campaign_ref", sa.String(length=128), nullable=True),
+        sa.Column("socionai_campaign_ref", sa.String(length=128), nullable=True),
         sa.Column("external_campaign_id", sa.String(length=64), nullable=False),
         sa.Column("resource_name", sa.String(length=255), nullable=False),
         sa.Column("name", sa.String(length=255), nullable=False),

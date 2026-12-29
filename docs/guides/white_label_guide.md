@@ -6,5 +6,5 @@
 - **Admin Portal (`apps/admin-portal`, `:3002`):** Platform governance, tenant approvals, SOC/URL Threat SOAR, White-Label config, and RBAC Role Simulator.
 
 ## Brand Tokens
-- Primary accent: `#E32200` (DAMCO / SocionAI Red), dark ink `#100D08`, warm surface `#FAF8F5`.
+- Primary accent: `#E32200` (SocionAI / SocionAI Red), dark ink `#100D08`, warm surface `#FAF8F5`.
 - Custom domains and tenant brand themes are managed in `AdminEcosystemGovernancePanel.tsx` (`whitelabel` sub-tab) and `packages/ui` tokens.

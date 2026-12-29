@@ -209,7 +209,7 @@ def validate_destination_constraints(
 
 
 def map_ig_container_status(raw_status_code: str | None) -> str:
-    """Normalizes Meta Instagram container status_code into DAMCO MetaContainerStatus."""
+    """Normalizes Meta Instagram container status_code into SocionAI MetaContainerStatus."""
     val = (raw_status_code or "IN_PROGRESS").upper().strip()
     if val in (
         MetaContainerStatus.IN_PROGRESS.value,

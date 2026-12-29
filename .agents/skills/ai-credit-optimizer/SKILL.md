@@ -38,7 +38,7 @@ git grep -n "<pattern>" -- ":(exclude)pnpm-lock.yaml" ":(exclude)uv.lock" ":(exc
 uv run pytest apps/backend/tests/unit/<test_file>.py -q --tb=short
 uv run ruff check <changed_paths>
 
-# Filtered JS/TS checks (replace <pkg> with web-admin, web-customer, mobile, @damco/ui, or ts-types)
+# Filtered JS/TS checks (replace <pkg> with web-admin, web-customer, mobile, @socion/ui, or ts-types)
 pnpm --filter <pkg> type-check
 pnpm --filter <pkg> lint
 

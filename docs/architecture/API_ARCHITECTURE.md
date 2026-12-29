@@ -182,7 +182,7 @@ Mounted under `apps/backend/app/modules/integrations/google_ads/router.py`, reus
 - `GET/POST/PATCH /ad-groups*`, `GET/POST/PATCH /ads*` (RSA/RDA/Video validation, `PENDING_REVIEW` policy tracking, SSRF URL verification)
 - `GET/POST/PATCH/DELETE /keywords*` (Search keywords `EXACT`/`PHRASE`/`BROAD`, negatives, geo/language/device/audience campaign targeting validation)
 - `POST /conversions/sync`, `GET /conversions` (read-only GAQL `conversion_action` discovery)
-- `POST /reports/query`, `GET /reports`, `GET /reports/summary` (Account/Campaign/AdGroup/Ad/Keyword GAQL reporting + period comparison, single-currency integrity + DAMCO cross-channel linkage)
+- `POST /reports/query`, `GET /reports`, `GET /reports/summary` (Account/Campaign/AdGroup/Ad/Keyword GAQL reporting + period comparison, single-currency integrity + SocionAI cross-channel linkage)
 - `POST /sync`, `GET /sync/checkpoints`, and `POST /unsupported/{operation}` (`422 UNSUPPORTED_PROVIDER_OPERATION`)
 
 ## 10. Google Analytics 4 (GA4) Endpoint Surface (`/api/v1/integrations/google-analytics/*`)
@@ -195,7 +195,7 @@ Mounted under `apps/backend/app/modules/integrations/google_analytics/router.py`
 - `GET /properties/{property_db_id}/streams`, `GET /properties/{property_db_id}/admin-metadata`, `POST /properties/{property_db_id}/admin-mutate` (`422`/`403` confirmation & write-scope gate)
 - `POST /reports/standard`, `POST /reports/acquisition`, `POST /reports/engagement`, `POST /reports/conversions`, `POST /reports/ecommerce`, `POST /reports/realtime` (isolated trailing-30m live API)
 - `POST /reports/custom/validate`, `POST /reports/custom/execute`, `POST/GET /reports/definitions` (compatibility verification, Universal Analytics deprecation blocks & saved schedules)
-- `GET /reports/google-ads-attribution`, `GET /cross-platform-summary` (source-preserving attribution comparison & 10-provider DAMCO normalized series)
+- `GET /reports/google-ads-attribution`, `GET /cross-platform-summary` (source-preserving attribution comparison & 10-provider SocionAI normalized series)
 - `POST /properties/{property_db_id}/sync`, `GET /freshness`, `GET /records`, `GET /exports/csv` (CSV formula neutralization)
 
 ## 8. AI Content Generation & Creative Studio Endpoints (`/api/v1/ai/*`)

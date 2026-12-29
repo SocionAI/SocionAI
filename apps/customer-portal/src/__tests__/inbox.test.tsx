@@ -63,7 +63,7 @@ describe("Prompt 30 Unified Social Inbox & Customer Engagement UI", () => {
       hydrated: true,
       user: {
         id: "user-agent",
-        email: "agent@damcogroup.example.com",
+        email: "agent@socionai.example.com",
         full_name: "Support Agent",
         is_active: true,
         is_verified: true,
@@ -72,7 +72,7 @@ describe("Prompt 30 Unified Social Inbox & Customer Engagement UI", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Corp",
+          organization_name: "SocionAI Corp",
           org_type: "SAAS",
           role: "ADMIN",
           status: "ACTIVE",
@@ -144,7 +144,7 @@ describe("Prompt 30 Unified Social Inbox & Customer Engagement UI", () => {
               organization_id: "org-1",
               user_id: "user-agent",
               user_full_name: "Support Agent",
-              user_email: "agent@damcogroup.example.com",
+              user_email: "agent@socionai.example.com",
               role: "ADMIN",
               status: "ACTIVE",
             },

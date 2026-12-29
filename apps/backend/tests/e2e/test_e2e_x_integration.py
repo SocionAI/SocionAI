@@ -26,7 +26,7 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
     """Validates X PKCE+BYOK OAuth, discovery, v2 media upload, threads, mentions, search, analytics & RLS."""
     test_name = "test_e2e_x_lifecycle_and_rls_isolation"
 
-    admin_email = f"x-admin-{run_id}@damco.example.com"
+    admin_email = f"x-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminX!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "X Platform Admin")
 
@@ -58,19 +58,19 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
         api_client, prefix=f"x_beta.{run_id}", run_id=run_id, test_name=test_name
     )
 
-    # 1. Create DAMCO Business & verify X capabilities
+    # 1. Create SocionAI Business & verify X capabilities
     biz_resp = api_client.request(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for X mapping",
+        summary="Create SocionAI Business for X mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO X Brand {run_id}",
-            "email": f"x-brand.{run_id}@damco.example.com",
+            "name": f"SocionAI X Brand {run_id}",
+            "email": f"x-brand.{run_id}@socionai.example.com",
             "phone": "+1-512-555-0180",
             "country": "US",
             "timezone": "America/Chicago",
@@ -152,7 +152,7 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
         "POST",
         "/api/v1/integrations/x/mappings",
         test_name=test_name,
-        summary="Map X account to DAMCO business",
+        summary="Map X account to SocionAI business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -188,7 +188,7 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
             "media_category": "tweet_image",
             "mime_type": "image/png",
             "size_bytes": 128000,
-            "source_url": "https://cdn.example.com/damco-launch.png",
+            "source_url": "https://cdn.example.com/socionai-launch.png",
             "upload_immediately": True,
         },
     )
@@ -262,7 +262,7 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
         summary="Send manual operator reply to mention",
         token=token_a,
         org_id=org_a,
-        json_body={"reply_text": "Thanks for connecting with DAMCO!"},
+        json_body={"reply_text": "Thanks for connecting with SocionAI!"},
     )
     assert reply_resp.status_code == 200
     assert reply_resp.json()["data"]["moderation_status"] == "REPLIED"
@@ -285,7 +285,7 @@ async def test_e2e_x_lifecycle_and_rls_isolation(
         summary="Execute 7-day scoped X recent search",
         token=token_a,
         org_id=org_a,
-        json_body={"x_account_db_id": x_acct_id, "query_string": "DAMCO", "max_results": 10},
+        json_body={"x_account_db_id": x_acct_id, "query_string": "SocionAI", "max_results": 10},
     )
     assert search_resp.status_code == 200
 

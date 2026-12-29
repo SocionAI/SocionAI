@@ -384,7 +384,7 @@ async def discover_connection_accounts_endpoint(
     "/connections/{connection_id}/accounts/{account_id}/map",
     response_model=StandardResponseEnvelope[BusinessIntegrationMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map External Account to DAMCO Business or Branch",
+    summary="Map External Account to SocionAI Business or Branch",
 )
 async def map_external_account_endpoint(
     connection_id: uuid.UUID,

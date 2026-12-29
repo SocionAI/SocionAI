@@ -2,7 +2,7 @@
 YouTube Data API v3 & YouTube Analytics API v2 Domain Service Layer.
 Coordinates RBAC, Agency/Business/Branch Isolation, Prompt 15 Entitlements,
 AES-256-GCM Token Vault, S3 Media Pre-signing, Resumable Upload & 9-State Video Lifecycle,
-publishAt vs DAMCO Scheduling, Comments (manual reply/moderation only), Playlists,
+publishAt vs SocionAI Scheduling, Comments (manual reply/moderation only), Playlists,
 Analytics Reporting, WebSub Subscriptions, and Quota Accounting.
 """
 
@@ -104,7 +104,7 @@ from app.modules.integrations.youtube.validators import (
     validate_video_metadata,
 )
 
-logger = get_logger("damco.integrations.youtube.service")
+logger = get_logger("socionai.integrations.youtube.service")
 
 
 # ── Internal Infrastructure: Adapter, Vault, Quota & Entitlements ─────────────
@@ -1483,7 +1483,7 @@ async def _sync_video_processing_internal(
                 f"YouTube video processing ended with status={video.processing_status}."
             )
         elif video.processing_status == YouTubeProcessingStatus.SUCCEEDED.value:
-            # If scheduled for future release via DAMCO or YouTube publishAt, respect SCHEDULED vs PUBLISHED
+            # If scheduled for future release via SocionAI or YouTube publishAt, respect SCHEDULED vs PUBLISHED
             if (
                 video.scheduled_at is not None
                 and video.scheduled_at > now
@@ -2196,7 +2196,7 @@ async def upload_youtube_thumbnail(
         mime_type=dto.mime_type, file_size_bytes=dto.file_size_bytes
     )
     image_bytes = (
-        base64.b64decode(dto.image_base64) if dto.image_base64 else b"\xff\xd8\xff\xe0damco-thumb"
+        base64.b64decode(dto.image_base64) if dto.image_base64 else b"\xff\xd8\xff\xe0socionai-thumb"
     )
     token = await _get_valid_access_token(
         db, organization_id=org_id, connection=conn, adapter=adapter
@@ -2303,7 +2303,7 @@ async def upload_youtube_caption(
 async def dispatch_due_scheduled_videos_for_org(
     db: AsyncSession, organization_id: uuid.UUID
 ) -> dict[str, int]:
-    """Executed by Celery Beat to release DAMCO-scheduled videos and poll PROCESSING videos."""
+    """Executed by Celery Beat to release SocionAI-scheduled videos and poll PROCESSING videos."""
     now = datetime.now(timezone.utc)
     due_videos = list(
         (

@@ -22,7 +22,7 @@ async def test_e2e_youtube_full_workflow_and_tenant_isolation(
     """Validates YouTube OAuth, discovery, upload lifecycle, comments, playlists, analytics & RLS."""
     test_name = "test_e2e_youtube_full_workflow_and_tenant_isolation"
 
-    admin_email = f"yt-admin-{run_id}@damco.example.com"
+    admin_email = f"yt-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminYt!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "YouTube Platform Admin")
 
@@ -58,14 +58,14 @@ async def test_e2e_youtube_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for YouTube Channel Mapping",
+        summary="Create SocionAI Business for YouTube Channel Mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO YouTube Studio {run_id}",
-            "email": f"yt-studio.{run_id}@damco.example.com",
+            "name": f"SocionAI YouTube Studio {run_id}",
+            "email": f"yt-studio.{run_id}@socionai.example.com",
             "phone": "+1-512-555-0144",
             "country": "US",
             "timezone": "America/Chicago",
@@ -121,13 +121,13 @@ async def test_e2e_youtube_full_workflow_and_tenant_isolation(
     assert len(channels) >= 1
     ch_id = channels[0]["id"]
     ext_channel_id = channels[0]["channel_id"]
-    assert channels[0]["google_email"] == "studio.owner@damco.example.com"
+    assert channels[0]["google_email"] == "studio.owner@socionai.example.com"
 
     map_resp = api_client.request(
         "POST",
         "/api/v1/integrations/youtube/mappings",
         test_name=test_name,
-        summary="Map YouTube channel to DAMCO Business",
+        summary="Map YouTube channel to SocionAI Business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -180,7 +180,7 @@ async def test_e2e_youtube_full_workflow_and_tenant_isolation(
             "channel_db_id": ch_id,
             "business_id": biz_a_id,
             "upload_session_id": pre_data["upload_session_id"],
-            "title": "DAMCO E2E Product Short",
+            "title": "SocionAI E2E Product Short",
             "description": "End-to-end verified launch",
             "privacy_status": "public",
             "aspect_ratio": "9:16",

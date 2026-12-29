@@ -250,7 +250,7 @@ async def disconnect_pinterest_account_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[PinterestMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map Pinterest Account to DAMCO Business / Branch",
+    summary="Map Pinterest Account to SocionAI Business / Branch",
 )
 async def create_pinterest_mapping_endpoint(
     dto: PinterestMappingCreateRequestDTO,

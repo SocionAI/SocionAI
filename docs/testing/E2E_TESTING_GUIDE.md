@@ -112,7 +112,7 @@ pnpm test:e2e:report
 
 | Artifact Path | Description |
 | :--- | :--- |
-| `reports/e2e/e2e_report.html` | **Master Standalone HTML Report:** DAMCO-branded executive dashboard combining Backend infra/RLS/isolation tables, HTTP API trace ledger, JUnit test metrics, Playwright spec results, and inline base64-embedded browser screenshots |
+| `reports/e2e/e2e_report.html` | **Master Standalone HTML Report:** SocionAI-branded executive dashboard combining Backend infra/RLS/isolation tables, HTTP API trace ledger, JUnit test metrics, Playwright spec results, and inline base64-embedded browser screenshots |
 | `reports/e2e/evidence/backend_evidence.json` | Raw structured API traces (`method`, `path`, `status_code`, `elapsed_ms`), infra probes, and isolation checks |
 | `reports/e2e/evidence/screenshots/*.png` | Full-page visual browser captures from key Admin & Customer Portal E2E milestones |
 | `reports/playwright-html/index.html` | Native Playwright interactive trace/timeline report (`pnpm exec playwright show-report reports/playwright-html`) |

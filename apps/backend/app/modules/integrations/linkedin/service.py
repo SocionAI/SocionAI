@@ -88,7 +88,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.linkedin.service")
+logger = get_logger("socionai.integrations.linkedin.service")
 
 SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 

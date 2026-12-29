@@ -118,10 +118,10 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
 ) -> None:
     """Exercises all backend modules end-to-end against live Postgres, Redis & FastAPI."""
     tname = "test_full_platform_e2e_lifecycle_and_isolation"
-    password = "DamcoE2ePassword!2026"
+    password = "SocionAIE2ePassword!2026"
 
     # 1. Authenticate Platform Admin (bootstrap or fallback login)
-    admin_email = f"e2e-admin-{run_id}@damco.example.com"
+    admin_email = f"e2e-admin-{run_id}@socionai.example.com"
     boot_resp = api_client.request(
         "POST",
         "/api/v1/auth/bootstrap-admin",

@@ -39,5 +39,5 @@ Unlike static estimates, `AiModel` defines nullable `input_cost_per_1m_usd`, `ou
 
 ## 4. Rate Limiting & Concurrency
 
-- Per-tenant sliding minute limit (`damco:ai:rpm:{organization_id}:{YYYYMMDDHHMM}`) enforced in Redis returning HTTP `429 AI_RATE_LIMIT_EXCEEDED` when exceeded.
+- Per-tenant sliding minute limit (`socionai:ai:rpm:{organization_id}:{YYYYMMDDHHMM}`) enforced in Redis returning HTTP `429 AI_RATE_LIMIT_EXCEEDED` when exceeded.
 - Asynchronous batch generation requests (`async_mode=True`) dispatch `run_ai_generation_job_task` to the dedicated Celery `ai_gen` queue while preserving tenant RLS (`SET LOCAL app.current_organization_id`).

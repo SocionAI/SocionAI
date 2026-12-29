@@ -71,7 +71,7 @@ async def test_silo_s3_put_and_get_roundtrip(
     """Uploads and retrieves a real payload via AWS SigV4 against local Silo/MinIO S3."""
     if os.environ.get("S3_ENDPOINT_URL") is None:
         os.environ["S3_ENDPOINT_URL"] = "http://localhost:9000"
-    payload = f"damco-e2e-s3-roundtrip-{run_id}".encode("utf-8")
+    payload = f"socionai-e2e-s3-roundtrip-{run_id}".encode("utf-8")
     key = f"e2e/roundtrip-{run_id}.txt"
     status_code, body = await put_and_get_object(key=key, content=payload)
     assert status_code == 200

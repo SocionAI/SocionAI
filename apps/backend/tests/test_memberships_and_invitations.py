@@ -77,14 +77,14 @@ async def test_create_invitation_service():
     ]
 
     dto = InvitationCreateDTO(
-        email="invitee@damcogroup.com",
+        email="invitee@socionai.com",
         role=MemberRole.ADMIN.value,
         expires_in_days=7,
     )
 
     invite, raw_token = await services.create_invitation(db, org_id, dto, user)
 
-    assert invite.email == "invitee@damcogroup.com"
+    assert invite.email == "invitee@socionai.com"
     assert invite.role == MemberRole.ADMIN.value
     assert invite.status == InvitationStatus.PENDING.value
     assert invite.token_hash != raw_token
@@ -103,7 +103,7 @@ async def test_create_invitation_duplicate_pending_rejected():
     existing_invite = OrganizationInvitation(
         id=uuid.uuid4(),
         organization_id=org_id,
-        email="active.invite@damco.com",
+        email="active.invite@socionai.com",
         status=InvitationStatus.PENDING.value,
     )
 
@@ -116,7 +116,7 @@ async def test_create_invitation_duplicate_pending_rejected():
     ]
 
     dto = InvitationCreateDTO(
-        email="active.invite@damco.com",
+        email="active.invite@socionai.com",
         role=MemberRole.MEMBER.value,
     )
 
@@ -128,7 +128,7 @@ async def test_create_invitation_duplicate_pending_rejected():
 async def test_create_invitation_already_active_member_rejected():
     """Verifies that inviting an existing active member of the org raises ValidationException."""
     user = create_mock_user()
-    existing_user = create_mock_user(email="member@damco.com")
+    existing_user = create_mock_user(email="member@socionai.com")
     org_id = uuid.uuid4()
     active_membership = create_mock_membership(org_id, existing_user.id)
 
@@ -142,7 +142,7 @@ async def test_create_invitation_already_active_member_rejected():
     ]
 
     dto = InvitationCreateDTO(
-        email="member@damco.com",
+        email="member@socionai.com",
         role=MemberRole.MEMBER.value,
     )
 
@@ -153,7 +153,7 @@ async def test_create_invitation_already_active_member_rejected():
 @pytest.mark.asyncio
 async def test_accept_invitation_success():
     """Verifies accepting an invitation marks it as ACCEPTED and creates active membership."""
-    user = create_mock_user(email="new.hire@damco.com")
+    user = create_mock_user(email="new.hire@socionai.com")
     org_id = uuid.uuid4()
     raw_token, token_hash = generate_invitation_token()
 
@@ -184,7 +184,7 @@ async def test_accept_invitation_success():
 @pytest.mark.asyncio
 async def test_accept_invitation_expired_fails():
     """Verifies that expired invitation cannot be accepted."""
-    user = create_mock_user(email="late@damco.com")
+    user = create_mock_user(email="late@socionai.com")
     raw_token, token_hash = generate_invitation_token()
 
     expired_invite = OrganizationInvitation(
@@ -309,7 +309,7 @@ def test_membership_and_invitation_api():
     mock_invite = OrganizationInvitation(
         id=uuid.uuid4(),
         organization_id=org.id,
-        email="new.hire@damco.com",
+        email="new.hire@socionai.com",
         role=MemberRole.MEMBER.value,
         token_hash=token_hash,
         status=InvitationStatus.PENDING.value,
@@ -327,12 +327,12 @@ def test_membership_and_invitation_api():
             # 1. Send Invitation
             res = client.post(
                 f"/api/v1/organizations/{org.id}/invitations",
-                json={"email": "new.hire@damco.com", "role": "MEMBER", "expires_in_days": 7},
+                json={"email": "new.hire@socionai.com", "role": "MEMBER", "expires_in_days": 7},
                 headers=headers,
             )
             assert res.status_code == 201
             data = res.json()["data"]
-            assert data["invitation"]["email"] == "new.hire@damco.com"
+            assert data["invitation"]["email"] == "new.hire@socionai.com"
             assert "invitation_token" in data
 
         mock_mem = create_mock_membership(org.id, user.id, role=MemberRole.MEMBER.value)

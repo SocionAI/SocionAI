@@ -8,7 +8,7 @@
 
 ## Context
 
-The DAMCO platform requires production-grade GA4 integration spanning OAuth 2.0 discovery, multi-property & multi-website mapping, Admin API metadata inspection, Standard/Acquisition/Engagement/Behavior/KeyEvents/E-commerce reporting, isolated Realtime monitoring, compatibility-checked custom reports, Google Ads attribution relationship comparison, and normalized 10-provider cross-platform data contracts.
+The SocionAI platform requires production-grade GA4 integration spanning OAuth 2.0 discovery, multi-property & multi-website mapping, Admin API metadata inspection, Standard/Acquisition/Engagement/Behavior/KeyEvents/E-commerce reporting, isolated Realtime monitoring, compatibility-checked custom reports, Google Ads attribution relationship comparison, and normalized 10-provider cross-platform data contracts.
 
 ## Decisions
 

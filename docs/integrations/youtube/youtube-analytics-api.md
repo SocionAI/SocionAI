@@ -1,7 +1,7 @@
 # YouTube Analytics API v2 Integration Guide
 
 > **Canonical Endpoint:** `GET https://youtubeanalytics.googleapis.com/v2/reports`  
-> **DAMCO Endpoints:** `POST /api/v1/integrations/youtube/analytics/query`, `GET /api/v1/integrations/youtube/analytics/records`, `POST /api/v1/integrations/youtube/analytics/compare`
+> **SocionAI Endpoints:** `POST /api/v1/integrations/youtube/analytics/query`, `GET /api/v1/integrations/youtube/analytics/records`, `POST /api/v1/integrations/youtube/analytics/compare`
 
 ---
 
@@ -26,7 +26,7 @@
 
 YouTube Analytics API v2 targeted queries do **not** return thumbnail impressions or click-through rate (`videoThumbnailImpressions`, `videoThumbnailImpressionsClickRate`) — sending those in `/v2/reports` produces HTTP 400.
 
-When requested (or by default in stored snapshots), DAMCO records clear diagnostic entries inside `unavailable_metrics_json`:
+When requested (or by default in stored snapshots), SocionAI records clear diagnostic entries inside `unavailable_metrics_json`:
 
 ```json
 {

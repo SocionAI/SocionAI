@@ -269,17 +269,17 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
             person_urn = f"urn:li:person:{sfx}"
             return DiscoveredExternalAccount(
                 provider_account_id=person_urn,
-                account_name="Priya Sharma (DAMCO CMO)",
-                display_name="Priya Sharma · DAMCO Growth Leadership",
+                account_name="Priya Sharma (SocionAI CMO)",
+                display_name="Priya Sharma · SocionAI Growth Leadership",
                 account_type="LINKEDIN_MEMBER",
                 provider_user_id=person_urn,
-                profile_image_url="https://cdn.example.com/damco-li-member.png",
+                profile_image_url="https://cdn.example.com/socionai-li-member.png",
                 granted_scopes=list(scopes),
                 available_capabilities=["profile.openid_read", "posts.create"],
                 provider_metadata={
                     "sandbox_mock": True,
                     "sub": sfx,
-                    "email": "growth@damco.example.com",
+                    "email": "growth@socionai.example.com",
                 },
             )
 
@@ -318,10 +318,10 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
                     "person_urn": f"urn:li:person:{sub}",
                     "member_sub": sub,
                     "full_name": "Priya Sharma",
-                    "headline": "VP of Marketing & Digital Growth @ DAMCO Solutions",
-                    "vanity_name": "priya-sharma-damco",
-                    "email": "priya.sharma@damco.example.com",
-                    "profile_image_url": "https://cdn.example.com/damco-li-member.png",
+                    "headline": "VP of Marketing & Digital Growth @ SocionAI Solutions",
+                    "vanity_name": "priya-sharma-socionai",
+                    "email": "priya.sharma@socionai.example.com",
+                    "profile_image_url": "https://cdn.example.com/socionai-li-member.png",
                     "granted_scopes": list(scopes),
                     "can_publish_member_posts": "w_member_social" in scope_set
                     or "w_organization_social" in scope_set,
@@ -342,10 +342,10 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
                     {
                         "organization_urn": f"urn:li:organization:{sfx}01",
                         "linkedin_org_id": f"{sfx}01",
-                        "localized_name": "DAMCO Solutions Enterprise",
-                        "vanity_name": "damco-solutions",
-                        "website_url": "https://www.damcogroup.example.com",
-                        "logo_url": "https://cdn.example.com/damco-li-org.png",
+                        "localized_name": "SocionAI Solutions Enterprise",
+                        "vanity_name": "socionai-solutions",
+                        "website_url": "https://www.socionai.example.com",
+                        "logo_url": "https://cdn.example.com/socionai-li-org.png",
                         "acl_roles": roles_1,
                         "acl_state": "APPROVED",
                         "can_publish_org_posts": bool(
@@ -364,10 +364,10 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
                         {
                             "organization_urn": f"urn:li:organization:{sfx}02",
                             "linkedin_org_id": f"{sfx}02",
-                            "localized_name": "DAMCO Cloud & AI Lab",
-                            "vanity_name": "damco-cloud-ai",
-                            "website_url": "https://ai.damcogroup.example.com",
-                            "logo_url": "https://cdn.example.com/damco-ai-org.png",
+                            "localized_name": "SocionAI Cloud & AI Lab",
+                            "vanity_name": "socionai-cloud-ai",
+                            "website_url": "https://ai.socionai.example.com",
+                            "logo_url": "https://cdn.example.com/socionai-ai-org.png",
                             "acl_roles": ["ADMINISTRATOR"],
                             "acl_state": "APPROVED",
                             "can_publish_org_posts": True,
@@ -677,7 +677,7 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
             kind = str(item.get("media_kind") or "IMAGE").upper()
             raw_bytes = item.get("binary_bytes")
             payload_bytes = (
-                raw_bytes if isinstance(raw_bytes, (bytes, bytearray)) else b"damco-binary-asset"
+                raw_bytes if isinstance(raw_bytes, (bytes, bytearray)) else b"socionai-binary-asset"
             )
             if kind == "IMAGE":
                 init = await self.client.initialize_image_upload(access_token, owner_urn)
@@ -844,7 +844,7 @@ class LinkedInAdapter(IntegrationProviderAdapterPort):
                         "target_post_urn": target_post_urn,
                         "actor_urn": "urn:li:person:ext-lead-02",
                         "author_name": "Marcus Vance",
-                        "message_text": "Does DAMCO support multi-region approval workflows?",
+                        "message_text": "Does SocionAI support multi-region approval workflows?",
                         "likes_count": 2,
                         "comment_created_at": datetime.now(timezone.utc) - timedelta(minutes=45),
                     },

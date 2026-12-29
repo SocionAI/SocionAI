@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (Prompt 22)
 - **Date:** 2026-11-27
-- **Deciders:** DAMCO Platform Architecture Team
+- **Deciders:** SocionAI Platform Architecture Team
 
 ---
 
@@ -22,4 +22,4 @@ Prompt 22 requires full production integration for Google YouTube Data API v3, Y
 
 - Existing integration tests asserting canonical provider count remain backward-compatible.
 - Adding future networks (Pinterest, TikTok, etc.) slots directly into `list_unified_content_calendar`.
-- `apps/mobile/` remains deferred pending mobile shell scaffolding; REST and `@damco/ts-types` contracts are already available.
+- `apps/mobile/` remains deferred pending mobile shell scaffolding; REST and `@socion/ts-types` contracts are already available.

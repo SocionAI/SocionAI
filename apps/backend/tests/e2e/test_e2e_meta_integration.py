@@ -25,7 +25,7 @@ async def test_e2e_meta_social_lifecycle_and_rls_isolation(
     """Validates Meta OAuth, Page/IG discovery, Business mapping, cross-platform publishing, moderation & RLS."""
     test_name = "test_e2e_meta_social_lifecycle_and_rls_isolation"
 
-    admin_email = f"meta-admin-{run_id}@damco.example.com"
+    admin_email = f"meta-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminMeta!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Meta Platform Admin")
 
@@ -62,14 +62,14 @@ async def test_e2e_meta_social_lifecycle_and_rls_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for Meta social mapping",
+        summary="Create SocionAI Business for Meta social mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO Meta Studio {run_id}",
-            "email": f"studio.{run_id}@damco.example.com",
+            "name": f"SocionAI Meta Studio {run_id}",
+            "email": f"studio.{run_id}@socionai.example.com",
             "phone": "+1-512-555-0190",
             "country": "US",
             "timezone": "America/Chicago",
@@ -156,12 +156,12 @@ async def test_e2e_meta_social_lifecycle_and_rls_isolation(
     assert igs[0]["account_type"] in ("BUSINESS", "MEDIA_CREATOR")
     ig_db_id = igs[0]["id"]
 
-    # 4. Map Page & IG Account to DAMCO Business
+    # 4. Map Page & IG Account to SocionAI Business
     map_fb = api_client.request(
         "POST",
         "/api/v1/integrations/meta/mappings",
         test_name=test_name,
-        summary="Map Facebook Page to DAMCO Business",
+        summary="Map Facebook Page to SocionAI Business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -176,7 +176,7 @@ async def test_e2e_meta_social_lifecycle_and_rls_isolation(
         "POST",
         "/api/v1/integrations/meta/mappings",
         test_name=test_name,
-        summary="Map Instagram Professional account to DAMCO Business",
+        summary="Map Instagram Professional account to SocionAI Business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -251,7 +251,7 @@ async def test_e2e_meta_social_lifecycle_and_rls_isolation(
         json_body={
             "business_id": business_id,
             "caption": f"Scheduled Launch {run_id}",
-            "link_url": "https://damcogrowth.example.com/launch",
+            "link_url": "https://socionaigrowth.example.com/launch",
             "destinations": [
                 {
                     "platform": "FACEBOOK_PAGE",

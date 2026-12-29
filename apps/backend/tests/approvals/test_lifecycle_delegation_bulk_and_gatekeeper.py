@@ -81,7 +81,7 @@ def _sample_schedule(
         business_id=biz_id,
         provider_key="linkedin",
         external_account_ref_id=str(uuid.uuid4()),
-        destination_label="DAMCO LinkedIn",
+        destination_label="SocionAI LinkedIn",
         status=status,
         timezone="UTC",
         scheduled_at_utc=datetime.now(timezone.utc) + timedelta(hours=2),

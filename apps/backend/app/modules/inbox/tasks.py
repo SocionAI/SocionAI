@@ -23,7 +23,7 @@ from app.modules.inbox.sla import TERMINAL_OR_RESOLVED_STATUSES, scan_and_escala
 from app.modules.integrations.tasks import _with_tenant_async_session
 from app.modules.tenancy.models import Organization
 
-logger = get_logger("damco.inbox.tasks")
+logger = get_logger("socionai.inbox.tasks")
 
 
 async def _list_active_organization_ids() -> list[uuid.UUID]:

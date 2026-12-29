@@ -50,7 +50,7 @@ describe("AiGovernancePanel Platform Admin AI Registry", () => {
       refreshToken: "admin-refresh",
       user: {
         id: "admin-1",
-        email: "admin@damco.example.com",
+        email: "admin@socionai.example.com",
         full_name: "Platform Admin",
         is_active: true,
         is_verified: true,

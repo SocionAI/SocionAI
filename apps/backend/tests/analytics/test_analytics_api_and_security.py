@@ -193,7 +193,7 @@ async def test_unified_dashboard_mixed_currency_and_permission_gating() -> None:
 
 @pytest.mark.asyncio
 async def test_agency_unauthorized_client_blocked_strictly() -> None:
-    user = create_mock_user(email="agency@damco.example.com")
+    user = create_mock_user(email="agency@socionai.example.com")
     agency_org = create_mock_organization(name="Partner Agency", org_type="AGENCY")
     foreign_client_id = uuid.uuid4()
     db = create_mock_db_session()
@@ -231,7 +231,7 @@ async def test_agency_unauthorized_client_blocked_strictly() -> None:
 
 @pytest.mark.asyncio
 async def test_scheduled_report_rejects_unauthorized_member_and_delivers_with_email() -> None:
-    user = create_mock_user(email="owner@damco.example.com")
+    user = create_mock_user(email="owner@socionai.example.com")
     org = create_mock_organization(name="Retail Org")
     report_def = BiReportDefinition(
         id=uuid.uuid4(),
@@ -249,7 +249,7 @@ async def test_scheduled_report_rejects_unauthorized_member_and_delivers_with_em
     ):
         db.execute.side_effect = [
             create_mock_result(scalar=report_def),
-            create_mock_result(all_items=[(user.id, "owner@damco.example.com")]),
+            create_mock_result(all_items=[(user.id, "owner@socionai.example.com")]),
         ]
         from app.core.authorization import PermissionDeniedException
 
@@ -280,7 +280,7 @@ async def test_scheduled_report_rejects_unauthorized_member_and_delivers_with_em
     ):
         db2.execute.side_effect = [
             create_mock_result(scalar=report_def),
-            create_mock_result(all_items=[(user.id, "owner@damco.example.com")]),
+            create_mock_result(all_items=[(user.id, "owner@socionai.example.com")]),
             create_mock_result(scalars=[]),  # recipients reload in _build_scheduled_dto
         ]
         created = await reports_service.create_scheduled_report(
@@ -295,7 +295,7 @@ async def test_scheduled_report_rejects_unauthorized_member_and_delivers_with_em
                     ReportRecipientInput(
                         recipient_type="USER",
                         user_id=user.id,
-                        email="owner@damco.example.com",
+                        email="owner@socionai.example.com",
                     )
                 ],
             ),
@@ -306,7 +306,7 @@ async def test_scheduled_report_rejects_unauthorized_member_and_delivers_with_em
 
 @pytest.mark.asyncio
 async def test_ai_insights_respects_toggle_and_records_finops_tokens() -> None:
-    user = create_mock_user(email="owner@damco.example.com")
+    user = create_mock_user(email="owner@socionai.example.com")
     org = create_mock_organization(name="AI Retail")
     db = create_mock_db_session()
 
@@ -398,7 +398,7 @@ async def test_ai_insights_respects_toggle_and_records_finops_tokens() -> None:
 
 @pytest.mark.asyncio
 async def test_admin_platform_bi_and_report_download_auth_route() -> None:
-    admin_user = create_mock_user(email="admin@damco.example.com")
+    admin_user = create_mock_user(email="admin@socionai.example.com")
     admin_user.is_platform_admin = True
     admin_user.platform_role = PlatformAdminRole.SUPER_ADMIN.value
     admin_org = create_mock_organization(name="Platform Admin", org_type="ENTERPRISE")
@@ -428,7 +428,7 @@ async def test_admin_platform_bi_and_report_download_auth_route() -> None:
             assert body["data"]["storage_consumption_bytes"] == 1024
 
     # Non-admin denied on /api/v1/platform/admin/bi
-    regular_user = create_mock_user(email="cust@damco.example.com")
+    regular_user = create_mock_user(email="cust@socionai.example.com")
     regular_user.is_platform_admin = False
     with fastapi_dependency_overrides(
         app, user=regular_user, org=admin_org, role="OWNER", mock_db=db

@@ -27,15 +27,15 @@ silently fall back to an older interpreter during environment creation.
 
 ## 3. Mobile Client Standards (React Native + Expo)
 - **Framework:** React Native with Expo SDK 52 and Expo Router file-based navigation (`apps/mobile/app/`).
-- **Package Isolation:** `apps/mobile` must NOT import `@damco/ui` (which depends on browser/DOM APIs). Mobile uses pure React Native primitives, `@damco/ts-types`, `expo-secure-store`, and `fetch`.
+- **Package Isolation:** `apps/mobile` must NOT import `@socion/ui` (which depends on browser/DOM APIs). Mobile uses pure React Native primitives, `@socion/ts-types`, `expo-secure-store`, and `fetch`.
 - **Media Ingestion:** Large media files (images, video) must never stream through FastAPI; use pre-signed direct-to-S3 URLs.
 
 ## 3.1 CI/CD Pipeline & Release Impact Standards
 - Pull requests into `dev`, `qa`, and `main` must pass `.github/workflows/pr-validation.yml` (`ruff`, `pytest`, `alembic` reversibility check, `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`, `cspell`, secret scan, and `platform_ops.analyzer`).
 
 ## 4. Reusable Components, Pagination, Filtering, Sorting & Loading
-- Presentation and data-management UI primitives must live in `packages/ui/` (`@damco/ui`), using Tailwind CSS and DAMCO design tokens supporting Light and Dark modes with WCAG AA compliant contrast ratios.
-- Always reuse shared `@damco/ui` components (`DataTable`, `Pagination`, `PageSizeSelector`, `TableToolbar`, `SearchInput`, `FilterBar`, `FilterDropdown`, `MultiSelectFilter`, `DateRangeFilter`, `ActiveFilterChips`, `LoadingSpinner`, `SkeletonLoader`, `TableSkeleton`, `PageLoader`, `LoadingState`, `EmptyState`, `ErrorState`, `LazyImage`, `InfiniteScroll`, `FormField`, `FormSubmitButton`) and hooks (`usePagination`, `usePaginatedQuery`, `useTableState`, `useFilters`, `useDebouncedSearch`, `useSorting`, `useInfiniteQuery`, `useLazyLoad`, `useUnsavedChangesWarning`).
+- Presentation and data-management UI primitives must live in `packages/ui/` (`@socion/ui`), using Tailwind CSS and SocionAI design tokens supporting Light and Dark modes with WCAG AA compliant contrast ratios.
+- Always reuse shared `@socion/ui` components (`DataTable`, `Pagination`, `PageSizeSelector`, `TableToolbar`, `SearchInput`, `FilterBar`, `FilterDropdown`, `MultiSelectFilter`, `DateRangeFilter`, `ActiveFilterChips`, `LoadingSpinner`, `SkeletonLoader`, `TableSkeleton`, `PageLoader`, `LoadingState`, `EmptyState`, `ErrorState`, `LazyImage`, `InfiniteScroll`, `FormField`, `FormSubmitButton`) and hooks (`usePagination`, `usePaginatedQuery`, `useTableState`, `useFilters`, `useDebouncedSearch`, `useSorting`, `useInfiniteQuery`, `useLazyLoad`, `useUnsavedChangesWarning`).
 - Administrative tables must use page-based server pagination (`10`, `20`, `50`, `100` rows) via `app/common/pagination.py` with allowlist-validated sorting; reserve `InfiniteScroll` for stream/feed surfaces.
 - Transactional emails, OTP verification, and local dev email capture must reuse `app/common/email.py` and the DEV SMTP capture inbox (`:1025` / `:8025`).
 

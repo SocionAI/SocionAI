@@ -243,11 +243,11 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
     def _sandbox_account(self, access_token: str, scopes: list[str]) -> DiscoveredExternalAccount:
         suffix = _suffix(access_token)[:8]
         acct_type = "PINNER" if self.sandbox_scenario == "pinner_only" else "BUSINESS"
-        username = f"damco_studio_{suffix[:4]}"
+        username = f"socionai_studio_{suffix[:4]}"
         return DiscoveredExternalAccount(
             provider_account_id=f"pin_acct_{suffix}",
             account_name=username,
-            display_name="DAMCO Design Studio" if acct_type == "BUSINESS" else "DAMCO Creator",
+            display_name="SocionAI Design Studio" if acct_type == "BUSINESS" else "SocionAI Creator",
             account_type=acct_type,
             provider_user_id=f"pin_acct_{suffix}",
             profile_image_url=f"https://i.pinimg.com/280x280_RS/sandbox/{suffix}.jpg",
@@ -258,11 +258,11 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
             provider_metadata={
                 "id": f"pin_acct_{suffix}",
                 "username": username,
-                "business_name": "DAMCO Growth Studio" if acct_type == "BUSINESS" else None,
+                "business_name": "SocionAI Growth Studio" if acct_type == "BUSINESS" else None,
                 "account_type": acct_type,
                 "profile_url": f"https://www.pinterest.com/{username}/",
-                "website_url": "https://damcogrowth.example.com",
-                "about": "Official visual brand showcase powered by DAMCO.",
+                "website_url": "https://socionaigrowth.example.com",
+                "about": "Official visual brand showcase powered by SocionAI.",
                 "follower_count": 4820,
                 "following_count": 115,
                 "board_count": 6,
@@ -401,7 +401,7 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
             event_type="unsupported",
             sanitized_reason=(
                 "Pinterest API v5 organic Pin/Board webhooks are unsupported (Lead Ads webhooks only). "
-                "DAMCO synchronizes Pinterest boards, pins, and metrics via 600s scheduled polling."
+                "SocionAI synchronizes Pinterest boards, pins, and metrics via 600s scheduled polling."
             ),
         )
 
@@ -469,11 +469,11 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
                 {
                     "id": f"pin_brd_{suffix}_1",
                     "name": "Brand Lookbook & Design Systems",
-                    "description": "Official DAMCO seasonal campaign inspiration.",
+                    "description": "Official SocionAI seasonal campaign inspiration.",
                     "privacy": "PUBLIC",
                     "pin_count": 14,
                     "follower_count": 420,
-                    "owner": {"username": f"damco_studio_{suffix[:4]}"},
+                    "owner": {"username": f"socionai_studio_{suffix[:4]}"},
                     "media": {"image_cover_url": f"https://i.pinimg.com/400x300/{suffix}_1.jpg"},
                 },
                 {
@@ -483,7 +483,7 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
                     "privacy": "PROTECTED",
                     "pin_count": 8,
                     "follower_count": 180,
-                    "owner": {"username": f"damco_studio_{suffix[:4]}"},
+                    "owner": {"username": f"socionai_studio_{suffix[:4]}"},
                     "media": {"image_cover_url": f"https://i.pinimg.com/400x300/{suffix}_2.jpg"},
                 },
             ]
@@ -502,7 +502,7 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
             return {
                 "id": board_id,
                 "name": f"Pinterest Board {board_id[-6:]}",
-                "description": "Synchronized DAMCO Pinterest board.",
+                "description": "Synchronized SocionAI Pinterest board.",
                 "privacy": "PUBLIC",
                 "pin_count": 10,
                 "follower_count": 210,
@@ -569,7 +569,7 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
                         "board_id": board_id,
                         "title": "Spring Visual Guide",
                         "description": "Curated creative blueprint.",
-                        "link": "https://damcogrowth.example.com/guide",
+                        "link": "https://socionaigrowth.example.com/guide",
                         "created_at": datetime.now(timezone.utc).isoformat(),
                     }
                 ],
@@ -658,7 +658,7 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
                         "board_id": f"pin_brd_{suffix}_1",
                         "title": "Q4 Brand Campaign Hero",
                         "description": "High-impact vertical creative asset synced via API v5.",
-                        "link": "https://damcogrowth.example.com/campaign",
+                        "link": "https://socionaigrowth.example.com/campaign",
                         "created_at": datetime.now(timezone.utc).isoformat(),
                         "pin_metrics": {
                             "lifetime_metrics": {

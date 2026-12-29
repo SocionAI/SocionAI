@@ -59,7 +59,7 @@ from app.modules.platform_ops.telemetry_collector import (
 from app.modules.publishing import service as publishing_service
 from app.modules.tenancy import services as tenancy_service
 
-logger = get_logger("damco.platform_ops.monitoring")
+logger = get_logger("socionai.platform_ops.monitoring")
 
 # Minimum interval guard to avoid excessive active HTTP health-check traffic
 _LAST_SERVICE_PROBE_AT: float = 0.0

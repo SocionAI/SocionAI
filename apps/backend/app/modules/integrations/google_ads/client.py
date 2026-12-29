@@ -51,7 +51,7 @@ class GoogleAdsProviderException(BasePlatformException):
 
 
 def translate_google_ads_error(response: httpx.Response) -> GoogleAdsProviderException:
-    """Translates Google Ads v26 error JSON into normalized DAMCO exceptions."""
+    """Translates Google Ads v26 error JSON into normalized SocionAI exceptions."""
     retry_after_raw = response.headers.get("retry-after") or response.headers.get("Retry-After")
     retry_after = int(retry_after_raw) if retry_after_raw and retry_after_raw.isdigit() else None
     try:

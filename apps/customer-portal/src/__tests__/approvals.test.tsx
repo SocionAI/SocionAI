@@ -64,7 +64,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
       hydrated: true,
       user: {
         id: "user-reviewer",
-        email: "reviewer@damcogroup.example.com",
+        email: "reviewer@socionai.example.com",
         full_name: "Lead Reviewer",
         is_active: true,
         is_verified: true,
@@ -73,7 +73,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Corp",
+          organization_name: "SocionAI Corp",
           org_type: "SAAS",
           role: "ADMIN",
           status: "ACTIVE",
@@ -106,7 +106,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
         };
       }
       if (path.startsWith("/api/v1/businesses")) {
-        return { success: true, data: [{ id: "biz-1", name: "DAMCO Studio" }] };
+        return { success: true, data: [{ id: "biz-1", name: "SocionAI Studio" }] };
       }
       if (path.startsWith("/api/v1/approvals/tasks/bulk") && opts?.method === "POST") {
         return {
@@ -135,7 +135,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
               id: "task-1111",
               organization_id: "org-1",
               business_id: "biz-1",
-              business_name: "DAMCO Studio",
+              business_name: "SocionAI Studio",
               instance_id: "inst-1111",
               stage_order: 1,
               stage_key: "marketing",
@@ -158,7 +158,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
               id: "task-2222",
               organization_id: "org-1",
               business_id: "biz-1",
-              business_name: "DAMCO Studio",
+              business_name: "SocionAI Studio",
               instance_id: "inst-2222",
               stage_order: 2,
               stage_key: "final",
@@ -221,7 +221,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
             id: "inst-99",
             organization_id: "org-1",
             business_id: "biz-1",
-            business_name: "DAMCO Studio",
+            business_name: "SocionAI Studio",
             workflow_id: "wf-1",
             workflow_name: "Sequential Two-Step",
             workflow_version_id: "wfv-1",
@@ -236,7 +236,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
               base_body: "Join our webinar on omnichannel governance.",
               hashtags: ["AI", "Marketing"],
               platforms: ["linkedin"],
-              targets: [{ provider_key: "linkedin", destination_label: "DAMCO Page" }],
+              targets: [{ provider_key: "linkedin", destination_label: "SocionAI Page" }],
             },
             status: "REVISION_REQUESTED",
             current_stage_order: 1,
@@ -311,7 +311,7 @@ describe("Prompt 29 Content Approval Workflows & Collaboration UI", () => {
           data: [
             {
               user_id: "user-2",
-              email: "editor@damcogroup.example.com",
+              email: "editor@socionai.example.com",
               full_name: "Alice Editor",
               role: "MEMBER",
             },

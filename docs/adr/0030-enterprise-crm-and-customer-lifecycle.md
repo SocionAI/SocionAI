@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-02  
-**Context:** Prompt 35 requires enterprise CRM capabilities (contacts, companies, leads, scoring, pipelines, activities, timelines, segmentation, consent-gated 1:1 outreach, AI assist, import/export, and analytics) integrated across existing DAMCO modules without duplicating working services.
+**Context:** Prompt 35 requires enterprise CRM capabilities (contacts, companies, leads, scoring, pipelines, activities, timelines, segmentation, consent-gated 1:1 outreach, AI assist, import/export, and analytics) integrated across existing SocionAI modules without duplicating working services.
 
 ## Decision
 

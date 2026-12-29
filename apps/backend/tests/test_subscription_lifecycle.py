@@ -82,8 +82,8 @@ def test_subscription_checkout_flow(client: TestClient) -> None:
         "plan_code": "PRO_MONTHLY",
         "billing_cycle": "MONTHLY",
         "payment_provider": "mock",
-        "success_url": "https://app.damco.com/success",
-        "cancel_url": "https://app.damco.com/cancel",
+        "success_url": "https://app.socionai.com/success",
+        "cancel_url": "https://app.socionai.com/cancel",
     }
 
     with fastapi_dependency_overrides(

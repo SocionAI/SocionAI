@@ -164,7 +164,7 @@ class YouTubeChannel(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin)
 
 
 class YouTubeBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a connected YouTube channel to a DAMCO Business and optional Branch Location."""
+    """Maps a connected YouTube channel to a SocionAI Business and optional Branch Location."""
 
     __tablename__ = "youtube_business_mappings"
     __table_args__ = (Index("ix_yt_biz_map_org_created", "organization_id", desc("created_at")),)
@@ -264,7 +264,7 @@ class YouTubeUploadSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 class YouTubeVideo(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     """
-    YouTube Video / Short record managing the explicit 9-state DAMCO lifecycle:
+    YouTube Video / Short record managing the explicit 9-state SocionAI lifecycle:
     Draft -> Pending Approval -> Approved -> Scheduled -> Uploading -> Processing -> Published / Failed / Cancelled.
     """
 

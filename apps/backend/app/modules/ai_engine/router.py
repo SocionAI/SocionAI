@@ -268,7 +268,7 @@ async def delete_brand_voice_endpoint(
 @router.get(
     "/businesses/{business_id}/brand-context",
     response_model=StandardResponseEnvelope[dict[str, Any]],
-    summary="Preview Assembled Customer Brand Context (Strictly Isolated from DAMCO Identity)",
+    summary="Preview Assembled Customer Brand Context (Strictly Isolated from SocionAI Identity)",
 )
 async def preview_brand_context_endpoint(
     business_id: uuid.UUID,

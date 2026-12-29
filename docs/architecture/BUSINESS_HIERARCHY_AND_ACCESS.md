@@ -1,7 +1,7 @@
 # Business Hierarchy & Ownership Access Model
 
 > **Document ID:** `ARCH-BIZ-2026-001`  
-> **Brand Identity:** DAMCO ("Ensuring Your Success, Always.")  
+> **Brand Identity:** SocionAI ("Ensuring Your Success, Always.")  
 > **Status:** Active & Implemented (Prompt 16 / Milestone 6)
 
 ---

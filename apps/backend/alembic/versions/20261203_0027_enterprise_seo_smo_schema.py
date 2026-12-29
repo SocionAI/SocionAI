@@ -455,7 +455,7 @@ TENANT_TABLES = [
             organization_id UUID NOT NULL,
             website_id UUID NOT NULL,
             audit_job_id UUID NOT NULL,
-            score_disclaimer VARCHAR(300) NOT NULL DEFAULT 'DAMCO Heuristic Site Health Score — not an official Google ranking score.',
+            score_disclaimer VARCHAR(300) NOT NULL DEFAULT 'SocionAI Heuristic Site Health Score — not an official Google ranking score.',
             overall_score INTEGER NOT NULL DEFAULT 0,
             technical_score INTEGER NOT NULL DEFAULT 0,
             on_page_score INTEGER NOT NULL DEFAULT 0,

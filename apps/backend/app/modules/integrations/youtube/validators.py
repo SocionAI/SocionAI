@@ -289,7 +289,7 @@ def validate_publish_schedule(
     """
     Validates scheduling parameters against YouTube status.publishAt requirements:
     Native publishAt is only valid when upload initial privacy is 'private' and time is future UTC.
-    When final requested privacy is 'unlisted', DAMCO Celery Beat handles scheduled release.
+    When final requested privacy is 'unlisted', SocionAI Celery Beat handles scheduled release.
     """
     if scheduled_at is None:
         return None, False
@@ -307,7 +307,7 @@ def validate_publish_schedule(
     if use_native_publish_at and normalized_privacy not in {"public", "private"}:
         raise ValidationException(
             "YouTube native status.publishAt can only transition a 'private' video to 'public'. "
-            "Set use_native_publish_at=False for DAMCO worker-managed 'unlisted' release."
+            "Set use_native_publish_at=False for SocionAI worker-managed 'unlisted' release."
         )
 
     return aware_dt, use_native_publish_at

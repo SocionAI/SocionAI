@@ -116,7 +116,7 @@ async def test_creative_studio_router_auth_and_rbac(
             resp = await anon.get(path)
             assert resp.status_code == 401, f"Expected 401 on {path}, got {resp.status_code}"
 
-    viewer = create_mock_user(email="viewer.creative@damco.com", full_name="Creative Viewer")
+    viewer = create_mock_user(email="viewer.creative@socionai.com", full_name="Creative Viewer")
     viewer.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()
@@ -192,7 +192,7 @@ async def test_creative_studio_router_auth_and_rbac(
     # Platform Admin access to system templates governance
     assert PlatformPermission.CREATIVE_STUDIO_MANAGE.value
     assert Permission.CREATIVE_VIEW.value
-    admin = create_mock_user(email="superadmin@damco.com", full_name="Super Admin")
+    admin = create_mock_user(email="superadmin@socionai.com", full_name="Super Admin")
     admin.is_platform_admin = True
     sys_row = CreativeSystemTemplate(
         id=uuid.uuid4(),
@@ -502,7 +502,7 @@ async def test_celery_brand_asset_variant_task_executes_cleanly(
 
 @pytest.mark.asyncio
 async def test_creative_studio_list_endpoints_return_valid_pagination_envelopes() -> None:
-    viewer = create_mock_user(email="creative.list@damco.com", full_name="Creative List Viewer")
+    viewer = create_mock_user(email="creative.list@socionai.com", full_name="Creative List Viewer")
     viewer.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()

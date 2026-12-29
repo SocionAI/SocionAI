@@ -86,7 +86,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
       hydrated: true,
       user: {
         id: "user-1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Priya Owner",
         is_active: true,
         is_verified: verified,
@@ -95,7 +95,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Growth",
+          organization_name: "SocionAI Growth",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -116,7 +116,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
             expires_in_seconds: 600,
             cooldown_seconds: 60,
             delivery_status: "SENT",
-            masked_email: "o***r@damco.example.com",
+            masked_email: "o***r@socionai.example.com",
           },
         };
       }
@@ -125,7 +125,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
           success: true,
           data: {
             id: "user-1",
-            email: "owner@damco.example.com",
+            email: "owner@socionai.example.com",
             full_name: "Priya Owner",
             is_active: true,
             is_verified: true,
@@ -144,7 +144,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
       sendBtn!.click();
     });
     await flushMicrotasks();
-    expect(el.textContent).toContain("o***r@damco.example.com");
+    expect(el.textContent).toContain("o***r@socionai.example.com");
 
     const codeInput = el.querySelector<HTMLInputElement>('[data-testid="verify-otp-code-input"]');
     const confirmBtn = el.querySelector<HTMLButtonElement>('[data-testid="verify-otp-confirm-btn"]');
@@ -180,7 +180,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
 
     const emailInput = el.querySelector<HTMLInputElement>('input[type="email"]');
     act(() => {
-      setInputValue(emailInput!, "owner@damco.example.com");
+      setInputValue(emailInput!, "owner@socionai.example.com");
     });
 
     const submitBtn = el.querySelector<HTMLButtonElement>('[data-testid="customer-reset-submit"]');
@@ -325,7 +325,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
         return { success: true, data: [] };
       }
       if (path === "/api/v1/businesses") {
-        return { success: true, data: [{ id: "biz-1", name: "Damco HQ" }] };
+        return { success: true, data: [{ id: "biz-1", name: "SocionAI HQ" }] };
       }
       if (path === "/api/v1/integrations/connections") {
         return { success: true, data: [] };

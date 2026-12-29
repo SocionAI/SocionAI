@@ -69,8 +69,8 @@ Initialize and start the entire local development environment in PowerShell:
 | :--- | :---: | :--- | :--- |
 | **FastAPI Backend** | `8000` | `http://localhost:8000` | Bearer JWT (`/api/v1/auth/login`) |
 | **Swagger OpenAPI Docs** | `8000` | `http://localhost:8000/docs` | N/A |
-| **Platform Admin Portal** | `3000` | `http://localhost:3000` | `admin@damco.example.com` / `AdminPass123!` |
-| **Customer & Agency Portal** | `3001` | `http://localhost:3001` | `owner@damco.example.com` / `OwnerPass123!` (plus `orgadmin`, `member`, `collaborator`, `viewer`, `agency` — see `README.md`) |
+| **Platform Admin Portal** | `3000` | `http://localhost:3000` | `admin@socionai.example.com` / `AdminPass123!` |
+| **Customer & Agency Portal** | `3001` | `http://localhost:3001` | `owner@socionai.example.com` / `OwnerPass123!` (plus `orgadmin`, `member`, `collaborator`, `viewer`, `agency` — see `README.md`) |
 | **Mobile Companion App (`apps/mobile`)** | `8000` (API) | `http://localhost:8000` (`10.0.2.2:8000` emulator) | Same Customer, Agency, and Enterprise logins (`owner@`, `orgadmin@`, `member@`, `collaborator@`, `viewer@`, `agency@`, `admin@`) |
 | **DEV Email Inbox (Mailpit)** | `8025` / `1025` | `http://localhost:8025` | None in DEV (captures local OTP/verification emails) |
 | **PostgreSQL 16 (pgvector)**| `5432` | `localhost:5432` | DB `marketing_platform` (`postgres` / `dev_postgres_secret`, RLS role `socionai_app`) |

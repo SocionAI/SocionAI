@@ -316,7 +316,7 @@ class WhatsAppPhoneNumber(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteM
 
 
 class WhatsAppBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a connected WhatsApp WABA & Phone Number to a DAMCO Business & optional Branch."""
+    """Maps a connected WhatsApp WABA & Phone Number to a SocionAI Business & optional Branch."""
 
     __tablename__ = "whatsapp_business_mappings"
     __table_args__ = (Index("ix_wa_biz_map_org_created", "organization_id", desc("created_at")),)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate a comprehensive, standalone DAMCO-branded HTML E2E evidence report.
+Generate a comprehensive, standalone SocionAI-branded HTML E2E evidence report.
 
 Combines verifiable evidence from:
   1. Backend Pytest E2E Evidence JSON (`reports/e2e/evidence/backend_evidence.json`)
@@ -412,7 +412,7 @@ def generate_html(
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>DAMCO Platform — E2E Automation & Evidence Report</title>
+  <title>SocionAI Platform — E2E Automation & Evidence Report</title>
   <style>
     *{{ box-sizing:border-box; margin:0; padding:0 }}
     body{{ font-family:'Calibri','Carlito','Segoe UI',system-ui,sans-serif; background:{BRAND_CREAM}; color:{BRAND_BLACK}; min-height:100vh; font-size:16px }}
@@ -439,7 +439,7 @@ def generate_html(
   <div class="header">
     <div>
       <span class="pulse-mark"><span class="pulse-a"></span><span class="pulse-b"></span></span>
-      <span style="font-size:14px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">DAMCO</span>
+      <span style="font-size:14px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">SocionAI</span>
       <h1 style="margin-top:8px">Enterprise Platform — Full-Stack E2E Evidence Report</h1>
       <div class="sub">Ensuring Your Success, Always.</div>
     </div>
@@ -509,7 +509,7 @@ pnpm test:e2e:report</pre>
     </div>
   </div>
 
-  <div class="footer">DAMCO Enterprise AI Marketing Automation Platform &middot; Automated E2E Verification Report &middot; {esc(now)}</div>
+  <div class="footer">SocionAI Enterprise AI Marketing Automation Platform &middot; Automated E2E Verification Report &middot; {esc(now)}</div>
 </body>
 </html>"""
 

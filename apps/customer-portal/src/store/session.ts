@@ -35,7 +35,7 @@ interface CustomerSessionState {
 }
 
 const STORAGE_KEY = "socionai_customer_session";
-const LEGACY_STORAGE_KEY = "damco_customer_session";
+const LEGACY_STORAGE_KEY = "socionai_customer_session";
 
 function persistPreferredOrg(activeOrgId: string | null): void {
   persistBrowserSessionOrganization(STORAGE_KEY, activeOrgId);

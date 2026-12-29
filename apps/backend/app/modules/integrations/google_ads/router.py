@@ -239,7 +239,7 @@ async def disconnect_account_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[GoogleAdsMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map Google Ads Customer Account to DAMCO Business & Branch",
+    summary="Map Google Ads Customer Account to SocionAI Business & Branch",
 )
 async def create_mapping_endpoint(
     dto: GoogleAdsMappingCreateRequestDTO,
@@ -374,7 +374,7 @@ async def update_campaign_endpoint(
 @router.post(
     "/campaigns/{campaign_db_id}/approve",
     response_model=StandardResponseEnvelope[GoogleAdsCampaignResponseDTO],
-    summary="Record DAMCO Campaign Budget Approval (Stays PAUSED Until Spend-Confirmed Activation)",
+    summary="Record SocionAI Campaign Budget Approval (Stays PAUSED Until Spend-Confirmed Activation)",
 )
 async def approve_campaign_endpoint(
     campaign_db_id: uuid.UUID,

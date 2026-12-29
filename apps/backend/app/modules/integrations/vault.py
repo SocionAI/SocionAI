@@ -29,7 +29,7 @@ from app.modules.integrations.models import (
     IntegrationProvider,
 )
 
-logger = get_logger("damco.integrations.vault")
+logger = get_logger("socionai.integrations.vault")
 
 _SENSITIVE_KEY_MARKERS = frozenset(
     {

@@ -20,7 +20,7 @@ async def test_e2e_ai_creative_studio_full_workflow_and_isolation(
 ) -> None:
     test_name = "test_e2e_ai_creative_studio_full_workflow_and_isolation"
 
-    admin_email = f"ai-admin-{run_id}@damco.example.com"
+    admin_email = f"ai-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminAi!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "AI Platform Admin")
 
@@ -41,7 +41,7 @@ async def test_e2e_ai_creative_studio_full_workflow_and_isolation(
         api_client, prefix=f"ai_beta.{run_id}", run_id=run_id, test_name=test_name
     )
 
-    # 1. Create Customer Business (isolated brand identity from DAMCO)
+    # 1. Create Customer Business (isolated brand identity from SocionAI)
     biz_resp = api_client.request(
         "POST",
         "/api/v1/businesses",
@@ -77,7 +77,7 @@ async def test_e2e_ai_creative_studio_full_workflow_and_isolation(
         "GET",
         f"/api/v1/ai/businesses/{biz_id}/brand-context",
         test_name=test_name,
-        summary="Preview customer business brand context separated from DAMCO branding",
+        summary="Preview customer business brand context separated from SocionAI branding",
         token=token_a,
         org_id=org_a,
     )

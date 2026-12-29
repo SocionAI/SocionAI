@@ -10,7 +10,7 @@
 - **Responsive Display Ads (`RESPONSIVE_DISPLAY_AD`):** Requires marketing headlines (`<=30`), long headline (`<=90`), description (`<=90`), business name (`<=25`), final URL, and valid media asset references.
 - **Video Responsive Ads (`VIDEO_RESPONSIVE_AD`):** Requires YouTube video asset ID/URL, headlines, descriptions, call-to-action, and final URL.
 
-> **Policy Honesty:** API acceptance of an ad returns `policy_approval_status = "PENDING_REVIEW"`. DAMCO never marks an ad `APPROVED` solely because Google accepted the mutate payload; real review status (`APPROVED`, `APPROVED_LIMITED`, `DISAPPROVED`) is synchronized asynchronously from Google Ads.
+> **Policy Honesty:** API acceptance of an ad returns `policy_approval_status = "PENDING_REVIEW"`. SocionAI never marks an ad `APPROVED` solely because Google accepted the mutate payload; real review status (`APPROVED`, `APPROVED_LIMITED`, `DISAPPROVED`) is synchronized asynchronously from Google Ads.
 
 ## Keyword & Targeting Guardrails
 

@@ -31,7 +31,7 @@ def client() -> TestClient:
 def test_register_user_with_organization_returns_tokens_and_cookies(client: TestClient) -> None:
     """Registering a user with an organization name issues tokens, cookies, and membership summary."""
     mock_db = create_mock_db_session()
-    created_org = create_mock_organization(name="Damco Labs")
+    created_org = create_mock_organization(name="SocionAI Labs")
     mock_db.execute.side_effect = [
         create_mock_result(scalar=None),  # existing user lookup
     ]
@@ -65,7 +65,7 @@ def test_register_user_with_organization_returns_tokens_and_cookies(client: Test
                     "email": "Founder@Example.com",
                     "password": "StrongPassword!123",
                     "full_name": "Alex Founder",
-                    "organization_name": "Damco Labs",
+                    "organization_name": "SocionAI Labs",
                     "org_type": "STANDARD",
                 },
             )
@@ -293,7 +293,7 @@ def test_admin_organizations_requires_platform_admin(client: TestClient) -> None
         denied = client.get("/api/v1/admin/organizations")
         assert denied.status_code == 403
 
-    platform_admin = create_mock_user(email="superadmin@damco.local")
+    platform_admin = create_mock_user(email="superadmin@socionai.local")
     platform_admin.is_platform_admin = True
     with fastapi_dependency_overrides(
         app,

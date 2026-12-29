@@ -52,8 +52,8 @@ async def test_sandbox_mock_payment_gateway() -> None:
         plan_code="PRO_MONTHLY",
         amount=Decimal("99.00"),
         currency="USD",
-        success_url="https://app.damco.com/success",
-        cancel_url="https://app.damco.com/cancel",
+        success_url="https://app.socionai.com/success",
+        cancel_url="https://app.socionai.com/cancel",
     )
 
     assert "session_id=" in checkout_res.checkout_url

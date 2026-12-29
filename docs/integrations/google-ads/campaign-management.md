@@ -17,10 +17,10 @@ In Google Ads API `v25`/`v26`, `Campaign` mutations require explicit self-declar
 - `DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING` (default explicit selection)
 - `CONTAINS_EU_POLITICAL_ADVERTISING`
 
-## DAMCO Spend-Safe Approval Workflow
+## SocionAI Spend-Safe Approval Workflow
 
 - All newly created Google Ads campaigns default to **`PAUSED`** (`approval_state = "PENDING_APPROVAL"`).
 - Transitioning a campaign to **`ENABLED`** (either at creation or activation) strictly requires **both**:
   1. `google_ads:budgets_approve` RBAC permission.
   2. Explicit confirmation (`confirm_spend_action = True` + acknowledgment note).
-- Campaigns can link cleanly to DAMCO Business/Branch entities and surface inside DAMCO's shared cross-channel overview (`GET /api/v1/integrations/calendar` & shared reporting endpoints).
+- Campaigns can link cleanly to SocionAI Business/Branch entities and surface inside SocionAI's shared cross-channel overview (`GET /api/v1/integrations/calendar` & shared reporting endpoints).

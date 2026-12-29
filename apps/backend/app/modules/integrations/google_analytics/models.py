@@ -184,7 +184,7 @@ class GoogleAnalyticsProperty(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDel
 
 
 class GoogleAnalyticsBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a GA4 Property to a DAMCO Business, optional Branch, website URL or mobile app."""
+    """Maps a GA4 Property to a SocionAI Business, optional Branch, website URL or mobile app."""
 
     __tablename__ = "google_analytics_business_mappings"
     __table_args__ = (Index("ix_ga4_biz_map_org_created", "organization_id", desc("created_at")),)

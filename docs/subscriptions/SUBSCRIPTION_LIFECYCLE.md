@@ -1,6 +1,6 @@
 # SaaS Subscription Lifecycle & Entitlement Policy Specification
 
-> **Platform:** Enterprise AI Business Growth & Marketing Automation Platform (DAMCO)  
+> **Platform:** Enterprise AI Business Growth & Marketing Automation Platform (SocionAI)  
 > **Module:** `apps/backend/app/modules/billing/`  
 > **Entitlement Engine:** `apps/backend/app/core/entitlements.py`  
 > **Precedence:** Subordinate to [AGENTS.md](../../AGENTS.md) and [SAD.md](../architecture/SAD.md)  

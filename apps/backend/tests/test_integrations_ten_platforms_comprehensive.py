@@ -289,12 +289,12 @@ def test_linkedin_validators_and_rest_payload_builder() -> None:
         commentary="Read our Q4 report",
         visibility="PUBLIC",
         content_format="ARTICLE",
-        article_url="https://damco.example.com/report",
+        article_url="https://socionai.example.com/report",
         article_title="Q4 Report",
         uploaded_asset_urns=["urn:li:image:thumb1"],
     )
     assert built["lifecycleState"] == "PUBLISHED"
-    assert built["content"]["article"]["source"] == "https://damco.example.com/report"
+    assert built["content"]["article"]["source"] == "https://socionai.example.com/report"
 
 
 # ── X (Twitter) API v2 Validator & BYOK Policy Tests ─────────────────────────
@@ -363,7 +363,7 @@ def test_x_validators_weighted_length_media_threads_and_search_window() -> None:
 
     with pytest.raises(BasePlatformException) as hist_exc:
         x_v.validate_recent_search_window(
-            query_string="damco",
+            query_string="socionai",
             start_time=datetime.now(timezone.utc) - timedelta(days=14),
             api_tier=XApiTier.BASIC.value,
         )
@@ -598,7 +598,7 @@ async def test_all_ten_integration_routers_auth_fail_closed_and_status_endpoints
             assert resp.status_code == 401, f"Expected 401 on {route}, got {resp.status_code}"
 
     # Prepare authenticated customer user & org
-    user = create_mock_user(email="customer.ops@damco.com", full_name="Ops User")
+    user = create_mock_user(email="customer.ops@socionai.com", full_name="Ops User")
     user.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()
@@ -849,7 +849,7 @@ async def test_all_ten_integration_routers_auth_fail_closed_and_status_endpoints
             assert gads_422.status_code == 422
 
     # Platform admin succeeds on /api/v1/integrations/admin/overview
-    admin_user = create_mock_user(email="superadmin@damco.com", full_name="Admin")
+    admin_user = create_mock_user(email="superadmin@socionai.com", full_name="Admin")
     admin_user.is_platform_admin = True
     with fastapi_dependency_overrides(app, user=admin_user, org=org, mock_db=db):
         async with httpx.AsyncClient(

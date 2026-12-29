@@ -87,7 +87,7 @@ def test_approvals_templates_specificity_engine_and_snapshot_hash() -> None:
     h1 = compute_content_snapshot_hash(
         title="Launch",
         base_body="Body v1",
-        link_url="https://damco.example.com",
+        link_url="https://socionai.example.com",
         hashtags=["ai"],
         media_asset_ids=["m1", "m2"],
         targets_payload=[{"provider_key": "linkedin", "external_account_ref_id": "urn:1"}],
@@ -95,7 +95,7 @@ def test_approvals_templates_specificity_engine_and_snapshot_hash() -> None:
     h2 = compute_content_snapshot_hash(
         title="Launch",
         base_body="Body v1",
-        link_url="https://damco.example.com",
+        link_url="https://socionai.example.com",
         hashtags=["#AI"],
         media_asset_ids=["m1", "m2"],
         targets_payload=[{"provider_key": "linkedin", "external_account_ref_id": "urn:1"}],
@@ -103,7 +103,7 @@ def test_approvals_templates_specificity_engine_and_snapshot_hash() -> None:
     h3 = compute_content_snapshot_hash(
         title="Launch EDITED",
         base_body="Body v1",
-        link_url="https://damco.example.com",
+        link_url="https://socionai.example.com",
         hashtags=["ai"],
         media_asset_ids=["m1", "m2"],
         targets_payload=[{"provider_key": "linkedin", "external_account_ref_id": "urn:1"}],
@@ -163,7 +163,7 @@ async def test_approvals_router_auth_workflows_and_audit_export(
         ]:
             assert (await anon.get(path)).status_code == 401
 
-    user = create_mock_user(email="approver@damco.com", full_name="Approver")
+    user = create_mock_user(email="approver@socionai.com", full_name="Approver")
     user.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()

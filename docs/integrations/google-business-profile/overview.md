@@ -7,7 +7,7 @@
 
 ## 1. Architecture Summary
 
-DAMCO integrates **Google Business Profile** as the first production-structured external platform channel inside `apps/backend/app/modules/integrations/gbp/`.
+SocionAI integrates **Google Business Profile** as the first production-structured external platform channel inside `apps/backend/app/modules/integrations/gbp/`.
 
 Rather than creating parallel OAuth or token encryption layers, the GBP module layers directly onto Prompt 17:
 - **OAuth & Vault:** `POST /api/v1/integrations/providers/google_business_profile/authorize` and `/api/v1/integrations/oauth/callback/google_business_profile` encrypt Google `access_token` and `refresh_token` payloads using AES-256-GCM with unique 12-byte IVs and tenant/connection AAD binding.
@@ -22,7 +22,7 @@ apps/backend/app/modules/integrations/gbp/
 ├── schemas.py       # Strict Pydantic v2 request/response DTOs
 ├── client.py        # Official Google v1/v4 async HTTP client & error translator
 ├── adapter.py       # IntegrationProviderAdapterPort + sandbox simulation
-├── sync_engine.py   # DAMCO <-> GBP field comparison, hours mapping & upserts
+├── sync_engine.py   # SocionAI <-> GBP field comparison, hours mapping & upserts
 ├── service.py       # RBAC, entitlements, vault auto-refresh, workflows
 ├── router.py        # /api/v1/integrations/google-business-profile/* REST API
 └── tasks.py         # Celery Beat post scheduler ('publishing') & review sync ('sync')

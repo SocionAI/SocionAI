@@ -1,5 +1,5 @@
 /**
- * E2E: Admin Portal — DAMCO Platform Administration Console (http://localhost:3000)
+ * E2E: Admin Portal — SocionAI Platform Administration Console (http://localhost:3000)
  *
  * Full Coverage Across All Admin Modules:
  *  1. Brand Identity & ThemeToggle: primary light logo swaps cleanly to knockout white logo on dark mode

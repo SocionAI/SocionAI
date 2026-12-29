@@ -10,4 +10,4 @@
 - **Dimensions:** `minutesAgo`, `country`, `countryId`, `city`, `deviceCategory`, `unifiedScreenName`, `eventName`, `streamId`, `streamName`, `platform`.
 - **Metrics:** `activeUsers`, `screenPageViews`, `eventCount`, `keyEvents`.
 
-DAMCO labels Realtime tables explicitly (`is_realtime=true`) and separates them visually from processed historical reports.
+SocionAI labels Realtime tables explicitly (`is_realtime=true`) and separates them visually from processed historical reports.

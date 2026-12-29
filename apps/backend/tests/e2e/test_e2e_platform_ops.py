@@ -31,7 +31,7 @@ async def test_live_platform_ops_governance_dashboards_ai_vault_and_support_isol
     assert "feature_flags" in env_data
 
     # 2. Authenticate Platform Admin
-    admin_email = f"ops-admin-{run_id}@damco.example.com"
+    admin_email = f"ops-admin-{run_id}@socionai.example.com"
     admin_pw = f"OpsAdminPass!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Platform Ops Admin")
 

@@ -19,5 +19,5 @@
 
 ## Verification Results
 - **Database Migration & Multi-Tenancy:** Applied Alembic `20261125_0020` cleanly on PostgreSQL 16 and verified `ENABLE + FORCE ROW LEVEL SECURITY` active across all `144` tenant tables.
-- **Master Quality Gate (`.\enterprise.ps1 -Action test` & `pnpm build`):** Clean `ruff check` & `ruff format --check`, `442/442` Pytest unit/integration tests, clean `pnpm lint` & `pnpm type-check`, `26/26` Vitest component tests across `14` files (`@damco/ui`: `5`, `web-admin`: `2`, `web-customer`: `19` including `inbox.test.tsx`), clean Next.js `pnpm build`, and `0` `cSpell` issues.
+- **Master Quality Gate (`.\enterprise.ps1 -Action test` & `pnpm build`):** Clean `ruff check` & `ruff format --check`, `442/442` Pytest unit/integration tests, clean `pnpm lint` & `pnpm type-check`, `26/26` Vitest component tests across `14` files (`@socion/ui`: `5`, `web-admin`: `2`, `web-customer`: `19` including `inbox.test.tsx`), clean Next.js `pnpm build`, and `0` `cSpell` issues.
 - **Full-Stack Real-Service & Browser E2E (`.\enterprise.ps1 -Action e2e -NoBrowser`):** `18/18` backend real-service E2E suites passed (`78.907s`, `418` HTTP traces, `22` isolation assertions, `6` infra checks) and `4/4` Playwright Chromium specs passed (`105.77s`, `0` flaky, `26` PNG screenshots including `10i-customer-unified-inbox.png`) with zero console errors.

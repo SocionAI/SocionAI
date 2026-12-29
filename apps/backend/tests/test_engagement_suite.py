@@ -81,7 +81,7 @@ def test_health_score_loyalty_and_directory_sync(client: TestClient) -> None:
             "/api/v1/engagement/directories",
             json={
                 "directory_key": "apple_maps",
-                "business_name": "Damco Bistro",
+                "business_name": "SocionAI Bistro",
                 "phone": "+1-555-0100",
             },
         )
@@ -132,7 +132,7 @@ def test_partner_doc_availability_and_ivr_consent_guard(client: TestClient) -> N
             "/api/v1/engagement/ivr-queues",
             json={
                 "queue_name": "Reservations",
-                "greeting_prompt": "Welcome to Damco Bistro.",
+                "greeting_prompt": "Welcome to SocionAI Bistro.",
                 "require_recording_consent": False,
                 "voice_ai_enabled": True,
             },

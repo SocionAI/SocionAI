@@ -48,8 +48,8 @@ from tests.tenancy_helpers import (
 
 
 def _ctx(role: str = "OWNER") -> tuple[TenantContext, object]:
-    org = create_mock_organization(name="DAMCO Ads Org")
-    user = create_mock_user(email=f"{role.lower()}@damco.example.com")
+    org = create_mock_organization(name="SocionAI Ads Org")
+    user = create_mock_user(email=f"{role.lower()}@socionai.example.com")
     return TenantContext(user=user, organization=org, membership=None, role=role), org
 
 
@@ -307,7 +307,7 @@ async def test_pmax_compatibility_rsa_pending_review_and_multi_currency_isolatio
                 google_ads_ad_group_db_id=ag.id,
                 headlines=[{"text": "Head 1"}, {"text": "Head 2"}, {"text": "Head 3"}],
                 descriptions=[{"text": "Desc one text here"}, {"text": "Desc two text here"}],
-                final_urls=["https://damcogrowth.example.com"],
+                final_urls=["https://socionaigrowth.example.com"],
             ),
             ctx,
         )

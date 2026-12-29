@@ -134,7 +134,7 @@ async def resolve_connection_business_map(
 ]:
     """
     Resolve active mappings from IntegrationConnection IDs and ExternalAccount IDs
-    to DAMCO (business_id, location_id).
+    to SocionAI (business_id, location_id).
     """
     by_conn: dict[uuid.UUID, tuple[uuid.UUID | None, uuid.UUID | None]] = {}
     by_ext_id: dict[str, tuple[uuid.UUID | None, uuid.UUID | None]] = {}

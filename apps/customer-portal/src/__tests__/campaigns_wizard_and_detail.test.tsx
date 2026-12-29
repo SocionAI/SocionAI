@@ -74,7 +74,7 @@ describe("CampaignWizardModal Connection Provider Resolution & CampaignDetailVie
         };
       }
       if (path === "/api/v1/businesses") {
-        return { success: true, data: [{ id: "biz-1", name: "Damco Enterprise" }] };
+        return { success: true, data: [{ id: "biz-1", name: "SocionAI Enterprise" }] };
       }
       if (path === "/api/v1/integrations/connections") {
         return {
@@ -84,7 +84,7 @@ describe("CampaignWizardModal Connection Provider Resolution & CampaignDetailVie
               id: "conn-li-999",
               provider_id: "prov-li-uuid",
               status: "CONNECTED",
-              display_label: "DAMCO LinkedIn Official",
+              display_label: "SocionAI LinkedIn Official",
             },
           ],
         };
@@ -175,7 +175,7 @@ describe("CampaignWizardModal Connection Provider Resolution & CampaignDetailVie
       .channels;
     expect(sentChannels[0]?.provider_key).toBe("linkedin");
     expect(sentChannels[0]?.integration_connection_id).toBe("conn-li-999");
-    expect(sentChannels[0]?.external_account_name).toBe("DAMCO LinkedIn Official");
+    expect(sentChannels[0]?.external_account_name).toBe("SocionAI LinkedIn Official");
     expect(onCreated).toHaveBeenCalledTimes(1);
   });
 

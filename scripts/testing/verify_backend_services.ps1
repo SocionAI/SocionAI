@@ -211,8 +211,8 @@ function Get-SandboxSampleHosts {
     return [ordered]@{
         'example.com'='93.184.216.34'
         'images.unsplash.com'='93.184.216.34'
-        'damcogrowth.example.com'='93.184.216.34'
-        'damco.example.com'='93.184.216.34'
+        'socionaigrowth.example.com'='93.184.216.34'
+        'socionai.example.com'='93.184.216.34'
     }
 }
 
@@ -230,7 +230,7 @@ import sys
 hosts = json.loads(sys.argv[1])
 assert set(hosts) == {
     'example.com', 'images.unsplash.com',
-    'damcogrowth.example.com', 'damco.example.com',
+    'socionaigrowth.example.com', 'socionai.example.com',
 }, 'Only the documented browser sample hosts may receive fixture entries.'
 for value in hosts.values():
     address = ipaddress.ip_address(value)

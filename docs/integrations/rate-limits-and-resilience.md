@@ -11,7 +11,7 @@ Rate-limit buckets use keys shaped strictly as:
 ```text
 rl:{organization_id}:{provider_key}:{connection_id|org}
 ```
-State is tracked independently in Redis counters (`damco:int:rl:...`) and persisted in PostgreSQL `provider_rate_limit_states` (`ENABLE + FORCE ROW LEVEL SECURITY`). One tenant triggering upstream throttling (`HTTP 429` / `Retry-After`) never delays or trips the circuit breaker for unrelated tenants.
+State is tracked independently in Redis counters (`socionai:int:rl:...`) and persisted in PostgreSQL `provider_rate_limit_states` (`ENABLE + FORCE ROW LEVEL SECURITY`). One tenant triggering upstream throttling (`HTTP 429` / `Retry-After`) never delays or trips the circuit breaker for unrelated tenants.
 
 ---
 

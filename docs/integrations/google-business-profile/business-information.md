@@ -4,7 +4,7 @@
 
 ## 1. Field Diff Inspection (`GET /locations/{gbp_location_id}/diff`)
 
-DAMCO computes deterministic field-by-field comparison between mapped DAMCO `Business` / `BusinessLocation` / `BusinessOperatingHours` / `BusinessSpecialHours` records and cached GBP snapshots:
+SocionAI computes deterministic field-by-field comparison between mapped SocionAI `Business` / `BusinessLocation` / `BusinessOperatingHours` / `BusinessSpecialHours` records and cached GBP snapshots:
 - `title` (`BusinessLocation.name` / `Business.name` ↔ `location.title`)
 - `phoneNumbers` (`primaryPhone`)
 - `websiteUri`
@@ -16,12 +16,12 @@ DAMCO computes deterministic field-by-field comparison between mapped DAMCO `Bus
 
 ## 2. Selective Synchronization (`POST /locations/{gbp_location_id}/sync-info`)
 
-### Import Mode (`mode: "import_to_damco"`)
-Updates selected DAMCO `BusinessLocation` / `Business` fields and operating/special hours directly inside DAMCO Postgres without mutating Google.
+### Import Mode (`mode: "import_to_socionai"`)
+Updates selected SocionAI `BusinessLocation` / `Business` fields and operating/special hours directly inside SocionAI Postgres without mutating Google.
 
 ### Push Mode (`mode: "push_to_google"`)
 1. Requires Google-verified, non-suspended location (`LOCATION_NOT_VERIFIED` otherwise).
 2. Builds `PATCH https://mybusinessbusinessinformation.googleapis.com/v1/{location_name}` with explicit `updateMask` restricted to verified writable fields (`ALLOWED_LOCATION_UPDATE_FIELDS`).
 3. Supports Google's `validateOnly=true` dry-run mode prior to live commit.
-4. Enforces Google's ordering rule: rejects pushing `specialHours` when neither DAMCO nor Google has `regularHours` (`GBP_REGULAR_HOURS_REQUIRED`).
+4. Enforces Google's ordering rule: rejects pushing `specialHours` when neither SocionAI nor Google has `regularHours` (`GBP_REGULAR_HOURS_REQUIRED`).
 5. Sets `has_pending_edits=true` when edits are pushed because Google may hold edits in moderation review before live Search/Maps display.

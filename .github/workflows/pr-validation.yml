@@ -37,8 +37,8 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: damco
-          POSTGRES_PASSWORD: damco_ci_password
+          POSTGRES_USER: socionai
+          POSTGRES_PASSWORD: socionai_ci_password
           POSTGRES_DB: marketing_platform_dev
         ports: ["5432:5432"]
         options: >-
@@ -55,8 +55,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql+asyncpg://damco:damco_ci_password@localhost:5432/marketing_platform_dev
-      DATABASE_URL_SYNC: postgresql://damco:damco_ci_password@localhost:5432/marketing_platform_dev
+      DATABASE_URL: postgresql+asyncpg://socionai:socionai_ci_password@localhost:5432/marketing_platform_dev
+      DATABASE_URL_SYNC: postgresql://socionai:socionai_ci_password@localhost:5432/marketing_platform_dev
       REDIS_URL: redis://localhost:6379/0
       CELERY_BROKER_URL: redis://localhost:6379/1
       CELERY_RESULT_BACKEND: redis://localhost:6379/2
@@ -151,8 +151,8 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: damco
-          POSTGRES_PASSWORD: damco_ci_password
+          POSTGRES_USER: socionai
+          POSTGRES_PASSWORD: socionai_ci_password
           POSTGRES_DB: marketing_platform_migration_check
         ports: ["5432:5432"]
         options: >-
@@ -161,8 +161,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql+asyncpg://damco:damco_ci_password@localhost:5432/marketing_platform_migration_check
-      DATABASE_URL_SYNC: postgresql://damco:damco_ci_password@localhost:5432/marketing_platform_migration_check
+      DATABASE_URL: postgresql+asyncpg://socionai:socionai_ci_password@localhost:5432/marketing_platform_migration_check
+      DATABASE_URL_SYNC: postgresql://socionai:socionai_ci_password@localhost:5432/marketing_platform_migration_check
       JWT_SECRET_KEY: ci-validation-jwt-key-32-chars-minimum
       AES_SECRET_KEY: ZGV2X2Flc19zZWNyZXRfa2V5XzMyX2J5dGVzX2xvY2FsX29ubHk=
       PYTHONPATH: ${{ github.workspace }}/apps/backend

@@ -15,7 +15,7 @@ describe("Admin Session Store", () => {
       refreshToken: "admin-refresh",
       user: {
         id: "u-1",
-        email: "admin@damco.local",
+        email: "admin@socionai.local",
         full_name: "Root Admin",
         is_active: true,
         is_verified: true,
@@ -39,7 +39,7 @@ describe("Admin Session Store", () => {
     expect(window.localStorage.getItem("socionai_admin_session")).toBe(
       JSON.stringify({ activeOrgId: "org-1" }),
     );
-    expect(window.localStorage.getItem("damco_admin_session")).toBeNull();
+    expect(window.localStorage.getItem("socionai_admin_session")).toBeNull();
     expect(state.user?.is_platform_admin).toBe(true);
     expect(state.activeOrgId).toBe("org-1");
 

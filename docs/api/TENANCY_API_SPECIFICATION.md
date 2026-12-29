@@ -3,7 +3,7 @@
 > **Base URL:** `/api/v1`  
 > **Standard Response Envelope:** `{ success: true, data: {...}, meta: {...} }`  
 > **Standard Error Envelope:** `{ success: false, error: { code: string, message: string, details?: {...} } }`  
-> **Brand Identity:** DAMCO  
+> **Brand Identity:** SocionAI  
 > **Status:** Active & Implemented (Prompt 14 / Milestone 4)  
 
 ---
@@ -25,15 +25,15 @@ All authenticated endpoints require:
 - **Request Body (`OrganizationCreateDTO`):**
   ```json
   {
-    "name": "Damco Solutions Inc.",
-    "legal_name": "Damco Solutions LLC",
+    "name": "SocionAI Solutions Inc.",
+    "legal_name": "SocionAI Solutions LLC",
     "org_type": "STANDARD",
     "country": "US",
     "timezone": "America/New_York",
     "default_language": "en",
     "currency": "USD",
-    "website": "https://damcogroup.com",
-    "primary_email": "admin@damcogroup.com"
+    "website": "https://socionai.com",
+    "primary_email": "admin@socionai.com"
   }
   ```
 - **Response (201 Created):**
@@ -42,8 +42,8 @@ All authenticated endpoints require:
     "success": true,
     "data": {
       "id": "c1a2b3c4-d5e6-7f8a-9b0c-1d2e3f4a5b6c",
-      "name": "Damco Solutions Inc.",
-      "legal_name": "Damco Solutions LLC",
+      "name": "SocionAI Solutions Inc.",
+      "legal_name": "SocionAI Solutions LLC",
       "org_type": "STANDARD",
       "status": "ACTIVE",
       "is_verified": false,
@@ -100,7 +100,7 @@ All authenticated endpoints require:
         "id": "e5f6a7b8-c9d0-1e2f-3a4b-5c6d7e8f9a0b",
         "organization_id": "c1a2b3c4-d5e6-7f8a-9b0c-1d2e3f4a5b6c",
         "user_id": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-        "user_email": "jane.doe@damco.com",
+        "user_email": "jane.doe@socionai.com",
         "user_full_name": "Jane Doe",
         "role": "ADMIN",
         "status": "ACTIVE",
@@ -117,7 +117,7 @@ All authenticated endpoints require:
 - **Request Body (`InvitationCreateDTO`):**
   ```json
   {
-    "email": "sarah.growth@damco.com",
+    "email": "sarah.growth@socionai.com",
     "role": "MEMBER",
     "expires_in_days": 7
   }
@@ -130,7 +130,7 @@ All authenticated endpoints require:
       "invitation": {
         "id": "f1e2d3c4-b5a6-7890-1234-56789abcdef0",
         "organization_id": "c1a2b3c4-d5e6-7f8a-9b0c-1d2e3f4a5b6c",
-        "email": "sarah.growth@damco.com",
+        "email": "sarah.growth@socionai.com",
         "role": "MEMBER",
         "status": "PENDING",
         "expires_at": "2026-12-02T00:00:00Z",

@@ -9,7 +9,7 @@
 
 ## 1. LinkedIn API Overview
 
-LinkedIn exposes versioned REST APIs under `https://api.linkedin.com/rest/` (replacing deprecated `/v2/ugcPosts`, `/v2/shares`, and `/v2/assets`) alongside OpenID Connect identity discovery (`https://api.linkedin.com/v2/userinfo`). DAMCO reuses the Prompt 17 Integration Framework (`IntegrationConnection`, `TokenVaultService`, `WebhookRoutingIndex`, `WebhookEvent`, `ProviderRateLimitState`, `IntegrationAuditLog`) and adds 7 PostgreSQL RLS-isolated domain tables in `20261125_0010_linkedin_integration_schema.py`.
+LinkedIn exposes versioned REST APIs under `https://api.linkedin.com/rest/` (replacing deprecated `/v2/ugcPosts`, `/v2/shares`, and `/v2/assets`) alongside OpenID Connect identity discovery (`https://api.linkedin.com/v2/userinfo`). SocionAI reuses the Prompt 17 Integration Framework (`IntegrationConnection`, `TokenVaultService`, `WebhookRoutingIndex`, `WebhookEvent`, `ProviderRateLimitState`, `IntegrationAuditLog`) and adds 7 PostgreSQL RLS-isolated domain tables in `20261125_0010_linkedin_integration_schema.py`.
 
 ---
 

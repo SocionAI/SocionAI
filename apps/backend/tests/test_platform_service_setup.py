@@ -31,7 +31,7 @@ from tests.tenancy_helpers import (
 
 @pytest.mark.asyncio
 async def test_platform_service_vault_encrypts_secrets_and_never_exposes_plaintext() -> None:
-    admin_user = create_mock_user(email="setup.admin@damco.example.com")
+    admin_user = create_mock_user(email="setup.admin@socionai.example.com")
     admin_user.is_platform_admin = True
     admin_user.platform_role = PlatformAdminRole.SUPER_ADMIN.value
     org = create_mock_organization(name="Platform Setup Org")
@@ -102,7 +102,7 @@ async def test_platform_service_vault_encrypts_secrets_and_never_exposes_plainte
 
 @pytest.mark.asyncio
 async def test_platform_service_setup_rbac_and_customer_readiness_routes() -> None:
-    admin_user = create_mock_user(email="sec.admin@damco.example.com")
+    admin_user = create_mock_user(email="sec.admin@socionai.example.com")
     admin_user.is_platform_admin = True
     admin_user.platform_role = PlatformAdminRole.OPS_ADMIN.value
     org = create_mock_organization(name="Setup Customer Org")
@@ -132,7 +132,7 @@ async def test_platform_service_setup_rbac_and_customer_readiness_routes() -> No
             assert test_resp.json()["data"]["service_key"] == "stripe_billing"
 
     # Non-admin customer user denied from admin vault routes
-    regular_user = create_mock_user(email="owner@damco.example.com")
+    regular_user = create_mock_user(email="owner@socionai.example.com")
     regular_user.is_platform_admin = False
     db_cust = create_mock_db_session()
     db_cust.execute = AsyncMock(

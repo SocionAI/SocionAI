@@ -568,7 +568,7 @@ async def create_business(
     db.add(business)
     await db.flush()
 
-    # Initialize default customer brand profile (isolated from DAMCO brand)
+    # Initialize default customer brand profile (isolated from SocionAI brand)
     db.add(
         BusinessBrandProfile(
             id=uuid.uuid4(),
@@ -1870,7 +1870,7 @@ async def submit_verification(
             from_status=from_status,
             to_status=VerificationStatus.PENDING.value,
             changed_by_id=current_user_id,
-            change_reason="User submitted DAMCO internal verification request",
+            change_reason="User submitted SocionAI internal verification request",
         )
     )
     _record_business_audit(

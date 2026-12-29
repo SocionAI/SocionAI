@@ -216,7 +216,7 @@ async def list_linkedin_organizations_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[LinkedInMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map LinkedIn Organization or Member Profile to DAMCO Business / Branch",
+    summary="Map LinkedIn Organization or Member Profile to SocionAI Business / Branch",
 )
 async def create_linkedin_mapping_endpoint(
     dto: LinkedInMappingCreateRequestDTO,
@@ -335,7 +335,7 @@ async def update_linkedin_post_endpoint(
 @router.post(
     "/posts/{post_id}/schedule",
     response_model=StandardResponseEnvelope[LinkedInPostResponseDTO],
-    summary="Schedule LinkedIn Post in DAMCO Celery Scheduler",
+    summary="Schedule LinkedIn Post in SocionAI Celery Scheduler",
 )
 async def schedule_linkedin_post_endpoint(
     post_id: uuid.UUID,

@@ -99,7 +99,7 @@ flowchart TD
 - **Module 13 (`app/modules/notifications/`):** Windows native DEV SMTP & web inbox capture helper (`dev_mail_server.py`) complementing Docker Mailpit and `app/common/email.py`.
 - **Module 14 (`app/modules/health/` & `app/modules/sample_jobs/`):** Liveness/readiness probes across Postgres, Redis, Silo S3, and Celery worker ping plus validation worker jobs (`10` combined OpenAPI operations).
 
-> For full endpoint counts, Celery Beat schedules, Docker Compose services, Next.js Admin/Customer portal panels, Expo Mobile tabs, `@damco/ui` shared components/hooks, and seeded DEV accounts, see [SERVICES_AND_APPS_CATALOG.md](../architecture/SERVICES_AND_APPS_CATALOG.md).
+> For full endpoint counts, Celery Beat schedules, Docker Compose services, Next.js Admin/Customer portal panels, Expo Mobile tabs, `@socion/ui` shared components/hooks, and seeded DEV accounts, see [SERVICES_AND_APPS_CATALOG.md](../architecture/SERVICES_AND_APPS_CATALOG.md).
 
 
 ## Marketing Automation (Prompt 33)

@@ -177,7 +177,7 @@ async def list_gbp_locations_endpoint(
     "/locations/{gbp_location_id}/map",
     response_model=StandardResponseEnvelope[GBPLocationMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map GBP Location to DAMCO Business & Optional Branch",
+    summary="Map GBP Location to SocionAI Business & Optional Branch",
 )
 async def map_gbp_location_endpoint(
     gbp_location_id: uuid.UUID,
@@ -194,7 +194,7 @@ async def map_gbp_location_endpoint(
 @router.delete(
     "/locations/{gbp_location_id}/map",
     response_model=StandardResponseEnvelope[dict[str, int]],
-    summary="Remove GBP Location to DAMCO Business/Branch Mapping",
+    summary="Remove GBP Location to SocionAI Business/Branch Mapping",
 )
 async def unmap_gbp_location_endpoint(
     gbp_location_id: uuid.UUID,
@@ -213,7 +213,7 @@ async def unmap_gbp_location_endpoint(
 @router.get(
     "/locations/{gbp_location_id}/diff",
     response_model=StandardResponseEnvelope[GBPLocationDiffResponseDTO],
-    summary="Inspect Field-Level Diff & Conflicts Between DAMCO and Google Location",
+    summary="Inspect Field-Level Diff & Conflicts Between SocionAI and Google Location",
 )
 async def get_gbp_location_diff_endpoint(
     gbp_location_id: uuid.UUID,
@@ -240,7 +240,7 @@ async def get_gbp_location_diff_endpoint(
 @router.post(
     "/locations/{gbp_location_id}/sync-info",
     response_model=StandardResponseEnvelope[GBPProfileSyncResultDTO],
-    summary="Synchronize Business Information Between DAMCO and Google (Selective Fields)",
+    summary="Synchronize Business Information Between SocionAI and Google (Selective Fields)",
 )
 async def sync_gbp_location_info_endpoint(
     gbp_location_id: uuid.UUID,

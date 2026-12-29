@@ -48,7 +48,7 @@ def _default_sandbox_accounts(access_token: str) -> list[dict[str, Any]]:
     return [
         {
             "name": f"accounts/100{sfx}01",
-            "accountName": "DAMCO Flagship Locations",
+            "accountName": "SocionAI Flagship Locations",
             "type": "LOCATION_GROUP",
             "role": "PRIMARY_OWNER",
             "verificationState": "VERIFIED",
@@ -66,10 +66,10 @@ def _default_sandbox_locations(access_token: str, account_name: str) -> list[dic
         {
             "name": f"locations/gbp-{sfx}-hq",
             "v4_path": f"accounts/{acct_num}/locations/gbp-{sfx}-hq",
-            "title": "DAMCO Flagship Storefront",
+            "title": "SocionAI Flagship Storefront",
             "languageCode": "en",
-            "storeCode": "DAMCO-NYC-01",
-            "websiteUri": "https://damcogrowth.example.com/nyc",
+            "storeCode": "SocionAI-NYC-01",
+            "websiteUri": "https://socionaigrowth.example.com/nyc",
             "phoneNumbers": {"primaryPhone": "+1-212-555-0140", "additionalPhones": []},
             "profile": {
                 "description": "Flagship enterprise digital growth center in Midtown Manhattan."
@@ -144,10 +144,10 @@ def _default_sandbox_locations(access_token: str, account_name: str) -> list[dic
         {
             "name": f"locations/gbp-{sfx}-west",
             "v4_path": f"accounts/{acct_num}/locations/gbp-{sfx}-west",
-            "title": "DAMCO West Hub",
+            "title": "SocionAI West Hub",
             "languageCode": "en",
-            "storeCode": "DAMCO-SF-02",
-            "websiteUri": "https://damcogrowth.example.com/sf",
+            "storeCode": "SocionAI-SF-02",
+            "websiteUri": "https://socionaigrowth.example.com/sf",
             "phoneNumbers": {"primaryPhone": "+1-415-555-0188", "additionalPhones": []},
             "profile": {"description": "West Coast regional hub (verification pending)."},
             "categories": {
@@ -228,7 +228,7 @@ def _default_sandbox_posts(v4_location_path: str) -> list[dict[str, Any]]:
             "summary": "Q4 Omnichannel Marketing Strategy Clinics now open for bookings.",
             "callToAction": {
                 "actionType": "LEARN_MORE",
-                "url": "https://damcogrowth.example.com/clinics",
+                "url": "https://socionaigrowth.example.com/clinics",
             },
             "searchUrl": "https://local.google.com/place?id=ChIJ_mock_001&use=posts",
             "state": "LIVE",

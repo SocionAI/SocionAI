@@ -2,7 +2,7 @@
 
 ## Overview
 
-This module integrates the DAMCO Business Growth & Marketing Automation Platform with the Pinterest API v5. It provides secure OAuth 2.0 account connection, board and pin management, analytics reporting, and scheduled pin publishing through the DAMCO content pipeline.
+This module integrates the SocionAI Business Growth & Marketing Automation Platform with the Pinterest API v5. It provides secure OAuth 2.0 account connection, board and pin management, analytics reporting, and scheduled pin publishing through the SocionAI content pipeline.
 
 > [!IMPORTANT]
 > Pinterest API v5 uses **polling-only sync** (no organic push webhooks), **comma-separated OAuth scopes**, and **continuous rotating refresh tokens**. Each refresh call issues a new refresh token that must be persisted immediately.
@@ -21,7 +21,7 @@ This module integrates the DAMCO Business Growth & Marketing Automation Platform
 | Image Pins | ✅ | JPEG/PNG via S3 staging + base64 |
 | Video Pins | ✅ | 3-step: register → S3 → poll |
 | Carousel Pins (2–5 items) | ✅ | CAROUSEL media source type |
-| DAMCO-managed scheduling | ✅ | Celery dispatch at UTC time |
+| SocionAI-managed scheduling | ✅ | Celery dispatch at UTC time |
 | Account analytics | ✅ | Business Account required, 90-day max |
 | Pin analytics | ✅ | Per-pin metrics |
 | Board analytics (derived) | ✅ | Rollup from pin analytics (capped at 20 pins) |
@@ -45,8 +45,8 @@ The following are explicitly guarded by `raise_unsupported_pinterest_operation()
 | `comments` | Pinterest API v5 has no public comment endpoint for organic content |
 | `messaging` | Not available in Pinterest API v5 |
 | `organic_webhooks` | Only Lead Ads webhooks exist; no organic pin/board events |
-| `native_scheduling` | API does not accept future `publish_at`; DAMCO Celery handles dispatch |
-| `native_board_analytics` | No `/v5/boards/{id}/analytics` endpoint; DAMCO derives from pin rollup |
+| `native_scheduling` | API does not accept future `publish_at`; SocionAI Celery handles dispatch |
+| `native_board_analytics` | No `/v5/boards/{id}/analytics` endpoint; SocionAI derives from pin rollup |
 
 ---
 
@@ -54,8 +54,8 @@ The following are explicitly guarded by `raise_unsupported_pinterest_operation()
 
 ### Standard Authorization Code + PKCE Flow
 
-1. Customer clicks **Connect Pinterest** in the DAMCO portal.
-2. DAMCO generates PKCE challenge and stores state in Redis.
+1. Customer clicks **Connect Pinterest** in the SocionAI portal.
+2. SocionAI generates PKCE challenge and stores state in Redis.
 3. Customer is redirected to `https://www.pinterest.com/oauth/` with:
    - `response_type=code`
    - `client_id=<PINTEREST_APP_ID>`
@@ -64,11 +64,11 @@ The following are explicitly guarded by `raise_unsupported_pinterest_operation()
    - `state=<csrf_state>`
    - `code_challenge=<pkce_challenge>`
    - `code_challenge_method=S256`
-4. Pinterest redirects back to DAMCO with `code`.
-5. DAMCO exchanges `code` for `access_token` + `refresh_token` via `POST /v5/oauth/token` using HTTP Basic Auth (`client_id:client_secret`).
+4. Pinterest redirects back to SocionAI with `code`.
+5. SocionAI exchanges `code` for `access_token` + `refresh_token` via `POST /v5/oauth/token` using HTTP Basic Auth (`client_id:client_secret`).
 6. Tokens encrypted with AES-256-GCM (unique IV per write) and stored in the token vault.
 7. Account profile discovered via `GET /v5/user_account`.
-8. Customer maps account to a DAMCO business.
+8. Customer maps account to a SocionAI business.
 
 ### Rotating Refresh Tokens (Continuous Refresh)
 
@@ -128,7 +128,7 @@ Authorization: Bearer <access_token>
 |---|---|
 | Account type required | Business Account (PINNER accounts rejected with API error) |
 | Maximum window | 90 days per query |
-| Board analytics | No native endpoint; DAMCO derives rollup by aggregating up to 20 pins per board |
+| Board analytics | No native endpoint; SocionAI derives rollup by aggregating up to 20 pins per board |
 | Metric availability | Some metrics unavailable for Trial apps; returned in `unavailable_metrics_json` |
 | `app_type` filter | ALL / MOBILE / TABLET / WEB |
 | Data latency | Typically 48–72 hours |

@@ -389,7 +389,7 @@ async def test_provider_secret_encrypted_with_unique_iv_and_masked() -> None:
     assert res1["api_key_masked"] == "sk-s...9988"
 
     # Non-admin member cannot configure keys & cannot see masked keys
-    member = create_mock_user(email="viewer@damco.com")
+    member = create_mock_user(email="viewer@socionai.com")
     viewer_tc = TenantContext(user=member, organization=org, role="VIEWER")
     assert not viewer_tc.has_permission(Permission.AI_PROVIDERS_MANAGE.value)
     mock_db2 = create_mock_db_session()

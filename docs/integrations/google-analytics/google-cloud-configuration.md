@@ -7,7 +7,7 @@ Enable the following APIs in the target Google Cloud Project:
 
 ## OAuth 2.0 Credentials Setup
 1. Configure OAuth Consent Screen (External/Internal) and add `https://www.googleapis.com/auth/analytics.readonly` as a non-sensitive/restricted scope per verification review.
-2. Create an OAuth 2.0 Web Application Client ID and add DAMCO authorized redirect URIs (`http://localhost:3001/integrations/callback` in dev; HTTPS origin in prod).
+2. Create an OAuth 2.0 Web Application Client ID and add SocionAI authorized redirect URIs (`http://localhost:3001/integrations/callback` in dev; HTTPS origin in prod).
 3. Supply `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` strictly via environment variables / secret manager (never committed to git).
 
 ## Runtime Environment Variables

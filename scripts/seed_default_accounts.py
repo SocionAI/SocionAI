@@ -1102,13 +1102,13 @@ async def _seed_billing_and_taxonomy(db) -> None:
                 )
 
     coupon = (
-        await db.execute(select(Coupon).where(Coupon.code == "DAMCO25"))
+        await db.execute(select(Coupon).where(Coupon.code == "SOCIONAI25"))
     ).scalar_one_or_none()
     if not coupon:
         db.add(
             Coupon(
                 id=uuid.uuid4(),
-                code="DAMCO25",
+                code="SOCIONAI25",
                 discount_type=CouponDiscountType.PERCENTAGE.value,
                 discount_value=Decimal("25.00"),
                 currency="USD",

@@ -92,7 +92,7 @@ class GoogleAdsCampaignCreateRequestDTO(BaseModel):
     budget_db_id: uuid.UUID | None = None
     business_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
-    damco_campaign_ref: str | None = Field(default=None, max_length=128)
+    socionai_campaign_ref: str | None = Field(default=None, max_length=128)
     target_cpa_micros: int | None = None
     target_roas: float | None = None
     start_date: str | None = None
@@ -107,7 +107,7 @@ class GoogleAdsCampaignUpdateRequestDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=2, max_length=255)
-    damco_campaign_ref: str | None = Field(default=None, max_length=128)
+    socionai_campaign_ref: str | None = Field(default=None, max_length=128)
     bidding_strategy_type: (
         Literal[
             "MANUAL_CPC",
@@ -319,7 +319,7 @@ class GoogleAdsCampaignResponseDTO(BaseModel):
     budget_db_id: uuid.UUID | None = None
     business_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
-    damco_campaign_ref: str | None = None
+    socionai_campaign_ref: str | None = None
     external_campaign_id: str
     resource_name: str
     name: str

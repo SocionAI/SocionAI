@@ -174,7 +174,7 @@ from app.modules.tenancy.models import (
     TeamMembership,
 )
 
-logger = get_logger("damco.inbox.service")
+logger = get_logger("socionai.inbox.service")
 
 VALID_CONVERSATION_STATUS_TRANSITIONS: dict[str, set[str]] = {
     InboxConversationStatus.NEW.value: {

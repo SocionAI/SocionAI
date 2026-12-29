@@ -1,5 +1,5 @@
 """
-Platform-Level Admin BI Service for Authorized DAMCO Platform Administrators (Prompt 34).
+Platform-Level Admin BI Service for Authorized SocionAI Platform Administrators (Prompt 34).
 
 Strict Privacy Boundary: exposes operational health, tenant adoption, subscription counts, sync
 activity, report export volume, AI token usage, and storage totals WITHOUT exposing private tenant

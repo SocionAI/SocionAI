@@ -62,8 +62,8 @@ describe("GoogleAdsPanel API v26 Integration", () => {
       refreshToken: "gads_test_refresh",
       user: {
         id: "u1",
-        email: "ads@damco.example.com",
-        full_name: "DAMCO Ads Manager",
+        email: "ads@socionai.example.com",
+        full_name: "SocionAI Ads Manager",
         is_active: true,
         is_verified: true,
         is_platform_admin: false,
@@ -71,7 +71,7 @@ describe("GoogleAdsPanel API v26 Integration", () => {
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO Ads Org",
+          organization_name: "SocionAI Ads Org",
           org_type: "STANDARD",
           role: "OWNER",
           status: "ACTIVE",
@@ -116,7 +116,7 @@ describe("GoogleAdsPanel API v26 Integration", () => {
               connection_id: "conn-1",
               customer_id: "5556667778",
               resource_name: "customers/5556667778",
-              descriptive_name: "DAMCO Search USD",
+              descriptive_name: "SocionAI Search USD",
               is_manager: false,
               hierarchy_level: 1,
               currency_code: "USD",
@@ -176,7 +176,7 @@ describe("GoogleAdsPanel API v26 Integration", () => {
               policy_review_status: "REVIEW_IN_PROGRESS",
               headlines_json: [{ text: "H1" }, { text: "H2" }, { text: "H3" }],
               descriptions_json: [{ text: "D1" }, { text: "D2" }],
-              final_urls_json: ["https://damcogrowth.example.com"],
+              final_urls_json: ["https://socionaigrowth.example.com"],
               created_at: new Date().toISOString(),
             },
           ],
@@ -213,7 +213,7 @@ describe("GoogleAdsPanel API v26 Integration", () => {
     await flushMicrotasks();
 
     expect(el.textContent).toContain("Google Ads Command Center");
-    expect(el.textContent).toContain("DAMCO Search USD");
+    expect(el.textContent).toContain("SocionAI Search USD");
     expect(el.textContent).toContain("Q4 Search Growth");
     expect(el.textContent).toContain("PENDING_REVIEW");
     expect(el.textContent).toContain("Lead Form Submit");

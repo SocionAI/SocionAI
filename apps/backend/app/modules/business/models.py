@@ -496,7 +496,7 @@ class BranchProductOverride(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class BusinessBrandProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Business customer brand styling & guidelines (strictly separate from platform DAMCO brand)."""
+    """Business customer brand styling & guidelines (strictly separate from platform SocionAI brand)."""
 
     __tablename__ = "business_brand_profiles"
 

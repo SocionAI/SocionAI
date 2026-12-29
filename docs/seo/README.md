@@ -2,7 +2,7 @@
 
 ## 1. Architecture Overview
 
-The SEO & SMO module (`apps/backend/app/modules/seo/`) extends the SocionAI / DAMCO modular monolith with search engine integration, SSRF-hardened website auditing, domain ownership verification, keyword tracking with strict provenance, local SEO NAP & Google Business Profile consistency analysis, public-only competitor snapshots, extensible backlink provider ports, multi-network Social Media Optimization (SMO), AI-assisted content briefs, and BI reporting.
+The SEO & SMO module (`apps/backend/app/modules/seo/`) extends the SocionAI / SocionAI modular monolith with search engine integration, SSRF-hardened website auditing, domain ownership verification, keyword tracking with strict provenance, local SEO NAP & Google Business Profile consistency analysis, public-only competitor snapshots, extensible backlink provider ports, multi-network Social Media Optimization (SMO), AI-assisted content briefs, and BI reporting.
 
 See [ADR-0031](../adr/0031-enterprise-seo-and-smo-architecture.md) for architectural decisions, tenant isolation boundaries, and honesty guarantees.
 
@@ -21,14 +21,14 @@ See [ADR-0031](../adr/0031-enterprise-seo-and-smo-architecture.md) for architect
 
 1. **Registration:** Websites belong to an `organization_id` + `business_id` and may link multiple `BusinessLocation` rows (`seo_website_locations`).
 2. **Ownership Verification (`verification.py`):** Generates high-entropy tokens verified explicitly against live records before transitioning to `VERIFIED`:
-   - `DNS_TXT`: Queries public TXT records at `_damco-verification.<domain>`.
-   - `HTML_FILE`: Validates SSRF-checked fetch of `/.well-known/damco-site-verification-<prefix>.txt`.
-   - `HTML_META`: Validates `<meta name="damco-site-verification" content="...">` on the verified landing page.
+   - `DNS_TXT`: Queries public TXT records at `_socionai-verification.<domain>`.
+   - `HTML_FILE`: Validates SSRF-checked fetch of `/.well-known/socionai-site-verification-<prefix>.txt`.
+   - `HTML_META`: Validates `<meta name="socionai-site-verification" content="...">` on the verified landing page.
    - Automatic customer DNS modification is never performed.
 3. **SSRF-Safe Crawler (`crawler.py`) & Analyzers (`analyzers.py`):**
    - Validates seed URLs and every redirect hop with `validate_external_url`.
    - Enforces `robots.txt` rules, `Crawl-delay`, max pages, max depth, response byte cap, request timeout, content-type filtering (`text/html`), auth-wall detection (`401`/`403`/login forms), loop detection, and rate limiting.
-   - Scores (`technical_score`, `on_page_score`, `structured_data_score`, `accessibility_ux_score`, `overall_health_score`) are explicitly labeled **DAMCO Heuristic Indicators** and are never presented as official Google ranking factors.
+   - Scores (`technical_score`, `on_page_score`, `structured_data_score`, `accessibility_ux_score`, `overall_health_score`) are explicitly labeled **SocionAI Heuristic Indicators** and are never presented as official Google ranking factors.
 4. **Scheduled & Async Audits (`tasks.py`):** Queued audits dispatch to Celery worker `app.modules.seo.tasks.run_seo_audit_job_task` (reusing the queued `SeoAuditJob` ID); recurring schedules sweep via `run_scheduled_seo_audits_sweep_task`.
 
 ---

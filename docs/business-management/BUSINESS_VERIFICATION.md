@@ -8,7 +8,7 @@
 
 ## 1. Internal vs. Third-Party Platform Verification
 
-**Critical Governance Rule:** DAMCO internal business verification validates tenant-submitted business identity and administrative documentation inside the DAMCO platform. A `VERIFIED` internal status **never** implies or claims official verification on external platforms (such as Google Business Profile, Meta Business Manager, LinkedIn, or WhatsApp Business), which maintain separate external OAuth and verification lifecycles.
+**Critical Governance Rule:** SocionAI internal business verification validates tenant-submitted business identity and administrative documentation inside the SocionAI platform. A `VERIFIED` internal status **never** implies or claims official verification on external platforms (such as Google Business Profile, Meta Business Manager, LinkedIn, or WhatsApp Business), which maintain separate external OAuth and verification lifecycles.
 
 ---
 
@@ -21,7 +21,7 @@
 | `NOT_SUBMITTED` | Initial default state when a business profile is created |
 | `PENDING` | Business team has submitted documents/notes awaiting review |
 | `UNDER_REVIEW` | Administrator has opened the request for inspection |
-| `VERIFIED` | Internal DAMCO business profile verification approved |
+| `VERIFIED` | Internal SocionAI business profile verification approved |
 | `REJECTED` | Verification declined with `review_notes`; eligible for resubmission |
 | `SUSPENDED` | Previously verified profile suspended pending compliance review |
 

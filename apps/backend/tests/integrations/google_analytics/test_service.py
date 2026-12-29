@@ -6,7 +6,7 @@ Domain Service tests for Google Analytics 4 (GA4) Integration:
 - Token refresh when expired + revocation marking REAUTHORIZATION_REQUIRED
 - CSV export with formula-injection neutralization
 - Cross-provider Google Ads attribution provenance without double counting
-- 10-provider Cross-Platform DAMCO Analytics contract
+- 10-provider Cross-Platform SocionAI Analytics contract
 """
 
 from __future__ import annotations
@@ -48,8 +48,8 @@ from tests.tenancy_helpers import (
 
 
 def _ctx(role: str = "OWNER") -> tuple[TenantContext, object]:
-    org = create_mock_organization(name="DAMCO GA4 Org")
-    user = create_mock_user(email=f"{role.lower()}@damco.example.com")
+    org = create_mock_organization(name="SocionAI GA4 Org")
+    user = create_mock_user(email=f"{role.lower()}@socionai.example.com")
     return TenantContext(user=user, organization=org, membership=None, role=role), org
 
 
@@ -72,7 +72,7 @@ def _mock_prop(
         property_id="412345678",
         resource_name="properties/412345678",
         parent_account_id="41001122",
-        display_name="DAMCO US Web Property",
+        display_name="SocionAI US Web Property",
         currency_code=currency,
         time_zone="America/New_York",
         ecommerce_enabled=ecommerce,

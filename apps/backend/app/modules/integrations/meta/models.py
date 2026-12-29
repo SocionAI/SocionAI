@@ -212,7 +212,7 @@ class MetaInstagramAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class MetaBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Explicit mapping between DAMCO Business/Branch and discovered Meta FB Page or IG Account."""
+    """Explicit mapping between SocionAI Business/Branch and discovered Meta FB Page or IG Account."""
 
     __tablename__ = "meta_business_mappings"
     __table_args__ = (

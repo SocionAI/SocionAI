@@ -101,7 +101,7 @@ def test_platform_role_rbac_segregation():
 
 @pytest.mark.asyncio
 async def test_prod_promotion_blocks_without_qa_status_and_blocks_self_approval():
-    requester = create_mock_user(email="relmgr@damco.example.com")
+    requester = create_mock_user(email="relmgr@socionai.example.com")
     requester.is_platform_admin = True
     requester.platform_role = PlatformAdminRole.RELEASE_MANAGER.value
 
@@ -164,7 +164,7 @@ async def test_prod_promotion_blocks_without_qa_status_and_blocks_self_approval(
 
 @pytest.mark.asyncio
 async def test_deploy_and_rollback_safety_gates():
-    actor = create_mock_user(email="ops@damco.example.com")
+    actor = create_mock_user(email="ops@socionai.example.com")
     actor.is_platform_admin = True
     actor.platform_role = PlatformAdminRole.SUPER_ADMIN.value
 
@@ -179,7 +179,7 @@ async def test_deploy_and_rollback_safety_gates():
         customer_portal_url="https://app.example.com",
         mobile_channel="production",
         db_identifier="marketing_platform_prod",
-        redis_identifier="damco_prod_redis",
+        redis_identifier="socionai_prod_redis",
         storage_bucket="marketing-platform-media-prod",
         sandbox_mode_enabled=False,
         debug_enabled=False,

@@ -24,7 +24,7 @@ async def test_e2e_google_ads_full_workflow_and_tenant_isolation(
 ) -> None:
     test_name = "test_e2e_google_ads_full_workflow_and_tenant_isolation"
 
-    admin_email = f"gads-admin-{run_id}@damco.example.com"
+    admin_email = f"gads-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminGads!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Google Ads Platform Admin")
 
@@ -60,11 +60,11 @@ async def test_e2e_google_ads_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for Google Ads mapping",
+        summary="Create SocionAI Business for Google Ads mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
-        json_body={"organization_id": org_a, "name": f"DAMCO Ads Studio {run_id}"},
+        json_body={"organization_id": org_a, "name": f"SocionAI Ads Studio {run_id}"},
     )
     assert biz_resp.status_code == 201
     biz_id = biz_resp.json()["data"]["id"]
@@ -248,7 +248,7 @@ async def test_e2e_google_ads_full_workflow_and_tenant_isolation(
             "google_ads_ad_group_db_id": ag_id,
             "ad_type": "RESPONSIVE_SEARCH_AD",
             "headlines": [
-                {"text": "DAMCO AI Ads"},
+                {"text": "SocionAI AI Ads"},
                 {"text": "Verified ROI Growth"},
                 {"text": "Scale Smarter"},
             ],
@@ -256,7 +256,7 @@ async def test_e2e_google_ads_full_workflow_and_tenant_isolation(
                 {"text": "Enterprise Google Ads management with spend controls."},
                 {"text": "Track verified conversions cleanly."},
             ],
-            "final_urls": ["https://damcogrowth.example.com/ads"],
+            "final_urls": ["https://socionaigrowth.example.com/ads"],
             "path1": "ads",
             "path2": "roi",
         },
@@ -318,7 +318,7 @@ async def test_e2e_google_ads_full_workflow_and_tenant_isolation(
         "GET",
         "/api/v1/integrations/calendar?platform=google_ads",
         test_name=test_name,
-        summary="Verify Google Ads campaign appears in DAMCO unified cross-channel calendar",
+        summary="Verify Google Ads campaign appears in SocionAI unified cross-channel calendar",
         token=token_a,
         org_id=org_a,
     )

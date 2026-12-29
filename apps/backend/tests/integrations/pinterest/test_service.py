@@ -55,7 +55,7 @@ from tests.tenancy_helpers import (
 
 def _owner_ctx() -> tuple[TenantContext, object]:
     org = create_mock_organization(name="Pinterest Enterprise Org")
-    user = create_mock_user(email="pin_owner@damco.example.com")
+    user = create_mock_user(email="pin_owner@socionai.example.com")
     ctx = TenantContext(user=user, organization=org, membership=None, role="OWNER")
     return ctx, org
 
@@ -73,9 +73,9 @@ def _mock_account_and_conn(
         connection_id=conn.id,
         external_account_id=uuid.uuid4(),
         pinterest_user_id="pin_acct_12345",
-        username="damco_studio",
-        display_name="DAMCO Design Studio",
-        business_name="DAMCO Growth Studio",
+        username="socionai_studio",
+        display_name="SocionAI Design Studio",
+        business_name="SocionAI Growth Studio",
         account_type=account_type,
         access_tier="TRIAL",
         granted_scopes_json=[

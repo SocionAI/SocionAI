@@ -129,10 +129,10 @@ UNSUPPORTED_GOOGLE_ADS_OPERATIONS: dict[str, str] = {
     ),
     "ads.webhooks.realtime_events": (
         "Google Ads API does not emit real-time HTTP push webhooks for campaign spend or ad status. "
-        "DAMCO synchronizes updates via hourly GAQL polling."
+        "SocionAI synchronizes updates via hourly GAQL polling."
     ),
     "ads.auto_install_tracking_tag": (
-        "DAMCO discovers Google Ads conversion actions read-only and cannot modify your website's "
+        "SocionAI discovers Google Ads conversion actions read-only and cannot modify your website's "
         "gtag.js, GTM, or Enhanced Conversions code automatically."
     ),
     "ads.guaranteed_spend_enforcement": (

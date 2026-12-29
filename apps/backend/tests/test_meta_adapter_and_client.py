@@ -69,7 +69,7 @@ async def test_meta_http_client_long_lived_exchange_discovery_and_ig_containers(
         if "/oauth/access_token" in request.url.path and "fb_exchange_token" in url:
             return httpx.Response(200, json={"access_token": "long_tok_60d", "expires_in": 5184000})
         if request.url.path.endswith("/me"):
-            return httpx.Response(200, json={"id": "meta_user_77", "name": "DAMCO Admin"})
+            return httpx.Response(200, json={"id": "meta_user_77", "name": "SocionAI Admin"})
         if request.url.path.endswith("/me/accounts"):
             return httpx.Response(
                 200,
@@ -77,15 +77,15 @@ async def test_meta_http_client_long_lived_exchange_discovery_and_ig_containers(
                     "data": [
                         {
                             "id": "page_991",
-                            "name": "DAMCO Commerce Page",
+                            "name": "SocionAI Commerce Page",
                             "access_token": "page_secret_tok_991",
                             "category": "Retail",
                             "tasks": ["CREATE_CONTENT", "MANAGE", "MODERATE"],
                             "followers_count": 5100,
                             "instagram_business_account": {
                                 "id": "ig_551",
-                                "username": "damco.commerce",
-                                "name": "DAMCO IG",
+                                "username": "socionai.commerce",
+                                "name": "SocionAI IG",
                                 "account_type": "BUSINESS",
                                 "followers_count": 8200,
                             },

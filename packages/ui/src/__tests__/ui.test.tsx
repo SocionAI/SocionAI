@@ -29,7 +29,7 @@ describe("@socion/ui apiRequest & error handling", () => {
       accessToken: "jwt-token",
       organizationId: "org-1",
       includeIdempotencyKey: true,
-      body: { name: "Damco Test" },
+      body: { name: "SocionAI Test" },
     });
 
     expect(res.success).toBe(true);
@@ -82,8 +82,8 @@ describe("@socion/ui apiRequest & error handling", () => {
     vi.stubGlobal("window", { location: { hostname: "localhost" } } as unknown as Window);
     expect(resolveApiBaseUrl()).toBe("http://localhost:8000");
 
-    process.env.NEXT_PUBLIC_API_URL = "https://api.damco-platform.com";
+    process.env.NEXT_PUBLIC_API_URL = "https://api.socionai.com";
     vi.stubGlobal("window", { location: { hostname: "127.0.0.1" } } as unknown as Window);
-    expect(resolveApiBaseUrl()).toBe("https://api.damco-platform.com");
+    expect(resolveApiBaseUrl()).toBe("https://api.socionai.com");
   });
 });

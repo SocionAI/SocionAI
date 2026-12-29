@@ -86,7 +86,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
       refreshToken: "admin-ref",
       user: {
         id: "admin-1",
-        email: "admin@damco.example.com",
+        email: "admin@socionai.example.com",
         full_name: "Root Admin",
         is_active: true,
         is_verified: true,
@@ -96,7 +96,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
       organizations: [
         {
           organization_id: "org-1",
-          organization_name: "DAMCO HQ",
+          organization_name: "SocionAI HQ",
           org_type: "ENTERPRISE",
           role: "OWNER",
           status: "ACTIVE",
@@ -122,7 +122,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
             refresh_token: "ref",
             user: {
               id: "cust-1",
-              email: "cust@damco.com",
+              email: "cust@socionai.com",
               full_name: "Customer",
               is_active: true,
               is_verified: true,
@@ -149,7 +149,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
       act(() => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
           emailInput,
-          "cust@damco.com"
+          "cust@socionai.com"
         );
         emailInput.dispatchEvent(new Event("input", { bubbles: true }));
         emailInput.dispatchEvent(new Event("change", { bubbles: true }));
@@ -209,7 +209,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
           data: [
             {
               id: "c1",
-              code: "DAMCO25",
+              code: "SOCIONAI25",
               discount_type: "PERCENTAGE",
               discount_value: 25,
               is_active: true,
@@ -275,7 +275,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
     const billingEl = mount(<AdminBillingPanel />);
     await waitForText(billingEl, "Pro Growth");
     await flushMicrotasks();
-    expect(billingEl.textContent).toContain("DAMCO25");
+    expect(billingEl.textContent).toContain("SOCIONAI25");
 
     const orgsEl = mount(<AdminOrganizationsPanel />);
     await waitForText(orgsEl, "Acme Global");

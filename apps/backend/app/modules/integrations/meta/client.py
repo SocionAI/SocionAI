@@ -99,7 +99,7 @@ def parse_meta_usage_headers(headers: httpx.Headers | dict[str, str]) -> dict[st
 
 
 def translate_meta_error_response(response: httpx.Response) -> MetaProviderException:
-    """Translates Meta Graph API error payloads into normalized DAMCO exceptions."""
+    """Translates Meta Graph API error payloads into normalized SocionAI exceptions."""
     usage = parse_meta_usage_headers(response.headers)
     retry_after = usage.get("retry_after_seconds")
 

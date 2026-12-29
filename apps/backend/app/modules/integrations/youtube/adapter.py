@@ -134,9 +134,9 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
                     "sandbox_scenario": self.sandbox_scenario,
                     "google_account": {
                         "sub": google_sub,
-                        "email": "studio.owner@damco.example.com",
-                        "name": "DAMCO Media Admin",
-                        "picture": "https://cdn.example.com/damco-google-user.png",
+                        "email": "studio.owner@socionai.example.com",
+                        "name": "SocionAI Media Admin",
+                        "picture": "https://cdn.example.com/socionai-google-user.png",
                     },
                 },
             )
@@ -261,27 +261,27 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
         if self.sandbox_mode:
             google_identity = {
                 "sub": f"google_sub_{sfx}",
-                "email": "studio.owner@damco.example.com",
-                "name": "DAMCO Media Admin",
-                "picture": "https://cdn.example.com/damco-google-user.png",
+                "email": "studio.owner@socionai.example.com",
+                "name": "SocionAI Media Admin",
+                "picture": "https://cdn.example.com/socionai-google-user.png",
             }
             if self.sandbox_scenario == "no_channel":
                 return google_identity, []
 
             channels = [
                 {
-                    "channel_id": f"UCdamcoMain_{sfx}",
-                    "title": "DAMCO Growth Studio",
-                    "description": "Official DAMCO product demos, customer stories, and growth tutorials.",
-                    "custom_url": "@DAMCOGrowth",
+                    "channel_id": f"UCsocionaiMain_{sfx}",
+                    "title": "SocionAI Growth Studio",
+                    "description": "Official SocionAI product demos, customer stories, and growth tutorials.",
+                    "custom_url": "@SOCIONAIGrowth",
                     "thumbnails": {
-                        "default": {"url": "https://cdn.example.com/yt-damco-main-88.png"},
-                        "high": {"url": "https://cdn.example.com/yt-damco-main-800.png"},
+                        "default": {"url": "https://cdn.example.com/yt-socionai-main-88.png"},
+                        "high": {"url": "https://cdn.example.com/yt-socionai-main-800.png"},
                     },
                     "country": "US",
                     "default_language": "en",
                     "published_at": "2021-04-12T10:00:00Z",
-                    "uploads_playlist_id": f"UUdamcoMain_{sfx}",
+                    "uploads_playlist_id": f"UUsocionaiMain_{sfx}",
                     "privacy_status": "public",
                     "is_linked_brand_account": True,
                     "is_verified_for_custom_thumbnails": (
@@ -296,17 +296,17 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
                     "raw": {"sandbox_mock": True, "kind": "youtube#channel"},
                 },
                 {
-                    "channel_id": f"UCdamcoBranch_{sfx}",
-                    "title": "DAMCO EMEA Regional",
+                    "channel_id": f"UCsocionaiBranch_{sfx}",
+                    "title": "SocionAI EMEA Regional",
                     "description": "Regional campaigns and localized case studies.",
-                    "custom_url": "@DAMCOEMEA",
+                    "custom_url": "@SOCIONAIEMEA",
                     "thumbnails": {
-                        "default": {"url": "https://cdn.example.com/yt-damco-emea-88.png"},
+                        "default": {"url": "https://cdn.example.com/yt-socionai-emea-88.png"},
                     },
                     "country": "GB",
                     "default_language": "en-GB",
                     "published_at": "2023-01-18T14:30:00Z",
-                    "uploads_playlist_id": f"UUdamcoBranch_{sfx}",
+                    "uploads_playlist_id": f"UUsocionaiBranch_{sfx}",
                     "privacy_status": "public",
                     "is_linked_brand_account": False,
                     "is_verified_for_custom_thumbnails": True,
@@ -824,7 +824,7 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
                                 "id": f"Ugx_{_suffix(vid)}_1.reply1",
                                 "snippet": {
                                     "parentId": f"Ugx_{_suffix(vid)}_1",
-                                    "authorDisplayName": "DAMCO Growth Studio",
+                                    "authorDisplayName": "SocionAI Growth Studio",
                                     "textDisplay": "Thanks Alex! Check our pinned guide for templates.",
                                     "textOriginal": "Thanks Alex! Check our pinned guide for templates.",
                                     "likeCount": 3,
@@ -853,7 +853,7 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
                 "id": f"{parent_comment_id}.r_{sfx}",
                 "snippet": {
                     "parentId": parent_comment_id,
-                    "authorDisplayName": "DAMCO Official Channel",
+                    "authorDisplayName": "SocionAI Official Channel",
                     "textDisplay": text_original,
                     "textOriginal": text_original,
                     "likeCount": 0,
@@ -888,10 +888,10 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
             sfx = _suffix(access_token)
             return [
                 {
-                    "id": f"PLdamco_{sfx}_01",
+                    "id": f"PLsocionai_{sfx}_01",
                     "snippet": {
                         "title": "Product Launch Highlights",
-                        "description": "Curated DAMCO feature walkthroughs.",
+                        "description": "Curated SocionAI feature walkthroughs.",
                         "publishedAt": "2026-11-01T10:00:00Z",
                         "thumbnails": {"high": {"url": "https://cdn.example.com/yt-pl-thumb.png"}},
                     },
@@ -913,7 +913,7 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
         if self.sandbox_mode:
             sfx = _suffix(f"pl:{title}")
             return {
-                "id": f"PLdamco_{sfx}",
+                "id": f"PLsocionai_{sfx}",
                 "snippet": {
                     "title": title,
                     "description": description or "",
@@ -958,7 +958,7 @@ class YouTubeAdapter(IntegrationProviderAdapterPort):
                     "id": f"PLI_{_suffix(playlist_id)}_1",
                     "snippet": {
                         "playlistId": playlist_id,
-                        "title": "DAMCO Omnichannel Overview",
+                        "title": "SocionAI Omnichannel Overview",
                         "position": 0,
                         "publishedAt": "2026-11-10T09:00:00Z",
                         "resourceId": {"kind": "youtube#video", "videoId": "yt_sample_01"},

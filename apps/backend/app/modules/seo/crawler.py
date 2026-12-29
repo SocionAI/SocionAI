@@ -34,7 +34,7 @@ class CrawlConfig:
     max_response_bytes: int = 2_097_152
     respect_robots_txt: bool = True
     max_redirects: int = 5
-    user_agent: str = "DAMCO-SocionAI-SEO-Auditor/1.0"
+    user_agent: str = "SocionAI-SocionAI-SEO-Auditor/1.0"
 
 
 @dataclass

@@ -484,7 +484,7 @@ class YouTubeHttpClient:
         caption_bytes: bytes,
         mime_type: str,
     ) -> dict[str, Any]:
-        boundary = "----DAMCOYouTubeCaptionBoundary7d9f1a"
+        boundary = "----SOCIONAIYouTubeCaptionBoundary7d9f1a"
         meta_json = json.dumps(
             {
                 "snippet": {

@@ -125,8 +125,8 @@ def test_publishing_validators_and_channel_adapter_helpers() -> None:
     with pytest.raises(ValidationException, match="SSRF"):
         validate_safe_link_url("http://insecure.example.com")
     assert (
-        validate_safe_link_url("https://damco.example.com/offer")
-        == "https://damco.example.com/offer"
+        validate_safe_link_url("https://socionai.example.com/offer")
+        == "https://socionai.example.com/offer"
     )
 
     assert validate_presign_media_descriptor(
@@ -185,7 +185,7 @@ def test_publishing_validators_and_channel_adapter_helpers() -> None:
     )
     assert _resolve_external_media_url(
         {"s3_key": "org/1/hero.png", "media_ref_token": "tok123", "filename": "hero.png"}
-    ).startswith("https://media-sandbox.damco-cdn.example/staged/tok123/")
+    ).startswith("https://media-sandbox.socionai-cdn.example/staged/tok123/")
 
     auth_err = _normalize_exception(
         BasePlatformException("OAuth token revoked", code="REVOKED", status_code=401),
@@ -246,7 +246,7 @@ async def test_publishing_notifications_dedup_and_email_hook(
         dedup_key="dedup:target:2",
         metadata={"otp_code": "123456", "safe": "ok"},
         request_email_hook=True,
-        recipient_email="owner@damco.com",
+        recipient_email="owner@socionai.com",
     )
     assert created.email_delivery_status == "SENT"
     email_send.assert_awaited_once()
@@ -272,7 +272,7 @@ async def test_publishing_router_auth_and_endpoints(
         ]:
             assert (await anon.get(ep)).status_code == 401
 
-    user = create_mock_user(email="pub.owner@damco.com")
+    user = create_mock_user(email="pub.owner@socionai.com")
     user.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()

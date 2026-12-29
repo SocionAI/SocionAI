@@ -230,20 +230,20 @@ class XAdapter(IntegrationProviderAdapterPort):
         if self.sandbox_mode:
             suf = _suffix(f"x_user:{access_token}")
             uid = f"178000{int(suf, 16) % 1000000:06d}"
-            handle = f"damco_growth_{suf[:4]}"
+            handle = f"socionai_growth_{suf[:4]}"
             return DiscoveredExternalAccount(
                 provider_account_id=uid,
                 account_name=handle,
-                display_name=f"DAMCO Official (@{handle})",
+                display_name=f"SocionAI Official (@{handle})",
                 account_type="X_BUSINESS_VERIFIED",
                 provider_user_id=uid,
                 profile_image_url=f"https://cdn.example.invalid/x/{suf}/avatar.png",
                 granted_scopes=list(scopes),
                 available_capabilities=["account.read", "posts.create", "media.upload"],
                 provider_metadata={
-                    "description": "DAMCO Enterprise AI Marketing Automation on X",
+                    "description": "SocionAI Enterprise AI Marketing Automation on X",
                     "username": handle,
-                    "name": "DAMCO Official",
+                    "name": "SocionAI Official",
                     "verified": True,
                     "verified_type": "business",
                     "is_premium": True,
@@ -617,7 +617,7 @@ class XAdapter(IntegrationProviderAdapterPort):
                 "data": [
                     {
                         "id": m1_id,
-                        "text": "@damco_growth Loving the new multi-location campaign analytics!",
+                        "text": "@socionai_growth Loving the new multi-location campaign analytics!",
                         "conversation_id": m1_id,
                         "author_id": "22001001",
                         "created_at": (now - timedelta(hours=2)).isoformat(),
@@ -630,7 +630,7 @@ class XAdapter(IntegrationProviderAdapterPort):
                     },
                     {
                         "id": m2_id,
-                        "text": "@damco_growth Can our branch team schedule Q4 threads with media?",
+                        "text": "@socionai_growth Can our branch team schedule Q4 threads with media?",
                         "conversation_id": m2_id,
                         "author_id": "22001002",
                         "created_at": (now - timedelta(minutes=35)).isoformat(),
@@ -675,7 +675,7 @@ class XAdapter(IntegrationProviderAdapterPort):
                 "data": [
                     {
                         "id": recent_id,
-                        "text": "Launching unified omnichannel social scheduling with DAMCO!",
+                        "text": "Launching unified omnichannel social scheduling with SocionAI!",
                         "conversation_id": recent_id,
                         "author_id": x_user_id,
                         "created_at": (now - timedelta(days=3)).isoformat(),

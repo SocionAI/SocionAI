@@ -161,9 +161,9 @@ describe("AppShell and fullscreen PageLoader", () => {
     const onSignOut = vi.fn();
     const view = mount(
       <UserMenu
-        email="owner@damco.example.com"
+        email="owner@socionai.example.com"
         displayName="Priya Sharma"
-        organizationLabel="DAMCO Demo Retail Group"
+        organizationLabel="SocionAI Demo Retail Group"
         roleLabel="OWNER"
         statusLabel="Verified"
         statusTone="success"
@@ -181,7 +181,7 @@ describe("AppShell and fullscreen PageLoader", () => {
       trigger?.click();
     });
     expect(trigger?.getAttribute("aria-expanded")).toBe("true");
-    expect(view.querySelector('[data-testid="user-menu-email"]')?.textContent).toBe("owner@damco.example.com");
+    expect(view.querySelector('[data-testid="user-menu-email"]')?.textContent).toBe("owner@socionai.example.com");
     expect(view.querySelector('[data-testid="theme-toggle"]')).not.toBeNull();
 
     act(() => {

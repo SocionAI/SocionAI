@@ -64,7 +64,7 @@ describe("Prompt 31 Admin Control Center Panels", () => {
       refreshToken: "admin-refresh-p31",
       user: {
         id: "admin-1",
-        email: "ops@damco.example.com",
+        email: "ops@socionai.example.com",
         full_name: "Release Ops Admin",
         is_active: true,
         is_verified: true,
@@ -74,7 +74,7 @@ describe("Prompt 31 Admin Control Center Panels", () => {
       organizations: [
         {
           organization_id: "org-hq",
-          organization_name: "DAMCO Platform HQ",
+          organization_name: "SocionAI Platform HQ",
           org_type: "ENTERPRISE",
           role: "OWNER",
           status: "ACTIVE",
@@ -195,7 +195,7 @@ describe("Prompt 31 Admin Control Center Panels", () => {
               mobile_channel: "development",
               db_identifier: "postgres-dev",
               redis_identifier: "redis-dev",
-              storage_bucket: "damco-dev-assets",
+              storage_bucket: "socionai-dev-assets",
               sandbox_mode_enabled: true,
               debug_enabled: true,
               requires_manual_approval: false,

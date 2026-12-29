@@ -86,7 +86,7 @@ from app.modules.integrations.schemas import (
 from app.modules.integrations.vault import TokenVaultService, redact_sensitive_fields
 from app.modules.tenancy.models import Organization
 
-logger = get_logger("damco.integrations.services")
+logger = get_logger("socionai.integrations.services")
 
 _CATEGORY_QUOTA_FEATURE_KEYS: dict[str, str] = {
     ProviderCategory.SOCIAL_MEDIA.value: "integration.social_accounts.max",
@@ -1966,7 +1966,7 @@ async def verify_webhook_challenge(
 async def _is_redis_webhook_duplicate(provider_key: str, event_id: str) -> bool:
     if not event_id:
         return False
-    redis_key = f"damco:int:wh:dedup:{provider_key}:{event_id}"
+    redis_key = f"socionai:int:wh:dedup:{provider_key}:{event_id}"
     try:
         redis_client = get_redis_client()
         created = await redis_client.set(redis_key, "1", ex=86400, nx=True)

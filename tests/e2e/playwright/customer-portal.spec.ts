@@ -1,5 +1,5 @@
 /**
- * E2E: Customer & Agency Portal — DAMCO Multi-Tenant Growth Center (http://localhost:3001)
+ * E2E: Customer & Agency Portal — SocionAI Multi-Tenant Growth Center (http://localhost:3001)
  *
  * Full Coverage Across All Customer Modules:
  *  1. Brand Identity & ThemeToggle: primary light logo <-> dark knockout swap
@@ -194,13 +194,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
       timeout: 15_000,
     });
 
-    // Update Customer Brand Guidelines (strictly separate from DAMCO brand)
+    // Update Customer Brand Guidelines (strictly separate from SocionAI brand)
     await page.fill('[data-testid="brand-primary-color"]', "#0F4C81");
     await page.fill('[data-testid="brand-voice-input"]', "Artisan, warm, neighborhood specialty coffee");
     await page.click('[data-testid="brand-save-btn"]');
     await expect(page.locator("text=#0F4C81")).toBeVisible({ timeout: 15_000 });
 
-    // Submit DAMCO Internal Business Verification
+    // Submit SocionAI Internal Business Verification
     await page.click('[data-testid="submit-verification-btn"]');
     await expect(page.getByTestId("submit-verification-btn")).toContainText("(1)", {
       timeout: 15_000,
@@ -211,14 +211,14 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "gbp");
     await expect(page.getByTestId("gbp-command-center")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="gbp-connect-btn"]');
-    await expect(page.locator("text=DAMCO Flagship Storefront")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=SocionAI Flagship Storefront")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "10b-customer-google-business.png");
 
     // ── Step 4c: Meta Social (Facebook Pages & Instagram) Connect Check ───
     await clickPortalNav(page, "customer-nav", "meta");
     await expect(page.getByTestId("meta-social-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="meta-connect-btn"]');
-    await expect(page.getByText("DAMCO Growth Studio Flagship", { exact: true })).toBeVisible({
+    await expect(page.getByText("SocionAI Growth Studio Flagship", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await saveEvidenceScreenshot(page, "10c-customer-meta-social.png");
@@ -227,7 +227,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "linkedin");
     await expect(page.getByTestId("linkedin-social-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="linkedin-connect-btn"]');
-    await expect(page.getByText("DAMCO Solutions Enterprise", { exact: true }).first()).toBeVisible(
+    await expect(page.getByText("SocionAI Solutions Enterprise", { exact: true }).first()).toBeVisible(
       { timeout: 15_000 }
     );
     await saveEvidenceScreenshot(page, "10d-customer-linkedin.png");
@@ -239,14 +239,14 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.fill('[data-testid="x-byok-client-id"]', `e2e_byok_x_cid_${stamp}`);
     await page.fill('[data-testid="x-byok-client-secret"]', `e2e_byok_x_csec_${stamp}`);
     await page.click('[data-testid="x-connect-btn"]');
-    await expect(page.locator("text=DAMCO Official").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=SocionAI Official").first()).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "10e-customer-x-twitter.png");
 
     // ── Step 4f: YouTube Data API v3 & Analytics Studio Check ───────────────
     await clickPortalNav(page, "customer-nav", "youtube");
     await expect(page.getByTestId("youtube-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="youtube-connect-btn"]');
-    await expect(page.locator("text=DAMCO Growth Studio").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=SocionAI Growth Studio").first()).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="youtube-create-video-btn"]');
     await expect(page.locator("text=SocionAI Marketing Automation Launch").first()).toBeVisible({
       timeout: 15_000,
@@ -257,7 +257,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "pinterest");
     await expect(page.getByTestId("pinterest-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="pinterest-connect-btn"]');
-    await expect(page.locator("text=@damco_studio_").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=@socionai_studio_").first()).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="pinterest-create-board-btn"]');
     await expect(page.locator("text=Seasonal Brand Lookbook").first()).toBeVisible({
       timeout: 15_000,
@@ -272,7 +272,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "whatsapp");
     await expect(page.getByTestId("whatsapp-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="whatsapp-connect-btn"]');
-    await expect(page.locator("text=DAMCO Customer Support").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=SocionAI Customer Support").first()).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="whatsapp-wallet-topup-btn"]');
     await expect(page.getByTestId("whatsapp-wallet-balance")).toContainText("$25.00", {
       timeout: 15_000,
@@ -297,7 +297,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "google_ads");
     await expect(page.getByTestId("google-ads-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="google-ads-connect-btn"]');
-    await expect(page.locator("text=DAMCO North America Search").first()).toBeVisible({
+    await expect(page.locator("text=SocionAI North America Search").first()).toBeVisible({
       timeout: 15_000,
     });
     await page.click('[data-testid="google-ads-map-btn"]');
@@ -332,7 +332,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await clickPortalNav(page, "customer-nav", "google_analytics");
     await expect(page.getByTestId("google-analytics-panel")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="ga4-connect-btn"]');
-    await expect(page.locator("span", { hasText: "DAMCO Global Storefront" }).first()).toBeVisible({
+    await expect(page.locator("span", { hasText: "SocionAI Global Storefront" }).first()).toBeVisible({
       timeout: 15_000,
     });
     await page.click('[data-testid="ga4-map-btn"]');

@@ -105,7 +105,7 @@ from app.modules.publishing.validators import (
 )
 from app.modules.tenancy import services as tenancy_service
 
-logger = get_logger("damco.publishing.service")
+logger = get_logger("socionai.publishing.service")
 
 _LOCK_RELEASE_LUA = (
     "if redis.call('get', KEYS[1]) == ARGV[1] then "

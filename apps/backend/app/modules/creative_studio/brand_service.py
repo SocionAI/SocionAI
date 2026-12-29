@@ -174,7 +174,7 @@ async def update_studio_settings(
     return row
 
 
-# ── Brand Guidelines (Customer Brand Identity, Never DAMCO Branding) ──────────
+# ── Brand Guidelines (Customer Brand Identity, Never SocionAI Branding) ──────────
 
 
 async def list_brand_guidelines(

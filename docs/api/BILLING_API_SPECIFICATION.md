@@ -58,10 +58,10 @@ All non-public endpoints require a valid JWT Bearer token and organization membe
 {
   "plan_code": "PRO_MONTHLY",
   "billing_cycle": "MONTHLY",
-  "coupon_code": "DAMCO2026",
+  "coupon_code": "SOCIONAI2026",
   "payment_provider": "stripe",
-  "success_url": "https://app.damco.com/billing/success",
-  "cancel_url": "https://app.damco.com/billing/cancel"
+  "success_url": "https://app.socionai.com/billing/success",
+  "cancel_url": "https://app.socionai.com/billing/cancel"
 }
 ```
 

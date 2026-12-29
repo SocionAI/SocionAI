@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.core.exceptions import BasePlatformException
 from app.core.logging import get_logger
 
-logger = get_logger("damco.integrations.google_analytics.client")
+logger = get_logger("socionai.integrations.google_analytics.client")
 
 
 class GoogleAnalyticsProviderException(BasePlatformException):

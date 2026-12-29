@@ -17,7 +17,7 @@ from app.core.config import get_settings
 from app.core.database import OrganizationAsyncSession, bind_organization_context
 from app.core.logging import get_logger
 
-logger = get_logger("damco.integrations.tasks")
+logger = get_logger("socionai.integrations.tasks")
 
 
 async def _with_tenant_async_session(

@@ -85,7 +85,7 @@ describe("Prompt 28 ContentCalendarPanel & ConfirmDialog", () => {
       refreshToken: "pub_ref",
       user: {
         id: "u1",
-        email: "planner@damco.example.com",
+        email: "planner@socionai.example.com",
         full_name: "Maya Patel",
         is_active: true,
         is_verified: true,

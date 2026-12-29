@@ -16,11 +16,11 @@
 | Carousel Pins | `pinterest` | `POST /v5/pins` (`media_source.source_type=multiple_image_urls`) | YES | `org_write_rpm: 100` | Requires strictly `2..5` items (`url` + optional `title`, `description`, `link`). |
 | Video Media Upload & Video Pins | `pinterest` | 3-step `POST /v5/media` → S3 multipart POST → `GET /v5/media/{media_id}` → `POST /v5/pins` (`video_id`) | YES | `org_write_rpm: 100` | Supports MP4/MOV/M4V up to 2 GB (JPEG/PNG up to 20 MB for images; GIF upload unsupported). Step 2 AWS S3 multipart form POST **must NOT forward** Pinterest Bearer tokens. |
 | Pin Listing, Update & Confirmed Delete | `pinterest` | `GET /v5/pins`, `GET /v5/pins/{id}?pin_metrics=true`, `PATCH /v5/pins/{id}`, `DELETE /v5/pins/{id}` | YES | Read/Write | Metadata PATCH edits text/destination/board only (binary media cannot be replaced). DELETE requires explicit human `confirm=true` on published Pins. |
-| Pin Scheduling | `pinterest` | DAMCO Celery Beat (`SCHEDULED` → worker `POST /v5/pins`) | WORKER | Celery 60s sweep | Official Pinterest API v5 has **no native `publish_at` parameter**. Scheduling is executed cleanly by DAMCO Celery workers at the configured UTC time. |
+| Pin Scheduling | `pinterest` | SocionAI Celery Beat (`SCHEDULED` → worker `POST /v5/pins`) | WORKER | Celery 60s sweep | Official Pinterest API v5 has **no native `publish_at` parameter**. Scheduling is executed cleanly by SocionAI Celery workers at the configured UTC time. |
 | Business Account & Pin Analytics | `pinterest` | `GET /v5/user_account/analytics`, `GET /v5/pins/{pin_id}/analytics` | RESTRICTED | `org_analytics_rpm: 60` | Strictly requires `account_type == "BUSINESS"` (`PINNER` rejected with 422). Maximum reporting span & lookback = **90 days**. `TOTAL_COMMENTS` & `AUDIENCE_DEMOGRAPHICS` surfaced separately in `unavailable_metrics_json`. |
-| Board-Level Analytics | `pinterest` | DAMCO Derived Rollup (aggregates Pin-level analytics across up to 20 synced Pins on a Board) | DERIVED | `org_analytics_rpm: 60` | Native `/v5/boards/{board_id}/analytics` does **not exist** in standard v5 API; direct calls rejected with `422 UNSUPPORTED_PROVIDER_OPERATION`. |
+| Board-Level Analytics | `pinterest` | SocionAI Derived Rollup (aggregates Pin-level analytics across up to 20 synced Pins on a Board) | DERIVED | `org_analytics_rpm: 60` | Native `/v5/boards/{board_id}/analytics` does **not exist** in standard v5 API; direct calls rejected with `422 UNSUPPORTED_PROVIDER_OPERATION`. |
 | Comments & Direct Messaging | `pinterest` | N/A | NO | N/A | Official Pinterest API v5 provides **no organic comment read/reply/moderation or DM endpoints** (only aggregate `TOTAL_COMMENTS` lifetime metric). Rejected with `422 UNSUPPORTED_PROVIDER_OPERATION`. |
-| Organic Push Webhooks | `pinterest` | N/A | NO | N/A | Pinterest v5 webhooks cover Lead Ads only (`/v5/ad_accounts/{id}/leads/subscriptions`). Organic Pin/Board webhooks do not exist; DAMCO executes **600s bookmark-cursor polling**. |
+| Organic Push Webhooks | `pinterest` | N/A | NO | N/A | Pinterest v5 webhooks cover Lead Ads only (`/v5/ad_accounts/{id}/leads/subscriptions`). Organic Pin/Board webhooks do not exist; SocionAI executes **600s bookmark-cursor polling**. |
 
 ---
 
@@ -45,9 +45,9 @@
 1. **Trial Access (`PINTEREST_ACCESS_TIER=TRIAL`):**
    - Granted immediately upon app registration in Pinterest Developer Portal.
    - Restricted to creator/sandbox boards and capped (~1,000 reads/day, ~300 writes/day).
-   - Pins created under Trial Access are annotated with `is_trial_restricted=True` in DAMCO so operators clearly see Trial sandbox status.
+   - Pins created under Trial Access are annotated with `is_trial_restricted=True` in SocionAI so operators clearly see Trial sandbox status.
 2. **Standard Access (`PINTEREST_ACCESS_TIER=STANDARD`):**
    - Requires formal Pinterest App Review (including recorded video demonstration of OAuth flow, board selection, and pin publishing).
    - Unlocks production multi-tenant writes and full org-level API quotas (`100` req/s/user, `1,000` read RPM, `100` write RPM, `60` analytics RPM).
 3. **Business Account Prerequisite for Analytics:**
-   - Personal `PINNER` accounts return HTTP 422 / API errors on `/v5/user_account/analytics` and `/v5/pins/{id}/analytics`; DAMCO validates `account_type == "BUSINESS"` pre-flight.
+   - Personal `PINNER` accounts return HTTP 422 / API errors on `/v5/user_account/analytics` and `/v5/pins/{id}/analytics`; SocionAI validates `account_type == "BUSINESS"` pre-flight.

@@ -9,7 +9,7 @@
 
 ## 1. Architecture, Cloud Project Access & Manager Hierarchies (MCC)
 
-Unlike legacy pre-2026 integrations that relied on Manager Account developer tokens, Google **sunset developer tokens on September 9, 2026**. API access levels (`TEST`, `EXPLORER`, `BASIC`, `STANDARD`) and daily operation quotas are now managed at the **Google Cloud Project** level holding the OAuth Client ID. DAMCO retains optional, strictly redacted support for legacy `GOOGLE_ADS_DEVELOPER_TOKEN` environment configuration during enterprise transition while treating Cloud Project access and OAuth 2.0 (`https://www.googleapis.com/auth/adwords`) as the primary authorization contract.
+Unlike legacy pre-2026 integrations that relied on Manager Account developer tokens, Google **sunset developer tokens on September 9, 2026**. API access levels (`TEST`, `EXPLORER`, `BASIC`, `STANDARD`) and daily operation quotas are now managed at the **Google Cloud Project** level holding the OAuth Client ID. SocionAI retains optional, strictly redacted support for legacy `GOOGLE_ADS_DEVELOPER_TOKEN` environment configuration during enterprise transition while treating Cloud Project access and OAuth 2.0 (`https://www.googleapis.com/auth/adwords`) as the primary authorization contract.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
         MCC --> CLIENT1 & CLIENT2
     end
 
-    APP["DAMCO FastAPI Backend<br/>GoogleAdsAdapter (v26 REST + GAQL)"] -->|"OAuth 2.0 PKCE + Optional Legacy Dev Token"| MCC
+    APP["SocionAI FastAPI Backend<br/>GoogleAdsAdapter (v26 REST + GAQL)"] -->|"OAuth 2.0 PKCE + Optional Legacy Dev Token"| MCC
 ```
 
 Full setup, GAQL, spend-safety, RBAC, troubleshooting, and testing guides reside under [`docs/integrations/google-ads/README.md`](./google-ads/README.md) and [`api-capabilities.md`](./google-ads/api-capabilities.md).

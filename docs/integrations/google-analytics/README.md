@@ -19,7 +19,7 @@
 | [`realtime-reporting.md`](./realtime-reporting.md) | Isolated trailing-30m `runRealtimeReport` schema & quota separation |
 | [`custom-reports.md`](./custom-reports.md) | `checkCompatibility` validation, saved report definitions & CSV exports |
 | [`dimensions-and-metrics.md`](./dimensions-and-metrics.md) | Supported GA4 fields vs deprecated Universal Analytics & PII prohibitions |
-| [`quotas-and-limits.md`](./quotas-and-limits.md) | Core vs Realtime token budgets (`returnPropertyQuota=true`) & DAMCO plan limits |
+| [`quotas-and-limits.md`](./quotas-and-limits.md) | Core vs Realtime token budgets (`returnPropertyQuota=true`) & SocionAI plan limits |
 | [`google-ads-linkage.md`](./google-ads-linkage.md) | Cross-provider Google Ads attribution separation without double counting |
 | [`security-and-compliance.md`](./security-and-compliance.md) | PostgreSQL RLS, RBAC, PII prohibition, CSV neutralization & audit trails |
 | [`troubleshooting.md`](./troubleshooting.md) | Resolving 403 property permissions, thresholding, latency & 429 quota limits |

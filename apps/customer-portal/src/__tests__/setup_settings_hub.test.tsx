@@ -115,7 +115,7 @@ describe("Customer Setup & Service Connections Hub", () => {
       hydrated: true,
       user: {
         id: "u1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Owner",
         is_active: true,
         is_verified: true,
@@ -215,7 +215,7 @@ describe("Customer Setup & Service Connections Hub", () => {
       hydrated: true,
       user: {
         id: "u1",
-        email: "owner@damco.example.com",
+        email: "owner@socionai.example.com",
         full_name: "Owner",
         is_active: true,
         is_verified: true,

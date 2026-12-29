@@ -50,7 +50,7 @@ erDiagram
 | `business_brand_profiles` | Customer branding, palette, fonts, voice | `UNIQUE (business_id)` |
 | `business_brand_assets` | Customer logo/banner asset metadata | FK `business_id` |
 | `business_member_assignments` | Business- and branch-scoped RBAC roles | `UNIQUE (business_id, location_id, user_id)` |
-| `business_verification_requests` | Internal DAMCO verification submissions | FK `business_id`, `submitted_by_id`, `reviewed_by_id` |
+| `business_verification_requests` | Internal SocionAI verification submissions | FK `business_id`, `submitted_by_id`, `reviewed_by_id` |
 | `business_verification_history` | Immutable verification state log | FK `business_id` |
 | `business_integration_placeholders` | External platform readiness (no plaintext secrets) | `UNIQUE (business_id, location_id, platform)` |
 | `business_audit_logs` | Immutable business mutation audit trail | FK `organization_id`, `business_id`; **RLS enabled** |

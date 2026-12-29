@@ -5,18 +5,18 @@
 
 services:
   db:
-    container_name: damco_dev_db
+    container_name: socionai_dev_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_dev}
 
   redis:
-    container_name: damco_dev_redis
+    container_name: socionai_dev_redis
 
   minio:
-    container_name: damco_dev_minio
+    container_name: socionai_dev_minio
 
   mailpit:
-    container_name: damco_dev_mailpit
+    container_name: socionai_dev_mailpit
 
   migrate:
     environment:
@@ -24,7 +24,7 @@ services:
       MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_dev}
 
   backend:
-    container_name: damco_dev_backend
+    container_name: socionai_dev_backend
     environment:
       ENVIRONMENT: development
       RELEASE_CHANNEL: dev
@@ -39,7 +39,7 @@ services:
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-dev-local}
 
   worker:
-    container_name: damco_dev_worker
+    container_name: socionai_dev_worker
     environment:
       ENVIRONMENT: development
       RELEASE_CHANNEL: dev
@@ -51,7 +51,7 @@ services:
       MAILPIT_WEB_URL: http://mailpit:8025
 
   beat:
-    container_name: damco_dev_beat
+    container_name: socionai_dev_beat
     environment:
       ENVIRONMENT: development
       RELEASE_CHANNEL: dev
@@ -66,7 +66,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: DEV
-    container_name: damco_dev_web_admin
+    container_name: socionai_dev_web_admin
     environment:
       NEXT_PUBLIC_APP_ENV: DEV
 
@@ -74,7 +74,7 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: DEV
-    container_name: damco_dev_web_customer
+    container_name: socionai_dev_web_customer
     environment:
       NEXT_PUBLIC_APP_ENV: DEV
 
@@ -82,18 +82,18 @@ services:
     build:
       args:
         NEXT_PUBLIC_APP_ENV: DEV
-    container_name: damco_dev_partner_portal
+    container_name: socionai_dev_partner_portal
     environment:
       NEXT_PUBLIC_APP_ENV: DEV
 
 networks:
   marketing-network:
-    name: damco_dev_network
+    name: socionai_dev_network
 
 volumes:
   postgres_data:
-    name: damco_dev_postgres_data
+    name: socionai_dev_postgres_data
   redis_data:
-    name: damco_dev_redis_data
+    name: socionai_dev_redis_data
   minio_data:
-    name: damco_dev_minio_data
+    name: socionai_dev_minio_data

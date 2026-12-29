@@ -28,7 +28,7 @@ async def test_e2e_whatsapp_full_workflow_and_tenant_isolation(
 ) -> None:
     test_name = "test_e2e_whatsapp_full_workflow_and_tenant_isolation"
 
-    admin_email = f"wa-admin-{run_id}@damco.example.com"
+    admin_email = f"wa-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminWa!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "WhatsApp Platform Admin")
 
@@ -64,14 +64,14 @@ async def test_e2e_whatsapp_full_workflow_and_tenant_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for WhatsApp mapping",
+        summary="Create SocionAI Business for WhatsApp mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO WhatsApp Flagship {run_id}",
-            "email": f"wa-flagship.{run_id}@damco.example.com",
+            "name": f"SocionAI WhatsApp Flagship {run_id}",
+            "email": f"wa-flagship.{run_id}@socionai.example.com",
             "phone": "+1-555-019-9001",
             "country": "US",
             "timezone": "America/New_York",

@@ -58,7 +58,7 @@ class GBPSyncDirection(str, enum.Enum):
 class GBPConflictPolicy(str, enum.Enum):
     MANUAL_REVIEW = "MANUAL_REVIEW"
     PREFER_GOOGLE = "PREFER_GOOGLE"
-    PREFER_DAMCO = "PREFER_DAMCO"
+    PREFER_SOCIONAI = "PREFER_SOCIONAI"
 
 
 class GBPStarRating(str, enum.Enum):
@@ -304,7 +304,7 @@ class GoogleBusinessLocation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class GoogleBusinessLocationMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a Google Business Location to a DAMCO Business and optional Branch Location."""
+    """Maps a Google Business Location to a SocionAI Business and optional Branch Location."""
 
     __tablename__ = "google_business_location_mappings"
     __table_args__ = (
@@ -426,7 +426,7 @@ class GoogleBusinessReview(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class GoogleBusinessPost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """GBP Local Post supporting draft, DAMCO Celery scheduling, and live v4 publishing."""
+    """GBP Local Post supporting draft, SocionAI Celery scheduling, and live v4 publishing."""
 
     __tablename__ = "google_business_posts"
     __table_args__ = (

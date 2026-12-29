@@ -127,17 +127,17 @@ Expo SDK 58 + Expo Router + NativeWind:
 
 ---
 
-## 6. Reusable `@damco/ui` Components (`packages/ui/src/`)
+## 6. Reusable `@socion/ui` Components (`packages/ui/src/`)
 
 | Component / Hook | Purpose |
 | :--- | :--- |
 | `AppShell` | Grouped desktop sidebar with `lucide-react` icons, `Ctrl+K` command palette, sticky acrylic header, mobile bottom nav rail |
 | `ThemeToggle` | Single `Light Mode` / `Dark Mode` toggle button synced across `localStorage` and `socionai-theme` cookie |
 | `UserMenu` | Account avatar dropdown with email, role/status badge, workspace quick links, and Sign Out |
-| `BrandLogo` | Automatic DAMCO primary (`logo.png`) / knockout white (`damco-logo-white.png`) switcher |
+| `BrandLogo` | Automatic SocionAI primary (`logo.png`) / knockout white (`socionai-logo-white.png`) switcher |
 | `DataTable`, `Pagination`, `PageSizeSelector`, `TableToolbar` | `40px` touch-target pagination (`10`/`20`/`50`/`100`), sorting, empty/error/skeleton states |
 | `LoadingStates` (`PageLoader`, `TableSkeleton`, `SkeletonLoader`, `LoadingSpinner`, `EmptyState`, `ErrorState`) | Unified loading & state surfaces |
-| `ConfirmDialog`, `FormPrimitives`, `FilterControls`, `LazyMedia`, `PulseCard`, `StatusBadge`, `EnvironmentBanner`, `AnalyticsCharts` | Accessible Radix/Tailwind primitives enforcing DAMCO solid-fill palette |
+| `ConfirmDialog`, `FormPrimitives`, `FilterControls`, `LazyMedia`, `PulseCard`, `StatusBadge`, `EnvironmentBanner`, `AnalyticsCharts` | Accessible Radix/Tailwind primitives enforcing SocionAI solid-fill palette |
 
 ---
 
@@ -149,5 +149,5 @@ Expo SDK 58 + Expo Router + NativeWind:
 
 ## 5. Progressive Web App (PWA) Support
 
-- **Web Admin (`:3000`) & Web Customer (`:3001`):** Serve `/manifest.webmanifest` (`display: "standalone"`, `theme_color: "#E32200"`) and `/sw.js` (static shell caching for `/icon.svg`, `/branding/logo.png`, `/branding/damco-logo-white.png` while bypassing `/api/`). Registered via `PwaRegistrar` in `@damco/ui`.
+- **Web Admin (`:3000`) & Web Customer (`:3001`):** Serve `/manifest.webmanifest` (`display: "standalone"`, `theme_color: "#E32200"`) and `/sw.js` (static shell caching for `/icon.svg`, `/branding/logo.png`, `/branding/socionai-logo-white.png` while bypassing `/api/`). Registered via `PwaRegistrar` in `@socion/ui`.
 - **Mobile App (`apps/mobile`):** Configured in `app.config.ts` (`web.display: "standalone"`, `web.shortName: "SocionAI"`, `web.themeColor: "#E32200"`).

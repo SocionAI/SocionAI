@@ -10,7 +10,7 @@
 
 ## 2. Verification & Operational Eligibility Flags
 
-DAMCO inspects Google's `metadata` and verification state to compute explicit safety flags:
+SocionAI inspects Google's `metadata` and verification state to compute explicit safety flags:
 - `is_verified`, `verification_status`, `voice_of_merchant_state`, `is_suspended`, `is_duplicate`.
 - Write eligibility booleans (`can_modify_info`, `can_reply_reviews`, `can_publish_posts`) are only `true` when `is_verified=true` and `is_suspended=false`.
 
@@ -18,8 +18,8 @@ DAMCO inspects Google's `metadata` and verification state to compute explicit sa
 
 ```text
 Organization (RLS Boundary)
- └── DAMCO Business
-      └── Optional DAMCO BusinessLocation (Branch)
+ └── SocionAI Business
+      └── Optional SocionAI BusinessLocation (Branch)
            ▲
            │ GoogleBusinessLocationMapping (1 active mapping per GBP Location)
            │  + linked BusinessIntegrationMapping (Prompt 17)

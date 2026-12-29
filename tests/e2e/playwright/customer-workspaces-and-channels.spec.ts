@@ -41,7 +41,7 @@ test.describe("Customer Portal — Complete Coverage of Workspaces & All 9 Chann
     page,
   }) => {
     const errors = attachRuntimeErrorGuard(page);
-    const email = `cust-channels-${Date.now()}@damco.example.com`;
+    const email = `cust-channels-${Date.now()}@socionai.example.com`;
 
     await test.step("1. Register a new Customer Portal account (http://localhost:3001) and land on Dashboard", async () => {
       await registerCustomerPortalAccount(page, {

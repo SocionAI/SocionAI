@@ -124,7 +124,7 @@ from app.modules.integrations.whatsapp.validators import (
     validate_whatsapp_media_constraints,
 )
 
-logger = get_logger("damco.integrations.whatsapp.service")
+logger = get_logger("socionai.integrations.whatsapp.service")
 
 
 def _get_whatsapp_adapter(*, force_mock: bool = False) -> WhatsAppBusinessAdapter:

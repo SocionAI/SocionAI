@@ -169,7 +169,7 @@ class XAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class XBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Maps a connected X account to a DAMCO Business or optional BusinessLocation branch."""
+    """Maps a connected X account to a SocionAI Business or optional BusinessLocation branch."""
 
     __tablename__ = "x_business_mappings"
     __table_args__ = (

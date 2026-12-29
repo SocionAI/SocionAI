@@ -101,7 +101,7 @@ def test_log_and_payload_secret_redaction() -> None:
 async def test_session_revocation_blocks_existing_jwt() -> None:
     user = User(
         id=uuid.uuid4(),
-        email="sec@damco.example.com",
+        email="sec@socionai.example.com",
         password_hash="$argon2id$dummy",
         full_name="Sec Target",
         is_active=True,
@@ -125,7 +125,7 @@ async def test_session_revocation_blocks_existing_jwt() -> None:
 async def test_account_lockout_blocks_login_when_locked() -> None:
     user = User(
         id=uuid.uuid4(),
-        email="locked@damco.example.com",
+        email="locked@socionai.example.com",
         password_hash="$argon2id$dummy",
         full_name="Locked User",
         is_active=True,
@@ -136,7 +136,7 @@ async def test_account_lockout_blocks_login_when_locked() -> None:
     db.execute.return_value = create_mock_result(scalar=user)
 
     with pytest.raises(BasePlatformException) as exc:
-        await authenticate_user(db, UserLoginDTO(email="locked@damco.example.com", password="pw"))
+        await authenticate_user(db, UserLoginDTO(email="locked@socionai.example.com", password="pw"))
     assert exc.value.code == "ACCOUNT_LOCKED"
     assert exc.value.status_code == 423
 
@@ -223,7 +223,7 @@ async def test_apm_and_centralized_log_filtering_and_export() -> None:
 
 @pytest.mark.asyncio
 async def test_incident_lifecycle_and_deduplication() -> None:
-    actor = create_mock_user(email="ops@damco.example.com")
+    actor = create_mock_user(email="ops@socionai.example.com")
     actor.is_platform_admin = True
     actor.platform_role = PlatformAdminRole.OPS_ADMIN.value
 
@@ -316,7 +316,7 @@ async def test_alert_deduplication_prevents_notification_storm() -> None:
 
 @pytest.mark.asyncio
 async def test_background_job_allowlist_retry_and_cancel() -> None:
-    actor = create_mock_user(email="ops@damco.example.com")
+    actor = create_mock_user(email="ops@socionai.example.com")
     actor.is_platform_admin = True
     record_job_event(
         task_id="task-unsafe-1",
@@ -412,7 +412,7 @@ async def test_support_internal_note_isolation_and_sla_honesty() -> None:
 
 @pytest.mark.asyncio
 async def test_backup_validation_and_restore_safeguards() -> None:
-    actor = create_mock_user(email="ops@damco.example.com")
+    actor = create_mock_user(email="ops@socionai.example.com")
     actor.is_platform_admin = True
 
     bad_backup = PlatformBackupRecord(
@@ -474,7 +474,7 @@ async def test_backup_validation_and_restore_safeguards() -> None:
 
 @pytest.mark.asyncio
 async def test_operational_config_rejects_secrets_and_status_page_sanitized() -> None:
-    actor = create_mock_user(email="ops@damco.example.com")
+    actor = create_mock_user(email="ops@socionai.example.com")
     actor.is_platform_admin = True
     db = create_mock_db_session()
 

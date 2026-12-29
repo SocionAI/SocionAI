@@ -127,7 +127,7 @@ def create_mock_subscription(
 def create_mock_billing_profile(
     organization_id: uuid.UUID,
     profile_id: uuid.UUID | None = None,
-    legal_name: str = "Damco Customer Corp",
+    legal_name: str = "SocionAI Customer Corp",
     billing_email: str = "billing@customer.local",
     currency: str = "USD",
 ) -> BillingProfile:

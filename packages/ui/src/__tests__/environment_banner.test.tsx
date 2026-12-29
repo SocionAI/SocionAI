@@ -151,7 +151,7 @@ describe("EnvironmentBanner", () => {
           data: {
             environment: "qa",
             environment_tier: "QA",
-            app_name: "DAMCO Enterprise Platform",
+            app_name: "SocionAI Enterprise Platform",
             app_version: "1.31.5",
             commit_sha: "abc1234567890",
             release_channel: "qa",
@@ -192,7 +192,7 @@ describe("EnvironmentBanner", () => {
           data: {
             environment: "production",
             environment_tier: "PROD",
-            app_name: "DAMCO Enterprise Platform",
+            app_name: "SocionAI Enterprise Platform",
             app_version: "2.0.0",
             commit_sha: "prodsha999",
             release_channel: "stable",

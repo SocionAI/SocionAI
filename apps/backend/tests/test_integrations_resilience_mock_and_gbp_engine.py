@@ -28,13 +28,13 @@ from app.modules.integrations.gbp.models import (
     GoogleBusinessLocation,
 )
 from app.modules.integrations.gbp.sync_engine import (
-    apply_import_to_damco,
+    apply_import_to_socionai,
     build_google_patch_payload,
     compute_location_diff,
-    damco_hours_to_gbp_regular,
-    damco_special_hours_to_gbp,
-    gbp_regular_to_damco_hours,
-    gbp_special_to_damco_hours,
+    socionai_hours_to_gbp_regular,
+    socionai_special_hours_to_gbp,
+    gbp_regular_to_socionai_hours,
+    gbp_special_to_socionai_hours,
     parse_google_datetime,
     upsert_gbp_account,
     upsert_gbp_location,
@@ -484,12 +484,12 @@ def test_gbp_sync_engine_hours_roundtrip_and_datetime_parsing() -> None:
             is_24_hours=False,
         ),
     ]
-    google_reg = damco_hours_to_gbp_regular(op_rows)
+    google_reg = socionai_hours_to_gbp_regular(op_rows)
     assert len(google_reg["periods"]) == 2
     assert google_reg["periods"][0]["openDay"] == "MONDAY"
     assert google_reg["periods"][1]["closeTime"] == {"hours": 24, "minutes": 0}
 
-    roundtripped = gbp_regular_to_damco_hours(loc_id, google_reg)
+    roundtripped = gbp_regular_to_socionai_hours(loc_id, google_reg)
     assert len(roundtripped) == 2
     assert roundtripped[0].open_time == time(9, 0)
     assert roundtripped[1].is_24_hours is True
@@ -512,10 +512,10 @@ def test_gbp_sync_engine_hours_roundtrip_and_datetime_parsing() -> None:
             close_time=time(14, 0),
         ),
     ]
-    g_sp = damco_special_hours_to_gbp(special_rows)
+    g_sp = socionai_special_hours_to_gbp(special_rows)
     assert len(g_sp["specialHourPeriods"]) == 2
     assert g_sp["specialHourPeriods"][0]["closed"] is True
-    rt_sp = gbp_special_to_damco_hours(loc_id, g_sp)
+    rt_sp = gbp_special_to_socionai_hours(loc_id, g_sp)
     assert len(rt_sp) == 2
     assert rt_sp[1].open_time == time(10, 0)
 
@@ -526,26 +526,26 @@ def test_gbp_compute_diff_and_patch_payload_guards() -> None:
     biz = Business(
         id=uuid.uuid4(),
         organization_id=org_id,
-        name="DAMCO Roasters",
-        slug="damco-roasters",
+        name="SocionAI Roasters",
+        slug="socionai-roasters",
         business_type="CAFE",
         country="US",
         phone="+15550101",
-        website="https://damcoroasters.example.com",
+        website="https://socionairoasters.example.com",
         short_description="Artisan coffee",
     )
-    damco_loc = BusinessLocation(
+    socionai_loc = BusinessLocation(
         id=loc_id,
         business_id=biz.id,
         organization_id=org_id,
-        name="DAMCO Midtown",
+        name="SocionAI Midtown",
         country="US",
         state="NY",
         city="New York",
         postal_code="10001",
         address_line1="100 5th Ave",
         phone="+15550199",
-        website="https://damcoroasters.example.com/midtown/",
+        website="https://socionairoasters.example.com/midtown/",
     )
     gbp_loc = GoogleBusinessLocation(
         id=uuid.uuid4(),
@@ -583,7 +583,7 @@ def test_gbp_compute_diff_and_patch_payload_guards() -> None:
         )
     ]
 
-    items, conflicts = compute_location_diff(gbp_loc, biz, damco_loc, op_rows, [])
+    items, conflicts = compute_location_diff(gbp_loc, biz, socionai_loc, op_rows, [])
     assert conflicts >= 5
     title_item = next(i for i in items if i["field_key"] == "title")
     assert title_item["is_writable_to_google"] is False
@@ -595,7 +595,7 @@ def test_gbp_compute_diff_and_patch_payload_guards() -> None:
             requested_fields=["invalid.readOnlyField"],
             gbp_loc=gbp_loc,
             business=biz,
-            damco_loc=damco_loc,
+            socionai_loc=socionai_loc,
             op_hours=op_rows,
             sp_hours=[],
         )
@@ -607,7 +607,7 @@ def test_gbp_compute_diff_and_patch_payload_guards() -> None:
             requested_fields=["specialHours"],
             gbp_loc=gbp_loc,
             business=biz,
-            damco_loc=damco_loc,
+            socionai_loc=socionai_loc,
             op_hours=[],
             sp_hours=[],
         )
@@ -617,14 +617,14 @@ def test_gbp_compute_diff_and_patch_payload_guards() -> None:
         requested_fields=None,
         gbp_loc=gbp_loc,
         business=biz,
-        damco_loc=damco_loc,
+        socionai_loc=socionai_loc,
         op_hours=op_rows,
         sp_hours=[],
     )
     assert "title" in mask
     assert "phoneNumbers" in mask
     assert "storefrontAddress" in mask
-    assert payload["title"] == "DAMCO Midtown"
+    assert payload["title"] == "SocionAI Midtown"
     assert skipped == []
 
 
@@ -644,7 +644,7 @@ async def test_gbp_apply_import_and_upserts() -> None:
         business_type="RETAIL",
         country="US",
     )
-    damco_loc = BusinessLocation(
+    socionai_loc = BusinessLocation(
         id=loc_id,
         business_id=biz.id,
         organization_id=org_id,
@@ -690,12 +690,12 @@ async def test_gbp_apply_import_and_upserts() -> None:
         },
     )
     db.execute = AsyncMock(return_value=create_mock_result())
-    applied, skipped = await apply_import_to_damco(
+    applied, skipped = await apply_import_to_socionai(
         db,
         requested_fields=None,
         gbp_loc=gbp_loc,
         business=biz,
-        damco_loc=damco_loc,
+        socionai_loc=socionai_loc,
     )
     assert set(applied) == {
         "title",
@@ -707,7 +707,7 @@ async def test_gbp_apply_import_and_upserts() -> None:
         "specialHours",
     }
     assert skipped == []
-    assert damco_loc.city == "San Francisco"
+    assert socionai_loc.city == "San Francisco"
     assert biz.long_description == "Updated from GBP"
 
     # Upsert GBP Account (create then update)
@@ -718,7 +718,7 @@ async def test_gbp_apply_import_and_upserts() -> None:
         connection_id=conn_id,
         raw_account={
             "name": "accounts/111",
-            "accountName": "DAMCO Group",
+            "accountName": "SocionAI Group",
             "type": "LOCATION_GROUP",
         },
     )

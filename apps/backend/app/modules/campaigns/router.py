@@ -159,7 +159,7 @@ async def export_campaign_reports(
     return Response(
         content=content,
         media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="damco-campaigns-report.{ext}"'},
+        headers={"Content-Disposition": f'attachment; filename="socionai-campaigns-report.{ext}"'},
     )
 
 

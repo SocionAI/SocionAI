@@ -101,7 +101,7 @@ export function GoogleBusinessPanel(): React.ReactElement {
           ...item,
           socionai_value:
             item.socionai_value ??
-            (item as unknown as { damco_value?: unknown }).damco_value,
+            (item as unknown as { socionai_value?: unknown }).socionai_value,
         })),
       };
     },

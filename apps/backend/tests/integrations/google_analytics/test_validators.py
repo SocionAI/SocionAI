@@ -112,8 +112,8 @@ def test_realtime_whitelist_and_filter_ordering_validation() -> None:
 
 @pytest.mark.asyncio
 async def test_ssrf_mapping_url_and_admin_mutation_guards() -> None:
-    ok_url = await validate_mapping_website_url("https://damcogrowth.example.com")
-    assert ok_url == "https://damcogrowth.example.com"
+    ok_url = await validate_mapping_website_url("https://socionaigrowth.example.com")
+    assert ok_url == "https://socionaigrowth.example.com"
 
     with pytest.raises(BasePlatformException):
         await validate_mapping_website_url("http://127.0.0.1/admin")

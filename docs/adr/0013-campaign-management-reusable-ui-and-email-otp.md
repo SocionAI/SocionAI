@@ -13,7 +13,7 @@ Enterprise growth teams need centralized omnichannel campaign orchestration unif
 ## Decision
 
 1. **Modular `campaigns` Bounded Context:** Implement `apps/backend/app/modules/campaigns/` backed by 13 PostgreSQL `FORCE ROW LEVEL SECURITY` tables (`20261129_0022`) and `ApprovalTargetType.CAMPAIGN` integration rather than duplicating provider adapters or billing logic.
-2. **Standardized Query & UI Core:** Standardize backend collection pagination/filtering/allowlist sorting in `app/common/pagination.py` (`page_size` options `10`, `20`, `50`, `100`) and shared React/TypeScript primitives (`@damco/ui` hooks/tables/filters/loaders/forms & `@damco/ts-types/src/common.ts`).
+2. **Standardized Query & UI Core:** Standardize backend collection pagination/filtering/allowlist sorting in `app/common/pagination.py` (`page_size` options `10`, `20`, `50`, `100`) and shared React/TypeScript primitives (`@socion/ui` hooks/tables/filters/loaders/forms & `@socion/ts-types/src/common.ts`).
 3. **Dual-Mode Local DEV Mail Capture + Cryptographic OTP:** Provide stdlib-only `app/modules/notifications/dev_mail_server.py` (`:1025` / `:8025`) managed by `enterprise.ps1` alongside Docker `mailpit` in DEV (explicitly disabled in QA/PROD overlays and rejected by PROD startup guards), paired with salted HMAC-SHA256 `EmailOtpChallenge` verification committed prior to raising invalid-attempt exceptions.
 
 ## Consequences

@@ -87,7 +87,7 @@ from app.modules.integrations.resilience import (
 )
 from app.modules.integrations.vault import TokenVaultService
 
-logger = get_logger("damco.integrations.meta.service")
+logger = get_logger("socionai.integrations.meta.service")
 
 META_CANONICAL_KEYS = (ProviderKey.FACEBOOK.value, ProviderKey.INSTAGRAM.value)
 

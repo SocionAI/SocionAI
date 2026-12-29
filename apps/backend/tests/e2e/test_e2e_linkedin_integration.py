@@ -25,7 +25,7 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
     """Validates LinkedIn OAuth, OIDC+Org ACL discovery, mapping, publishing, comments, analytics, webhooks & RLS."""
     test_name = "test_e2e_linkedin_lifecycle_and_rls_isolation"
 
-    admin_email = f"li-admin-{run_id}@damco.example.com"
+    admin_email = f"li-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminLi!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "LinkedIn Platform Admin")
 
@@ -57,19 +57,19 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
         api_client, prefix=f"li_beta.{run_id}", run_id=run_id, test_name=test_name
     )
 
-    # 1. Create DAMCO Business for Tenant A and verify LinkedIn capabilities
+    # 1. Create SocionAI Business for Tenant A and verify LinkedIn capabilities
     biz_resp = api_client.request(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for LinkedIn organization mapping",
+        summary="Create SocionAI Business for LinkedIn organization mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
         json_body={
             "organization_id": org_a,
-            "name": f"DAMCO LinkedIn Enterprise {run_id}",
-            "email": f"li-studio.{run_id}@damco.example.com",
+            "name": f"SocionAI LinkedIn Enterprise {run_id}",
+            "email": f"li-studio.{run_id}@socionai.example.com",
             "phone": "+1-512-555-0195",
             "country": "US",
             "timezone": "America/Chicago",
@@ -144,7 +144,7 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
         "POST",
         "/api/v1/integrations/linkedin/mappings",
         test_name=test_name,
-        summary="Map LinkedIn Organization Page to DAMCO Business",
+        summary="Map LinkedIn Organization Page to SocionAI Business",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -156,7 +156,7 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
     )
     assert map_resp.status_code == 201
 
-    # 4. Presign media + Publish immediate & DAMCO scheduled LinkedIn posts
+    # 4. Presign media + Publish immediate & SocionAI scheduled LinkedIn posts
     presign_resp = api_client.request(
         "POST",
         "/api/v1/integrations/linkedin/media/presign-upload",
@@ -165,7 +165,7 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
         token=token_a,
         org_id=org_a,
         json_body={
-            "filename": "damco-benchmark.pdf",
+            "filename": "socionai-benchmark.pdf",
             "mime_type": "application/pdf",
             "media_kind": "DOCUMENT",
             "file_size_bytes": 1_250_000,
@@ -186,8 +186,8 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
             "target_type": "ORGANIZATION",
             "linkedin_organization_db_id": li_org_db_id,
             "content_format": "ARTICLE",
-            "commentary": f"DAMCO LinkedIn Enterprise Launch {run_id}",
-            "article_url": "https://www.damcogroup.example.com/insights",
+            "commentary": f"SocionAI LinkedIn Enterprise Launch {run_id}",
+            "article_url": "https://www.socionai.example.com/insights",
             "article_title": "AI Marketing Benchmark",
             "publish_now": True,
         },
@@ -217,12 +217,12 @@ async def test_e2e_linkedin_lifecycle_and_rls_isolation(
     )
     assert bad_sched.status_code == 422
 
-    # Save DAMCO Celery scheduled post cleanly
+    # Save SocionAI Celery scheduled post cleanly
     sched_resp = api_client.request(
         "POST",
         "/api/v1/integrations/linkedin/posts",
         test_name=test_name,
-        summary="Schedule LinkedIn post inside DAMCO Celery queue",
+        summary="Schedule LinkedIn post inside SocionAI Celery queue",
         token=token_a,
         org_id=org_a,
         json_body={

@@ -60,8 +60,8 @@ def _mock_x_account(org_id: uuid.UUID, conn_id: uuid.UUID) -> XAccount:
         organization_id=org_id,
         connection_id=conn_id,
         x_user_id="178000123456",
-        username="damco_hq",
-        name="DAMCO HQ",
+        username="socionai_hq",
+        name="SocionAI HQ",
         verified=True,
         verified_type="business",
         is_premium=True,
@@ -297,7 +297,7 @@ async def test_update_published_x_post_rejected_and_search_monitor_budget_enforc
         organization_id=org.id,
         x_account_db_id=acct.id,
         label="Spent Monitor",
-        query_string="damco",
+        query_string="socionai",
         daily_read_budget=25,
         reads_consumed_today=25,
         budget_reset_date=today_str,
@@ -317,7 +317,7 @@ async def test_update_published_x_post_rejected_and_search_monitor_budget_enforc
 def test_x_router_crc_webhook_endpoint_returns_sha256_token() -> None:
     """Validates GET /api/v1/integrations/x/webhooks?crc_token=... returns exact response_token."""
     client = TestClient(app)
-    resp = client.get("/api/v1/integrations/x/webhooks?crc_token=damco_crc_test")
+    resp = client.get("/api/v1/integrations/x/webhooks?crc_token=socionai_crc_test")
     assert resp.status_code == 200
     body = resp.json()
     assert body["response_token"].startswith("sha256=")

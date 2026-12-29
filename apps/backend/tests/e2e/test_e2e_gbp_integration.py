@@ -23,7 +23,7 @@ def _register_and_subscribe_org_owner(
     run_id: str,
     test_name: str,
 ) -> tuple[str, str]:
-    email = f"gbp.{prefix}.{run_id}@damco.example.com"
+    email = f"gbp.{prefix}.{run_id}@socionai.example.com"
     password = f"GbpStrongPass!{run_id}"
     reg = api_client.request(
         "POST",
@@ -69,7 +69,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
     run_id: str,
 ) -> None:
     test_name = "test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation"
-    admin_email = f"gbp-admin-{run_id}@damco.example.com"
+    admin_email = f"gbp-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminGbp!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "GBP Platform Admin")
 
@@ -107,7 +107,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
         "POST",
         "/api/v1/businesses",
         test_name=test_name,
-        summary="Create DAMCO Business for GBP mapping",
+        summary="Create SocionAI Business for GBP mapping",
         token=token_a,
         org_id=org_a,
         idempotency_key=str(uuid.uuid4()),
@@ -126,7 +126,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
         "POST",
         f"/api/v1/businesses/{biz_id}/locations",
         test_name=test_name,
-        summary="Create DAMCO Branch Location for GBP mapping",
+        summary="Create SocionAI Branch Location for GBP mapping",
         token=token_a,
         org_id=org_a,
         json_body={
@@ -193,12 +193,12 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
     verified_gbp = next(loc for loc in gbp_locations if loc["is_verified"])
     verified_gbp_id = verified_gbp["id"]
 
-    # 3. Map Verified GBP Location to DAMCO Business + Branch
+    # 3. Map Verified GBP Location to SocionAI Business + Branch
     map_resp = api_client.request(
         "POST",
         f"/api/v1/integrations/google-business-profile/locations/{verified_gbp_id}/map",
         test_name=test_name,
-        summary="Map verified GBP location to DAMCO branch",
+        summary="Map verified GBP location to SocionAI branch",
         token=token_a,
         org_id=org_a,
         json_body={"business_id": biz_id, "location_id": branch_id},
@@ -210,7 +210,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
         "GET",
         f"/api/v1/integrations/google-business-profile/locations/{verified_gbp_id}/diff",
         test_name=test_name,
-        summary="Inspect GBP vs DAMCO field diff",
+        summary="Inspect GBP vs SocionAI field diff",
         token=token_a,
         org_id=org_a,
     )
@@ -221,7 +221,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
         "POST",
         f"/api/v1/integrations/google-business-profile/locations/{verified_gbp_id}/sync-info",
         test_name=test_name,
-        summary="Push DAMCO branch fields selectively to GBP",
+        summary="Push SocionAI branch fields selectively to GBP",
         token=token_a,
         org_id=org_a,
         json_body={"mode": "push_to_google", "fields": ["title", "phoneNumbers", "websiteUri"]},
@@ -290,7 +290,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
         "POST",
         "/api/v1/integrations/google-business-profile/posts",
         test_name=test_name,
-        summary="Schedule GBP local post via DAMCO scheduler",
+        summary="Schedule GBP local post via SocionAI scheduler",
         token=token_a,
         org_id=org_a,
         idempotency_key=f"gbp-sched-{run_id}",
@@ -307,7 +307,7 @@ async def test_live_gbp_oauth_discovery_sync_reviews_posts_pubsub_and_isolation(
     assert sched_resp.json()["data"]["status"] == "SCHEDULED"
 
     # 7. Configure Pub/Sub & Ingest Verified Push Event
-    pubsub_topic = f"projects/damco-e2e/topics/gbp-{run_id}"
+    pubsub_topic = f"projects/socionai-e2e/topics/gbp-{run_id}"
     cfg_resp = api_client.request(
         "POST",
         "/api/v1/integrations/google-business-profile/notifications/configure",

@@ -9,7 +9,7 @@ Before switching `ENABLE_SANDBOX_MODE=false` for live Google Business Profile co
 1. **Google Cloud Project & Access Request:**
    - Create or select a Google Cloud Project.
    - Request **Google Business Profile API Basic Access** through Google's official application workflow.
-   - **Important Quota Gate:** Unapproved projects receive a **0 queries per minute (0 QPM)** quota across GBP APIs until approval is granted (~300 QPM post-approval). DAMCO maps 0-QPM `RESOURCE_EXHAUSTED` responses directly to `QUOTA_EXCEEDED_0_QPM` (`HTTP 429`).
+   - **Important Quota Gate:** Unapproved projects receive a **0 queries per minute (0 QPM)** quota across GBP APIs until approval is granted (~300 QPM post-approval). SocionAI maps 0-QPM `RESOURCE_EXHAUSTED` responses directly to `QUOTA_EXCEEDED_0_QPM` (`HTTP 429`).
 2. **Required Google Cloud APIs to Enable:**
    - My Business Account Management API (`mybusinessaccountmanagement.googleapis.com`)
    - My Business Business Information API (`mybusinessbusinessinformation.googleapis.com`)

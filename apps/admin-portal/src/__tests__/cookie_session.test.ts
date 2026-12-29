@@ -9,10 +9,10 @@ browserSessionContract({
 });
 
 describe("legacy session storage key fallback", () => {
-  it("migrates the organization preference from damco_admin_session", async () => {
+  it("migrates the organization preference from socionai_admin_session", async () => {
     window.localStorage.clear();
     window.localStorage.setItem(
-      "damco_admin_session",
+      "socionai_admin_session",
       JSON.stringify({ activeOrgId: "org-b" }),
     );
     vi.stubGlobal(
@@ -57,7 +57,7 @@ describe("legacy session storage key fallback", () => {
     expect(window.localStorage.getItem("socionai_admin_session")).toBe(
       JSON.stringify({ activeOrgId: "org-b" }),
     );
-    expect(window.localStorage.getItem("damco_admin_session")).toBeNull();
+    expect(window.localStorage.getItem("socionai_admin_session")).toBeNull();
     vi.unstubAllGlobals();
     useAdminSessionStore.getState().clearSession();
     window.localStorage.clear();

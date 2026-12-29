@@ -46,8 +46,8 @@ def test_get_and_update_billing_profile(client: TestClient) -> None:
     ]
 
     update_payload = {
-        "legal_name": "Damco Global Enterprise LLC",
-        "billing_email": "finance@damco.com",
+        "legal_name": "SocionAI Global Enterprise LLC",
+        "billing_email": "finance@socionai.com",
         "tax_id": "US-EIN-987654321",
         "currency": "USD",
         "address": {
@@ -72,8 +72,8 @@ def test_get_and_update_billing_profile(client: TestClient) -> None:
 
     assert res_get.status_code == 200
     assert res_patch.status_code == 200
-    assert profile.legal_name == "Damco Global Enterprise LLC"
-    assert profile.billing_email == "finance@damco.com"
+    assert profile.legal_name == "SocionAI Global Enterprise LLC"
+    assert profile.billing_email == "finance@socionai.com"
     assert mock_db.commit.called
 
 

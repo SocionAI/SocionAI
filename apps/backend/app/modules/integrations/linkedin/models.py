@@ -182,7 +182,7 @@ class LinkedInOrganization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class LinkedInBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Explicit mapping between DAMCO Business/Branch and a LinkedIn Organization or Member Profile."""
+    """Explicit mapping between SocionAI Business/Branch and a LinkedIn Organization or Member Profile."""
 
     __tablename__ = "linkedin_business_mappings"
     __table_args__ = (Index("ix_li_mappings_org_created", "organization_id", desc("created_at")),)
@@ -246,7 +246,7 @@ class LinkedInBusinessMapping(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class LinkedInPost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Unified LinkedIn post & DAMCO Celery scheduled post record (/rest/posts)."""
+    """Unified LinkedIn post & SocionAI Celery scheduled post record (/rest/posts)."""
 
     __tablename__ = "linkedin_posts"
     __table_args__ = (

@@ -8,7 +8,7 @@
 
 | ID | Topic | Approved Decision | Status | Impact |
 |---|---|---|---|---|
-| `DEC-001` | **Canonical Commercial Brand Name** | **SocionAI** (`socionai.com`, `partner.socionai.com`, `admin.socionai.com`); remove `"DAMCO"` and `"SocionAI"` from customer-facing UIs. | **Approved** | Eliminates 3-way naming confusion (`SocionAI` / `SocionAI` / `DAMCO`). |
+| `DEC-001` | **Canonical Commercial Brand Name** | **SocionAI** (`socionai.com`, `partner.socionai.com`, `admin.socionai.com`); remove `"SocionAI"` and `"SocionAI"` from customer-facing UIs. | **Approved** | Eliminates 3-way naming confusion (`SocionAI` / `SocionAI` / `SocionAI`). |
 | `DEC-002` | **Legal Entity, Address & Support Emails** | Use live `socionai.com` emails (`support@socionai.com`, etc.) + registered company details before Stripe Checkout / PROD launch. | **Approved (Values Pending Stage 3)** | Unblocks `PAY-001` & `/contact`, `/privacy`, `/terms`. |
 | `DEC-003` | **Refund & Cancellation Policy Terms** | Non-refundable after billing cycle starts (cancel anytime to stop renewal), with 7-day grace/pro-rata exception for annual plans. | **Approved** | Unblocks `PAY-003` & payment gateway review. |
 | `DEC-004` | **Pricing Tiers & AI Token Units** | Publish 3–4 transparent tiers + Enterprise "Contact Sales" on `/pricing` backed by `/api/v1/plans`. | **Approved (Values Pending Stage 3)** | Unblocks `CUS-PUB-003` & `PAR-PUB-003`. |

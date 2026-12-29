@@ -42,7 +42,7 @@ def test_campaigns_objectives_capabilities_and_utm_builder() -> None:
     url = camp_service._build_validated_utm_url(
         CampaignUtmCreateDTO(
             label="LinkedIn Launch",
-            base_url="https://damco.example.com/pricing?tier=pro",
+            base_url="https://socionai.example.com/pricing?tier=pro",
             utm_source="linkedin",
             utm_medium="paid_social",
             utm_campaign="q4_launch",
@@ -101,7 +101,7 @@ async def test_campaign_budget_threshold_alerts_and_deduplication(
 
     notify_mock = AsyncMock()
     monkeypatch.setattr("app.modules.campaigns.service.emit_publishing_notification", notify_mock)
-    db.execute = AsyncMock(return_value=create_mock_result(scalar="owner@damco.com"))
+    db.execute = AsyncMock(return_value=create_mock_result(scalar="owner@socionai.com"))
 
     emitted_80 = await camp_service._emit_budget_threshold_alerts(db, campaign=camp, budget=budget)
     assert emitted_80 is True
@@ -109,7 +109,7 @@ async def test_campaign_budget_threshold_alerts_and_deduplication(
     assert budget.alert_100_triggered_at is None
     assert notify_mock.await_count == 1
     assert notify_mock.call_args.kwargs["notification_type"] == "CAMPAIGN_BUDGET_THRESHOLD"
-    assert notify_mock.call_args.kwargs["recipient_email"] == "owner@damco.com"
+    assert notify_mock.call_args.kwargs["recipient_email"] == "owner@socionai.com"
 
     # Re-running at 85% must NOT duplicate the 80% alert
     emitted_dup = await camp_service._emit_budget_threshold_alerts(db, campaign=camp, budget=budget)
@@ -144,7 +144,7 @@ async def test_campaigns_router_auth_rbac_pagination_and_exports(
         ]:
             assert (await anon.get(path)).status_code == 401
 
-    viewer = create_mock_user(email="viewer.camp@damco.com")
+    viewer = create_mock_user(email="viewer.camp@socionai.com")
     viewer.is_platform_admin = False
     org = create_mock_organization()
     db = create_mock_db_session()
@@ -171,7 +171,7 @@ async def test_campaigns_router_auth_rbac_pagination_and_exports(
                 await viewer_client.get("/api/v1/campaigns/analytics/export")
             ).status_code == 403
 
-    owner = create_mock_user(email="owner.camp@damco.com")
+    owner = create_mock_user(email="owner.camp@socionai.com")
     owner.is_platform_admin = False
     monkeypatch.setattr(
         camp_service,
@@ -265,8 +265,8 @@ async def test_campaigns_router_auth_rbac_pagination_and_exports(
 
             csv_exp = await client.get("/api/v1/campaigns/analytics/export?export_format=csv")
             assert csv_exp.status_code == 200
-            assert "damco-campaigns-report.csv" in csv_exp.headers["content-disposition"]
+            assert "socionai-campaigns-report.csv" in csv_exp.headers["content-disposition"]
 
             json_exp = await client.get("/api/v1/campaigns/analytics/export?export_format=json")
             assert json_exp.status_code == 200
-            assert "damco-campaigns-report.json" in json_exp.headers["content-disposition"]
+            assert "socionai-campaigns-report.json" in json_exp.headers["content-disposition"]

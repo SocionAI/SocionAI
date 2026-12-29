@@ -1,6 +1,6 @@
 # Gap Analysis Note: Social_Media_Tool (SocionAI) vs. Global Business Suite
 
-**Reference Repo:** `https://github.com/priyer-damco/global-business-suite.git` (commit `f540bb4`)  
+**Reference Repo:** `https://github.com/priyer-socionai/global-business-suite.git` (commit `f540bb4`)  
 **Workspace:** `Social_Media_Tool` (`SocionAI`)  
 **Date:** 2026-12-25
 

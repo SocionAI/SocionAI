@@ -15,8 +15,8 @@
 
 ## 3. Refresh Token Missing or Revoked (`REAUTHORIZATION_REQUIRED`)
 
-- **Cause:** Google omitted a `refresh_token` on repeat consent or the user revoked DAMCO access in Google Account Security settings (`invalid_grant`).
-- **Resolution:** DAMCO transitions `IntegrationConnection.status` to `REAUTHORIZATION_REQUIRED`; trigger a fresh `/oauth/authorize` flow.
+- **Cause:** Google omitted a `refresh_token` on repeat consent or the user revoked SocionAI access in Google Account Security settings (`invalid_grant`).
+- **Resolution:** SocionAI transitions `IntegrationConnection.status` to `REAUTHORIZATION_REQUIRED`; trigger a fresh `/oauth/authorize` flow.
 
 ## 4. Network Interruptions During Chunked Upload
 

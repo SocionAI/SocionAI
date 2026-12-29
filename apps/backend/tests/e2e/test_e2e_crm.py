@@ -23,7 +23,7 @@ def _register_and_subscribe_org(
         test_name=test_name,
         summary=f"Register {prefix} user for CRM E2E",
         json_body={
-            "email": f"crm.{prefix}.{run_id}@damco.example.com",
+            "email": f"crm.{prefix}.{run_id}@socionai.example.com",
             "password": f"CrmStrongPass!{run_id}",
             "full_name": f"CRM {prefix.title()} Owner",
             "organization_name": f"CRM Org {prefix.title()} {run_id}",
@@ -174,7 +174,7 @@ async def test_crm_lifecycle_pipeline_and_tenant_isolation_e2e(
     assert analytics_resp.status_code == 200, analytics_resp.text
     assert analytics_resp.json()["data"]["total_contacts"] >= 1
 
-    admin_email = f"crm-admin-{run_id}@damco.example.com"
+    admin_email = f"crm-admin-{run_id}@socionai.example.com"
     admin_pw = f"CrmAdminPass!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "CRM Platform Admin")
     login_admin = api_client.request(

@@ -263,7 +263,7 @@ class WhatsAppBusinessAdapter(IntegrationProviderAdapterPort):
                 "wabas": [
                     {
                         "waba_id": waba_id,
-                        "name": "DAMCO Official WhatsApp Support",
+                        "name": "SocionAI Official WhatsApp Support",
                         "business_id_meta": f"meta_biz_{sfx}",
                         "currency": "USD",
                         "timezone_id": "America/New_York",
@@ -275,7 +275,7 @@ class WhatsAppBusinessAdapter(IntegrationProviderAdapterPort):
                             {
                                 "phone_number_id": phone_id,
                                 "display_phone_number": "+15550199001",
-                                "verified_name": "DAMCO Customer Support",
+                                "verified_name": "SocionAI Customer Support",
                                 "name_status": "APPROVED",
                                 "quality_rating": quality,
                                 "code_verification_status": "VERIFIED",
@@ -283,10 +283,10 @@ class WhatsAppBusinessAdapter(IntegrationProviderAdapterPort):
                                 "throughput_level": "STANDARD",
                                 "throughput_mps": 80,
                                 "business_profile": {
-                                    "about": "DAMCO Enterprise Support & Orders",
+                                    "about": "SocionAI Enterprise Support & Orders",
                                     "vertical": "RETAIL",
-                                    "email": "support@damco.example.com",
-                                    "websites": ["https://damco.example.com"],
+                                    "email": "support@socionai.example.com",
+                                    "websites": ["https://socionai.example.com"],
                                 },
                             }
                         ],

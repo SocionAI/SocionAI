@@ -67,7 +67,7 @@ async def test_end_to_end_approval_lifecycle_and_publish_gate_enforcement(
 ) -> None:
     test_name = "test_end_to_end_approval_lifecycle_and_publish_gate_enforcement"
 
-    admin_email = f"appr-admin-{run_id}@damco.example.com"
+    admin_email = f"appr-admin-{run_id}@socionai.example.com"
     admin_pw = f"AdminAppr!{run_id}"
     await _ensure_platform_admin_account(admin_email, admin_pw, "Approvals Platform Admin")
     admin_login = api_client.request(
@@ -90,16 +90,16 @@ async def test_end_to_end_approval_lifecycle_and_publish_gate_enforcement(
 
     token, org_id, owner_id = _register_and_subscribe(
         api_client,
-        email=f"appr_owner_{run_id}@damco-e2e.example.com",
-        password="DamcoStrongPassword#2026!",
+        email=f"appr_owner_{run_id}@socionai-e2e.example.com",
+        password="SocionAIStrongPassword#2026!",
         full_name="Approval Owner",
         org_name=f"Approval E2E Studio {run_id}",
         test_name=test_name,
     )
     other_token, other_org_id, _ = _register_and_subscribe(
         api_client,
-        email=f"appr_outsider_{run_id}@damco-e2e.example.com",
-        password="DamcoStrongPassword#2026!",
+        email=f"appr_outsider_{run_id}@socionai-e2e.example.com",
+        password="SocionAIStrongPassword#2026!",
         full_name="Cross Tenant Outsider",
         org_name=f"Outsider Org {run_id}",
         test_name=test_name,

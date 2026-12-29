@@ -6,7 +6,7 @@ plans, coupons, taxonomy, and integration catalog) to seed rich, realistic, stri
 non-production demo entities across EVERY platform domain so all portals and dashboards
 render complete interactive workflows immediately after login:
 
-  - Subscriptions, Entitlements & Invoices (DAMCO Demo Retail Group + Partner Agency)
+  - Subscriptions, Entitlements & Invoices (SocionAI Demo Retail Group + Partner Agency)
   - Tenancy Teams & Approved Agency-Client Delegation
   - Businesses, Multi-Location Branches, Operating Hours, Brand Kit & Catalogue Items
   - Connected Omnichannel Accounts across ALL 10 Providers in Sandbox Mode
@@ -120,7 +120,7 @@ async def _seed_subscriptions_and_teams(
     summary: dict[str, Any],
 ) -> None:
     for tok, oid, plan_code, coupon, key in [
-        (owner_tok, retail_org_id, "STARTER_MONTHLY", "DAMCO25", "retail_sub"),
+        (owner_tok, retail_org_id, "STARTER_MONTHLY", "SOCIONAI25", "retail_sub"),
         (agency_tok, agency_org_id, "AGENCY_MONTHLY", None, "agency_sub"),
     ]:
         cur = await _api(
@@ -1234,7 +1234,7 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
         )
     ).get("data", [])
     wf_id = next(
-        (w["id"] for w in wfs if w["name"] == "DAMCO Brand & Compliance Gate"), None
+        (w["id"] for w in wfs if w["name"] == "SocionAI Brand & Compliance Gate"), None
     )
     if not wf_id:
         wf_res = await _api(
@@ -1244,7 +1244,7 @@ async def _seed_ai_approvals_publishing_inbox_campaigns_ops(
             token=owner_tok,
             org_id=retail_org_id,
             json_body={
-                "name": "DAMCO Brand & Compliance Gate",
+                "name": "SocionAI Brand & Compliance Gate",
                 "business_id": biz_id,
                 "applicable_content_types": ["*"],
                 "applicable_platforms": ["*"],

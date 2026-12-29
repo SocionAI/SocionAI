@@ -58,7 +58,7 @@ def _mock_quota_result(units: int = 0, uploads: int = 0) -> MagicMock:
 
 def _owner_ctx() -> tuple[TenantContext, object]:
     org = create_mock_organization(name="YouTube Enterprise Org")
-    user = create_mock_user(email="yt_owner@damco.example.com")
+    user = create_mock_user(email="yt_owner@socionai.example.com")
     ctx = TenantContext(user=user, organization=org, membership=None, role="OWNER")
     return ctx, org
 
@@ -74,12 +74,12 @@ def _mock_channel_and_conn(
         connection_id=conn.id,
         external_account_id=uuid.uuid4(),
         google_account_sub="google_sub_1234",
-        google_email="studio@damco.example.com",
-        google_name="DAMCO Studio Admin",
-        channel_id="UCdamco_1234",
-        title="DAMCO Growth Studio",
-        custom_url="@DAMCOGrowth",
-        uploads_playlist_id="UUdamco_1234",
+        google_email="studio@socionai.example.com",
+        google_name="SocionAI Studio Admin",
+        channel_id="UCsocionai_1234",
+        title="SocionAI Growth Studio",
+        custom_url="@SOCIONAIGrowth",
+        uploads_playlist_id="UUsocionai_1234",
         granted_scopes_json=[
             "https://www.googleapis.com/auth/youtube.readonly",
             "https://www.googleapis.com/auth/youtube.upload",
@@ -356,12 +356,12 @@ def test_youtube_router_websub_challenge_and_unsupported_422_endpoints() -> None
             "/api/v1/integrations/webhooks/youtube",
             params={
                 "hub.mode": "subscribe",
-                "hub.topic": "https://www.youtube.com/xml/feeds/videos.xml?channel_id=UCdamco_123",
-                "hub.challenge": "damco_websub_token_999",
+                "hub.topic": "https://www.youtube.com/xml/feeds/videos.xml?channel_id=UCsocionai_123",
+                "hub.challenge": "socionai_websub_token_999",
             },
         )
         assert challenge.status_code == 200
-        assert challenge.text == "damco_websub_token_999"
+        assert challenge.text == "socionai_websub_token_999"
 
         for path, method in (
             ("/api/v1/integrations/youtube/unsupported/live-streams", "POST"),

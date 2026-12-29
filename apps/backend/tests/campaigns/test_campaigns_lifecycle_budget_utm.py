@@ -104,7 +104,7 @@ def test_campaign_dto_and_utm_builder_reject_unsafe_urls() -> None:
     clean_url = camp_service._build_validated_utm_url(
         CampaignUtmCreateDTO(
             label="LinkedIn Hero CTA",
-            base_url="https://damco.example.com/offer?ref=hero",
+            base_url="https://socionai.example.com/offer?ref=hero",
             utm_source="linkedin",
             utm_medium="organic_social",
             utm_campaign="spring_2026",

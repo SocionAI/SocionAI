@@ -53,7 +53,7 @@ def test_build_linkedin_autopilot_graph_with_and_without_approval() -> None:
         LinkedInAutopilotPresetRequest(
             business_id=biz_id,
             destination_ref_id=dest_id,
-            destination_label="DAMCO Official",
+            destination_label="SocionAI Official",
             require_approval=True,
         )
     )
@@ -64,7 +64,7 @@ def test_build_linkedin_autopilot_graph_with_and_without_approval() -> None:
         LinkedInAutopilotPresetRequest(
             business_id=biz_id,
             destination_ref_id=dest_id,
-            destination_label="DAMCO Official",
+            destination_label="SocionAI Official",
             require_approval=False,
         )
     )
@@ -87,7 +87,7 @@ def test_step_output_chaining_validation_and_resolution() -> None:
             {
                 "provider_key": "linkedin",
                 "external_account_ref_id": str(dest_id),
-                "destination_label": "DAMCO Official",
+                "destination_label": "SocionAI Official",
                 "target_type": "ORGANIZATION",
             }
         ],

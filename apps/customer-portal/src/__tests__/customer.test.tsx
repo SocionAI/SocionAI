@@ -41,7 +41,7 @@ vi.mock("@socion/ui", async (importOriginal) => {
               connection_id: "conn-1",
               gbp_account_id: "acct-1",
               google_location_name: "locations/gbp-hq-1",
-              title: "DAMCO Midtown Flagship",
+              title: "SocionAI Midtown Flagship",
               primary_phone: "+1-212-555-0140",
               verification_status: "VERIFIED",
               voice_of_merchant_state: "COMPLIANT",
@@ -108,7 +108,7 @@ describe("Customer Portal Session Store & GBP Panel", () => {
     expect(useCustomerSessionStore.getState().organizations).toHaveLength(0);
   });
 
-  it("renders GoogleBusinessPanel with DAMCO command center and verified locations", async () => {
+  it("renders GoogleBusinessPanel with SocionAI command center and verified locations", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useCustomerSessionStore.getState().setSession({
       accessToken: "cust-jwt",
@@ -151,7 +151,7 @@ describe("Customer Portal Session Store & GBP Panel", () => {
     });
 
     expect(container.textContent).toContain("Google Business Profile Command Center");
-    expect(container.textContent).toContain("DAMCO Midtown Flagship");
+    expect(container.textContent).toContain("SocionAI Midtown Flagship");
     expect(container.textContent).toContain("Q&A API was discontinued Nov 3, 2025");
 
     await act(async () => {

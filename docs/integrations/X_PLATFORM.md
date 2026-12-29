@@ -44,7 +44,7 @@
   - Images (`tweet_image`): up to **4** images (`JPEG`, `PNG`, `WebP`, static `GIF`), `<= 5 MB` each.
   - Animated GIF (`tweet_gif`): max **1** GIF, `<= 15 MB` (cannot mix with images or video).
   - Video (`tweet_video`): `MP4` or `MOV`, uploaded in `<= 5 MB` `/append` chunks, polled asynchronously via `GET /2/media/upload?command=STATUS`.
-- **Analytics 30-Day Upstream Constraint:** `public_metrics` persist beyond 30 days, while author-owned `non_public_metrics` and `organic_metrics` (impressions, `url_link_clicks`, `user_profile_clicks`) expire at X after **30 days** — DAMCO persists `x_analytics_snapshots` proactively before expiration.
+- **Analytics 30-Day Upstream Constraint:** `public_metrics` persist beyond 30 days, while author-owned `non_public_metrics` and `organic_metrics` (impressions, `url_link_clicks`, `user_profile_clicks`) expire at X after **30 days** — SocionAI persists `x_analytics_snapshots` proactively before expiration.
 
 ---
 

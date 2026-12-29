@@ -20,7 +20,7 @@ Prompt 36 requires an enterprise-grade Search Engine Optimization (SEO) and Soci
    - Never fabricate search volume, keyword difficulty, ranking position, or backlink data. Classify every observation as `MEASURED`, `ESTIMATED`, or `UNAVAILABLE`, and gate Backlink Analysis behind an extensible `BacklinkProviderPort` (honestly returning `UNAVAILABLE` with admin configuration when no provider is connected).
 
 3. **SSRF-Hardened Controlled Crawler & Heuristic Labeling:**
-   - Enforce `app/core/ssrf.py` (`validate_external_url`) on seed URLs and every redirect hop (`follow_redirects=False`), honor `robots.txt` and `Crawl-delay`, enforce configurable page/depth/rate/size/timeout caps, skip authenticated walls (`401`/`403`/login forms), and label audit scores explicitly as **DAMCO Heuristic Health Scores** (never official Google ranking scores).
+   - Enforce `app/core/ssrf.py` (`validate_external_url`) on seed URLs and every redirect hop (`follow_redirects=False`), honor `robots.txt` and `Crawl-delay`, enforce configurable page/depth/rate/size/timeout caps, skip authenticated walls (`401`/`403`/login forms), and label audit scores explicitly as **SocionAI Heuristic Health Scores** (never official Google ranking scores).
    - Never auto-modify customer DNS records, live CMS pages, external business listings, or social profiles without authorized connectors and explicit approval.
 
 4. **AI Optimization, Automation & BI Reuse:**

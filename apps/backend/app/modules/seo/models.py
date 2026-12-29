@@ -690,7 +690,7 @@ class SeoAuditResult(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     score_disclaimer: Mapped[str] = mapped_column(
         String(300),
-        default="DAMCO Heuristic Site Health Score — not an official Google ranking score.",
+        default="SocionAI Heuristic Site Health Score — not an official Google ranking score.",
         nullable=False,
     )
     overall_score: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

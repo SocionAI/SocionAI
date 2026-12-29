@@ -41,7 +41,7 @@ flowchart TB
     end
 
     subgraph SharedJS["Shared Workspace Packages"]
-        UI["packages/ui (@damco/ui)"]
+        UI["packages/ui (@socion/ui)"]
         TS["packages/ts-types"]
         MC["packages/mobile-core"]
         CFG["packages/config"]
@@ -232,7 +232,7 @@ flowchart TB
 | ID | Module / File | Location | Evidence & Impact | Recommended Fix |
 | :--- | :--- | :--- | :--- | :--- |
 | `ARCH-P3-001` | `apps/backend/app/main.py` | `create_application` (L82–84) | Swagger `/docs`, `/redoc`, `/openapi.json` remain enabled regardless of `ENVIRONMENT == "production"`. | Disable `docs_url`, `redoc_url`, `openapi_url` when `settings.ENVIRONMENT == "production"`. |
-| `ARCH-P3-002` | `apps/backend/app/core/config.py` | `APP_NAME` / `SMTP_FROM_EMAIL` | `config.py` uses `no-reply@socionai.example.com` while `docker-compose.yml` uses `noreply@damco.local` / `SocionAI`. | Standardize branding defaults across `config.py` and `docker-compose.yml`. |
+| `ARCH-P3-002` | `apps/backend/app/core/config.py` | `APP_NAME` / `SMTP_FROM_EMAIL` | `config.py` uses `no-reply@socionai.example.com` while `docker-compose.yml` uses `noreply@socionai.local` / `SocionAI`. | Standardize branding defaults across `config.py` and `docker-compose.yml`. |
 | `ARCH-P3-003` | `apps/backend/app/modules/identity/router.py` | `bootstrap_admin_endpoint` (L92–104) | Does not record `iam_sec.record_user_session` unlike `/register` and `/login`. | Record initial admin session in `iam_sec` for audit parity. |
 
 ---

@@ -15,8 +15,8 @@ Every environment operates with completely independent compute, PostgreSQL datab
 | **Git Branch** | `dev` | `qa` | `main` (protected) |
 | **Env Template** | `.env.dev.example` | `.env.qa.example` | `.env.production.example` |
 | **Docker Compose Overlay** | `infrastructure/docker/docker-compose.dev.yml` | `infrastructure/docker/docker-compose.qa.yml` | `infrastructure/docker/docker-compose.prod.yml` |
-| **PostgreSQL Database** | `marketing_platform_dev` (`damco_dev_db`) | `marketing_platform_qa` (`damco_qa_db`) | `marketing_platform_prod` (`damco_prod_db`) |
-| **Redis Instance / Prefix** | `damco_dev_redis` (`dev_redis_secret` local only) | `damco_qa_redis` (isolated QA secret) | `damco_prod_redis` (Secret Manager secret) |
+| **PostgreSQL Database** | `marketing_platform_dev` (`socionai_dev_db`) | `marketing_platform_qa` (`socionai_qa_db`) | `marketing_platform_prod` (`socionai_prod_db`) |
+| **Redis Instance / Prefix** | `socionai_dev_redis` (`dev_redis_secret` local only) | `socionai_qa_redis` (isolated QA secret) | `socionai_prod_redis` (Secret Manager secret) |
 | **Object Storage Bucket** | `marketing-platform-media-dev` | `marketing-platform-media-qa` | `marketing-platform-media-prod` |
 | **Sandbox Social Adapters** | `ENABLE_SANDBOX_MODE=true` | `ENABLE_SANDBOX_MODE=true` (isolated test sandboxes) | `ENABLE_SANDBOX_MODE=false` (strict live APIs only) |
 | **AI Provider Mode** | Test/Sandbox or Dev metered keys | Dedicated QA metered keys / deterministic test harness | Production metered API keys / Tenant BYOK |

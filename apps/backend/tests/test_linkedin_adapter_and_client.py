@@ -78,7 +78,7 @@ async def test_linkedin_http_client_headers_discovery_media_upload_and_quota_err
                 json={
                     "sub": "sub_12345",
                     "name": "Priya Sharma",
-                    "email": "priya@damco.example.com",
+                    "email": "priya@socionai.example.com",
                 },
             )
         if request.url.path.endswith("/rest/organizationAcls"):
@@ -99,8 +99,8 @@ async def test_linkedin_http_client_headers_discovery_media_upload_and_quota_err
                 200,
                 json={
                     "id": 990011,
-                    "localizedName": "DAMCO Live Corp",
-                    "vanityName": "damco-live",
+                    "localizedName": "SocionAI Live Corp",
+                    "vanityName": "socionai-live",
                 },
             )
         if "/rest/networkSizes/" in request.url.path:

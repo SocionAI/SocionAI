@@ -324,7 +324,7 @@ async def update_phone_profile_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[WhatsAppMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map WhatsApp Business Phone Number to DAMCO Business / Branch",
+    summary="Map WhatsApp Business Phone Number to SocionAI Business / Branch",
 )
 async def create_mapping_endpoint(
     dto: WhatsAppMappingCreateRequestDTO,

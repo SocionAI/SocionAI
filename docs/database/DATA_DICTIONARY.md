@@ -109,7 +109,7 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | `google_business_sync_logs` | Yes (`ENABLE + FORCE`) | Per-location GBP discovery, diff import/push, review sync, post dispatch, and Pub/Sub webhook logs. |
 | `meta_facebook_pages` | Yes (`ENABLE + FORCE`) | Discovered managed Facebook Pages with AES-256-GCM vaulted `page_access_token_encrypted`, Page tasks (`CREATE_CONTENT`, `MANAGE`, `MODERATE`), and linked IG IDs. |
 | `meta_instagram_accounts` | Yes (`ENABLE + FORCE`) | Discovered Instagram Professional (`BUSINESS`/`MEDIA_CREATOR`) accounts, auth flow type, followers, and 24h `content_publishing_limit` quota tracking. |
-| `meta_business_mappings` | Yes (`ENABLE + FORCE`) | Multi-tenant mapping linking Meta Pages / IG accounts to DAMCO Business/Branch hierarchies via deterministic `mapping_fingerprint`. |
+| `meta_business_mappings` | Yes (`ENABLE + FORCE`) | Multi-tenant mapping linking Meta Pages / IG accounts to SocionAI Business/Branch hierarchies via deterministic `mapping_fingerprint`. |
 | `meta_social_posts` | Yes (`ENABLE + FORCE`) | Unified single-platform or cross-platform social post intents with workflow states (`DRAFT`..`PUBLISHED`), scheduling, and org `idempotency_key`. |
 | `meta_social_post_targets` | Yes (`ENABLE + FORCE`) | Per-destination FB Page or IG Container publishing state (`ig_container_id`, `ig_container_status`), external post ID, and isolated partial retries. |
 | `meta_social_comments` | Yes (`ENABLE + FORCE`) | Normalized Facebook & Instagram comment moderation inbox tracking manual replies, `is_hidden`, and remote deletion state. |
@@ -124,8 +124,8 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | :--- | :---: | :--- |
 | `linkedin_member_profiles` | Yes (`ENABLE + FORCE`) | Discovered LinkedIn OIDC member identities (`person_urn`, granted scopes, member sharing & analytics flags). |
 | `linkedin_organizations` | Yes (`ENABLE + FORCE`) | Discovered Company Pages via `/rest/organizationAcls` with ACL role/state flags, follower totals, and quota sync intervals. |
-| `linkedin_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking LinkedIn Organization Pages or Member Profiles to DAMCO Businesses & Branches. |
-| `linkedin_posts` | Yes (`ENABLE + FORCE`) | Multi-format `/rest/posts` payloads (`TEXT`, `ARTICLE`, `IMAGE`, `MULTI_IMAGE`, `VIDEO`, `DOCUMENT`, `POLL`), uploaded asset URNs, DAMCO Celery scheduling, and idempotency keys. |
+| `linkedin_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking LinkedIn Organization Pages or Member Profiles to SocionAI Businesses & Branches. |
+| `linkedin_posts` | Yes (`ENABLE + FORCE`) | Multi-format `/rest/posts` payloads (`TEXT`, `ARTICLE`, `IMAGE`, `MULTI_IMAGE`, `VIDEO`, `DOCUMENT`, `POLL`), uploaded asset URNs, SocionAI Celery scheduling, and idempotency keys. |
 | `linkedin_comments` | Yes (`ENABLE + FORCE`) | Synced `/rest/socialActions/{urn}/comments`, reaction summaries, and manual operator moderation audit state. |
 | `linkedin_analytics_snapshots` | Yes (`ENABLE + FORCE`) | Time-bound and rolling 12-month org share/follower/page metrics plus gated `r_member_postAnalytics` snapshots. |
 | `linkedin_sync_logs` | Yes (`ENABLE + FORCE`) | Sync and webhook telemetry ledger recording processed item counts, rate-limit `429` windows, and sanitized errors. |
@@ -137,7 +137,7 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | Table Name | Tenant RLS (`organization_id`) | Purpose |
 | :--- | :---: | :--- |
 | `x_accounts` | Yes (`ENABLE + FORCE`) | Connected X v2 accounts (`x_user_id`, `verified_type`, `is_premium`, `uses_byok`, `api_tier`, `sync_interval_seconds=1800`, follower/post counts, and `since_id` cursors). |
-| `x_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking X accounts to DAMCO Businesses and optional Branches (`business_integration_mappings` link). |
+| `x_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking X accounts to SocionAI Businesses and optional Branches (`business_integration_mappings` link). |
 | `x_media_assets` | Yes (`ENABLE + FORCE`) | Tracks direct S3 uploads, SSRF-safe media URLs, and native `/2/media/upload/{initialize,append,finalize}` state (`tweet_image`, `tweet_gif`, `tweet_video`). |
 | `x_posts` | Yes (`ENABLE + FORCE`) | Single, media, reply, quote & multi-tweet thread campaigns with workflow state (`DRAFT`..`PARTIALLY_FAILED`..`PUBLISHED`..`DELETED`), Celery `scheduled_at`, and `idempotency_key`. |
 | `x_post_threads` | Yes (`ENABLE + FORCE`) | Ordered segments for sequential X threads supporting exact checkpoint resume on partial mid-thread failures. |
@@ -146,9 +146,9 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | `x_search_monitors` | Yes (`ENABLE + FORCE`) | Saved 7-day `/2/tweets/search/recent` monitors enforcing daily FinOps read-budget caps and UTC reset tracking. |
 | `x_sync_logs` | Yes (`ENABLE + FORCE`) | Sync telemetry tracking item counts, API calls, and estimated read units per account. |
 | `youtube_channels` | Yes (`ENABLE + FORCE`) | Connected YouTube channels with separated Google OIDC identity (`google_account_sub`, `google_email`), custom handle, stats, and WebSub status. |
-| `youtube_business_mappings` | Yes (`ENABLE + FORCE`) | Active channel-to-DAMCO-Business and optional Branch Location mappings linked to `business_integration_mappings`. |
+| `youtube_business_mappings` | Yes (`ENABLE + FORCE`) | Active channel-to-SocionAI-Business and optional Branch Location mappings linked to `business_integration_mappings`. |
 | `youtube_upload_sessions` | Yes (`ENABLE + FORCE`) | Direct-to-S3 pre-sign & AES-256-GCM encrypted YouTube resumable upload URIs (`s3_key` redacted from APIs). |
-| `youtube_videos` | Yes (`ENABLE + FORCE`) | Explicit 9-state YouTube video lifecycle (`DRAFT`..`PUBLISHED`/`FAILED`/`CANCELLED`), Shorts auto-flagging, `publishAt` vs DAMCO schedule & processing status. |
+| `youtube_videos` | Yes (`ENABLE + FORCE`) | Explicit 9-state YouTube video lifecycle (`DRAFT`..`PUBLISHED`/`FAILED`/`CANCELLED`), Shorts auto-flagging, `publishAt` vs SocionAI schedule & processing status. |
 | `youtube_playlists` | Yes (`ENABLE + FORCE`) | Channel playlists (`playlists.list/insert/update`). |
 | `youtube_playlist_items` | Yes (`ENABLE + FORCE`) | Ordered video memberships within YouTube playlists (`playlistItems`). |
 | `youtube_comments` | Yes (`ENABLE + FORCE`) | Synchronized YouTube comment threads & replies, AI review-only suggestions (`ai_suggested_reply`), and owner moderation status. |
@@ -161,8 +161,8 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | Table Name | Tenant RLS (`organization_id`) | Purpose |
 | :--- | :---: | :--- |
 | `pinterest_accounts` | Yes (`ENABLE + FORCE`) | Connected Pinterest Business/creator accounts (`/v5/user_account`), access tier (`TRIAL`/`STANDARD`), follower/pin metrics, and 600s polling schedule. |
-| `pinterest_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking Pinterest accounts to DAMCO Businesses and optional Branch Locations. |
-| `pinterest_boards` | Yes (`ENABLE + FORCE`) | Synchronized and DAMCO-created Pinterest Boards (`PUBLIC`, `PROTECTED`, `SECRET`) with pin/follower counts and bookmark timestamps. |
+| `pinterest_business_mappings` | Yes (`ENABLE + FORCE`) | Active mapping linking Pinterest accounts to SocionAI Businesses and optional Branch Locations. |
+| `pinterest_boards` | Yes (`ENABLE + FORCE`) | Synchronized and SocionAI-created Pinterest Boards (`PUBLIC`, `PROTECTED`, `SECRET`) with pin/follower counts and bookmark timestamps. |
 | `pinterest_media_uploads` | Yes (`ENABLE + FORCE`) | Direct-to-S3 pre-signed staging & 3-step `/v5/media` video registration records (`s3_key` never exposed in API DTOs). |
 | `pinterest_pins` | Yes (`ENABLE + FORCE`) | 8-state Pin publishing lifecycle (`DRAFT`..`PUBLISHED`/`FAILED`/`CANCELLED`), `image_url`/`image_base64`/`multiple_image_urls`/`video_id`, Trial restriction marker, Celery `scheduled_at`, and `idempotency_key`. |
 | `pinterest_analytics_records` | Yes (`ENABLE + FORCE`) | Time-series Pinterest Business Account, Pin, and derived Board Rollup analytics within the 90-day API v5 window. |
@@ -175,7 +175,7 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | :--- | :---: | :--- |
 | `whatsapp_accounts` | Yes (`ENABLE + FORCE`) | Connected Meta WhatsApp Business Accounts (WABAs), Embedded Signup/System User method, Business Verification state, Portfolio messaging tier (`TIER_250`..`TIER_UNLIMITED`), and `subscribed_apps` status. |
 | `whatsapp_phone_numbers` | Yes (`ENABLE + FORCE`) | Cloud API business phone numbers, E.164 display phone, quality rating (`GREEN`/`YELLOW`/`RED`), throughput MPS (`80`/`1000`/`20`), `/register` 14-day deadline, and `two_step_pin_configured` flag (never stores plaintext PIN). |
-| `whatsapp_business_mappings` | Yes (`ENABLE + FORCE`) | Links connected WABAs & phone numbers to DAMCO `businesses` and optional `business_locations`. |
+| `whatsapp_business_mappings` | Yes (`ENABLE + FORCE`) | Links connected WABAs & phone numbers to SocionAI `businesses` and optional `business_locations`. |
 | `whatsapp_templates` | Yes (`ENABLE + FORCE`) | Meta message templates (`MARKETING`, `UTILITY`, `AUTHENTICATION`), component schemas, variable placeholders, and async approval status (`PENDING`/`APPROVED`/`REJECTED`/`PAUSED`/`DISABLED`). |
 | `whatsapp_contacts` | Yes (`ENABLE + FORCE`) | Customer E.164 / `wa_id` directory storing explicit opt-in consent metadata, automated `STOP` opt-out timestamps, and `131049` 24-hour marketing cooldowns. |
 | `whatsapp_conversations` | Yes (`ENABLE + FORCE`) | Team inbox threads per `(whatsapp_phone_db_id, contact_db_id)` tracking `window_expires_at` (24h CSW), `free_entry_point_expires_at` (72h CTWA), assignment, and unread counter. |
@@ -194,9 +194,9 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | Table Name | Tenant RLS (`organization_id`) | Purpose |
 | :--- | :---: | :--- |
 | `google_ads_accounts` | Yes (`ENABLE + FORCE`) | Connected customer & MCC manager accounts, `login_customer_id`, currency, timezone, test/prod indicator, Cloud Project access tier, and sync schedule. |
-| `google_ads_business_mappings` | Yes (`ENABLE + FORCE`) | Binds Google Ads customer accounts to DAMCO `businesses` and optional `business_locations`, with optional daily budget cap override (`max_daily_budget_micros`). |
+| `google_ads_business_mappings` | Yes (`ENABLE + FORCE`) | Binds Google Ads customer accounts to SocionAI `businesses` and optional `business_locations`, with optional daily budget cap override (`max_daily_budget_micros`). |
 | `google_ads_budgets` | Yes (`ENABLE + FORCE`) | Google Ads `CampaignBudget` definitions storing exact `amount_micros`, currency, delivery method, and shared budget metadata. |
-| `google_ads_campaigns` | Yes (`ENABLE + FORCE`) | Google Ads campaigns (`SEARCH`, `DISPLAY`, `SHOPPING`, `VIDEO`, `PERFORMANCE_MAX`, `DEMAND_GEN`), DAMCO approval status, `contains_eu_political_advertising`, bidding strategy, dates, targeting JSON, and spend confirmation timestamps. |
+| `google_ads_campaigns` | Yes (`ENABLE + FORCE`) | Google Ads campaigns (`SEARCH`, `DISPLAY`, `SHOPPING`, `VIDEO`, `PERFORMANCE_MAX`, `DEMAND_GEN`), SocionAI approval status, `contains_eu_political_advertising`, bidding strategy, dates, targeting JSON, and spend confirmation timestamps. |
 | `google_ads_ad_groups` | Yes (`ENABLE + FORCE`) | Campaign ad groups (or PMax AssetGroup metadata), ad group type compatibility, status, and default CPC/CPM micros. |
 | `google_ads_ads` | Yes (`ENABLE + FORCE`) | Responsive Search, Display, and Video ads storing headlines, descriptions, paths, SSRF-validated final URLs, and honest Google `policy_approval_status` (`PENDING_REVIEW`, `APPROVED`, `DISAPPROVED`). |
 | `google_ads_keywords` | Yes (`ENABLE + FORCE`) | Positive Search keywords (`EXACT`/`PHRASE`/`BROAD`) and negative keywords across Search/Display/Shopping/Video campaigns. |
@@ -210,7 +210,7 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | :--- | :---: | :--- |
 | `google_analytics_accounts` | Yes (`ENABLE + FORCE`) | Connected Google Analytics accounts discovered via Admin API `accountSummaries.list`. |
 | `google_analytics_properties` | Yes (`ENABLE + FORCE`) | GA4 properties with currency, timezone, industry category, e-commerce detection, Google Signals status, custom dimensions/metrics, key events, `googleAdsLinks`, and freshness lag metadata. |
-| `google_analytics_business_mappings` | Yes (`ENABLE + FORCE`) | Links GA4 properties to DAMCO `businesses`, optional `business_locations`, website URLs, and app identifiers. |
+| `google_analytics_business_mappings` | Yes (`ENABLE + FORCE`) | Links GA4 properties to SocionAI `businesses`, optional `business_locations`, website URLs, and app identifiers. |
 | `google_analytics_data_streams` | Yes (`ENABLE + FORCE`) | Discovered Web (`G-...` Measurement ID), iOS, and Android data streams for each GA4 property. |
 | `google_analytics_report_definitions` | Yes (`ENABLE + FORCE`) | Compatibility-verified saved custom/scheduled GA4 report templates with filters, orderings, and row limits. |
 | `google_analytics_report_executions` | Yes (`ENABLE + FORCE`) | Execution audit & token quota ledger (`core_tokens_consumed`, `realtime_tokens_consumed`, `subject_to_thresholding`, `is_sampled`, freshness). |
@@ -224,7 +224,7 @@ unchanged. `started_at` remains required and records request creation/dispatch;
 | `ai_providers` | Global | Platform AI vendor registry (`gemini`, `openai`, `anthropic`, `stability`, `replicate`), capability flags, timeouts & health status. |
 | `ai_models` | Global | Registered text/JSON/image/video models, context/output limits, supported aspect ratios/resolutions & nullable verified pricing flags. |
 | `ai_model_capabilities` | Global | Fine-grained per-model capability capability keys and constraints. |
-| `ai_system_prompt_templates` | Global | Built-in DAMCO prompt defaults whose `system_instructions` remain strictly server-side only. |
+| `ai_system_prompt_templates` | Global | Built-in SocionAI prompt defaults whose `system_instructions` remain strictly server-side only. |
 | `ai_provider_configurations` | Yes (`ENABLE + FORCE`) | Organization AES-256-GCM encrypted vendor API keys, masked previews, SSRF-validated custom URLs, timeouts & retry policies. |
 | `ai_prompt_templates` | Yes (`ENABLE + FORCE`) | Tenant custom reusable prompt definitions linked optionally to a business. |
 | `ai_prompt_template_versions` | Yes (`ENABLE + FORCE`) | Immutable version snapshots storing encrypted custom system instructions & user instruction templates. |

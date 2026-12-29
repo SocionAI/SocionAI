@@ -229,7 +229,7 @@ async def list_instagram_accounts_endpoint(
     "/mappings",
     response_model=StandardResponseEnvelope[MetaMappingResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Map Meta Page or IG Account to DAMCO Business / Branch",
+    summary="Map Meta Page or IG Account to SocionAI Business / Branch",
 )
 async def create_meta_mapping_endpoint(
     dto: MetaMappingCreateRequestDTO,

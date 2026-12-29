@@ -145,17 +145,17 @@ UNSUPPORTED_PINTEREST_OPERATIONS: Final[dict[str, tuple[str, str]]] = {
     ),
     "organic_webhooks": (
         "Pinterest API v5 webhooks cover Lead Ads only (/v5/ad_accounts/{id}/leads/subscriptions). "
-        "Organic Pin and Board push webhooks are unavailable; DAMCO uses scheduled 600s polling.",
+        "Organic Pin and Board push webhooks are unavailable; SocionAI uses scheduled 600s polling.",
         "webhooks.organic_events",
     ),
     "native_scheduling": (
         "Pinterest API v5 POST /v5/pins publishes immediately and offers no native scheduled "
-        "publish_at parameter. Use DAMCO's native scheduled workflow powered by Celery Beat.",
+        "publish_at parameter. Use SocionAI's native scheduled workflow powered by Celery Beat.",
         "pins.schedule_via_worker",
     ),
     "native_board_analytics": (
         "Pinterest API v5 does not expose a native /v5/boards/{board_id}/analytics endpoint. "
-        "Use DAMCO's derived board analytics aggregation across synced board Pins.",
+        "Use SocionAI's derived board analytics aggregation across synced board Pins.",
         "analytics.native_board_endpoint",
     ),
 }
@@ -425,7 +425,7 @@ def validate_pinterest_media_presign(
     mime_type: str,
     file_size_bytes: int,
 ) -> tuple[str, str, str]:
-    """Validates DAMCO S3 pre-signed staging requests for Pinterest images or videos."""
+    """Validates SocionAI S3 pre-signed staging requests for Pinterest images or videos."""
     kind = media_kind.strip().upper()
     if kind not in {"IMAGE", "VIDEO"}:
         raise ValidationException("media_kind must be 'IMAGE' or 'VIDEO'.")

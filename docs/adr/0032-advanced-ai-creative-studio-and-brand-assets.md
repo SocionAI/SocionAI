@@ -7,7 +7,7 @@
 
 ## Context
 
-Prompt 37 enhances DAMCO's existing AI Creative Studio (`ai_engine`), Brand Profile & Voice system (`business`), Media Storage (`core/storage.py`), Approvals (`approvals`), Campaigns (`campaigns`), Content Calendar (`publishing`), Billing (`billing`), Analytics (`analytics`), and Admin Governance without duplicating upstream engines or fabricating unsupported AI provider capabilities, AV malware clearance, or unmeasured performance metrics.
+Prompt 37 enhances SocionAI's existing AI Creative Studio (`ai_engine`), Brand Profile & Voice system (`business`), Media Storage (`core/storage.py`), Approvals (`approvals`), Campaigns (`campaigns`), Content Calendar (`publishing`), Billing (`billing`), Analytics (`analytics`), and Admin Governance without duplicating upstream engines or fabricating unsupported AI provider capabilities, AV malware clearance, or unmeasured performance metrics.
 
 ## Decisions
 
@@ -26,7 +26,7 @@ Prompt 37 enhances DAMCO's existing AI Creative Studio (`ai_engine`), Brand Prof
    - Implement structured JSON `canvas_json` document storage and interactive HTML5 Visual Design Editor (`CreativeVisualEditor.tsx`) with Undo/Redo, safe margins, grid alignment, multi-platform adaptation (`adapt_canvas_to_format` with mandatory `needs_manual_review` on aspect distortion), server-side SVG / `%PDF-1.4` / PNG export, and magic-byte validated Canvas JPEG/WebP exports (`422 EXPORT_RENDERER_REQUIRED` when client bytes are omitted for raster JPEG/WebP).
 
 4. **Customer Brand Identity Separation & Approval Invalidation:**
-   - Keep DAMCO's platform branding (`.agents/skills/brand-guidelines/SKILL.md`) strictly isolated to DAMCO portals (`#E32200`, `#100D08`, `#FBEEDB`), while `CreativeBrandGuideline` stores per-customer brand palettes, typography, logo placement rules, voice/tone, approved messaging, and restrictions synchronized with `business.BrandProfile`.
+   - Keep SocionAI's platform branding (`.agents/skills/brand-guidelines/SKILL.md`) strictly isolated to SocionAI portals (`#E32200`, `#100D08`, `#FBEEDB`), while `CreativeBrandGuideline` stores per-customer brand palettes, typography, logo placement rules, voice/tone, approved messaging, and restrictions synchronized with `business.BrandProfile`.
    - Integrate `CREATIVE_DOCUMENT`, `BRAND_ASSET`, and `DESIGN_TEMPLATE` into `approvals.service` (`_load_submission_target` + `_sync_linked_targets_after_transition`) and automatically revert `APPROVED` creatives to `DRAFT` with a new version number upon edit.
 
 ## Consequences

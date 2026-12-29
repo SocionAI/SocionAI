@@ -5,7 +5,7 @@
 **Scope:** Prompt 31 — Enterprise Environment Management, CI/CD, Release Governance & Platform Control Center
 
 ## Context
-As the DAMCO platform expanded across authentication, multi-tenancy, billing, business management, 10 social/analytics integrations, AI Creative Studio, Omnichannel Publishing, Content Approvals, and Unified Social Inbox, the engineering platform lacked strict three-environment (`DEV`/`QA`/`PROD`) runtime separation, GitHub Actions CI/CD release pipelines, approval-gated environment promotions, change-impact analysis, unified Admin/Customer/Agency operational dashboards, live Admin AI provider key vault management, centralized Connected Social Accounts discovery, and an initialized mobile client (`apps/mobile/`).
+As the SocionAI platform expanded across authentication, multi-tenancy, billing, business management, 10 social/analytics integrations, AI Creative Studio, Omnichannel Publishing, Content Approvals, and Unified Social Inbox, the engineering platform lacked strict three-environment (`DEV`/`QA`/`PROD`) runtime separation, GitHub Actions CI/CD release pipelines, approval-gated environment promotions, change-impact analysis, unified Admin/Customer/Agency operational dashboards, live Admin AI provider key vault management, centralized Connected Social Accounts discovery, and an initialized mobile client (`apps/mobile/`).
 
 ## Decision
 1. **Strict DEV / QA / PROD Runtime Isolation & Validation (`config.py`, `.env.*.example`, `infrastructure/docker/docker-compose.*.yml`):**
@@ -19,8 +19,8 @@ As the DAMCO platform expanded across authentication, multi-tenancy, billing, bu
 4. **Admin AI Vault Isolation (`ai_engine`):**
    - Extend `ai_providers` with AES-256-GCM encrypted `platform_api_key_encrypted` (`platform_api_key_masked`), `default_rate_limit_rpm`, and Admin management endpoints (`/api/v1/ai/admin/*`) strictly prioritized below tenant BYOK overrides and returning zero plaintext secrets.
 5. **Cross-Portal Control Center, Connected Accounts Hub, Environment Banner & Mobile Foundation:**
-   - Deliver `@damco/ui` `EnvironmentBanner`, Admin Control Center panels (`AdminOverviewPanel`, `AdminReleaseGovernancePanel`, `AdminOpsTelemetryPanel`, upgraded `AiGovernancePanel`), Customer/Agency dashboards (`CustomerDashboardPanel`, `AgencyDashboardPanel`, `ConnectedAccountsHubPanel`, `CustomerReportsAndSupportPanel`), responsive desktop/mobile navigation, and `apps/mobile/` (Expo SDK 52 + Expo Router + Zustand/SecureStore + Vitest test suite, cleanly isolated from browser `@damco/ui`).
+   - Deliver `@socion/ui` `EnvironmentBanner`, Admin Control Center panels (`AdminOverviewPanel`, `AdminReleaseGovernancePanel`, `AdminOpsTelemetryPanel`, upgraded `AiGovernancePanel`), Customer/Agency dashboards (`CustomerDashboardPanel`, `AgencyDashboardPanel`, `ConnectedAccountsHubPanel`, `CustomerReportsAndSupportPanel`), responsive desktop/mobile navigation, and `apps/mobile/` (Expo SDK 52 + Expo Router + Zustand/SecureStore + Vitest test suite, cleanly isolated from browser `@socion/ui`).
 
 ## Consequences
 - Zero unapproved deployments can reach `QA` or `PROD` through platform APIs or CI/CD workflows.
-- `apps/mobile/` shares `@damco/ts-types` OpenAPI contracts directly without browser-only DOM dependencies, ready for native EAS builds across `development`, `qa`, and `production` channels (`apps/mobile/eas.json`).
+- `apps/mobile/` shares `@socion/ts-types` OpenAPI contracts directly without browser-only DOM dependencies, ready for native EAS builds across `development`, `qa`, and `production` channels (`apps/mobile/eas.json`).
