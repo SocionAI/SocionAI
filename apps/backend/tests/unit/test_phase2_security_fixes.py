@@ -80,6 +80,27 @@ def test_p1_002_rate_limit_middleware_blocks_over_limit() -> None:
             assert client.get("/api/v1/health/live").status_code == 200
 
 
+def test_p1_002_rate_limit_middleware_falls_back_when_redis_unavailable() -> None:
+    app = FastAPI()
+    app.add_middleware(RateLimitMiddleware, auth_limit_per_minute=2, api_limit_per_minute=3)
+
+    @app.post("/api/v1/auth/login")
+    async def _login() -> dict[str, bool]:
+        return {"ok": True}
+
+    def _broken_redis():
+        raise ConnectionError("Redis offline")
+
+    with patch("app.core.redis.get_redis_client", side_effect=_broken_redis):
+        client = TestClient(app)
+        assert client.post("/api/v1/auth/login").status_code == 200
+        assert client.post("/api/v1/auth/login").status_code == 200
+        r3 = client.post("/api/v1/auth/login")
+        assert r3.status_code == 429
+        assert r3.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+        assert "Retry-After" in r3.headers
+
+
 def test_p1_004_nextjs_middleware_present_in_all_three_portals() -> None:
     for portal in ("admin-portal", "customer-portal", "partner-portal"):
         mw_path = REPO_ROOT / "apps" / portal / "src" / "middleware.ts"

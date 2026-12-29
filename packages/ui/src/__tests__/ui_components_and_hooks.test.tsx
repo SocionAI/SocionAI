@@ -59,7 +59,7 @@ describe("@socion/ui ConfirmDialog, LazyMedia, Forms & Remaining Hooks", () => {
         onCancel={onCancel}
       />
     );
-    expect(closed.querySelector('[data-testid="damco-confirm-dialog"]')).toBeNull();
+    expect(closed.querySelector('[data-testid="socion-confirm-dialog"]')).toBeNull();
 
     act(() => {
       root!.render(

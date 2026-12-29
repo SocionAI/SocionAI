@@ -158,8 +158,9 @@ The subsequent restricted-role run passed all **25 real-service cases**, with no
 failures or skips. These are diagnostic results before the package-manager switch;
 its final quality/build and real-browser checkpoint still follows source freeze.
 
-Live billing is unavailable because provider execution is not implemented,
-rather than being blocked only by credentials. Remote QA/PROD deployment and
+Live Stripe and Razorpay adapters are wired in `apps/backend/app/modules/billing/gateways/factory.py`
+and fail closed with HTTP `503` (`BILLING_PROVIDER_UNAVAILABLE`) when credentials are missing outside
+sandbox environments, though live payment execution has not yet been verified end-to-end. Remote QA/PROD deployment and
 restore executors are also unavailable and fail closed; separate approval is
 still required. Live external providers, native mobile packages/device tests and
 the final combined workflow checkpoint remain unverified.

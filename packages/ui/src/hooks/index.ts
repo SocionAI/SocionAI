@@ -7,3 +7,4 @@ export * from "./usePaginatedQuery";
 export * from "./useInfiniteQuery";
 export * from "./useLazyLoad";
 export * from "./useUnsavedChangesWarning";
+export * from "./useRealtimeStream";

@@ -16,7 +16,7 @@ html {
 }
 
 body {
-  font-family: "Inter", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-inter), var(--font-plus-jakarta-sans), "Segoe UI", system-ui, sans-serif;
   background-color: var(--socion-canvas, #F8FAFC);
   color: var(--socion-text-primary, #0F172A);
 }
@@ -27,7 +27,7 @@ body {
 }
 
 .font-heading {
-  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-plus-jakarta-sans), var(--font-inter), "Segoe UI", system-ui, sans-serif;
 }
 
 @keyframes socion-fade-up {

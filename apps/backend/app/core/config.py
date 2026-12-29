@@ -28,6 +28,11 @@ class Settings(BaseSettings):
         "development"
     )
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_FORMAT: Literal["text", "json"] = "text"
+    METRICS_ENABLED: bool = True
+    METRICS_TOKEN: str | None = Field(default=None, repr=False, exclude=True)
+    OTEL_EXPORTER_OTLP_ENDPOINT: str | None = None
+    SENTRY_DSN: str | None = Field(default=None, repr=False, exclude=True)
     DEBUG: bool = True
     ENABLE_SANDBOX_MODE: bool = True
     APP_NAME: str = "SocionAI"

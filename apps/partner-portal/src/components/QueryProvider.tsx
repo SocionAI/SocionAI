@@ -1,6 +1,6 @@
 "use client";
 
-import { BrandProvider } from "@socion/ui";
+import { BrandProvider, LocaleProvider, PwaRegistrar, ToastProvider } from "@socion/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useState } from "react";
 
@@ -14,15 +14,22 @@ export function QueryProvider({
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
             retry: 1,
+            refetchOnWindowFocus: false,
+            staleTime: 30_000,
+            gcTime: 300_000,
           },
         },
       }),
   );
   return (
     <QueryClientProvider client={client}>
-      <BrandProvider>{children}</BrandProvider>
+      <PwaRegistrar />
+      <LocaleProvider>
+        <BrandProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </BrandProvider>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

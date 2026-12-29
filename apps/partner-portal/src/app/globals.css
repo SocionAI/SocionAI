@@ -16,7 +16,7 @@ html {
 }
 
 body {
-  font-family: "Inter", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-inter), var(--font-plus-jakarta-sans), "Segoe UI", system-ui, sans-serif;
   background-color: var(--socion-canvas, #F8FAFC);
   color: var(--socion-text-primary, #0F172A);
 }
@@ -27,5 +27,49 @@ body {
 }
 
 .font-heading {
-  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-plus-jakarta-sans), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+}
+
+@keyframes socion-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.socion-hero-enter {
+  animation: socion-fade-up 260ms ease-out both;
+}
+
+.socion-reveal {
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+
+.socion-reveal[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.socion-reveal[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socion-hero-enter {
+    animation: none;
+  }
+  .socion-reveal,
+  .socion-reveal[data-reveal="hidden"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hover\:-translate-y-0\.5:hover {
+    transform: none;
+  }
 }

@@ -16,7 +16,7 @@ export interface PulseCardProps {
 }
 
 /**
- * Implements DAMCO's official "The Pulse" motif:
+ * Implements SocionAI's "The Pulse" motif:
  * two overlapping rounded rectangles anchored at the top-right corner
  * using strict solid brand fills (no gradients).
  */

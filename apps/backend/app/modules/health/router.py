@@ -2,13 +2,41 @@
 Health, Liveness, Readiness, and Object Storage Endpoint Routes.
 """
 
-from fastapi import APIRouter, Response, status
+from hmac import compare_digest
 
+from fastapi import APIRouter, Request, Response, status
+from fastapi.responses import PlainTextResponse
+
+from app.core.config import get_settings
+from app.core.metrics import render_prometheus_metrics
 from app.core.storage import check_storage_health
 from app.modules.health.schemas import DependencyHealthDTO, HealthResponseDTO, ProbeResponseDTO
 from app.modules.health.services import get_live_probe, get_readiness_probe
 
 router = APIRouter(tags=["Health"])
+
+
+@router.get(
+    "/metrics",
+    response_class=PlainTextResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Prometheus Metrics Exposition",
+    include_in_schema=False,
+)
+async def get_metrics(request: Request) -> PlainTextResponse:
+    """Exposes bounded-cardinality Prometheus metrics when enabled."""
+    settings = get_settings()
+    if not settings.METRICS_ENABLED:
+        return PlainTextResponse("Metrics disabled\n", status_code=status.HTTP_404_NOT_FOUND)
+    if settings.METRICS_TOKEN:
+        auth_header = request.headers.get("authorization", "")
+        expected = f"Bearer {settings.METRICS_TOKEN}"
+        if not compare_digest(auth_header, expected):
+            return PlainTextResponse("Unauthorized\n", status_code=status.HTTP_401_UNAUTHORIZED)
+    return PlainTextResponse(
+        content=render_prometheus_metrics(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 
 
 @router.get(

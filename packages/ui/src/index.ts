@@ -31,3 +31,4 @@ export * from "./components/ThemeScript";
 export * from "./components/ToastProvider";
 export * from "./components/UserMenu";
 export * from "./hooks";
+export * from "./i18n";

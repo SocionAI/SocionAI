@@ -2,9 +2,11 @@
 Structured Logging Infrastructure with Request Correlation IDs.
 """
 
+import json
 import logging
 import sys
 from contextvars import ContextVar
+from datetime import datetime, timezone
 
 # Context variable to hold request correlation ID across async coroutines
 correlation_id_ctx: ContextVar[str] = ContextVar("correlation_id", default="")
@@ -41,9 +43,14 @@ class AccessLogQueryFilter(logging.Filter):
 class StructuredLogFormatter(logging.Formatter):
     """Formats log records with correlation IDs, timestamps, and secret redaction."""
 
+    def __init__(self, *args, log_format: str = "text", **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.log_format = log_format.lower()
+
     def format(self, record: logging.LogRecord) -> str:
         correlation_id = correlation_id_ctx.get()
         record.correlation_id = correlation_id if correlation_id else "system"
+        raw_message = record.getMessage()
         formatted = super().format(record)
         try:
             from app.modules.platform_ops.telemetry_collector import (
@@ -52,6 +59,7 @@ class StructuredLogFormatter(logging.Formatter):
             )
 
             formatted = redact_sensitive_text(formatted)
+            raw_message = redact_sensitive_text(raw_message)
             name = getattr(record, "name", "marketing_platform")
             category = "APP"
             if "security" in name or "auth" in name:
@@ -68,15 +76,28 @@ class StructuredLogFormatter(logging.Formatter):
                 severity=record.levelname,
                 service_key=name,
                 correlation_id=record.correlation_id,
-                message=record.getMessage(),
+                message=raw_message,
                 context={"logger": name, "func": record.funcName, "line": record.lineno},
             )
         except Exception:
             pass
+        if self.log_format == "json":
+            payload: dict[str, object] = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "level": record.levelname,
+                "correlation_id": record.correlation_id,
+                "logger": getattr(record, "name", "marketing_platform"),
+                "func": record.funcName,
+                "line": record.lineno,
+                "message": raw_message,
+            }
+            if record.exc_info:
+                payload["exception"] = self.formatException(record.exc_info)
+            return json.dumps(payload, ensure_ascii=False)
         return formatted
 
 
-def configure_logging(log_level: str = "INFO") -> logging.Logger:
+def configure_logging(log_level: str = "INFO", log_format: str = "text") -> logging.Logger:
     """Configure application correlation IDs and protected server access emission."""
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(item, AccessLogQueryFilter) for item in access_logger.filters):
@@ -91,6 +112,7 @@ def configure_logging(log_level: str = "INFO") -> logging.Logger:
         formatter = StructuredLogFormatter(
             fmt="%(asctime)s | %(levelname)-7s | [%(correlation_id)s] | %(name)s:%(funcName)s:%(lineno)d - %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
+            log_format=log_format,
         )
         handler.setFormatter(formatter)
         logger.addHandler(handler)

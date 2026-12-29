@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  const siteUrl =
+    configuredSiteUrl || (process.env.NODE_ENV !== "production" ? "http://localhost:3001" : "");
   return {
     rules: [
       {
@@ -10,6 +12,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/bookings", "/customers", "/payouts", "/settings/", "/whitelabel"],
       },
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
+    ...(siteUrl ? { sitemap: `${siteUrl}/sitemap.xml` } : {}),
   };
 }

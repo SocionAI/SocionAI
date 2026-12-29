@@ -71,7 +71,7 @@ describe("Prompt 28 ContentCalendarPanel & ConfirmDialog", () => {
         onCancel={onCancel}
       />
     );
-    expect(el.querySelector('[data-testid="damco-confirm-dialog"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="socion-confirm-dialog"]')).toBeTruthy();
     const confirmBtn = el.querySelector('[data-testid="confirm-dialog-confirm"]') as HTMLButtonElement;
     act(() => {
       confirmBtn.click();

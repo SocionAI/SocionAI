@@ -34,8 +34,15 @@ function isPost(value: unknown): value is Post {
 }
 
 function fetchPosts(path: string): Promise<Response> {
-  const origin = process.env.API_INTERNAL_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim()
-    || "http://localhost:8000";
+  const origin =
+    process.env.API_INTERNAL_URL?.trim() ||
+    process.env.NEXT_PUBLIC_API_URL?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "http://localhost:8000" : "");
+  if (!origin) {
+    return Promise.reject(
+      new Error("API_INTERNAL_URL or NEXT_PUBLIC_API_URL must be configured in production."),
+    );
+  }
   return fetch(new URL(path, origin), {
     method: "GET",
     headers: { Accept: "application/json" },

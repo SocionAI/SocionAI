@@ -138,7 +138,7 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@socionai.local}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
@@ -209,7 +209,7 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@socionai.local}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
@@ -280,7 +280,7 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@damco.local}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@socionai.local}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SocionAI}
       MAILPIT_WEB_URL: ${COMPOSE_MAILPIT_WEB_URL:-http://mailpit:8025}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-10}
@@ -336,7 +336,7 @@ services:
     networks:
       - marketing-network
 
-  # ── 6. Next.js 15 Platform Admin Portal ─────────────────────────────────────
+  # ── 6. Next.js 16 Platform Admin Portal ─────────────────────────────────────
   web-admin:
     build:
       context: .
@@ -352,6 +352,7 @@ services:
       NODE_ENV: production
       PORT: 3002
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_ADMIN_URL:-http://localhost:3002}
       API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
@@ -365,7 +366,7 @@ services:
     networks:
       - marketing-network
 
-  # ── 7. Next.js 15 Customer & Agency Portal ──────────────────────────────────
+  # ── 7. Next.js 16 Customer & Agency Portal ──────────────────────────────────
   web-customer:
     build:
       context: .
@@ -381,6 +382,8 @@ services:
       NODE_ENV: production
       PORT: 3000
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_CUSTOMER_URL:-http://localhost:3000}
+      NEXT_PUBLIC_PARTNER_PORTAL_URL: ${NEXT_PUBLIC_PARTNER_URL:-http://localhost:3001}
       API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
@@ -394,6 +397,7 @@ services:
     networks:
       - marketing-network
 
+  # ── 8. Next.js 16 Partner & Vendor Portal ───────────────────────────────────
   partner-portal:
     build:
       context: .
@@ -409,6 +413,7 @@ services:
       NODE_ENV: production
       PORT: 3001
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_PARTNER_URL:-http://localhost:3001}
       API_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:

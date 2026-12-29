@@ -117,7 +117,8 @@ try {
 
     $requiredFiles=@(
         'infrastructure/docker/Dockerfile.backend','infrastructure/docker/Dockerfile.web-admin',
-        'infrastructure/docker/Dockerfile.web-customer','apps/mobile/package.json','apps/mobile/eas.json',
+        'infrastructure/docker/Dockerfile.web-customer','infrastructure/docker/Dockerfile.partner-portal',
+        'apps/customer-android-app/package.json','apps/customer-android-app/eas.json',
         '.github/workflows/pr-validation.yml','.github/workflows/deploy-dev.yml',
         '.github/workflows/promote-qa.yml','.github/workflows/deploy-prod.yml','playwright.config.ts',
         'scripts/testing/ensure_e2e_admin.py','scripts/testing/generate_e2e_report.py'

@@ -78,6 +78,14 @@ services:
     environment:
       NEXT_PUBLIC_APP_ENV: DEV
 
+  partner-portal:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: DEV
+    container_name: damco_dev_partner_portal
+    environment:
+      NEXT_PUBLIC_APP_ENV: DEV
+
 networks:
   marketing-network:
     name: damco_dev_network

@@ -415,7 +415,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await inspectBtn.click();
     await expect(page.getByTestId("publishing-event-drawer")).toBeVisible({ timeout: 15_000 });
     await page.click('[data-testid="cancel-schedule-btn"]');
-    await expect(page.getByTestId("damco-confirm-dialog")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("socion-confirm-dialog")).toBeVisible({ timeout: 10_000 });
     await page.click('[data-testid="confirm-dialog-confirm"]');
     await expect(page.getByTestId("publishing-event-drawer")).toContainText("CANCELLED", {
       timeout: 15_000,

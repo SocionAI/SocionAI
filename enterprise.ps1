@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Enterprise AI Business Growth Platform - Unified Enterprise CLI Orchestrator
 .DESCRIPTION
@@ -37,7 +37,7 @@ param (
     )]
     [string]$Action = 'menu',
 
-    [ValidateSet('all', 'db', 'redis', 'minio', 'mail', 'backend', 'worker', 'beat', 'web-admin', 'web-customer')]
+    [ValidateSet('all', 'db', 'redis', 'minio', 'mail', 'backend', 'worker', 'beat', 'web-admin', 'web-customer', 'partner-portal')]
     [string]$Service = 'all',
 
     [switch]$DockerInfra,
@@ -259,9 +259,11 @@ function Get-EnvironmentCatalog {
 
 function Get-SeededDevRoles {
     $seedPath = Join-Path $Root 'scripts\seed_default_accounts.py'
-    if (-not (Test-Path -LiteralPath $seedPath -PathType Leaf) -or -not (Test-Path -LiteralPath $VenvPython -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $seedPath -PathType Leaf)) {
         return @()
     }
+    $pythonExe = if (Test-Path -LiteralPath $VenvPython -PathType Leaf) { $VenvPython } elseif (Get-Command py -ErrorAction SilentlyContinue) { 'py' } elseif (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { '' }
+    if (-not $pythonExe) { return @() }
     $script = @'
 import ast, json, sys
 from pathlib import Path
@@ -301,7 +303,9 @@ for node in tree.body:
 print(json.dumps(roles))
 '@
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
-    $res = Invoke-External -Executable $VenvPython -Arguments @('-c', 'import base64,sys;exec(base64.b64decode(sys.argv[1]).decode())', $encoded, $seedPath) -Quiet -AllowFailure
+    $pythonPrefix = if ($pythonExe -eq 'py') { @('-3') } else { @() }
+    $invokeArgs = @($pythonPrefix) + @('-c', 'import base64,sys;exec(base64.b64decode(sys.argv[1]).decode())', $encoded, $seedPath)
+    $res = Invoke-External -Executable $pythonExe -Arguments $invokeArgs -Quiet -AllowFailure
     if ($res.ExitCode -ne 0 -or -not $res.Output) { return @() }
     try {
         $parsed = ($res.Output | Out-String) | ConvertFrom-Json
@@ -318,7 +322,7 @@ function Show-Dashboard {
     $debugMode = if ($activeMap.ContainsKey('DEBUG')) { $activeMap['DEBUG'] } else { 'true' }
     $emailProvider = if ($activeMap.ContainsKey('EMAIL_PROVIDER')) { $activeMap['EMAIL_PROVIDER'] } else { 'local_capture' }
     $pgDb = if ($activeMap.ContainsKey('POSTGRES_DB')) { $activeMap['POSTGRES_DB'] } else { 'marketing_platform' }
-    $appPgUser = if ($activeMap.ContainsKey('APP_POSTGRES_USER')) { $activeMap['APP_POSTGRES_USER'] } else { 'gbs_app' }
+    $appPgUser = if ($activeMap.ContainsKey('APP_POSTGRES_USER')) { $activeMap['APP_POSTGRES_USER'] } else { 'socionai_app' }
     $migratorUser = if ($activeMap.ContainsKey('POSTGRES_USER')) { $activeMap['POSTGRES_USER'] } else { 'postgres' }
     $s3Bucket = if ($activeMap.ContainsKey('S3_BUCKET_NAME')) { $activeMap['S3_BUCKET_NAME'] } else { 'marketing-platform-media' }
     $runtimeMode = if ($DockerAll) {

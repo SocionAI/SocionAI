@@ -78,8 +78,8 @@ export function ConfirmDialog({
   const contentRef = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ busy, onCancel });
   const instanceId = useId();
-  const titleId = `damco-confirm-title-${instanceId}`;
-  const descriptionId = `damco-confirm-description-${instanceId}`;
+  const titleId = `socion-confirm-title-${instanceId}`;
+  const descriptionId = `socion-confirm-description-${instanceId}`;
 
   useEffect(() => {
     callbacks.current = { busy, onCancel };
@@ -175,7 +175,7 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       aria-busy={busy}
-      data-testid="damco-confirm-dialog"
+      data-testid="socion-confirm-dialog"
     >
       <div
         ref={contentRef}

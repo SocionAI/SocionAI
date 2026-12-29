@@ -2,6 +2,7 @@
 FastAPI Request Correlation ID & Performance Timing Middleware.
 """
 
+import threading
 import time
 import uuid
 
@@ -10,6 +11,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.core.logging import correlation_id_ctx, get_logger
+from app.core.metrics import record_http_request, record_rate_limit_exceeded
 
 logger = get_logger("middleware")
 
@@ -73,6 +75,9 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
             # Inject tracking headers
             response.headers["X-Request-ID"] = correlation_id
             response.headers["X-Response-Time-MS"] = f"{process_time_ms}ms"
+            record_http_request(
+                request.method, request.url.path, response.status_code, process_time_ms
+            )
 
             try:
                 from app.core.config import get_settings
@@ -126,7 +131,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     Redis-backed fixed-window rate limiter enforcing:
     - 5 req/min on public authentication endpoints
     - 120 req/min on general API endpoints (excluding health probes)
+
+    Falls back to a bounded per-worker in-process counter when Redis is unavailable
+    so rate limiting remains active during transient outages.
     """
+
+    _MAX_FALLBACK_KEYS = 10_000
+    _FALLBACK_LOG_INTERVAL_SECONDS = 30.0
 
     def __init__(
         self,
@@ -140,6 +151,37 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.auth_limit = auth_limit_per_minute
         self.api_limit = api_limit_per_minute
         self.window_seconds = window_seconds
+        self._fallback_lock = threading.Lock()
+        self._fallback_buckets: dict[str, tuple[int, int]] = {}
+        self._last_fallback_log_monotonic = 0.0
+
+    def _increment_fallback(self, key: str, bucket_window: int) -> int:
+        now = time.monotonic()
+        with self._fallback_lock:
+            if (
+                now - self._last_fallback_log_monotonic
+                >= self._FALLBACK_LOG_INTERVAL_SECONDS
+            ):
+                logger.warning(
+                    "Redis unavailable for rate limiting; enforcing bounded in-process fallback."
+                )
+                self._last_fallback_log_monotonic = now
+
+            if len(self._fallback_buckets) >= self._MAX_FALLBACK_KEYS:
+                stale_keys = [
+                    k for k, (win, _) in self._fallback_buckets.items() if win < bucket_window
+                ]
+                for stale_key in stale_keys:
+                    self._fallback_buckets.pop(stale_key, None)
+                if len(self._fallback_buckets) >= self._MAX_FALLBACK_KEYS:
+                    self._fallback_buckets.clear()
+
+            existing_window, count = self._fallback_buckets.get(key, (bucket_window, 0))
+            if existing_window != bucket_window:
+                count = 0
+            count += 1
+            self._fallback_buckets[key] = (bucket_window, count)
+            return count
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         path = request.url.path
@@ -160,23 +202,24 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             current = await client.incr(redis_key)
             if current == 1:
                 await client.expire(redis_key, self.window_seconds)
-            if current > limit:
-                correlation_id = correlation_id_ctx.get() or "system"
-                return JSONResponse(
-                    status_code=429,
-                    headers={"Retry-After": str(self.window_seconds)},
-                    content={
-                        "success": False,
-                        "error": {
-                            "code": "RATE_LIMIT_EXCEEDED",
-                            "message": "Too many requests. Please retry after the rate-limit window.",
-                            "details": {"limit": limit, "window_seconds": self.window_seconds},
-                            "request_id": correlation_id,
-                        },
-                    },
-                )
         except Exception:
-            # Fail open when Redis is unavailable so isolated unit tests or transient Redis blips do not block traffic.
-            pass
+            current = self._increment_fallback(redis_key, bucket_window)
+
+        if current > limit:
+            record_rate_limit_exceeded(bucket_scope)
+            correlation_id = correlation_id_ctx.get() or "system"
+            return JSONResponse(
+                status_code=429,
+                headers={"Retry-After": str(self.window_seconds)},
+                content={
+                    "success": False,
+                    "error": {
+                        "code": "RATE_LIMIT_EXCEEDED",
+                        "message": "Too many requests. Please retry after the rate-limit window.",
+                        "details": {"limit": limit, "window_seconds": self.window_seconds},
+                        "request_id": correlation_id,
+                    },
+                },
+            )
 
         return await call_next(request)

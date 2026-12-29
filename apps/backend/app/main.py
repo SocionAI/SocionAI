@@ -59,13 +59,14 @@ from app.modules.integrations.youtube.router import router as youtube_router
 from app.modules.platform_ops.router import router as platform_ops_router
 from app.modules.platform_ops.router import support_router as support_ops_router
 from app.modules.publishing.router import router as publishing_router
+from app.modules.realtime.router import router as realtime_router
 from app.modules.sample_jobs.router import router as sample_jobs_router
 from app.modules.seo.router import admin_seo_router, seo_router
 from app.modules.telephony.router import router as telephony_router
 from app.modules.tenancy.router import router as tenancy_router
 
 settings = get_settings()
-logger = configure_logging(settings.LOG_LEVEL)
+logger = configure_logging(settings.LOG_LEVEL, log_format=settings.LOG_FORMAT)
 
 
 @asynccontextmanager
@@ -176,6 +177,7 @@ def create_application() -> FastAPI:
     app.include_router(support_ops_router, prefix=settings.API_V1_PREFIX)
     app.include_router(engagement_router, prefix=settings.API_V1_PREFIX)
     app.include_router(ecosystem_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(realtime_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

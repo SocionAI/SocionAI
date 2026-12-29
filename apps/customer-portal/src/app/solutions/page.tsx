@@ -112,7 +112,9 @@ const SOLUTIONS: SolutionItem[] = [
 
 export default function SolutionsPage(): React.ReactElement {
   const [selectedSegment, setSelectedSegment] = useState<SolutionSegment>("All");
-  const partnerUrl = process.env.NEXT_PUBLIC_PARTNER_PORTAL_URL ?? "http://localhost:3001";
+  const partnerUrl =
+    process.env.NEXT_PUBLIC_PARTNER_PORTAL_URL?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "http://localhost:3001" : "");
 
   const visibleSolutions = useMemo(() => {
     if (selectedSegment === "All") return SOLUTIONS;
@@ -254,26 +256,28 @@ export default function SolutionsPage(): React.ReactElement {
       </section>
 
       {/* Single Separated Partner Entry Point */}
-      <section
-        aria-label="Partner Entry Point"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[#CBD5E1] bg-white/70 px-5 py-4 text-xs dark:border-[#334155] dark:bg-[#111827]/70"
-      >
-        <div className="flex items-center gap-2 text-[#475569] dark:text-[#94A3B8]">
-          <Globe className="h-4 w-4 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />
-          <span>
-            Looking for multi-client agency or service-provider partner tools? Visit SocionAI
-            for Partners.
-          </span>
-        </div>
-        <a
-          href={partnerUrl}
-          data-testid="solutions-partner-link"
-          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-[var(--brand-primary)]/40 px-3.5 py-2 font-bold text-[var(--brand-primary)] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
+      {partnerUrl ? (
+        <section
+          aria-label="Partner Entry Point"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[#CBD5E1] bg-white/70 px-5 py-4 text-xs dark:border-[#334155] dark:bg-[#111827]/70"
         >
-          Partner with us
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-      </section>
+          <div className="flex items-center gap-2 text-[#475569] dark:text-[#94A3B8]">
+            <Globe className="h-4 w-4 text-[var(--brand-primary)] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <span>
+              Looking for multi-client agency or service-provider partner tools? Visit SocionAI
+              for Partners.
+            </span>
+          </div>
+          <a
+            href={partnerUrl}
+            data-testid="solutions-partner-link"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-[var(--brand-primary)]/40 px-3.5 py-2 font-bold text-[var(--brand-primary)] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
+          >
+            Partner with us
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </section>
+      ) : null}
     </PublicComplianceLayout>
   );
 }

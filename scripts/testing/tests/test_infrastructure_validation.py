@@ -18,8 +18,9 @@ REQUIRED_FILES = (
     "infrastructure/docker/Dockerfile.backend",
     "infrastructure/docker/Dockerfile.web-admin",
     "infrastructure/docker/Dockerfile.web-customer",
-    "apps/mobile/package.json",
-    "apps/mobile/eas.json",
+    "infrastructure/docker/Dockerfile.partner-portal",
+    "apps/customer-android-app/package.json",
+    "apps/customer-android-app/eas.json",
     ".github/workflows/pr-validation.yml",
     ".github/workflows/deploy-dev.yml",
     ".github/workflows/promote-qa.yml",
@@ -64,7 +65,7 @@ class InfrastructureValidationTests(unittest.TestCase):
             prefix="infrastructure-validation-"
         )
         self.addCleanup(self.temporary.cleanup)
-        self.directory = Path(self.temporary.name)
+        self.directory = Path(self.temporary.name).resolve()
         self.root = self.directory / "repository with spaces"
         self.root.mkdir()
         self.outside = self.directory / "outside"
