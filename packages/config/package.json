@@ -6,6 +6,7 @@
     "tsconfig.nextjs.json",
     "tsconfig.library.json",
     "eslint.library.mjs",
+    "eslint.mobile.mjs",
     "eslint.nextjs.mjs",
     "eslint.config.mjs",
     "tsconfig.base.json"

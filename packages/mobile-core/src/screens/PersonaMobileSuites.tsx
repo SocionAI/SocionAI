@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
-import { type MobileAuthSession } from "../authHelpers";
 import { MobileAuthScaffold, type MobileTabDef } from "../components/MobileAuthScaffold";
 import { CustomerMobileShell } from "./customer/CustomerMobileShell";
 import { MobileSecurityPanel } from "../components/MobileSecurityPanel";
-import { SocionMobileTelephonyCard } from "../components/SocionMobileTelephonyCard";
 
 function MobileEndpointCard({
   title,
@@ -61,14 +59,6 @@ function MobileEndpointCard({
       {err ? <Text style={styles.err}>{err}</Text> : <Text style={styles.stat}>{summary}</Text>}
     </View>
   );
-}
-
-interface MobileTicketItem {
-  id: string;
-  subject: string;
-  category: string;
-  priority: string;
-  status: string;
 }
 
 interface MobileVerificationDoc {

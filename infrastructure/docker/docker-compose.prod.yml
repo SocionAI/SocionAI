@@ -9,14 +9,20 @@ services:
     ports: !reset []
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for PROD}
 
   redis:
     container_name: socionai_prod_redis
     ports: !reset []
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD for PROD}
 
   minio:
     container_name: socionai_prod_minio
     ports: !reset []
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY for PROD}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Set S3_SECRET_KEY for PROD}
 
   mailpit:
     profiles: ["disabled-in-prod"]
@@ -81,6 +87,12 @@ services:
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD for PROD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY for PROD}
+      AES_SECRET_KEY: ${AES_SECRET_KEY:?Set AES_SECRET_KEY for PROD}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?Set S3_ENDPOINT_URL for PROD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY for PROD}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY for PROD}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
       APP_VERSION: ${APP_VERSION:-1.31.0}
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-release-required}
@@ -106,6 +118,12 @@ services:
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD for PROD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY for PROD}
+      AES_SECRET_KEY: ${AES_SECRET_KEY:?Set AES_SECRET_KEY for PROD}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?Set S3_ENDPOINT_URL for PROD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY for PROD}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY for PROD}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   beat:
@@ -129,6 +147,12 @@ services:
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@pgbouncer:6432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD for PROD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY for PROD}
+      AES_SECRET_KEY: ${AES_SECRET_KEY:?Set AES_SECRET_KEY for PROD}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?Set S3_ENDPOINT_URL for PROD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY for PROD}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY for PROD}
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   web-admin:

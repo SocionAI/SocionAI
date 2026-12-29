@@ -22,7 +22,6 @@ function resolveStorage(): MobileKeyValueStorage {
   }
   try {
     // Dynamic require avoids bundling failure in Node/Vitest while using expo-secure-store in Expo runtime.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const secureStore = require("expo-secure-store") as Partial<MobileKeyValueStorage>;
     if (
       typeof secureStore?.getItemAsync === "function" &&

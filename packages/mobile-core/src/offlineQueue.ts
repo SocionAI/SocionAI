@@ -57,7 +57,6 @@ function resolveQueueStorage(): MobileKeyValueStorage {
   }
   try {
     // Prefer AsyncStorage for bulk offline mutation queues instead of SecureStore (2KB Keystore limit).
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const asyncStorage = require("@react-native-async-storage/async-storage") as {
       default?: {
         getItem(key: string): Promise<string | null>;

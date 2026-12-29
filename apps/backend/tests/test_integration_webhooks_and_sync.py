@@ -138,11 +138,13 @@ def test_webhook_challenge_hmac_replay_dedup_and_dead_letter(client: TestClient)
         create_mock_result(scalar=route_idx),
         create_mock_result(),  # SET LOCAL
         create_mock_result(scalar=None),  # WebhookSubscription
+        create_mock_result(),  # reset pre-auth GUC
         # 4. Stale timestamp (>5 min) -> 400
         create_mock_result(scalar=provider),
         create_mock_result(scalar=route_idx),
         create_mock_result(),  # SET LOCAL
         create_mock_result(scalar=None),
+        create_mock_result(),  # reset pre-auth GUC
         # 5. Valid webhook accepted & Celery enqueued
         create_mock_result(scalar=provider),
         create_mock_result(scalar=route_idx),

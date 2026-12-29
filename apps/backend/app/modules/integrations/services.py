@@ -2121,6 +2121,8 @@ async def ingest_provider_webhook(
                     )
 
     if not signing_secret:
+        if routing is not None:
+            await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
         raise BasePlatformException(
             message="Webhook signing verification key is not configured.",
             code="WEBHOOK_SECRET_MISSING",
@@ -2135,6 +2137,8 @@ async def ingest_provider_webhook(
         signing_secret=signing_secret,
     )
     if not verification.is_valid:
+        if routing is not None:
+            await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
         raise BasePlatformException(
             message=verification.sanitized_reason or "Invalid webhook cryptographic signature.",
             code="INVALID_WEBHOOK_SIGNATURE",
@@ -2143,6 +2147,8 @@ async def ingest_provider_webhook(
 
     now = datetime.now(timezone.utc)
     if verification.event_timestamp is None:
+        if routing is not None:
+            await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
         raise BasePlatformException(
             message="Webhook payload or header must include a valid timestamp.",
             code="WEBHOOK_TIMESTAMP_REQUIRED",
@@ -2150,6 +2156,8 @@ async def ingest_provider_webhook(
         )
     age_seconds = (now - verification.event_timestamp).total_seconds()
     if age_seconds > settings.WEBHOOK_REPLAY_WINDOW_SECONDS or age_seconds < -60:
+        if routing is not None:
+            await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
         raise BasePlatformException(
             message="Webhook timestamp expired or outside acceptable freshness window.",
             code="WEBHOOK_TIMESTAMP_EXPIRED",
@@ -2157,6 +2165,8 @@ async def ingest_provider_webhook(
         )
 
     if not verification.event_id:
+        if routing is not None:
+            await db.execute(text("SELECT set_config('app.current_organization_id', '', true);"))
         raise ValidationException("Verified webhook missing external event identifier.")
 
     if routing is None:

@@ -7,7 +7,7 @@
 services:
   # ── 1. PostgreSQL 16 (with pgvector & Row-Level Security) ───────────────────
   db:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     container_name: marketing_platform_db
     restart: unless-stopped
     environment:
@@ -33,7 +33,7 @@ services:
 
   # ── 2. Redis 7.2 (Cache, Session Store & Celery Task Broker) ────────────────
   redis:
-    image: redis:7.2-alpine
+    image: redis:7.2-alpine@sha256:2f66de68111e64c3927859f158f8e666066dae2b97d9f82770a6f37a5aa1c335
     container_name: marketing_platform_redis
     restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-dev_redis_secret}
@@ -52,7 +52,7 @@ services:
 
   # ── 3. Silo / MinIO-Compatible S3 Object Storage ────────────────────────────
   minio:
-    image: docker.io/pgsty/silo:latest
+    image: docker.io/pgsty/silo:latest@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8
     container_name: marketing_platform_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -317,7 +317,7 @@ services:
 
   # ── 5c. Local DEV Email Capture & Web Inbox (Disabled in QA & PROD) ─────────
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
     container_name: marketing_platform_mailpit
     restart: unless-stopped
     ports:

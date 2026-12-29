@@ -179,7 +179,6 @@ export function MobileAuthScaffold({
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiBaseUrl, persona]);
 
   useEffect(() => {
