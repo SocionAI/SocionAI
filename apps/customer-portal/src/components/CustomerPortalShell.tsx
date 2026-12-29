@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, type AppShellEntitySearchResult } from "@socion/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, resolveApiBaseUrl, useRealtimeStream, type AppShellEntitySearchResult } from "@socion/ui";
 import {
   BarChart3,
   Bot,
@@ -252,6 +252,20 @@ export function CustomerPortalShell({
   };
 
   const activeOrg = organizations.find((o) => o.organization_id === activeOrgId);
+
+  const realtimeUrl =
+    user && activeOrgId
+      ? `${resolveApiBaseUrl()}/api/v1/realtime/events`
+      : null;
+
+  useRealtimeStream({
+    url: realtimeUrl,
+    enabled: Boolean(user && activeOrgId),
+    onEvent: (event) => {
+      if (event.type === "connected" || event.type === "heartbeat") return;
+      void queryClient.invalidateQueries();
+    },
+  });
 
   const handleOrgChange = async (orgId: string): Promise<void> => {
     if (activeTab === "automations" && automationDirty) {

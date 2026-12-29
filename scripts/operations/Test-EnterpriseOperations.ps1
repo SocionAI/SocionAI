@@ -700,7 +700,7 @@ class AsyncClient:
             })
             Assert-Condition ($outputText -match 'LIVE LOCAL / DEV ENDPOINTS') 'Dashboard did not render live endpoints.'
             Assert-Condition ($outputText -match 'ENVIRONMENT MATRIX') 'Dashboard did not render environment matrix.'
-            Assert-Condition ($outputText -match 'admin@damco\.example\.com') 'Dashboard did not render seeded admin role.'
+            Assert-Condition ($outputText -match 'admin@socionai\.example\.com') 'Dashboard did not render seeded admin role.'
             Assert-Condition (-not $outputText.Contains($sentinelSecret)) 'Dashboard leaked an infrastructure secret.'
             $catalog = @(Get-EnvironmentCatalog)
             Assert-Condition ($catalog.Count -eq 3 -and ($catalog.Name -join ',') -eq 'DEV,QA,PROD') 'Environment catalog did not include DEV, QA, and PROD.'

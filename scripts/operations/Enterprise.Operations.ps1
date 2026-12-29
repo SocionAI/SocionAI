@@ -225,7 +225,20 @@ function Get-OperationsWorkerNode {
 
 function Invoke-OperationsPythonProbe {
     param([ValidateSet('database','redis','storage','worker','scheduler')][string]$Kind,[int]$TimeoutSeconds=3,[string]$WorkerNode='',[int]$ExpectedProcessId=0)
-    if (-not (Test-Path -LiteralPath $VenvPython -PathType Leaf)) { return $false }
+    if (-not (Test-Path -LiteralPath $VenvPython -PathType Leaf)) {
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            $probeExe = 'py'
+            $probePrefix = @('-3')
+        } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+            $probeExe = 'python'
+            $probePrefix = @()
+        } else {
+            return $false
+        }
+    } else {
+        $probeExe = $VenvPython
+        $probePrefix = @()
+    }
     $previousPythonPath=[Environment]::GetEnvironmentVariable('PYTHONPATH','Process')
     $code=@'
 import asyncio
@@ -283,7 +296,8 @@ sys.exit(0 if ready else 1)
     try {
         [Environment]::SetEnvironmentVariable('PYTHONPATH',$BackendDir,'Process')
         $identity=if ($Kind -eq 'scheduler') { [string]$ExpectedProcessId } else { $WorkerNode }
-        $result=Invoke-External -Executable $VenvPython -Arguments @('-c',$code,$Kind,[string][Math]::Max(1,$TimeoutSeconds),$identity) -Quiet -AllowFailure
+        $probeArgs = @($probePrefix) + @('-c',$code,$Kind,[string][Math]::Max(1,$TimeoutSeconds),$identity)
+        $result=Invoke-External -Executable $probeExe -Arguments $probeArgs -Quiet -AllowFailure
         $readyLines=@($result.Output | Where-Object { ([string]$_).Trim() -eq 'SOCIONAI_READY' })
         return ($result.ExitCode -eq 0 -and $readyLines.Count -gt 0)
     } catch { return $false }

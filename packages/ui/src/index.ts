@@ -17,6 +17,7 @@ export * from "./components/InfoHint";
 export * from "./components/KpiStatCard";
 export * from "./components/LazyMedia";
 export * from "./components/LoadingStates";
+export * from "./components/LocaleSwitcher";
 export * from "./components/ProviderBrandIcon";
 export * from "./components/NavigationFooter";
 export * from "./components/PublicComplianceLayout";

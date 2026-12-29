@@ -27,14 +27,13 @@ import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, Provider
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
-
-type PinterestMediaSourceOption =
-  | "image_url"
-  | "image_base64"
-  | "multiple_image_urls"
-  | "video_id";
-
-type PinterestPublishMode = "PUBLISH_NOW" | "SCHEDULE" | "DRAFT" | "APPROVAL";
+import {
+  DEFAULT_PINTEREST_LOOKBACK_DAYS,
+  type PinterestBoardPrivacy,
+  type PinterestMediaKind,
+  type PinterestMediaSourceOption,
+  type PinterestPublishMode,
+} from "./pinterest/constants";
 
 export function PinterestPanel(): React.ReactElement {
   const { user, accessToken, activeOrgId } = useCustomerSessionStore();
@@ -52,11 +51,11 @@ export function PinterestPanel(): React.ReactElement {
   const [boardDescription, setBoardDescription] = useState(
     "Curated campaign inspiration and product launches."
   );
-  const [boardPrivacy, setBoardPrivacy] = useState<"PUBLIC" | "PROTECTED" | "SECRET">("PUBLIC");
+  const [boardPrivacy, setBoardPrivacy] = useState<PinterestBoardPrivacy>("PUBLIC");
   const [boardBusinessId, setBoardBusinessId] = useState("");
 
   // Media Staging (3-step /v5/media for Video or JPEG/PNG S3 for Base64)
-  const [mediaKind, setMediaKind] = useState<"IMAGE" | "VIDEO">("IMAGE");
+  const [mediaKind, setMediaKind] = useState<PinterestMediaKind>("IMAGE");
   const [mediaFilename, setMediaFilename] = useState("spring-campaign.jpg");
   const [mediaMimeType, setMediaMimeType] = useState("image/jpeg");
   const [mediaSizeBytes, setMediaSizeBytes] = useState(327680);
@@ -86,7 +85,7 @@ export function PinterestPanel(): React.ReactElement {
   // Analytics Query
   const [analyticsStart, setAnalyticsStart] = useState(() => {
     const d = new Date();
-    d.setDate(d.getDate() - 14);
+    d.setDate(d.getDate() - DEFAULT_PINTEREST_LOOKBACK_DAYS);
     return d.toISOString().split("T")[0] ?? "";
   });
   const [analyticsEnd, setAnalyticsEnd] = useState(

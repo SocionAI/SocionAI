@@ -18,11 +18,12 @@ import { ApiClientError, DataTable, PulseCard, StatusBadge, apiRequest, Provider
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useCustomerSessionStore } from "@/store/session";
-
-function formatShortLabel(ratio: string, durationSec: number): boolean {
-  const norm = ratio.trim().toLowerCase();
-  return (norm === "9:16" || norm === "1:1") && durationSec > 0 && durationSec <= 180;
-}
+import {
+  formatShortLabel,
+  type YouTubeComparisonResult,
+  type YouTubePrivacyStatus,
+  type YouTubePublishMode,
+} from "./youtube/helpers";
 
 export function YouTubePanel(): React.ReactElement {
   const { user, accessToken, activeOrgId } = useCustomerSessionStore();
@@ -48,12 +49,12 @@ export function YouTubePanel(): React.ReactElement {
   );
   const [videoTagsText, setVideoTagsText] = useState("socionai,marketing,youtube");
   const [videoCategory, setVideoCategory] = useState("22");
-  const [videoPrivacy, setVideoPrivacy] = useState<"private" | "unlisted" | "public">("public");
+  const [videoPrivacy, setVideoPrivacy] = useState<YouTubePrivacyStatus>("public");
   const [videoAspectRatio, setVideoAspectRatio] = useState("16:9");
   const [videoDurationSec, setVideoDurationSec] = useState(95);
   const [scheduledAtInput, setScheduledAtInput] = useState("");
   const [useNativePublishAt, setUseNativePublishAt] = useState(true);
-  const [publishMode, setPublishMode] = useState<"PUBLISH_NOW" | "SCHEDULE" | "DRAFT" | "APPROVAL">(
+  const [publishMode, setPublishMode] = useState<YouTubePublishMode>(
     "PUBLISH_NOW"
   );
 
@@ -75,16 +76,7 @@ export function YouTubePanel(): React.ReactElement {
   const [analyticsStartDate, setAnalyticsStartDate] = useState("2026-11-01");
   const [analyticsEndDate, setAnalyticsEndDate] = useState("2026-11-26");
   const [analyticsVideoDbId, setAnalyticsVideoDbId] = useState<string>("");
-  const [comparisonResults, setComparisonResults] = useState<
-    Array<{
-      video_db_id: string;
-      title: string;
-      total_views: number;
-      total_minutes_watched: number;
-      total_likes: number;
-      total_comments: number;
-    }>
-  >([]);
+  const [comparisonResults, setComparisonResults] = useState<YouTubeComparisonResult[]>([]);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

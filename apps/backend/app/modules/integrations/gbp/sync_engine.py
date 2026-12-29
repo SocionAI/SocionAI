@@ -1,6 +1,6 @@
 """
 GBP Synchronization & Conflict-Detection Engine.
-Translates between DAMCO Business/Location/Hours models and Google Business Profile API schemas,
+Translates between SocionAI Business/Location/Hours models and Google Business Profile API schemas,
 computes field-level diffs, builds selective PATCH updateMask payloads, and persists synced snapshots.
 """
 
@@ -75,7 +75,7 @@ def _google_obj_to_time(obj: dict[str, Any] | None) -> time | None:
 
 
 def damco_hours_to_gbp_regular(hours_rows: list[BusinessOperatingHours]) -> dict[str, Any]:
-    """Converts DAMCO BusinessOperatingHours rows into Google Business Info v1 TimePeriods."""
+    """Converts SocionAI BusinessOperatingHours rows into Google Business Info v1 TimePeriods."""
     periods: list[dict[str, Any]] = []
     ordered = sorted(hours_rows, key=lambda r: (r.day_of_week, r.period_index))
     for row in ordered:
@@ -144,7 +144,7 @@ def gbp_regular_to_damco_hours(
 
 
 def damco_special_hours_to_gbp(special_rows: list[BusinessSpecialHours]) -> dict[str, Any]:
-    """Converts DAMCO BusinessSpecialHours rows into Google specialHourPeriods."""
+    """Converts SocionAI BusinessSpecialHours rows into Google specialHourPeriods."""
     periods: list[dict[str, Any]] = []
     for row in sorted(special_rows, key=lambda r: r.specific_date):
         g_date = {
@@ -233,7 +233,7 @@ def compute_location_diff(
     op_hours: list[BusinessOperatingHours],
     sp_hours: list[BusinessSpecialHours],
 ) -> tuple[list[dict[str, Any]], int]:
-    """Compares normalized DAMCO business/location state with cached GBP location state."""
+    """Compares normalized SocionAI business/location state with cached GBP location state."""
     damco_title = damco_loc.name if damco_loc else business.name
     damco_phone = (damco_loc.phone if damco_loc and damco_loc.phone else business.phone) or ""
     damco_website = (
@@ -463,7 +463,7 @@ async def apply_import_to_damco(
     business: Business,
     damco_loc: BusinessLocation | None,
 ) -> tuple[list[str], list[str]]:
-    """Selectively imports verified GBP location fields into DAMCO Business / BusinessLocation."""
+    """Selectively imports verified GBP location fields into SocionAI Business / BusinessLocation."""
     fields = requested_fields or [
         "title",
         "phoneNumbers",
