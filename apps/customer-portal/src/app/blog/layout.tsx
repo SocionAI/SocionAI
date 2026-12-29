@@ -12,7 +12,7 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter
         brandTitle="SocionAI Workspace"
-        description="Grow your business with AI: plan and publish social content, manage Google and Facebook business profiles, nurture leads in the built-in CRM, and track results with clear analytics."
+        description="AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses."
         groups={customerFooterGroups()}
       />
     </div>

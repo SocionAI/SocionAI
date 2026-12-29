@@ -19,6 +19,7 @@ export function customerFooterGroups(): FooterGroup[] {
         { href: "/solutions", label: "Solutions" },
         { href: "/pricing", label: "Pricing" },
         { href: "/#mobile-apps", label: "Mobile Apps" },
+        { href: "/status", label: "Status" },
       ],
     },
     {
@@ -27,19 +28,15 @@ export function customerFooterGroups(): FooterGroup[] {
         { href: "/about", label: "About" },
         { href: "/blog", label: "Blog" },
         { href: "/contact", label: "Contact" },
-        { href: "/status", label: "System Status" },
         { href: "/security", label: "Security Trust Center" },
+        { href: partnerPortalUrl, label: "Partner with us" },
       ],
-    },
-    {
-      title: "Partner Network",
-      links: [{ href: partnerPortalUrl, label: "Partner with us" }],
     },
     {
       title: "Legal",
       links: [
         { href: "/privacy", label: "Privacy Policy" },
-        { href: "/terms", label: "Terms & Conditions" },
+        { href: "/terms", label: "Terms of Service" },
         { href: "/refund-policy", label: "Refund Policy" },
         { href: "/data-deletion", label: "Data Deletion" },
         { href: "/acceptable-use", label: "Acceptable Use" },

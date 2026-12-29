@@ -36,6 +36,7 @@ export interface FooterNewsletterProps {
 export interface NavigationFooterProps {
   brandTitle?: string;
   description?: string;
+  copyrightText?: string;
   groups: FooterGroup[];
   fullWidth?: boolean;
   renderLink?: (
@@ -49,6 +50,7 @@ export interface NavigationFooterProps {
 export function NavigationFooter({
   brandTitle = "SocionAI",
   description = "SocionAI — Enterprise Business Growth & Marketing Automation Platform",
+  copyrightText = `© ${new Date().getFullYear()} SocionAI. All rights reserved.`,
   groups,
   fullWidth = false,
   renderLink,
@@ -219,9 +221,7 @@ export function NavigationFooter({
 
         <div className="col-span-full space-y-1.5 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p>
-              &copy; {new Date().getFullYear()} SocionAI. All rights reserved.
-            </p>
+            <p>{copyrightText}</p>
             {socialLinks.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2" aria-label="Social media links">
                 {socialLinks.map((link) => (

@@ -25,6 +25,7 @@ export function SiteFooter({
       fullWidth={fullWidth}
       brandTitle={brandTitle}
       description={description}
+      copyrightText="© 2026 SocionAI All rights reserved."
       groups={groups}
       socialLinks={SOCIAL_LINKS}
       newsletter={{
