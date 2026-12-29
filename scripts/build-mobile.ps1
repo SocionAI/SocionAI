@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Enterprise Mobile Build & Verification Orchestrator for SocionAI (Android & iOS).
 .DESCRIPTION
@@ -261,11 +261,38 @@ try {
 
     Write-Host "App=$App | Platform=$Platform | Profile=$BuildProfile | Mode=$Mode | DryRun=$DryRun"
 
+function Resolve-PnpmInvoker {
+    $pinnedRoot = Join-Path $RepoRoot '.local\tools'
+    if (Test-Path -LiteralPath $pinnedRoot) {
+        $pinned = Get-ChildItem -LiteralPath $pinnedRoot -Directory -Filter 'pnpm-*' -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object {
+                Join-Path $_.FullName 'node_modules\.bin\pnpm.cmd'
+                Join-Path $_.FullName 'native\pnpm.exe'
+            } |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            Select-Object -First 1
+        if ($pinned) { return @{ Exe = $pinned; Prefix = @() } }
+    }
+    $globalPnpm = Get-Command pnpm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($globalPnpm) { return @{ Exe = $globalPnpm.Source; Prefix = @() } }
+    $corepackCmd = Get-Command corepack -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($corepackCmd) { return @{ Exe = $corepackCmd.Source; Prefix = @('pnpm') } }
+    return $null
+}
+
+function Invoke-Pnpm {
+    param([Parameter(Mandatory)][string[]]$PnpmArgs)
+    $allArgs = @($script:PnpmInvoker.Prefix) + $PnpmArgs
+    & $script:PnpmInvoker.Exe @allArgs
+}
+
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
         throw "Node.js is required on PATH."
     }
-    if (-not (Get-Command corepack -ErrorAction SilentlyContinue)) {
-        throw "corepack is required on PATH to invoke pnpm."
+    $script:PnpmInvoker = Resolve-PnpmInvoker
+    if (-not $script:PnpmInvoker) {
+        throw "pnpm (or corepack) is required on PATH to invoke pnpm."
     }
 
     if ($Mode -eq 'eas' -and -not $DryRun) {
@@ -332,16 +359,16 @@ try {
         Write-Host "[Pre-Flight] Type-checking @socion/mobile-core..." -ForegroundColor Yellow
         $prevPref = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
-        $tcOut = corepack pnpm --filter @socion/mobile-core type-check 2>&1
+        $tcOut = Invoke-Pnpm @('--filter', '@socion/mobile-core', 'type-check') 2>&1
         $tcExit = $LASTEXITCODE
         $ErrorActionPreference = $prevPref
         if ($tcExit -ne 0 -and (($tcOut | Out-String) -match 'ERR_PNPM_VERIFY_DEPS_BEFORE_RUN|workspace structure has changed')) {
-            Write-Host "[Pre-Flight] Workspace dependencies out of sync; running 'corepack pnpm install --no-frozen-lockfile'..." -ForegroundColor Yellow
-            corepack pnpm install --no-frozen-lockfile
+            Write-Host "[Pre-Flight] Workspace dependencies out of sync; running 'pnpm install --no-frozen-lockfile'..." -ForegroundColor Yellow
+            Invoke-Pnpm @('install', '--no-frozen-lockfile')
             if ($LASTEXITCODE -ne 0) {
                 throw "Workspace dependency sync (pnpm install) failed with exit code $LASTEXITCODE"
             }
-            corepack pnpm --filter @socion/mobile-core type-check
+            Invoke-Pnpm @('--filter', '@socion/mobile-core', 'type-check')
             $tcExit = $LASTEXITCODE
         }
         else {
@@ -365,8 +392,8 @@ try {
 
         if ($DryRun) {
             $cmdPreview = switch ($Mode) {
-                'check'  { "corepack pnpm --filter $($t.Package) type-check" }
-                'export' { "corepack pnpm --filter $($t.Package) build" }
+                'check'  { "pnpm --filter $($t.Package) type-check" }
+                'export' { "pnpm --filter $($t.Package) build" }
                 'eas'    { "npx --yes --loglevel=error eas-cli build --platform $($t.Platform) --profile $BuildProfile --json" }
             }
             Write-Host "[DryRun] $cmdPreview (cwd: $($t.Path))"
@@ -380,14 +407,14 @@ try {
             continue
         }
 
-        corepack pnpm --filter $t.Package type-check
+        Invoke-Pnpm @('--filter', $t.Package, 'type-check')
         if ($LASTEXITCODE -ne 0) {
             throw "Type-check failed for $($t.Package) (exit $LASTEXITCODE)"
         }
 
         $artifactLocation = $t.Path
         if ($Mode -eq 'export') {
-            corepack pnpm --filter $t.Package build
+            Invoke-Pnpm @('--filter', $t.Package, 'build')
             if ($LASTEXITCODE -ne 0) {
                 throw "Expo export failed for $($t.Package) (exit $LASTEXITCODE)"
             }
