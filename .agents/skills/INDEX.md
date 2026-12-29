@@ -2,7 +2,11 @@
 
 Total repo-local skills: **60**.
 
-Start with **`00-core-brain`** for architectural/multi-layer tasks, **`find-skills`** to discover local or online (`skills.sh`) skills, and **`web-design-and-performance`** for modern UI/UX, accessibility, and Next.js 16 / React 19 performance standards.
+> **Mandatory Always-On Skills (every session & task):**
+> 1. [`find-skills`](./find-skills/SKILL.md) — always check repo-local skills first, then search `skills.sh` / online search engines when a gap exists.
+> 2. [`ai-credit-optimizer`](./ai-credit-optimizer/SKILL.md) — always enforce `T0`–`T4` token and credit efficiency.
+
+Start with **`00-core-brain`** for architectural/multi-layer tasks, and **`web-design-and-performance`** for modern UI/UX, accessibility, and Next.js 16 / React 19 performance standards.
 
 | Skill | Summary |
 | --- | --- |
