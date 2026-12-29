@@ -34,7 +34,7 @@ export interface FooterNewsletterProps {
 }
 
 export interface NavigationFooterProps {
-  brandTitle?: string;
+  brandTitle?: string | null;
   description?: string;
   copyrightText?: string;
   groups: FooterGroup[];
@@ -112,7 +112,9 @@ export function NavigationFooter({
               </span>
             </div>
           </div>
-          <p className="font-bold text-[#0F172A] dark:text-white">{brandTitle}</p>
+          {brandTitle !== null && (
+            <p className="font-bold text-[#0F172A] dark:text-white">{brandTitle}</p>
+          )}
           <p className="text-[#475569] dark:text-[#94A3B8]">{description}</p>
         </div>
         {groups.map((group) => {

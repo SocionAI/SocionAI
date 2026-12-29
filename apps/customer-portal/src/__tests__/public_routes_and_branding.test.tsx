@@ -120,6 +120,15 @@ describe("Customer Portal public /features and /solutions routes", () => {
     expect(el.textContent).toContain("Analytics & Reporting");
     expect(el.textContent).toContain("Simulate Approve & Queue");
     expect(el.textContent).not.toContain("SOC2-Ready Audit Trail");
+
+    const brandColumn = el.querySelector("footer > div > div");
+    expect(brandColumn).not.toBeNull();
+    expect(brandColumn?.querySelector("p.font-bold")).toBeNull();
+    expect(brandColumn?.textContent).toContain("Social Media Marketing AI");
+    expect(brandColumn?.textContent).toContain(
+      "AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses.",
+    );
+
     vi.unstubAllGlobals();
   });
 

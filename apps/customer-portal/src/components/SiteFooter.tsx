@@ -5,7 +5,7 @@ import { SOCIAL_LINKS, NEWSLETTER_CONFIG } from "@/lib/site-social";
 
 interface SiteFooterProps {
   groups: FooterGroup[];
-  brandTitle: string;
+  brandTitle: string | null;
   description: string;
   fullWidth?: boolean;
 }

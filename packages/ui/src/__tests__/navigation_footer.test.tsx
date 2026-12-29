@@ -27,3 +27,26 @@ describe("NavigationFooter copyright", () => {
     expect(markup).toContain("© 2026 SocionAI All rights reserved.");
   });
 });
+
+describe("NavigationFooter brand title", () => {
+  it("preserves the default title for other callers", () => {
+    const markup = renderToStaticMarkup(<NavigationFooter groups={groups} />);
+
+    expect(markup).toContain(">SocionAI</p>");
+  });
+
+  it("omits the standalone title when explicitly null", () => {
+    const markup = renderToStaticMarkup(
+      <NavigationFooter
+        groups={groups}
+        brandTitle={null}
+        description="Customer footer description"
+      />,
+    );
+
+    expect(markup).not.toContain(">SocionAI</p>");
+    expect(markup).toContain("SocionAI</span>");
+    expect(markup).toContain("Social Media Marketing AI");
+    expect(markup).toContain("Customer footer description");
+  });
+});

@@ -832,7 +832,7 @@ export function PublicMarketingLanding({
 
       <SiteFooter
         fullWidth={true}
-        brandTitle="SocionAI"
+        brandTitle={null}
         description="AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses."
         groups={customerFooterGroups()}
       />
