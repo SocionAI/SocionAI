@@ -95,7 +95,7 @@ async def _get_probe_interval_seconds(db: AsyncSession, env_key: str) -> int:
 async def _probe_http_endpoint(url: str, timeout: float = 2.0) -> tuple[bool, float | None, str]:
     t0 = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
             resp = await client.get(url)
             ms = round((time.monotonic() - t0) * 1000, 2)
             if resp.status_code < 400:

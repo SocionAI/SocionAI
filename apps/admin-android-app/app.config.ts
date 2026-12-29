@@ -1,3 +1,6 @@
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+  .process?.env;
+
 export default {
   name: "SocionAI Admin",
   slug: "admin-android-app",
@@ -24,7 +27,9 @@ export default {
     persona: "admin",
     platformTarget: "android",
     eas: {
-      projectId: "9a214b19-f113-4f60-b5be-19fe6768f25d",
+      projectId:
+        env?.EXPO_PUBLIC_EAS_ADMIN_ANDROID_PROJECT_ID ||
+        "9a214b19-f113-4f60-b5be-19fe6768f25d",
     },
   },
 };

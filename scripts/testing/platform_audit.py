@@ -914,7 +914,18 @@ def write_reports(
         "summary": summary(results),
         "applications": [
             name
-            for name in ("backend", "web-admin", "web-customer", "mobile")
+            for name in (
+                "backend",
+                "admin-portal",
+                "customer-portal",
+                "partner-portal",
+                "customer-android-app",
+                "customer-ios-app",
+                "partner-android-app",
+                "partner-ios-app",
+                "admin-android-app",
+                "admin-ios-app",
+            )
             if (root / "apps" / name).is_dir()
         ],
         "source_file_count": len(files),
@@ -1058,7 +1069,16 @@ def write_reports(
                         case
                         for case in results
                         if case["application"]
-                        in {"web-admin", "web-customer", "mobile", "shared-ui"}
+                        in {
+                            "web-admin",
+                            "web-customer",
+                            "admin-portal",
+                            "customer-portal",
+                            "partner-portal",
+                            "web-portals",
+                            "mobile",
+                            "shared-ui",
+                        }
                     ],
                     evidence_columns,
                 ),

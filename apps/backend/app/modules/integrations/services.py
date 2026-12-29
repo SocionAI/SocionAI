@@ -2070,9 +2070,7 @@ async def ingest_provider_webhook(
             signing_secret = (
                 os.environ.get("X_API_SECRET")
                 or os.environ.get("X_CLIENT_SECRET")
-                or "mock_x_client_secret"
-                if settings.ENABLE_SANDBOX_MODE
-                else (os.environ.get("X_API_SECRET") or os.environ.get("X_CLIENT_SECRET") or "")
+                or ("mock_x_client_secret" if settings.ENABLE_SANDBOX_MODE else "")
             )
     if route_candidate:
         routing = (

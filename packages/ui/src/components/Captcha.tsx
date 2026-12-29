@@ -19,7 +19,9 @@ interface ChallengePayload {
 export function Captcha({ onValidate, className = "" }: CaptchaProps): React.ReactElement | null {
   const inputId = useId();
   const isAutomated =
-    typeof navigator !== "undefined" && Boolean((navigator as { webdriver?: boolean }).webdriver);
+    process.env.NODE_ENV !== "production" &&
+    typeof navigator !== "undefined" &&
+    Boolean((navigator as { webdriver?: boolean }).webdriver);
 
   const [challengeId, setChallengeId] = useState("");
   const [token, setToken] = useState("");

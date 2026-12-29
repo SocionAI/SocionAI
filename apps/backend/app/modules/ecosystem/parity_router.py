@@ -151,6 +151,10 @@ class DeveloperWebhookDTO(_Orm):
     created_at: datetime
 
 
+class DeveloperWebhookCreatedDTO(DeveloperWebhookDTO):
+    signing_secret: str
+
+
 class DocIntelCreateDTO(BaseModel):
     document_name: str = Field(min_length=2, max_length=200)
     doc_category: str = Field(default="CONTRACT", max_length=64)
@@ -499,11 +503,14 @@ async def create_lowcode_execution(dto: LowCodeExecutionCreateDTO, ctx: Annotate
     return StandardResponseEnvelope(data=LowCodeExecutionDTO.model_validate(row))
 
 
-@parity_router.post("/developer/webhooks", response_model=StandardResponseEnvelope[DeveloperWebhookDTO], status_code=status.HTTP_201_CREATED)
-async def create_developer_webhook(dto: DeveloperWebhookCreateDTO, ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> StandardResponseEnvelope[DeveloperWebhookDTO]:
-    secret_hash = hashlib.sha256(secrets.token_urlsafe(24).encode()).hexdigest()
+@parity_router.post("/developer/webhooks", response_model=StandardResponseEnvelope[DeveloperWebhookCreatedDTO], status_code=status.HTTP_201_CREATED)
+async def create_developer_webhook(dto: DeveloperWebhookCreateDTO, ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))], db: Annotated[AsyncSession, Depends(get_db_session)]) -> StandardResponseEnvelope[DeveloperWebhookCreatedDTO]:
+    signing_secret = secrets.token_urlsafe(24)
+    secret_hash = hashlib.sha256(signing_secret.encode()).hexdigest()
     row = await _save(db, DeveloperWebhook(organization_id=ctx.organization.id, tenant_id=ctx.organization.id, secret_hash=secret_hash, is_active=True, **dto.model_dump()))
-    return StandardResponseEnvelope(data=DeveloperWebhookDTO.model_validate(row))
+    payload = DeveloperWebhookDTO.model_validate(row).model_dump()
+    payload["signing_secret"] = signing_secret
+    return StandardResponseEnvelope(data=DeveloperWebhookCreatedDTO(**payload))
 
 
 @parity_router.get("/developer/webhooks", response_model=StandardResponseEnvelope[list[DeveloperWebhookDTO]])

@@ -306,7 +306,7 @@ services:
           "-c",
           "from pathlib import Path; from app.core.scheduler import check_scheduler_health; p=Path('/tmp/celerybeat.pid'); value=p.read_text().strip() if p.exists() else ''; raise SystemExit(0 if value.isdigit() and check_scheduler_health(int(value))[0] else 1)",
         ]
-      interval: 20s
+      interval: 30s
       timeout: 25s
       retries: 3
       start_period: 25s

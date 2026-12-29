@@ -1,3 +1,6 @@
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+  .process?.env;
+
 export default {
   name: "SocionAI Workspace",
   slug: "customer-android-app",
@@ -22,7 +25,11 @@ export default {
     ],
   },
   extra: {
-    eas: { projectId: "e7f2e9af-6ae1-4ef8-bef4-d254e33776e9" },
+    eas: {
+      projectId:
+        env?.EXPO_PUBLIC_EAS_CUSTOMER_ANDROID_PROJECT_ID ||
+        "e7f2e9af-6ae1-4ef8-bef4-d254e33776e9",
+    },
     persona: "customer",
     platformTarget: "android",
   },

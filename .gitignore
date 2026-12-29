@@ -119,12 +119,20 @@ apps/mobile/android/app/build/
 apps/mobile/android/.gradle/
 apps/mobile/android/captures/
 apps/mobile/android/local.properties
+apps/*-android-app/android/app/build/
+apps/*-android-app/android/.gradle/
+apps/*-android-app/android/captures/
+apps/*-android-app/android/local.properties
 
 # iOS
 apps/mobile/ios/Pods/
 apps/mobile/ios/build/
 apps/mobile/ios/*.xcworkspace/xcuserdata/
 apps/mobile/ios/*.xcodeproj/xcuserdata/
+apps/*-ios-app/ios/Pods/
+apps/*-ios-app/ios/build/
+apps/*-ios-app/ios/*.xcworkspace/xcuserdata/
+apps/*-ios-app/ios/*.xcodeproj/xcuserdata/
 
 # Databases, Redis & Local Infrastructure
 *.sqlite

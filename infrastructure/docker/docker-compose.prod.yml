@@ -6,14 +6,17 @@
 services:
   db:
     container_name: socionai_prod_db
+    ports: !reset []
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
 
   redis:
     container_name: socionai_prod_redis
+    ports: !reset []
 
   minio:
     container_name: socionai_prod_minio
+    ports: !reset []
 
   mailpit:
     profiles: ["disabled-in-prod"]

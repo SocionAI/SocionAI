@@ -8,7 +8,6 @@ import { PARTNER_ACCESS_DENIED_MESSAGE } from "@/lib/partner-access";
 
 const CUSTOMER_PORTAL_URL =
   process.env.NEXT_PUBLIC_CUSTOMER_PORTAL_URL ?? "http://localhost:3000";
-const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3002";
 
 /**
  * Refusal screen for identities that are authenticated but not partners.
@@ -60,12 +59,6 @@ export function PartnerAccessDenied({
               className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
             >
               Go to SocionAI Workspace
-            </Link>
-            <Link
-              href={ADMIN_PORTAL_URL}
-              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
-            >
-              Administrator sign in
             </Link>
           </div>
         </section>

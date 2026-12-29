@@ -741,7 +741,7 @@ function CustomerPublishingPanel({
     try {
       const data = await mobileApiRequest<
         Array<{ id: string; content?: string; status?: string; platform?: string }>
-      >(apiBaseUrl, "/api/v1/publishing/posts", { accessToken, organizationId });
+      >(apiBaseUrl, "/api/v1/publishing/queue", { accessToken, organizationId });
       setPosts(Array.isArray(data) ? data : []);
     } catch (e) {
       setErr(e instanceof MobileApiError ? e.message : "Failed to load posts.");
@@ -761,7 +761,7 @@ function CustomerPublishingPanel({
     setBusy(true);
     setErr(null);
     try {
-      await mobileApiRequest(apiBaseUrl, "/api/v1/publishing/posts", {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/publishing/queue", {
         method: "POST",
         accessToken,
         organizationId,
