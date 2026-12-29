@@ -7,6 +7,7 @@
     "tsconfig.library.json",
     "eslint.library.mjs",
     "eslint.nextjs.mjs",
+    "eslint.config.mjs",
     "tsconfig.base.json"
   ],
   "dependencies": {

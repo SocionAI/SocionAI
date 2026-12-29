@@ -1,3 +1,5 @@
+"use client";
+
 import type { SortDirection } from "@socion/ts-types";
 import React from "react";
 import { STANDARD_PAGE_SIZES } from "../hooks/usePagination";

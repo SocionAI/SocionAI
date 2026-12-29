@@ -191,7 +191,7 @@ export function CreativeGenerationWizard({
     if (!generatedDoc) return;
     setBusy(true);
     try {
-      await apiRequest("/api/v1/approvals/submit", {
+      await apiRequest("/api/v1/approvals/instances/submit", {
         method: "POST",
         ...authOpts,
         body: {

@@ -25,6 +25,9 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   pre-deploy-validation:
     name: Pre-Deploy Safety Validation
@@ -55,11 +58,13 @@ jobs:
           fetch-depth: 0
 
       - name: Verify commit provenance against QA branch
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
           git fetch origin qa || true
           if git show-ref --verify --quiet refs/remotes/origin/qa; then
-            git merge-base --is-ancestor "${{ inputs.commit_sha }}" origin/qa
-            echo "SHA ${{ inputs.commit_sha }} verified on qa branch."
+            git merge-base --is-ancestor "$COMMIT_SHA" origin/qa
+            echo "SHA $COMMIT_SHA verified on qa branch."
           else
             echo "WARNING: origin/qa ref not found; rely on Admin Control Center promotion approval record & dual reviewers."
           fi
@@ -72,7 +77,9 @@ jobs:
       name: production-approver-1
     steps:
       - name: First approval granted
-        run: echo "Production deployment approval 1 of 2 received for ${{ inputs.release_tag }}."
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: echo "Production deployment approval 1 of 2 received for $RELEASE_TAG."
 
   production-approval-gate-2:
     name: Production Dual Approval — Approver 2
@@ -82,7 +89,9 @@ jobs:
       name: production-approver-2
     steps:
       - name: Second approval granted
-        run: echo "Production deployment approval 2 of 2 received for ${{ inputs.release_tag }}."
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: echo "Production deployment approval 2 of 2 received for $RELEASE_TAG."
 
   deploy-production:
     name: Deploy to Production
@@ -103,20 +112,30 @@ jobs:
 
       - name: Install uv & backend
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e apps/backend --system
 
       - name: Automated pre-deploy PostgreSQL backup snapshot
         if: ${{ secrets.PROD_DATABASE_URL_SYNC != '' }}
         env:
           PROD_DB_SYNC: ${{ secrets.PROD_DATABASE_URL_SYNC }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           mkdir -p backups
-          BACKUP_FILE="backups/prod_predeploy_${{ inputs.release_tag }}_$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+          BACKUP_FILE="backups/prod_predeploy_${RELEASE_TAG}_$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
           pg_dump "$PROD_DB_SYNC" | gzip > "$BACKUP_FILE"
           test -s "$BACKUP_FILE"
+          echo "BACKUP_FILE=$BACKUP_FILE" >> "$GITHUB_ENV"
           echo "Verified pre-deploy backup: $BACKUP_FILE"
+
+      - name: Upload pre-deploy backup artifact
+        if: ${{ secrets.PROD_DATABASE_URL_SYNC != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-predeploy-backup-${{ github.run_id }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
 
       - name: Run expand-and-contract Alembic migrations on PROD DB
         env:
@@ -156,6 +175,8 @@ jobs:
           RENDER_HOOK: ${{ secrets.PROD_RENDER_DEPLOY_HOOK_URL }}
           VERCEL_HOOK: ${{ secrets.PROD_VERCEL_DEPLOY_HOOK_URL }}
           CLOUD_HOOK: ${{ secrets.PROD_CLOUD_DEPLOY_WEBHOOK }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
           if [ -n "$RENDER_HOOK" ]; then
             curl -fsS -X POST "$RENDER_HOOK"
@@ -166,13 +187,15 @@ jobs:
             echo "Triggered Vercel PROD deploy hook."
           fi
           if [ -n "$CLOUD_HOOK" ]; then
-            curl -fsS -X POST "$CLOUD_HOOK" -H "Content-Type: application/json" -d "{\"release_tag\":\"${{ inputs.release_tag }}\",\"commit_sha\":\"${{ inputs.commit_sha }}\"}"
+            curl -fsS -X POST "$CLOUD_HOOK" -H "Content-Type: application/json" -d "$(jq -nc --arg rt "$RELEASE_TAG" --arg sha "$COMMIT_SHA" '{release_tag:$rt,commit_sha:$sha}')"
             echo "Triggered Cloud container PROD deploy hook."
           fi
 
       - name: PROD health readiness check
         env:
           API_URL: ${{ vars.PROD_API_URL }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
           if [ -z "$API_URL" ]; then
             echo "::error::PROD_API_URL is required for deployment verification."
@@ -180,28 +203,34 @@ jobs:
           fi
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"
-          echo "Production health verified: ${{ inputs.release_tag }} @ ${{ inputs.commit_sha }}"
+          echo "Production health verified: $RELEASE_TAG @ $COMMIT_SHA"
 
       - name: Rollback PROD deployment on failure
         if: failure()
         env:
           ROLLBACK_HOOK: ${{ secrets.PROD_ROLLBACK_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
-          echo "::error::PROD deployment failed for ${{ inputs.release_tag }} @ ${{ inputs.commit_sha }}."
+          echo "::error::PROD deployment failed for $RELEASE_TAG @ $COMMIT_SHA."
           if [ -n "$ROLLBACK_HOOK" ]; then
-            curl -fsS -X POST "$ROLLBACK_HOOK" -H "Content-Type: application/json" -d "{\"release_tag\":\"${{ inputs.release_tag }}\",\"commit_sha\":\"${{ inputs.commit_sha }}\",\"reason\":\"health_or_deploy_failure\"}"
+            curl -fsS -X POST "$ROLLBACK_HOOK" -H "Content-Type: application/json" -d "$(jq -nc --arg rt "$RELEASE_TAG" --arg sha "$COMMIT_SHA" --arg reason 'health_or_deploy_failure' '{release_tag:$rt,commit_sha:$sha,reason:$reason}')"
             echo "Triggered PROD rollback webhook."
           else
             echo "No PROD_ROLLBACK_WEBHOOK_URL configured; restore from pre-deploy backup and redeploy previous release tag."
           fi
 
       - name: Post-deploy summary & rollback procedure
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+          TICKET_REF: ${{ inputs.change_ticket_ref || 'N/A' }}
         run: |
           echo "================================================================"
           echo " PRODUCTION DEPLOYMENT COMPLETE"
-          echo " Release: ${{ inputs.release_tag }}"
-          echo " SHA:     ${{ inputs.commit_sha }}"
-          echo " Ticket:  ${{ inputs.change_ticket_ref || 'N/A' }}"
+          echo " Release: $RELEASE_TAG"
+          echo " SHA:     $COMMIT_SHA"
+          echo " Ticket:  $TICKET_REF"
           echo " Run ID:  ${{ github.run_id }}"
           echo "================================================================"
           echo "Rollback Runbook: docs/deployment/BACKUP_ROLLBACK_AND_DR.md"

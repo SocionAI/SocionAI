@@ -1,5 +1,8 @@
 name: Mobile EAS Build
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -74,5 +77,8 @@ jobs:
       - name: Trigger EAS Build via Enterprise Orchestrator
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          TARGET_APP: ${{ inputs.app }}
+          TARGET_PLATFORM: ${{ inputs.platform }}
+          TARGET_PROFILE: ${{ inputs.profile }}
         run: |
-          pwsh -File scripts/build-mobile.ps1 -App "${{ inputs.app }}" -Platform "${{ inputs.platform }}" -BuildProfile "${{ inputs.profile }}" -Mode eas -NonInteractive
+          pwsh -File scripts/build-mobile.ps1 -App "$env:TARGET_APP" -Platform "$env:TARGET_PLATFORM" -BuildProfile "$env:TARGET_PROFILE" -Mode eas -NonInteractive

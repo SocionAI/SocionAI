@@ -129,6 +129,23 @@ class DeveloperWebhookCreateDTO(BaseModel):
     target_url: str = Field(min_length=8, max_length=400)
     events: list[str] = Field(default_factory=lambda: ["*"])
 
+    @classmethod
+    def model_validate_url(cls, v: str) -> str:
+        from app.core.ssrf import validate_external_url_sync
+
+        return validate_external_url_sync(v.strip())
+
+    def model_post_init(self, __context: Any) -> None:
+        from app.core.exceptions import ValidationException
+        from app.core.ssrf import validate_external_url_sync
+
+        try:
+            self.target_url = validate_external_url_sync(self.target_url.strip())
+        except Exception as exc:
+            raise ValidationException(
+                "Developer webhook target_url must resolve to a valid public URL."
+            ) from exc
+
 
 class DeveloperWebhookDTO(_Orm):
     id: uuid.UUID

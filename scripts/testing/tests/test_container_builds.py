@@ -31,7 +31,7 @@ class ContainerBuildEvidenceTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         files = {
             ".python-version": "3.15.2",
-            ".node-version": "26.13.1",
+            ".node-version": "26.15.1",
             "package.json": '{"packageManager":"pnpm@12.25.1"}',
             "pnpm-lock.yaml": "lock",
             ".dockerignore": "node_modules/\n.local/\n",
@@ -43,8 +43,8 @@ class ContainerBuildEvidenceTests(unittest.TestCase):
             "apps/customer-portal/src/page.tsx": "customer",
             "packages/ui/src/index.tsx": "shared",
             "infrastructure/docker/Dockerfile.backend": "FROM python:3.15.2-slim\nCOPY apps/backend /app/apps/backend",
-            "infrastructure/docker/Dockerfile.web-admin": "FROM node:26.13.1-alpine\nCOPY . .",
-            "infrastructure/docker/Dockerfile.web-customer": "FROM node:26.13.1-alpine\nCOPY . .",
+            "infrastructure/docker/Dockerfile.web-admin": "FROM node:26.15.1-alpine\nCOPY . .",
+            "infrastructure/docker/Dockerfile.web-customer": "FROM node:26.15.1-alpine\nCOPY . .",
         }
         for name, value in files.items():
             self.write(name, value)

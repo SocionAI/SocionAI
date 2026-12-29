@@ -6,7 +6,7 @@
 
 **One platform for omnichannel marketing, AI-powered content operations, and measurable business growth — for Customers, Partners, and Platform Administrators.**
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.15%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white)
@@ -186,12 +186,12 @@ The Customer experience covers the full marketing operations lifecycle (verified
 
 | Layer | Technology (as implemented) |
 |---|---|
-| Backend | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (`asyncpg`, `Mapped[...]`) |
+| Backend | Python 3.15+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (`asyncpg`, `Mapped[...]`) |
 | Database | PostgreSQL 16 + `pgvector`, Alembic migrations, RLS + FORCE RLS, PgBouncer (transaction mode) |
 | Async work | Celery (queues: `publishing`, `ai_gen`, `sync`, `webhooks`) + Redis 7.2 + Redlock scheduling |
 | Storage | S3 / MinIO, pre-signed direct uploads |
 | Web frontends | Next.js 16, React 19, TypeScript strict, Tailwind CSS v4, shadcn/ui (Radix), TanStack Query + Zustand |
-| Mobile | Expo SDK 52+, React Native, Expo Router, NativeWind; shared `packages/mobile-core` |
+| Mobile | Expo SDK 58+, React Native, Expo Router, NativeWind; shared `packages/mobile-core` |
 | Shared packages | `packages/ui` (design system), `packages/ts-types`, `packages/config`, `packages/mobile-core` |
 | Tooling | pnpm 12 workspaces + Turborepo, Node.js ≥ 26, ruff, ESLint, cspell, vitest, pytest, Playwright |
 | Infrastructure | Docker Compose (DEV), environment-separated QA/PROD deployment with approval-controlled promotion |
@@ -300,7 +300,7 @@ DEV, QA, and PROD are strictly separated (databases, Redis, S3, OAuth clients, b
 |---|---|
 | Node.js | ≥ 26.15.1 (pinned in `.node-version`) |
 | pnpm | ≥ 12.25.1 (`packageManager` pin) |
-| Python | 3.12+ (repo venv or `uv`) |
+| Python | 3.15+ (repo venv or `uv`) |
 | Docker | with Docker Desktop / Compose |
 
 ### Installation
@@ -399,7 +399,7 @@ SocionAI/
 │   ├── customer-portal/         # Next.js 16 customer web
 │   ├── partner-portal/          # Next.js 16 partner web
 │   ├── admin-portal/            # Next.js 16 admin web
-│   └── {customer,partner,admin}-{android,ios}-app/   # Expo SDK 52+ mobile clients
+│   └── {customer,partner,admin}-{android,ios}-app/   # Expo SDK 58+ mobile clients
 ├── packages/
 │   ├── ui/                      # shared design system (Icon3D, controls, theme)
 │   ├── mobile-core/             # shared mobile screens & components

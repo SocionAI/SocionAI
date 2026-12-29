@@ -159,12 +159,14 @@ export function Captcha({ onValidate, className = "" }: CaptchaProps): React.Rea
       <div className="mb-2 flex min-h-[64px] items-center justify-center overflow-hidden rounded-[6px] border border-[#0F172A]/10 bg-[#F0FDFA] p-1">
         {loading ? (
           <span className="text-[11px] font-medium text-[#0F172A]/60">Loading CAPTCHA...</span>
-        ) : (
-          <div
-            className="flex items-center justify-center"
-            dangerouslySetInnerHTML={{ __html: svgMarkup }}
+        ) : svgMarkup ? (
+          <img
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`}
+            alt="CAPTCHA verification image"
+            className="h-[56px] max-w-full select-none object-contain"
+            draggable={false}
           />
-        )}
+        ) : null}
       </div>
 
       <div className="flex items-center gap-2">

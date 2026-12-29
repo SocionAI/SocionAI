@@ -812,27 +812,46 @@ async def test_platform_service_connection(
                     else f"SMTP socket unreachable on {host}:{port} ({type(exc).__name__})."
                 )
     elif service_key == "clamav_scanner":
+        import ipaddress
         import socket
 
         host = str(serialized["config_json"].get("clamav_host") or "localhost").strip()
         port = int(serialized["config_json"].get("clamav_port") or 3310)
-        try:
-            with socket.create_connection((host, port), timeout=3) as sock:
-                sock.sendall(b"zPING\x00")
-                reply = sock.recv(64)
-            if b"PONG" in reply:
-                test_status = "PASSED"
-                message = f"ClamAV daemon responded PONG on {host}:{port}."
-            else:
+        if not (1 <= port <= 65535):
+            test_status = "FAILED"
+            message = f"Invalid ClamAV port: {port}."
+        else:
+            is_metadata = host == "169.254.169.254" or host.lower().startswith("metadata.")
+            if not is_metadata:
+                try:
+                    ip_obj = ipaddress.ip_address(host)
+                    is_metadata = ip_obj.is_link_local or ip_obj.is_multicast
+                except ValueError:
+                    pass
+            if is_metadata:
                 test_status = "FAILED"
-                message = f"Unexpected ClamAV response on {host}:{port}."
-        except Exception as exc:
-            test_status = "SANDBOX_READY" if settings.ENABLE_SANDBOX_MODE else "FAILED"
-            message = (
-                f"ClamAV daemon not reachable on {host}:{port} ({type(exc).__name__}); built-in EICAR/extension checks remain active."
-                if settings.ENABLE_SANDBOX_MODE
-                else f"ClamAV daemon unreachable on {host}:{port} ({type(exc).__name__})."
-            )
+                message = "ClamAV host cannot target link-local or metadata endpoints."
+            else:
+                def _ping_clamav() -> bytes:
+                    with socket.create_connection((host, port), timeout=3) as sock:
+                        sock.sendall(b"zPING\x00")
+                        return sock.recv(64)
+
+                try:
+                    reply = await asyncio.to_thread(_ping_clamav)
+                    if b"PONG" in reply:
+                        test_status = "PASSED"
+                        message = f"ClamAV daemon responded PONG on {host}:{port}."
+                    else:
+                        test_status = "FAILED"
+                        message = f"Unexpected ClamAV response on {host}:{port}."
+                except Exception as exc:
+                    test_status = "SANDBOX_READY" if settings.ENABLE_SANDBOX_MODE else "FAILED"
+                    message = (
+                        f"ClamAV daemon not reachable on {host}:{port} ({type(exc).__name__}); built-in EICAR/extension checks remain active."
+                        if settings.ENABLE_SANDBOX_MODE
+                        else f"ClamAV daemon unreachable on {host}:{port} ({type(exc).__name__})."
+                    )
     elif service_key == "cicd_remote_deploy":
         endpoint = str(serialized["config_json"].get("deploy_endpoint") or "").strip()
         has_sec = bool(serialized["has_primary_secret"])

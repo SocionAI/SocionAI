@@ -19,7 +19,6 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -245,7 +244,9 @@ async def discover_businesses(
             "discovered_count": len(leads),
         }
 
-    actor_slug = apify_actor_id.replace("/", "~")
+    actor_slug = apify_actor_id.replace("/", "~").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._~-]+", actor_slug):
+        raise ValueError("Invalid Apify actor identifier.")
     url = f"https://api.apify.com/v2/acts/{actor_slug}/run-sync-get-dataset-items"
     await validate_external_url(url)
     payload = {
@@ -253,12 +254,14 @@ async def discover_businesses(
         "maxCrawledPlacesPerSearch": max_leads,
         "language": "en",
     }
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with create_safe_async_client(timeout=60.0, require_https=True) as client:
         resp = await client.post(
             url,
-            params={"token": token},
             json=payload,
-            headers={"Accept": "application/json"},
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {token}",
+            },
         )
         resp.raise_for_status()
         raw_items = resp.json() if isinstance(resp.json(), list) else []

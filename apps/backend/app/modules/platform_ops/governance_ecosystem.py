@@ -101,7 +101,10 @@ class ComplianceExportJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 def _validate_public_https_url(url: str) -> str:
-    parsed = urlparse(url.strip())
+    from app.core.ssrf import validate_external_url_sync
+
+    candidate = url.strip()
+    parsed = urlparse(candidate)
     if parsed.scheme not in {"https", "http"} or not parsed.hostname:
         raise ValidationException("Webhook URL must be a valid http/https URL.")
     host = parsed.hostname.lower()
@@ -113,7 +116,13 @@ def _validate_public_https_url(url: str) -> str:
             raise ValidationException("Webhook URL cannot target private or link-local IP ranges.")
     except ValueError:
         pass
-    return url.strip()
+    try:
+        validate_external_url_sync(candidate)
+    except Exception as exc:
+        raise ValidationException(
+            "Webhook URL failed SSRF validation (must resolve to a public IP)."
+        ) from exc
+    return candidate
 
 
 class WhiteLabelUpsertDTO(BaseModel):

@@ -166,8 +166,37 @@ async def refresh_endpoint(
     response_model=StandardResponseEnvelope[dict[str, str]],
     summary="Logout Active Session",
 )
-async def logout_endpoint(response: Response) -> StandardResponseEnvelope[dict[str, str]]:
-    """Clears authentication cookies."""
+async def logout_endpoint(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    access_token_cookie: Annotated[str | None, Cookie(alias="access_token")] = None,
+    refresh_token_cookie: Annotated[str | None, Cookie(alias="refresh_token")] = None,
+) -> StandardResponseEnvelope[dict[str, str]]:
+    """Revokes active user session/tokens when present and clears authentication cookies."""
+    user_id_raw: str | None = None
+    if access_token_cookie:
+        try:
+            payload = decode_access_token(access_token_cookie)
+            if payload.get("type") == "access" and payload.get("sub"):
+                user_id_raw = str(payload["sub"])
+        except Exception:
+            user_id_raw = None
+    if not user_id_raw and refresh_token_cookie:
+        try:
+            payload = decode_access_token(refresh_token_cookie)
+            if payload.get("type") == "refresh" and payload.get("sub"):
+                user_id_raw = str(payload["sub"])
+        except Exception:
+            user_id_raw = None
+
+    if user_id_raw:
+        try:
+            user = await services.get_user_by_id(db, uuid.UUID(user_id_raw))
+            if user is not None:
+                await iam_sec.revoke_all_user_sessions(db, user)
+        except Exception:
+            pass
+
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/api/v1/auth")
     return StandardResponseEnvelope(data={"message": "Logged out successfully."})

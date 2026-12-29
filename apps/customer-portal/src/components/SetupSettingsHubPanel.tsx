@@ -116,8 +116,8 @@ export function SetupSettingsHubPanel({
     setErrorMsg(null);
     setFeedback(null);
     try {
-      await apiRequest("/api/v1/seo/backlinks/providers", {
-        method: "POST",
+      await apiRequest("/api/v1/seo/backlink-providers", {
+        method: "PUT",
         accessToken,
         organizationId: activeOrgId,
         includeIdempotencyKey: true,

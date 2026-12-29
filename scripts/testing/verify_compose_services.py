@@ -468,7 +468,11 @@ def main() -> int:
                 "smtp-capture",
             ),
         )
-        for name, port in (("web-admin", 3000), ("web-customer", 3001)):
+        for name, port in (
+            ("web-admin", 3002),
+            ("web-customer", 3000),
+            ("partner-portal", 3001),
+        ):
             script = (
                 "(async()=>{const o='http://127.0.0.1:" + str(port) + "';"
                 "const r=await fetch(o);if(!r.ok)throw Error('Page failed');"

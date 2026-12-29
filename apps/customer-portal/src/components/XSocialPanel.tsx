@@ -185,6 +185,8 @@ export function XSocialPanel(): React.ReactElement {
     setErrorMsg(null);
     setFeedback(null);
     try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+      const redirectUri = `${origin}/integrations/callback`;
       const authRes = await apiRequest<{ state: string; authorization_url: string }>(
         "/api/v1/integrations/x/oauth/authorize",
         {
@@ -192,7 +194,7 @@ export function XSocialPanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
           body: {
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
             ...(useByokOnConnect && byokClientId.trim()
               ? {
                   byok_client_id: byokClientId.trim(),
@@ -222,7 +224,7 @@ export function XSocialPanel(): React.ReactElement {
           body: {
             state: authRes.data.state,
             code: `sandbox_x_code_${Date.now()}`,
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
           },
         });
         await invalidateXQueries();
@@ -232,6 +234,8 @@ export function XSocialPanel(): React.ReactElement {
             ? "Connected X account via OAuth 2.0 PKCE + encrypted Tenant BYOK credentials."
             : "Connected X account via OAuth 2.0 PKCE and discovered account profile."
         );
+      } else if (typeof window !== "undefined" && authRes.data.authorization_url) {
+        window.location.assign(authRes.data.authorization_url);
       } else {
         setFeedback(`X OAuth 2.0 PKCE URL ready: ${authRes.data.authorization_url}`);
       }

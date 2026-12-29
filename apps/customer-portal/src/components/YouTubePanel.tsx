@@ -249,6 +249,8 @@ export function YouTubePanel(): React.ReactElement {
     setErrorMsg(null);
     setFeedback(null);
     try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+      const redirectUri = `${origin}/integrations/callback`;
       const authRes = await apiRequest<{ state: string; authorization_url: string }>(
         "/api/v1/integrations/youtube/oauth/authorize",
         {
@@ -256,7 +258,7 @@ export function YouTubePanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
           body: {
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
             include_analytics: includeAnalyticsScope,
           },
         }
@@ -277,13 +279,15 @@ export function YouTubePanel(): React.ReactElement {
           body: {
             state: authRes.data.state,
             code: `sandbox_yt_code_${Date.now()}`,
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
           },
         });
         await invalidateYouTubeQueries();
         setFeedback(
           "Connected Google OAuth (select_account + PKCE) and discovered YouTube channel(s)."
         );
+      } else if (typeof window !== "undefined" && authRes.data.authorization_url) {
+        window.location.assign(authRes.data.authorization_url);
       } else {
         setFeedback(`Google OAuth URL ready: ${authRes.data.authorization_url}`);
       }

@@ -37,7 +37,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$ArtifactRoot = Join-Path $RepoRoot "artifacts\mobile"
+$ArtifactRoot = Join-Path (Join-Path $RepoRoot "artifacts") "mobile"
 $exitCode = 0
 Push-Location $RepoRoot
 
@@ -418,7 +418,7 @@ function Invoke-Pnpm {
     foreach ($p in $personas) {
         foreach ($os in $platforms) {
             $pkgName = "$p-$os-app"
-            $appDir = Join-Path $RepoRoot "apps\$pkgName"
+            $appDir = Join-Path (Join-Path $RepoRoot "apps") $pkgName
             if (-not (Test-Path $appDir)) {
                 throw "Missing mobile app directory: $appDir"
             }
@@ -471,7 +471,7 @@ function Invoke-Pnpm {
         } else {
             'ipa'
         }
-        $localOutDir = Join-Path $ArtifactRoot "$($t.Package)\$BuildProfile"
+        $localOutDir = Join-Path (Join-Path $ArtifactRoot $t.Package) $BuildProfile
         $expectedFile = Join-Path $localOutDir "$($t.Package)-$BuildProfile.$ext"
 
         if ($DryRun) {

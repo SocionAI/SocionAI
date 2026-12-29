@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import socket
 import subprocess
+import sys
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -123,7 +124,7 @@ def disposable_pg16() -> dict[str, str | int]:
         env["MIGRATION_DATABASE_URL"] = async_dsn
 
         alembic_res = subprocess.run(
-            ["uv", "run", "alembic", "upgrade", "head"],
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=str(BACKEND_DIR),
             env=env,
             capture_output=True,
@@ -459,7 +460,7 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
     env["MIGRATION_DATABASE_URL"] = async_dsn
 
     down_res = subprocess.run(
-        ["uv", "run", "alembic", "downgrade", "20261226_0042"],
+        [sys.executable, "-m", "alembic", "downgrade", "20261226_0042"],
         cwd=str(BACKEND_DIR),
         env=env,
         capture_output=True,
@@ -510,7 +511,7 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
     assert int(count_res.stdout.strip()) == 2
 
     reup_res = subprocess.run(
-        ["uv", "run", "alembic", "upgrade", "head"],
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=str(BACKEND_DIR),
         env=env,
         capture_output=True,

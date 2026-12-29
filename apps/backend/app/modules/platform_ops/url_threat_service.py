@@ -11,6 +11,7 @@ Mirrors n8n workflow #5937 ("Automated URL phishing & threat analysis with NixGu
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import ipaddress
@@ -241,8 +242,10 @@ async def _trace_url_and_extract_iocs(
     if host:
         domains.append(host)
         try:
-            infos = socket.getaddrinfo(
-                host, parsed.port or (443 if parsed.scheme == "https" else 80)
+            infos = await asyncio.to_thread(
+                socket.getaddrinfo,
+                host,
+                parsed.port or (443 if parsed.scheme == "https" else 80),
             )
             for item in infos:
                 ip_val = str(item[4][0])

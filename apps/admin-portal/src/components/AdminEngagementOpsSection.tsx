@@ -69,7 +69,7 @@ export function AdminEngagementOpsSection() {
     enabled: Boolean(user),
     queryFn: async () =>
       (
-        await apiRequest<IvrQueueDTO[]>("/api/v1/engagement/ivr/queues", {
+        await apiRequest<IvrQueueDTO[]>("/api/v1/engagement/ivr-queues", {
           accessToken,
         })
       ).data,

@@ -18,6 +18,9 @@ concurrency:
   group: deploy-dev
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     name: Pre-Deploy Validation Gate
@@ -55,7 +58,7 @@ jobs:
 
       - name: Install uv & backend
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e apps/backend --system
 
       - name: Run Alembic migrations on DEV DB

@@ -340,6 +340,8 @@ class Settings(BaseSettings):
         if self.ENVIRONMENT == "production":
             if self.DEBUG:
                 raise ValueError("DEBUG must be False in production environment")
+            if self.ENABLE_SANDBOX_MODE:
+                raise ValueError("ENABLE_SANDBOX_MODE must be False in production environment")
             if self.JWT_SECRET_KEY.startswith("dev_") or len(self.JWT_SECRET_KEY) < 32:
                 raise ValueError(
                     "Production JWT_SECRET_KEY must be a secure random key with at least 32 characters"
@@ -360,6 +362,10 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production REDIS_PASSWORD must not use the default development secret"
                 )
+            if self.S3_ACCESS_KEY == "minioadmin" or self.S3_SECRET_KEY == "minioadmin":
+                raise ValueError(
+                    "Production S3 credentials must not use default minioadmin credentials"
+                )
             if "*" in self.ALLOWED_HOSTS:
                 raise ValueError("Production ALLOWED_HOSTS must not contain wildcard ('*')")
             if any(marker in db_lower for marker in ("_dev", "-dev", "_qa", "-qa", "_test")):
@@ -379,6 +385,10 @@ class Settings(BaseSettings):
                     "Production email configuration must not use local capture or localhost SMTP"
                 )
         elif self.ENVIRONMENT in ("qa", "staging"):
+            if self.DEBUG:
+                raise ValueError("DEBUG must be False in QA/staging environment")
+            if "*" in self.ALLOWED_HOSTS:
+                raise ValueError("QA/staging ALLOWED_HOSTS must not contain wildcard ('*')")
             if self.JWT_SECRET_KEY.startswith("dev_") or len(self.JWT_SECRET_KEY) < 32:
                 raise ValueError(
                     "QA JWT_SECRET_KEY must be an environment-isolated random key (>= 32 chars)"
@@ -389,6 +399,10 @@ class Settings(BaseSettings):
                 raise ValueError("QA POSTGRES_PASSWORD must not use the local development secret")
             if self.REDIS_PASSWORD == "dev_redis_secret":
                 raise ValueError("QA REDIS_PASSWORD must not use the local development secret")
+            if self.S3_ACCESS_KEY == "minioadmin" or self.S3_SECRET_KEY == "minioadmin":
+                raise ValueError(
+                    "QA S3 credentials must not reuse default minioadmin credentials"
+                )
             if any(marker in db_lower for marker in ("_prod", "-prod")):
                 raise ValueError("QA database configuration must not target PROD resources")
             if any(marker in bucket_lower for marker in ("-prod", "_prod")):

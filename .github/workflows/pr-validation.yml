@@ -5,7 +5,10 @@ on:
   pull_request:
     branches: [main, qa, dev]
   push:
-    branches: [dev]
+    branches: [main, qa, dev]
+
+permissions:
+  contents: read
 
 concurrency:
   group: pr-validation-${{ github.ref }}
@@ -21,8 +24,10 @@ jobs:
           fetch-depth: 0
       - name: Scan for hardcoded secrets
         run: |
-          if grep -rE "(AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{32,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)" \
+          if grep -rE "(AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{32,}|sk-[0-9a-zA-Z]{32,}|AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|xoxb-[0-9A-Za-z-]{24,}|whsec_[0-9A-Za-z]{24,}|rzp_live_[0-9A-Za-z]{14,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)" \
                --include="*.py" --include="*.ts" --include="*.tsx" --include="*.js" \
+               --include="*.yml" --include="*.yaml" --include="*.json" --include="*.sh" --include="*.ps1" --include="*.md" \
+               --exclude="pnpm-lock.yaml" --exclude="uv.lock" \
                apps packages scripts; then
             echo "ERROR: Hardcoded secret detected."
             exit 1
@@ -74,7 +79,7 @@ jobs:
 
       - name: Install uv & dependencies
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e "apps/backend[dev]" --system
 
       - name: Ruff lint check
@@ -102,11 +107,15 @@ jobs:
 
       - name: Automated Change Impact Analysis
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch origin ${{ github.base_ref }}
-          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | tr '\n' ' ')
-          echo "Changed files: $CHANGED"
-          python -m app.modules.platform_ops.analyzer $CHANGED
+          git fetch --depth=50 origin "$BASE_REF"
+          mapfile -t CHANGED_FILES < <(git diff --name-only "origin/${BASE_REF}...HEAD")
+          echo "Changed files count: ${#CHANGED_FILES[@]}"
+          if [ "${#CHANGED_FILES[@]}" -gt 0 ]; then
+            python -m app.modules.platform_ops.analyzer "${CHANGED_FILES[@]}"
+          fi
 
   frontend-checks:
     name: Frontend, Packages & Mobile Checks
@@ -174,7 +183,7 @@ jobs:
           python-version-file: ".python-version"
       - name: Install uv & backend
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e "apps/backend[dev]" --system
       - name: Run Alembic upgrade head
         run: alembic -c apps/backend/alembic.ini upgrade head

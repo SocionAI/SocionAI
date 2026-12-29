@@ -193,7 +193,7 @@ export function CustomerStudioPublishingScreen({
     try {
       const res = await mobileApiRequest<{ content?: string; generated_text?: string }>(
         apiBaseUrl,
-        "/api/v1/ai/generate",
+        "/api/v1/ai/generate/copy",
         {
           method: "POST",
           accessToken: session.access_token,

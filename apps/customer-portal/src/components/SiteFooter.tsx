@@ -1,6 +1,6 @@
 "use client";
 
-import { NavigationFooter, type FooterGroup } from "@socion/ui";
+import { NavigationFooter, resolveApiBaseUrl, type FooterGroup } from "@socion/ui";
 import { SOCIAL_LINKS, NEWSLETTER_CONFIG } from "@/lib/site-social";
 
 interface SiteFooterProps {
@@ -33,7 +33,7 @@ export function SiteFooter({
         description: NEWSLETTER_CONFIG.description,
         consentLabel: NEWSLETTER_CONFIG.consentLabel,
         onSubmit: async (email: string) => {
-          const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+          const apiBase = resolveApiBaseUrl();
           const response = await fetch(`${apiBase}/api/v1/public/newsletter/subscribe`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

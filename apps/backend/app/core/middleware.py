@@ -122,6 +122,8 @@ _PUBLIC_AUTH_RATE_PATHS = frozenset(
         "/api/v1/auth/register",
         "/api/v1/auth/bootstrap-admin",
         "/api/v1/auth/refresh",
+        "/api/v1/auth/password-reset/request",
+        "/api/v1/auth/password-reset/confirm",
     }
 )
 

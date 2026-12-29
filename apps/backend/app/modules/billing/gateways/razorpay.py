@@ -125,9 +125,20 @@ class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
         self,
         payload_bytes: bytes,
         signature_header: str,
+        timestamp_header: str | None = None,
+        max_replay_skew_seconds: int = 300,
     ) -> bool:
         if not signature_header or not self.webhook_secret:
             return False
+        if timestamp_header is not None and timestamp_header.strip():
+            import time
+
+            try:
+                event_ts = int(timestamp_header.strip())
+            except ValueError:
+                return False
+            if abs(time.time() - event_ts) > max_replay_skew_seconds:
+                return False
         computed_sig = hmac.new(
             self.webhook_secret.encode("utf-8"),
             payload_bytes,

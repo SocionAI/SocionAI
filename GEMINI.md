@@ -42,5 +42,5 @@ Do **not** read large documentation files in full on session start. Operate stri
 ## 4. Common Development Commands
 
 - **JS/TS Monorepo (`pnpm` & Turborepo):** `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm type-check`, `pnpm --filter <pkg> <script>`
-- **Python Backend (`uv`):** `uv venv --python 3.12`, `uv pip install -e apps/backend`, `uv run uvicorn apps.backend.app.main:app --reload --port 8000`, `uv run celery -A apps.backend.app.core.celery_app worker -l info`, `uv run alembic upgrade head`, `uv run pytest apps/backend/tests -q --tb=short`
+- **Python Backend (`uv`):** `uv venv --python 3.15`, `uv pip install -e apps/backend`, `uv run uvicorn apps.backend.app.main:app --reload --port 8000`, `uv run celery -A apps.backend.app.core.celery_app worker -l info`, `uv run alembic upgrade head`, `uv run pytest apps/backend/tests -q --tb=short`
 - **Docker:** `docker compose up -d --wait db redis minio`, `docker compose up -d --build --wait`, `docker compose down`, `docker compose logs -f`

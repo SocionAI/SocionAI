@@ -34,7 +34,7 @@ Verified against the running local DEV Docker stack (`docker compose ps`, live A
 
 | Item | Live now | Evidence |
 | :--- | :--- | :--- |
-| Seeded login accounts (`@socionai.example.com` / `@socionai.example.com`) | **Working** | `POST /api/v1/auth/login` returned `200` with tokens for `admin@socionai.example.com`, `owner@socionai.example.com`, `admin@socionai.example.com`, `owner@socionai.example.com` |
+| Seeded login accounts (`@socionai.example.com`) | **Working** | `POST /api/v1/auth/login` returned `200` with tokens for `admin@socionai.example.com` and `owner@socionai.example.com` |
 | Blog DB schema (`cms_blog_posts`, `cms_blog_post_versions`) | **Not applied** | `information_schema.tables` returns 0 rows for `cms_blog%`; Alembic version is `20261226_0043` (blog migration `20261226_0044` not run) |
 | Public blog API `GET /api/v1/public/blog/posts` | **Not live (404)** | Migration not applied and running backend predates the router mount |
 | Customer web `/blog` route | **Not live (307 redirect)** | Running `web-customer` image predates the blog pages and footer changes |

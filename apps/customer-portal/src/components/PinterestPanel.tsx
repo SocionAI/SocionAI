@@ -272,6 +272,8 @@ export function PinterestPanel(): React.ReactElement {
           ? ["boards:read_secret", "boards:write_secret", "pins:read_secret", "pins:write_secret"]
           : []),
       ];
+      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+      const redirectUri = `${origin}/integrations/callback`;
       const authRes = await apiRequest<{ state: string; authorization_url: string }>(
         "/api/v1/integrations/pinterest/oauth/authorize",
         {
@@ -279,7 +281,7 @@ export function PinterestPanel(): React.ReactElement {
           accessToken,
           organizationId: activeOrgId,
           body: {
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
             scopes,
           },
         }
@@ -302,11 +304,13 @@ export function PinterestPanel(): React.ReactElement {
           body: {
             state: authRes.data.state,
             code: `sandbox_pin_code_${Date.now()}`,
-            redirect_uri: "http://localhost:3001/integrations/callback",
+            redirect_uri: redirectUri,
           },
         });
         await invalidatePinterestQueries();
         setFeedback("Connected Pinterest OAuth 2.0 (PKCE + continuous_refresh) and discovered account.");
+      } else if (typeof window !== "undefined" && authRes.data.authorization_url) {
+        window.location.assign(authRes.data.authorization_url);
       } else {
         setFeedback(`Pinterest OAuth URL ready: ${authRes.data.authorization_url}`);
       }

@@ -20,8 +20,11 @@ services:
 
   migrate:
     environment:
+      ENVIRONMENT: qa
+      RELEASE_CHANNEL: qa
+      DEBUG: "false"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
-      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-dev_postgres_secret}@db:5432/${POSTGRES_DB:-marketing_platform_qa}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for QA migrations}@db:5432/${POSTGRES_DB:-marketing_platform_qa}
 
   backend:
     container_name: socionai_qa_backend
@@ -29,6 +32,7 @@ services:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
       DEBUG: "false"
+      RATE_LIMIT_ENABLED: "true"
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_qa}
@@ -44,6 +48,7 @@ services:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
       DEBUG: "false"
+      RATE_LIMIT_ENABLED: "true"
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_qa}
@@ -57,6 +62,7 @@ services:
       ENVIRONMENT: qa
       RELEASE_CHANNEL: qa
       DEBUG: "false"
+      RATE_LIMIT_ENABLED: "true"
       ENABLE_SANDBOX_MODE: ${ENABLE_SANDBOX_MODE:-true}
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_qa}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_qa}

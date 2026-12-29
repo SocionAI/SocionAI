@@ -69,7 +69,7 @@ export function CustomerDashboardScreen({
           "/api/v1/approvals/tasks?category=pending_my_approval",
           opts,
         ),
-        mobileApiRequest<unknown[]>(apiBaseUrl, "/api/v1/publishing/posts", opts),
+        mobileApiRequest<unknown[]>(apiBaseUrl, "/api/v1/publishing/queue", opts),
       ]);
       if (ov.status === "fulfilled") setOverview(ov.value);
       if (sc.status === "fulfilled") setScore(sc.value);
@@ -88,7 +88,7 @@ export function CustomerDashboardScreen({
   const handleResendVerification = async () => {
     if (!session?.access_token) return;
     try {
-      await mobileApiRequest(apiBaseUrl, "/api/v1/auth/resend-verification", {
+      await mobileApiRequest(apiBaseUrl, "/api/v1/auth/verify-email/send", {
         method: "POST",
         accessToken: session.access_token,
       });

@@ -577,7 +577,7 @@ export function CreativeVisualEditor({
     setBusy(true);
     setErrorMsg(null);
     try {
-      await apiRequest("/api/v1/approvals/submit", {
+      await apiRequest("/api/v1/approvals/instances/submit", {
         method: "POST",
         ...authOpts,
         body: {

@@ -20,6 +20,10 @@ services:
 
   migrate:
     environment:
+      ENVIRONMENT: production
+      RELEASE_CHANNEL: prod
+      DEBUG: "false"
+      ENABLE_SANDBOX_MODE: "false"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
       MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for PROD migrations}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
 
@@ -40,6 +44,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${APP_POSTGRES_USER:-socionai_app} -d ${POSTGRES_DB:-marketing_platform_prod}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     deploy:
       resources:
         limits:
@@ -60,6 +69,7 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
@@ -81,6 +91,7 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
@@ -100,11 +111,13 @@ services:
       RELEASE_CHANNEL: prod
       DEBUG: "false"
       ENABLE_SANDBOX_MODE: "false"
+      RATE_LIMIT_ENABLED: "true"
       POSTGRES_DB: ${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL: postgresql+asyncpg://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       DATABASE_URL_SYNC: postgresql://${APP_POSTGRES_USER:-socionai_app}:${APP_POSTGRES_PASSWORD:?Set a separate application database password}@db:5432/${POSTGRES_DB:-marketing_platform_prod}
       SMTP_HOST: ${SMTP_HOST}
       MAILPIT_WEB_URL: ${MAILPIT_WEB_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-WARNING}
 
   web-admin:
     build:

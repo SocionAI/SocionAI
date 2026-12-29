@@ -253,13 +253,15 @@ export function WhatsAppPanel(): React.ReactElement {
 
   const handleEmbeddedSignupConnect = async (): Promise<void> => {
     await runAction(async () => {
+      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+      const redirectUri = `${origin}/integrations/callback`;
       const bizId = selectedBusinessId || (businessesQuery.data?.[0]?.id ?? undefined);
       await apiRequest("/api/v1/integrations/whatsapp/embedded-signup/complete", {
         method: "POST",
         accessToken,
         organizationId: activeOrgId,
         body: {
-          redirect_uri: "http://localhost:3001/integrations/callback",
+          redirect_uri: redirectUri,
           code: `mock_wa_embedded_${Date.now()}`,
           business_id: bizId,
           pin: pinInput.length === 6 ? pinInput : undefined,

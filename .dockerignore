@@ -79,6 +79,10 @@ dist/
 web-build/
 apps/mobile/android/
 apps/mobile/ios/
+apps/*-android-app/android/
+apps/*-android-app/ios/
+apps/*-ios-app/android/
+apps/*-ios-app/ios/
 
 # Persistent Database & Storage Mounts
 pgdata/

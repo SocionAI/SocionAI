@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
+from app.core.exceptions import ResourceNotFoundException
 from app.core.tenancy import TenantContext, get_current_tenant_context
 from app.modules.telephony.adapters import resolve_telephony_adapter
 from app.modules.telephony.models import AgentPresenceState, DIDRouteConfig, TelephonyCallLog
@@ -117,7 +118,9 @@ async def dispose_call(
                 TelephonyCallLog.tenant_id == ctx.organization.id,
             )
         )
-    ).scalar_one()
+    ).scalar_one_or_none()
+    if row is None:
+        raise ResourceNotFoundException("Telephony call log not found.")
     row.status = "COMPLETED"
     row.disposition = payload.disposition
     row.sub_disposition = payload.sub_disposition

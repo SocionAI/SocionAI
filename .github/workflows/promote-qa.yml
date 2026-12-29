@@ -16,6 +16,9 @@ concurrency:
   group: promote-qa
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   pre-promotion-checks:
     name: Pre-Promotion Validation
@@ -39,13 +42,15 @@ jobs:
           fetch-depth: 0
 
       - name: Verify commit exists on dev branch
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
           git fetch origin dev || true
           if git show-ref --verify --quiet refs/remotes/origin/dev; then
-            git merge-base --is-ancestor "${{ inputs.commit_sha }}" origin/dev
-            echo "Commit ${{ inputs.commit_sha }} verified on dev branch."
+            git merge-base --is-ancestor "$COMMIT_SHA" origin/dev
+            echo "Commit $COMMIT_SHA verified on dev branch."
           else
-            echo "origin/dev branch not present in remote; verified checkout SHA ${{ inputs.commit_sha }}."
+            echo "origin/dev branch not present in remote; verified checkout SHA $COMMIT_SHA."
           fi
 
       - name: Set up selected Python runtime
@@ -57,7 +62,7 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/apps/backend
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e "apps/backend[dev]" --system
           ruff check apps/backend scripts
           python -m app.modules.platform_ops.analyzer
@@ -70,8 +75,11 @@ jobs:
       name: qa
     steps:
       - name: QA Promotion Approved
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
-          echo "QA promotion approved for release ${{ inputs.release_tag }} at SHA ${{ inputs.commit_sha }}"
+          echo "QA promotion approved for release $RELEASE_TAG at SHA $COMMIT_SHA"
 
   deploy-qa:
     name: Deploy to QA Environment
@@ -92,7 +100,7 @@ jobs:
 
       - name: Install uv & backend
         run: |
-          pip install uv
+          pip install uv==0.13.10
           uv pip install -e apps/backend --system
 
       - name: Run Alembic migrations on QA DB
@@ -129,6 +137,7 @@ jobs:
       - name: QA E2E health & regression check
         env:
           API_URL: ${{ vars.QA_API_URL }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           if [ -z "$API_URL" ]; then
             echo "::error::QA_API_URL is required for deployment verification."
@@ -136,4 +145,4 @@ jobs:
           fi
           curl -fsS "$API_URL/api/v1/health/ready"
           curl -fsS "$API_URL/api/v1/platform/environment"
-          echo "QA deployment verification passed for ${{ inputs.release_tag }}."
+          echo "QA deployment verification passed for $RELEASE_TAG."
