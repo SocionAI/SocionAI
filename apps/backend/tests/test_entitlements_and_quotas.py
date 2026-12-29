@@ -151,6 +151,62 @@ def test_entitlement_within_quota_returns_remaining(client: TestClient) -> None:
     assert body["data"]["remaining"] == 69999
 
 
+@pytest.mark.parametrize(
+    ("current_workflows", "expected_allowed", "expected_code", "expected_remaining"),
+    [
+        (3, True, "ALLOWED_WITHIN_QUOTA", 1),
+        (5, False, "QUOTA_EXHAUSTED", 0),
+        (17, False, "QUOTA_EXHAUSTED", 0),
+    ],
+)
+def test_approval_workflow_entitlement_check_uses_existing_workflow_count(
+    client: TestClient,
+    current_workflows: int,
+    expected_allowed: bool,
+    expected_code: str,
+    expected_remaining: int,
+) -> None:
+    user = create_mock_user()
+    org = create_mock_organization()
+    plan = create_mock_plan(
+        code="APPROVAL_QUOTA",
+        features=[
+            {
+                "feature_key": "approvals.workflows.max",
+                "allowance": 5,
+                "is_unlimited": False,
+            }
+        ],
+    )
+    sub = create_mock_subscription(org.id, plan, status=SubscriptionStatus.ACTIVE.value)
+    mock_db = create_mock_db_session()
+    mock_db.scalar.return_value = current_workflows
+    mock_db.execute.side_effect = [
+        create_mock_result(scalar=sub),
+        create_mock_result(scalar=None),
+        create_mock_result(scalar=plan.plan_features[0]),
+        create_mock_result(scalar=None),
+    ]
+
+    with fastapi_dependency_overrides(
+        app,
+        user=user,
+        org=org,
+        role="OWNER",
+        delegated_permissions=[Permission.BILLING_VIEW.value],
+        mock_db=mock_db,
+    ):
+        res = client.get("/api/v1/entitlements/check/approvals.workflows.max")
+
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["is_allowed"] is expected_allowed
+    assert data["code"] == expected_code
+    assert data["allowance"] == 5
+    assert data["consumed"] == current_workflows
+    assert data["remaining"] == expected_remaining
+
+
 def test_entitlement_denied_when_quota_exhausted(client: TestClient) -> None:
     """When consumed + reserved equals or exceeds allowance, code=QUOTA_EXHAUSTED."""
     user = create_mock_user()

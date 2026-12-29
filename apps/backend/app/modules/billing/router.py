@@ -24,6 +24,7 @@ from app.core.tenancy import (
     require_permission,
     require_platform_permission,
 )
+from app.modules.approvals.service import check_workflow_entitlement
 from app.modules.billing import services
 from app.modules.billing.schemas import (
     BillingProfileResponseDTO,
@@ -116,9 +117,7 @@ async def create_plan_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SubscriptionPlanResponseDTO]:
     """Creates a new administrative subscription plan with configured feature allowances."""
-    plan = await services.create_subscription_plan(
-        db, dto, actor.id
-    )
+    plan = await services.create_subscription_plan(db, dto, actor.id)
     return StandardResponseEnvelope(data=SubscriptionPlanResponseDTO.model_validate(plan))
 
 
@@ -136,9 +135,7 @@ async def update_plan_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[SubscriptionPlanResponseDTO]:
     """Updates pricing, active status, or feature mappings for an existing subscription plan."""
-    plan = await services.update_subscription_plan(
-        db, plan_id, dto, actor.id
-    )
+    plan = await services.update_subscription_plan(db, plan_id, dto, actor.id)
     return StandardResponseEnvelope(data=SubscriptionPlanResponseDTO.model_validate(plan))
 
 
@@ -278,7 +275,10 @@ async def check_feature_entitlement_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[EntitlementCheckResponseDTO]:
     """Evaluates whether caller's organization has commercial access to a specific feature key."""
-    decision = await check_entitlement(db, tenant_context.organization.id, feature_key)
+    if feature_key == "approvals.workflows.max":
+        decision = await check_workflow_entitlement(db, tenant_context.organization.id)
+    else:
+        decision = await check_entitlement(db, tenant_context.organization.id, feature_key)
     return StandardResponseEnvelope(
         data=EntitlementCheckResponseDTO(
             is_allowed=decision.is_allowed,
@@ -581,9 +581,7 @@ async def create_coupon_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CouponResponseDTO]:
     """Registers a promotional discount code with percentage or fixed reduction."""
-    coupon = await services.create_coupon(
-        db, dto, actor.id
-    )
+    coupon = await services.create_coupon(db, dto, actor.id)
     return StandardResponseEnvelope(data=CouponResponseDTO.model_validate(coupon))
 
 

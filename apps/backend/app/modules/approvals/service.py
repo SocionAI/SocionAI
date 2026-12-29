@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.authorization import Permission
 from app.core.entitlements import (
+    EntitlementDecision,
     EntitlementDeniedException,
     QuotaExhaustedException,
     check_entitlement,
@@ -125,17 +126,45 @@ def _slugify(name: str) -> str:
     return f"{base[:90]}-{uuid.uuid4().hex[:6]}"
 
 
+async def count_workflows_for_organization(db: AsyncSession, organization_id: uuid.UUID) -> int:
+    """Counts all non-deleted approval workflows for a tenant."""
+    count = await db.scalar(
+        select(func.count(ApprovalWorkflow.id)).where(
+            ApprovalWorkflow.organization_id == organization_id,
+            ApprovalWorkflow.is_deleted.is_(False),
+        )
+    )
+    return int(count or 0)
+
+
+async def check_workflow_entitlement(
+    db: AsyncSession, organization_id: uuid.UUID, requested_units: int = 1
+) -> EntitlementDecision:
+    """Evaluates workflow limits against current tenant workflows, not metered usage."""
+    current_workflows = await count_workflows_for_organization(db, organization_id)
+    return await check_entitlement(
+        db,
+        organization_id,
+        "approvals.workflows.max",
+        requested_units=requested_units,
+        consumed_override=current_workflows,
+    )
+
+
 async def _enforce_feature(
     db: AsyncSession,
     *,
     organization_id: uuid.UUID,
     feature_key: str,
     requested_units: int = 1,
-    active_count: int | None = None,
 ) -> None:
     """Checks plan entitlement when subscription & feature are configured."""
-    decision = await check_entitlement(
-        db, organization_id, feature_key, requested_units=requested_units
+    decision = (
+        await check_workflow_entitlement(db, organization_id, requested_units)
+        if feature_key == "approvals.workflows.max"
+        else await check_entitlement(
+            db, organization_id, feature_key, requested_units=requested_units
+        )
     )
     if not decision.is_allowed:
         if decision.code == "QUOTA_EXHAUSTED":
@@ -147,18 +176,6 @@ async def _enforce_feature(
             )
         raise EntitlementDeniedException(
             code=decision.code, message=decision.message, feature_key=feature_key
-        )
-    if (
-        active_count is not None
-        and not decision.is_unlimited
-        and decision.allowance is not None
-        and active_count >= decision.allowance
-    ):
-        raise QuotaExhaustedException(
-            message=f"Plan limit of {decision.allowance} for '{feature_key}' reached.",
-            feature_key=feature_key,
-            allowance=decision.allowance,
-            consumed=active_count,
         )
 
 
@@ -363,22 +380,10 @@ async def create_workflow(
     elif not tenant_context.has_permission(Permission.APPROVALS_WORKFLOWS_MANAGE.value):
         raise ForbiddenException("Missing approvals:workflows_manage permission.")
 
-    active_wf_count = int(
-        (
-            await db.execute(
-                select(func.count(ApprovalWorkflow.id)).where(
-                    ApprovalWorkflow.organization_id == org_id,
-                    ApprovalWorkflow.is_deleted.is_(False),
-                )
-            )
-        ).scalar_one()
-        or 0
-    )
     await _enforce_feature(
         db,
         organization_id=org_id,
         feature_key="approvals.workflows.max",
-        active_count=active_wf_count,
     )
     if len(dto.stages) > 1 or any(
         s.stage_type in {ApprovalStageType.PARALLEL.value, ApprovalStageType.CONDITIONAL.value}

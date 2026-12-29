@@ -74,6 +74,8 @@ async def check_entitlement(
     organization_id: uuid.UUID,
     feature_key: str,
     requested_units: int = 1,
+    *,
+    consumed_override: int | None = None,
 ) -> EntitlementDecision:
     """
     Evaluates whether an organization possesses commercial entitlement to access a feature.
@@ -207,6 +209,9 @@ async def check_entitlement(
 
     consumed = aggregate.units_consumed if aggregate else 0
     reserved = aggregate.units_reserved if aggregate else 0
+    if consumed_override is not None:
+        consumed = consumed_override
+        reserved = 0
     total_in_use = consumed + reserved
 
     if total_in_use + requested_units > allowance:
