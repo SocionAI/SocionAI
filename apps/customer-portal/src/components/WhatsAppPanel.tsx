@@ -534,8 +534,17 @@ export function WhatsAppPanel(): React.ReactElement {
         </div>
       </PulseCard>
 
+      {/* App Center Quick-Launch Hub (immediately visible above the fold) */}
+      <WhatsAppAppCenter
+        status={statusQuery.data}
+        onJumpSection={(sectionId) => {
+          const el = document.getElementById(sectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
+
       {/* Onboarding & WABA / Phone Health */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div id="wa-accounts" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <PulseCard
           eyebrow="Embedded Signup & Asset Discovery"
           title="Connect WABA & Register Business Numbers"
@@ -636,7 +645,7 @@ export function WhatsAppPanel(): React.ReactElement {
         </PulseCard>
 
         {/* Contacts & Opt-In Registry */}
-        <PulseCard eyebrow="Consent & 131049 Hygiene" title="Contacts & Opt-In Registry"
+        <div id="wa-contacts"><PulseCard eyebrow="Consent & 131049 Hygiene" title="Contacts & Opt-In Registry"
         hint={{
           what: "Displays and manages contacts & opt-in registry controls, records, and operational status.",
           when: "Updates automatically on load and after mutations or background syncs.",
@@ -698,7 +707,7 @@ export function WhatsAppPanel(): React.ReactElement {
               </div>
             ))}
           </div>
-        </PulseCard>
+        </PulseCard></div>
       </div>
 
       {/* Team Inbox & 24h Window Composer */}
@@ -853,7 +862,7 @@ export function WhatsAppPanel(): React.ReactElement {
 
       {/* Template Studio & Campaign Broadcaster */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <PulseCard
+        <div id="wa-templates"><PulseCard
           eyebrow="Template Studio"
           title="Message Templates (Marketing, Utility & Authentication)"
           actions={
@@ -943,9 +952,9 @@ export function WhatsAppPanel(): React.ReactElement {
               </div>
             ))}
           </div>
-        </PulseCard>
+        </PulseCard></div>
 
-        <PulseCard
+        <div id="wa-reports"><PulseCard
           eyebrow="Consent-Gated Broadcaster & Analytics"
           title="Template Campaigns & Per-Message Pricing Analytics"
           actions={
@@ -1053,18 +1062,10 @@ export function WhatsAppPanel(): React.ReactElement {
                 .join(" | ")}
             </div>
           )}
-        </PulseCard>
+        </PulseCard></div>
       </div>
 
       <div className="mt-4 space-y-4">
-        <WhatsAppAppCenter
-          status={statusQuery.data}
-          onJumpSection={(sectionId) => {
-            const el = document.getElementById(sectionId);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-        />
-
         <div id="wa-bulk">
           <WhatsAppBulkCampaignStudio
             accessToken={accessToken}

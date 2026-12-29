@@ -9,7 +9,7 @@ import type {
   WhatsAppPhoneNumber,
   WhatsAppTemplate,
 } from "@socion/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl } from "@socion/ui";
 import React, { useMemo, useState } from "react";
 
 interface WhatsAppBulkCampaignStudioProps {
@@ -233,8 +233,9 @@ export function WhatsAppBulkCampaignStudio({
   const handleExportCsv = async (campId: string): Promise<void> => {
     try {
       const resp = await fetch(
-        `/api/v1/integrations/whatsapp/campaigns/${campId}/recipients/export`,
+        `${resolveApiBaseUrl()}/api/v1/integrations/whatsapp/campaigns/${campId}/recipients/export`,
         {
+          credentials: "include",
           headers: {
             ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
             ...(activeOrgId ? { "X-Organization-Id": activeOrgId } : {}),

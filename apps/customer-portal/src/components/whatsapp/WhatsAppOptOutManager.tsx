@@ -1,7 +1,7 @@
 "use client";
 
 import type { WhatsAppContact } from "@socion/ts-types";
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import { ApiClientError, PulseCard, StatusBadge, apiRequest, resolveApiBaseUrl } from "@socion/ui";
 import React, { useMemo, useState } from "react";
 
 interface WhatsAppOptOutManagerProps {
@@ -65,12 +65,16 @@ export function WhatsAppOptOutManager({
 
   const handleExport = async (): Promise<void> => {
     try {
-      const resp = await fetch("/api/v1/integrations/whatsapp/opt-outs/export", {
-        headers: {
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          ...(activeOrgId ? { "X-Organization-Id": activeOrgId } : {}),
-        },
-      });
+      const resp = await fetch(
+        `${resolveApiBaseUrl()}/api/v1/integrations/whatsapp/opt-outs/export`,
+        {
+          credentials: "include",
+          headers: {
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            ...(activeOrgId ? { "X-Organization-Id": activeOrgId } : {}),
+          },
+        }
+      );
       if (!resp.ok) throw new Error("Export failed");
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);

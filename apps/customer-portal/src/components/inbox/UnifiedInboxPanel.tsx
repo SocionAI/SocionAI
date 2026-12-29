@@ -153,6 +153,7 @@ export function UnifiedInboxPanel(): React.ReactElement {
       if (preset === "mentions") qs.set("platform", "x");
       if (preset === "sla_risk") qs.set("sla_status", "BREACHED");
       if (preset === "leads") qs.set("potential_leads_only", "true");
+      if (preset === "pinned") qs.set("pinned_only", "true");
 
       return (
         await apiRequest<InboxConversationListResponseDTO>(

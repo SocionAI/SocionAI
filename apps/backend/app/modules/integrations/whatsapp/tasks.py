@@ -32,6 +32,7 @@ async def _find_orgs_with_due_campaigns() -> list[str]:
             from app.modules.integrations.whatsapp.models import (
                 WhatsAppCampaign,
                 WhatsAppCampaignStatus,
+                WhatsAppDripEnrollment,
             )
             from app.modules.tenancy.models import Organization
 
@@ -64,7 +65,19 @@ async def _find_orgs_with_due_campaigns() -> list[str]:
                         .limit(1)
                     )
                 ).scalar_one_or_none()
-                if exists is not None:
+                due_drip = (
+                    await db.execute(
+                        select(WhatsAppDripEnrollment.id)
+                        .where(
+                            WhatsAppDripEnrollment.organization_id == oid,
+                            WhatsAppDripEnrollment.status == "ACTIVE",
+                            WhatsAppDripEnrollment.next_run_at.is_not(None),
+                            WhatsAppDripEnrollment.next_run_at <= now,
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if exists is not None or due_drip is not None:
                     due_orgs.append(str(oid))
             return due_orgs
     finally:
@@ -125,9 +138,36 @@ def dispatch_org_whatsapp_campaigns_task(self, organization_id: str) -> dict[str
     from app.modules.integrations.whatsapp import service
 
     async def _run(db: AsyncSession) -> dict[str, Any]:
-        return await service.dispatch_due_campaigns_for_org(
+        camp_res = await service.dispatch_due_campaigns_for_org(
             db, organization_id=uuid.UUID(organization_id)
         )
+        # Also sweep due multi-day drip sequence enrollments for this tenant.
+        from app.modules.integrations.whatsapp import phase2_service
+        from app.modules.integrations.whatsapp.models import WhatsAppDripSequence
+
+        org_uuid = uuid.UUID(organization_id)
+        seq_ids = list(
+            (
+                await db.execute(
+                    select(WhatsAppDripSequence.id).where(
+                        WhatsAppDripSequence.organization_id == org_uuid,
+                        WhatsAppDripSequence.is_active.is_(True),
+                        WhatsAppDripSequence.is_deleted.is_(False),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        drip_sent = 0
+        if seq_ids:
+            ctx = await service._build_system_tenant_context(db, organization_id=org_uuid)
+            for sid in seq_ids:
+                summary = await phase2_service.execute_due_drip_steps(
+                    db, sequence_id=sid, tenant_context=ctx
+                )
+                drip_sent += summary.sent
+        return {**camp_res, "drip_sent": drip_sent}
 
     logger.info(f"Running scheduled WhatsApp campaign dispatch for org={organization_id}")
     return asyncio.run(_with_tenant_async_session(organization_id, _run))

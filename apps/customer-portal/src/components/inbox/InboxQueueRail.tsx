@@ -16,7 +16,8 @@ export type QueuePreset =
   | "reviews"
   | "mentions"
   | "sla_risk"
-  | "leads";
+  | "leads"
+  | "pinned";
 
 export interface InboxQueueRailProps {
   activePreset: QueuePreset;
@@ -57,6 +58,7 @@ const PLATFORM_LABELS: Record<string, string> = {
 
 const QUEUE_PRESETS: Array<{ id: QueuePreset; label: string }> = [
   { id: "all", label: "All Interactions" },
+  { id: "pinned", label: "Pinned Chats" },
   { id: "unassigned", label: "Unassigned" },
   { id: "mine", label: "Assigned to Me" },
   { id: "team", label: "My Team Queue" },
@@ -235,7 +237,7 @@ export function InboxQueueRail({
           value={newViewName}
           onChange={(e) => setNewViewName(e.target.value)}
           placeholder="Save filter as view..."
-          className="flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
+          className="min-w-0 flex-1 rounded-[6px] border border-[var(--brand-ink)]/20 bg-white px-2 py-1 text-[11px] dark:border-white/20 dark:bg-[#1E293B] dark:text-white"
         />
         <button
           type="submit"

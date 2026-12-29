@@ -7,12 +7,13 @@ import React, { useEffect, useRef, useState } from "react";
 interface CallLogRow {
   id: string;
   direction: string;
-  caller_number: string;
+  masked_number?: string;
+  caller_number?: string;
   caller_name?: string | null;
   status: string;
   duration_sec: number;
   disposition?: string | null;
-  notes?: string | null;
+  sentiment_label?: string | null;
   created_at?: string;
 }
 
@@ -90,10 +91,10 @@ export function WhatsAppCallingOverlay({
         ...authOpts,
         method: "POST",
         body: {
-          caller_number: targetPhone.trim(),
+          to_number: targetPhone.trim(),
           caller_name: callerName.trim() || "WhatsApp Contact",
-          dial_mode: mode === "VIDEO_DEMO" ? "PREVIEW" : "MANUAL",
-          direction: "OUTBOUND",
+          dial_mode: "MANUAL",
+          provider_code: "sandbox",
         },
       });
       const callId = res.data?.id ?? `local-${Date.now()}`;
@@ -176,6 +177,7 @@ export function WhatsAppCallingOverlay({
           method: "POST",
           body: {
             disposition,
+            duration_sec: secondsElapsed,
             notes: callNotes.trim() || `Duration ${secondsElapsed}s (${callMode})`,
           },
         });
@@ -364,7 +366,7 @@ export function WhatsAppCallingOverlay({
             ) : (
               (callsQuery.data ?? []).slice(0, 15).map((c) => (
                 <tr key={c.id} className="border-t border-[var(--brand-ink)]/10">
-                  <td className="px-2 py-1.5 font-mono">{c.caller_number}</td>
+                  <td className="px-2 py-1.5 font-mono">{c.masked_number ?? c.caller_number ?? "—"}</td>
                   <td className="px-2 py-1.5">{c.direction}</td>
                   <td className="px-2 py-1.5">
                     <StatusBadge status={c.status} />
