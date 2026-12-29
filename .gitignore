@@ -163,7 +163,6 @@ reports/operations-runtime-alignment/
 # Transient test & QA deliverables
 test_result/
 test_result.zip
-artifacts/
 
 # Large Files Excluded by 100MB Guard
 local/tools/node-v26.15.1-win-x64/node.exe
