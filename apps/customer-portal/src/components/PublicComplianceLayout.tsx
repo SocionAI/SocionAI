@@ -44,7 +44,7 @@ export function PublicComplianceLayout({
       title={title}
       eyebrow={eyebrow}
       lastUpdated={lastUpdated}
-      brandTitle="SocionAI Workspace"
+      brandTitle="SocionAI"
       brandNode={
         <Link
           href="/"
@@ -56,7 +56,7 @@ export function PublicComplianceLayout({
       }
       signInLabel="Portal Sign In"
       header={<SiteHeader />}
-      footerDescription="SocionAI — Enterprise Business Growth & Marketing Automation Platform"
+      footerDescription="AI marketing, social publishing, business profiles, CRM, and analytics for growing businesses."
       headerLinks={CUSTOMER_HEADER_LINKS}
       footerLinks={CUSTOMER_FOOTER_LINKS}
       footerGroups={CUSTOMER_FOOTER_GROUPS}
