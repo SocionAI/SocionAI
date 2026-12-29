@@ -90,7 +90,15 @@ Push-Location $Root
 try {
     $nodeVersion=(Get-Content -LiteralPath (Join-Path $Root '.node-version') -Raw).Trim()
     $node=Join-Path $Root ".local\tools\node-v$nodeVersion-win-x64\node.exe"
-    if (-not (Test-Path -LiteralPath $node)) { throw 'Prepare the selected project Node runtime first.' }
+    if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
+        $sysNode=Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($sysNode) { $node=$sysNode.Source }
+    }
+    if (-not (Test-Path -LiteralPath $node -PathType Leaf)) { throw 'Prepare Node.js (>= .node-version) first.' }
+    $observedNode=(& $node --version 2>&1 | Out-String).Trim().TrimStart('v')
+    if ($LASTEXITCODE -ne 0 -or $observedNode -notmatch '^\d+\.\d+\.\d+$' -or ([Version]$observedNode -lt [Version]$nodeVersion)) {
+        throw "Node.js >= $nodeVersion is required (found $observedNode)."
+    }
     $buildResult=Invoke-External -Executable $PythonExecutable -Arguments @((Join-Path $Root 'scripts\testing\build_provenance.py'),'--verify','--fingerprint',$before.workspace_fingerprint) -Quiet
     $verifiedBundles=($buildResult.Output | Out-String) | ConvertFrom-Json
     foreach ($bundle in $verifiedBundles.PSObject.Properties) { $bundleIds[$bundle.Name]=$bundle.Value.build_id }

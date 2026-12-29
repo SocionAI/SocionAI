@@ -298,7 +298,7 @@ DEV, QA, and PROD are strictly separated (databases, Redis, S3, OAuth clients, b
 
 | Tool | Version |
 |---|---|
-| Node.js | ≥ 26.13.1 (pinned in `.node-version`) |
+| Node.js | ≥ 26.15.1 (pinned in `.node-version`) |
 | pnpm | ≥ 12.25.1 (`packageManager` pin) |
 | Python | 3.12+ (repo venv or `uv`) |
 | Docker | with Docker Desktop / Compose |

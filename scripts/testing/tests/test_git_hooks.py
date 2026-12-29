@@ -272,7 +272,7 @@ def test_quality_tool_failures_block_and_use_staged_input(
         calls.append((arguments, data))
         if arguments[-1] == "--version":
             return subprocess.CompletedProcess(
-                arguments, 0, b"v9.9.9" if failure == "version" else b"v1.2.3", b""
+                arguments, 0, b"v0.9.9" if failure == "version" else b"v1.2.3", b""
             )
         if "lint" in arguments:
             assert arguments[arguments.index("--file-list") + 1] == "stdin"
@@ -448,7 +448,15 @@ $result=@{{ExitCode=$code;Calls=$script:observedCalls;Restored=($before -ceq [En
 Write-Output ('HOOK_RESULT='+($result | ConvertTo-Json -Depth 8 -Compress))
 """
     result = subprocess.run(
-        [powershell, "-NoProfile", "-NonInteractive", "-Command", probe],
+        [
+            powershell,
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-NonInteractive",
+            "-Command",
+            probe,
+        ],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -502,7 +510,15 @@ try {{ Invoke-PreReleaseHook | Out-Null }} catch {{ $blocked=$true }}
 Write-Output ('HOOK_RESULT='+(@{{Blocked=$blocked;Count=$script:probeCount}} | ConvertTo-Json -Compress))
 """
     result = subprocess.run(
-        [powershell, "-NoProfile", "-NonInteractive", "-Command", probe],
+        [
+            powershell,
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-NonInteractive",
+            "-Command",
+            probe,
+        ],
         cwd=tmp_path,
         capture_output=True,
         text=True,

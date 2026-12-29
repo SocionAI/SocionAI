@@ -75,6 +75,18 @@ try {
             Assert-Throws { Get-PnpmVersionPin }
         }
     }
+    Run-Case 'The canonical pnpm pin also resolves the npm-installed pnpm.exe layout' {
+        & {
+            $Root=Join-Path $RunDir 'pnpm-npm-layout'
+            $npmBinDir=Join-Path $Root '.local\tools\pnpm-12.25.1\node_modules\pnpm'
+            New-Item -ItemType Directory -Path $npmBinDir -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $Root 'package.json') -Value '{"packageManager":"pnpm@12.25.1"}'
+            $exePath=Join-Path $npmBinDir 'pnpm.exe'
+            Set-Content -LiteralPath $exePath -Value ''
+            function Get-Command { throw 'Global pnpm must not override the private executable.' }
+            Assert-Condition ((Get-SelectedPnpmPath) -eq $exePath) 'The private node_modules\pnpm\pnpm.exe layout was not selected.'
+        }
+    }
     Run-Case 'A fallback pnpm version must exactly match the canonical pin' {
         & {
             $expected=Get-PnpmVersionPin
@@ -132,7 +144,11 @@ try {
             function Invoke-External { throw 'Dependencies must not change before runtime validation.' }
             $failure=''
             try { Initialize-PythonEnvironment } catch { $failure=$_.Exception.Message }
-            Assert-Condition ($failure -like '*verified project uv 0.13.10*') 'An older uv did not fail at the version guard.'
+            Assert-Condition ($failure -like '*project uv >= 0.13.10*') 'An older uv did not fail at the version guard.'
+            function uv { $global:LASTEXITCODE=0; return 'uv 0.14.0' }
+            $newerFailure=''
+            try { Initialize-PythonEnvironment } catch { $newerFailure=$_.Exception.Message }
+            Assert-Condition ($newerFailure -notlike '*project uv >= 0.13.10*') 'An upgraded uv >= 0.13.10 should be accepted.'
         }
     }
     Run-Case 'Report selection uses only complete top-level audit indexes' {

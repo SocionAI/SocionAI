@@ -12,6 +12,7 @@
     "@socion/mobile-core": "workspace:*",
     "@socion/ts-types": "workspace:*",
     "expo": "58.1.0",
+    "expo-notifications": "~58.1.10",
     "expo-router": "~58.0.33",
     "expo-secure-store": "~58.0.3",
     "expo-status-bar": "~58.0.5",

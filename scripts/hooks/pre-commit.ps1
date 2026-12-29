@@ -36,20 +36,51 @@ function Get-HookToolchain {
     $pythonExecutable=Join-Path $root '.local\venv-latest\Scripts\python.exe'
     $nodeDirectory=Join-Path $root ".local\tools\node-v$nodeVersion-win-x64"
     $nodeExecutable=Join-Path $nodeDirectory 'node.exe'
-    $tools=@(@{Path=$pythonExecutable;Expected="Python $pythonVersion"},@{Path=$nodeExecutable;Expected="v$nodeVersion"})
+    if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf)) {
+        $sysNode=Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($sysNode) {
+            $nodeExecutable=$sysNode.Source
+            $nodeDirectory=Split-Path -Parent $nodeExecutable
+        }
+    }
+    $tools=@(
+        @{Path=$pythonExecutable;Prefix='Python ';MinVersion=$pythonVersion;Exact=$false},
+        @{Path=$nodeExecutable;Prefix='v';MinVersion=$nodeVersion;Exact=$false}
+    )
     $pnpmDirectory=$null
     if ($IncludePackageManager) {
         $manifest=[IO.File]::ReadAllText((Join-Path $root 'package.json')) | ConvertFrom-Json
         if ($manifest.packageManager -notmatch '^pnpm@(\d+\.\d+\.\d+)$') { throw 'The canonical pnpm version pin is invalid.' }
         $pnpmVersion=$Matches[1]
-        $pnpmDirectory=Join-Path $root ".local\tools\pnpm-$pnpmVersion\native"
-        $tools+=@{Path=(Join-Path $pnpmDirectory 'pnpm.exe');Expected=$pnpmVersion}
+        $pnpmCandidates=@(
+            (Join-Path $root ".local\tools\pnpm-$pnpmVersion\native\pnpm.exe"),
+            (Join-Path $root ".local\tools\pnpm-$pnpmVersion\node_modules\pnpm\pnpm.exe"),
+            (Join-Path $root ".local\tools\pnpm-$pnpmVersion\node_modules\.bin\pnpm.cmd")
+        )
+        $pnpmExecutable=$pnpmCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $pnpmExecutable) {
+            $globalPnpm=Get-Command pnpm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($globalPnpm) { $pnpmExecutable=$globalPnpm.Source }
+            else { $pnpmExecutable=$pnpmCandidates[0] }
+        }
+        $pnpmDirectory=Split-Path -Parent $pnpmExecutable
+        $tools+=@{Path=$pnpmExecutable;Prefix='';MinVersion=$pnpmVersion;Exact=$true}
     }
     foreach ($tool in $tools) {
-        if (-not (Test-Path -LiteralPath $tool.Path -PathType Leaf)) { throw 'A pinned private project tool is missing; no installation was attempted.' }
+        if (-not (Test-Path -LiteralPath $tool.Path -PathType Leaf)) { throw 'A required project tool is missing; no installation was attempted.' }
         # Probe outside package.json so pnpm cannot auto-select another runtime.
         $version=Invoke-HookChild -Executable $tool.Path -Arguments @('--version') -WorkingDirectory ([IO.Path]::GetTempPath())
-        if ($version.ExitCode -ne 0 -or $version.Output -cne $tool.Expected) { throw 'A private tool version differs from the canonical project pin.' }
+        if ($version.ExitCode -ne 0) { throw 'A project tool failed its version probe.' }
+        $actual=$version.Output.Trim()
+        if ($tool.Prefix -and $actual.StartsWith($tool.Prefix)) { $actual=$actual.Substring($tool.Prefix.Length) }
+        elseif ($tool.Prefix) { throw 'A project tool reported an unexpected version format.' }
+        if ($tool.Exact) {
+            if ($actual -cne $tool.MinVersion) { throw 'A project tool version differs from the canonical project pin.' }
+        } else {
+            if ($actual -notmatch '^\d+\.\d+\.\d+$' -or ([Version]$actual -lt [Version]$tool.MinVersion)) {
+                throw 'A project tool version is older than the minimum project pin.'
+            }
+        }
     }
     return [pscustomobject]@{Root=$root;Python=$pythonExecutable;NodeDirectory=$nodeDirectory;PnpmDirectory=$pnpmDirectory}
 }

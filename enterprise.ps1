@@ -411,26 +411,49 @@ function Test-Prerequisites {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += 'Git' }
     else { Write-Host "  [PASS] Git: $((git --version) -join ' ')" -ForegroundColor Green }
 
+    $requestedPython = (Get-Content -LiteralPath (Join-Path $Root '.python-version') -Raw).Trim()
     $uvExecutable=Join-Path $Root '.local\tools\uv-0.13.10\bin\uv.exe'
     if (-not (Test-Path -LiteralPath $uvExecutable)) { $uvExecutable='uv' }
     $hasUv=(Test-Path -LiteralPath $uvExecutable) -or [bool](Get-Command uv -ErrorAction SilentlyContinue)
-    $hasPython = Get-Command python -ErrorAction SilentlyContinue
+    $hasVenvPython = Test-Path -LiteralPath $VenvPython -PathType Leaf
+    $hasPython = $false
+    $pythonVersionOutput = ''
+    if ($hasVenvPython) {
+        $pythonVersionOutput = (& $VenvPython --version 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0 -and $pythonVersionOutput -match '^Python\s+(\d+\.\d+\.\d+)') {
+            $hasPython = $true
+        }
+    }
+    if (-not $hasPython) {
+        $sysPy = Get-Command python -CommandType Application -ErrorAction SilentlyContinue |
+            Where-Object { $_.Source -notmatch 'Microsoft\\WindowsApps\\python\.exe$' } |
+            Select-Object -First 1
+        if ($sysPy) {
+            $pythonVersionOutput = (& $sysPy.Source --version 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -eq 0 -and $pythonVersionOutput -match '^Python\s+(\d+\.\d+\.\d+)') {
+                $hasPython = $true
+            }
+        }
+    }
     if (-not $hasUv -and -not $hasPython) {
-        $missing += ('uv or Python selected by .python-version (' + (Get-Content -LiteralPath (Join-Path $Root '.python-version') -Raw).Trim() + ')')
+        $missing += ('uv or Python >= ' + $requestedPython + ' selected by .python-version')
     } else {
         if ($hasUv) {
             $actualUvVersion=(& $uvExecutable --version | Out-String).Trim()
-            if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv 0\.13\.10(?:\s|$)') { $missing+='uv 0.13.10 selected for this project' }
-            else { Write-Host "  [PASS] Selected uv: $actualUvVersion" -ForegroundColor Green }
+            if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv\s+(\d+\.\d+\.\d+)' -or ([Version]$Matches[1] -lt [Version]'0.13.10')) {
+                $missing+='uv >= 0.13.10 selected for this project'
+            } else { Write-Host "  [PASS] Selected uv: $actualUvVersion" -ForegroundColor Green }
         }
-        if ($hasPython) { Write-Host "  [AVAILABLE] Python: $(python --version); selected runtime: $VenvPython (.python-version)" -ForegroundColor Green }
+        if ($hasPython) { Write-Host "  [PASS] Python: $pythonVersionOutput; selected runtime: $VenvPython (.python-version >= $requestedPython)" -ForegroundColor Green }
     }
 
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += ('Node.js selected by .node-version (' + (Get-Content -LiteralPath (Join-Path $Root '.node-version') -Raw).Trim() + ')') }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { $missing += ("Node.js >= $nodeVersion selected by .node-version") }
     else {
         $actualNodeVersion = (node --version).Trim().TrimStart('v')
-        if ($LASTEXITCODE -ne 0 -or $actualNodeVersion -ne $nodeVersion) {
-            $missing += "Node.js $nodeVersion (found $actualNodeVersion); select the version in .node-version"
+        if ($LASTEXITCODE -ne 0 -or $actualNodeVersion -notmatch '^\d+\.\d+\.\d+$' -or ([Version]$actualNodeVersion -lt [Version]$nodeVersion)) {
+            $missing += "Node.js >= $nodeVersion (found $actualNodeVersion); upgrade Node.js to satisfy .node-version / engines.node"
+        } elseif ($actualNodeVersion -ne $nodeVersion) {
+            Write-Host "  [PASS] Node.js: v$actualNodeVersion (>= .node-version $nodeVersion)" -ForegroundColor Green
         } else {
             Write-Host "  [PASS] Node.js: v$actualNodeVersion" -ForegroundColor Green
         }
@@ -516,7 +539,9 @@ function Initialize-PythonEnvironment {
     $hasUv = (Test-Path -LiteralPath $uvExecutable) -or [bool](Get-Command uv -ErrorAction SilentlyContinue)
     if ($hasUv) {
         $actualUvVersion=(& $uvExecutable --version | Out-String).Trim()
-        if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv 0\.13\.10(?:\s|$)') { throw 'Select the verified project uv 0.13.10 before changing Python dependencies.' }
+        if ($LASTEXITCODE -ne 0 -or $actualUvVersion -notmatch '^uv\s+(\d+\.\d+\.\d+)' -or ([Version]$Matches[1] -lt [Version]'0.13.10')) {
+            throw 'Select project uv >= 0.13.10 before changing Python dependencies.'
+        }
     }
 
     if (-not (Test-Path $VenvPython)) {

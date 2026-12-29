@@ -65,6 +65,43 @@ function Select-MenuOption {
     throw "Invalid selection '$raw' for $PromptTitle"
 }
 
+function Get-SafePropertyValue {
+    param(
+        [AllowNull()]$Object,
+        [Parameter(Mandatory)][string]$Name
+    )
+    if ($null -eq $Object) { return $null }
+    $prop = $Object.PSObject.Properties[$Name]
+    if ($null -eq $prop) { return $null }
+    return $prop.Value
+}
+
+function Resolve-NpxInvoker {
+    $npxCmd = Get-Command 'npx.cmd' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($npxCmd) { return $npxCmd.Source }
+    $npxExe = Get-Command 'npx.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($npxExe) { return $npxExe.Source }
+    $nodeCmd = Get-Command 'node' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($nodeCmd) {
+        $siblingCmd = Join-Path (Split-Path -Parent $nodeCmd.Source) 'npx.cmd'
+        if (Test-Path -LiteralPath $siblingCmd -PathType Leaf) { return $siblingCmd }
+    }
+    $npxFallback = Get-Command 'npx' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($npxFallback) { return $npxFallback.Source }
+    return $null
+}
+
+function Invoke-Npx {
+    param([Parameter(Mandatory)][string[]]$NpxArgs)
+    if (-not $script:NpxInvoker) {
+        $script:NpxInvoker = Resolve-NpxInvoker
+    }
+    if (-not $script:NpxInvoker) {
+        throw "npx (npx.cmd) is required on PATH to invoke Expo EAS CLI."
+    }
+    & $script:NpxInvoker @NpxArgs
+}
+
 function Save-EasProjectIdToConfig {
     param(
         [string]$AppPath,
@@ -73,8 +110,16 @@ function Save-EasProjectIdToConfig {
     $cfgPath = Join-Path $AppPath "app.config.ts"
     if (-not (Test-Path $cfgPath)) { return }
     $content = [System.IO.File]::ReadAllText($cfgPath)
-    if ($content -match 'projectId\s*:') {
-        $updated = [regex]::Replace($content, 'projectId\s*:\s*["''][^"'']*["'']', "projectId: `"$ProjectId`"")
+    if ($content -match '(?s)projectId\s*:\s*[^,\r\n}]+(?:\|\|\s*["''][^"'']*["''])?') {
+        $updated = [regex]::Replace(
+            $content,
+            '(?s)(projectId\s*:\s*(?:[^\r\n,}]*?\r?\n\s*)?(?:[^\r\n,}]*\|\|\s*)?)["''][^"'']*["'']',
+            "`$1`"$ProjectId`"",
+            1
+        )
+        if ($updated -eq $content) {
+            $updated = [regex]::Replace($content, 'projectId\s*:\s*["''][^"'']*["'']', "projectId: `"$ProjectId`"", 1)
+        }
     }
     elseif ($content -match 'extra\s*:\s*\{') {
         $updated = [regex]::Replace($content, '(extra\s*:\s*\{)', "`$1`n    eas: { projectId: `"$ProjectId`" },", 1)
@@ -82,9 +127,36 @@ function Save-EasProjectIdToConfig {
     else {
         $updated = $content.TrimEnd() + "`n// EAS Project ID: $ProjectId`n"
     }
-    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $utf8NoBom = [System.UTF8Encoding]::new($false)
     [System.IO.File]::WriteAllText($cfgPath, $updated, $utf8NoBom)
     Write-Host "Updated app.config.ts with eas.projectId = $ProjectId" -ForegroundColor Green
+}
+
+function ConvertFrom-EasJsonOutput {
+    param($RawOutput)
+    $text = ($RawOutput | Out-String).Trim()
+    if (-not $text) { return $null }
+    try {
+        return ($text | ConvertFrom-Json)
+    }
+    catch {
+        # Strip leading/trailing CLI banners or warnings around the JSON payload.
+        $firstArr = $text.IndexOf('[')
+        $lastArr = $text.LastIndexOf(']')
+        $firstObj = $text.IndexOf('{')
+        $lastObj = $text.LastIndexOf('}')
+        $candidates = @()
+        if ($firstArr -ge 0 -and $lastArr -gt $firstArr) {
+            $candidates += $text.Substring($firstArr, ($lastArr - $firstArr + 1))
+        }
+        if ($firstObj -ge 0 -and $lastObj -gt $firstObj) {
+            $candidates += $text.Substring($firstObj, ($lastObj - $firstObj + 1))
+        }
+        foreach ($cand in $candidates) {
+            try { return ($cand | ConvertFrom-Json) } catch { }
+        }
+        return $null
+    }
 }
 
 function Invoke-EasInitAndSaveConfig {
@@ -94,7 +166,7 @@ function Invoke-EasInitAndSaveConfig {
     )
     $prevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $initOut = & npx --yes --loglevel=error eas-cli @InitArgs 2>&1
+    $initOut = Invoke-Npx (@('--yes', '--loglevel=error', 'eas-cli') + $InitArgs) 2>&1
     $initExit = $LASTEXITCODE
     $ErrorActionPreference = $prevPref
     $outText = ($initOut | Out-String)
@@ -119,13 +191,13 @@ function Ensure-EasProjectConfigured {
     Push-Location $AppPath
     try {
         $cfgPath = Join-Path $AppPath "app.config.ts"
-        if ((Test-Path $cfgPath) -and ([System.IO.File]::ReadAllText($cfgPath) -match 'projectId\s*:\s*["'']([0-9a-fA-F-]{36})["'']')) {
+        if ((Test-Path $cfgPath) -and ([System.IO.File]::ReadAllText($cfgPath) -match '(?s)projectId\s*:(?:(?!\}).)*?["'']([0-9a-fA-F-]{36})["'']')) {
             return
         }
 
         $prevPref = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
-        & npx --yes --loglevel=error eas-cli project:info 2>&1 | Out-Null
+        Invoke-Npx @('--yes', '--loglevel=error', 'eas-cli', 'project:info') 2>&1 | Out-Null
         $infoExit = $LASTEXITCODE
         $ErrorActionPreference = $prevPref
 
@@ -145,27 +217,27 @@ function Ensure-EasProjectConfigured {
 
         Write-Host "`n[INFO] $PackageName is not linked to an Expo EAS project yet." -ForegroundColor Yellow
         $ErrorActionPreference = 'Continue'
-        $projJsonRaw = & npx --yes --loglevel=error eas-cli project:list --json 2>$null
+        $projJsonRaw = Invoke-Npx @('--yes', '--loglevel=error', 'eas-cli', 'project:list', '--json') 2>$null
         $projListExit = $LASTEXITCODE
-        $whoamiRaw = & npx --yes --loglevel=error eas-cli whoami 2>$null
+        $whoamiRaw = Invoke-Npx @('--yes', '--loglevel=error', 'eas-cli', 'whoami') 2>$null
         $ErrorActionPreference = $prevPref
 
         $projects = @()
         if ($projListExit -eq 0 -and $projJsonRaw) {
-            try {
-                $parsed = $projJsonRaw | ConvertFrom-Json
-                if ($parsed -is [System.Array]) { $projects = $parsed }
-                elseif ($parsed) { $projects = @($parsed) }
-            }
-            catch { $projects = @() }
+            $parsed = ConvertFrom-EasJsonOutput -RawOutput $projJsonRaw
+            if ($parsed -is [System.Array]) { $projects = $parsed }
+            elseif ($parsed) { $projects = @($parsed) }
         }
 
         Write-Host "`nEAS Project Options for ${PackageName}:" -ForegroundColor Cyan
         if ($projects.Count -gt 0) {
             for ($i = 0; $i -lt $projects.Count; $i++) {
                 $pr = $projects[$i]
-                $fullName = if ($pr.fullName) { $pr.fullName } else { "$($pr.name) ($($pr.id))" }
-                Write-Host ("  [{0}] Link existing project: {1} (id: {2})" -f ($i + 1), $fullName, $pr.id)
+                $prId = Get-SafePropertyValue -Object $pr -Name 'id'
+                $prFull = Get-SafePropertyValue -Object $pr -Name 'fullName'
+                $prName = Get-SafePropertyValue -Object $pr -Name 'name'
+                $fullName = if ($prFull) { $prFull } elseif ($prName) { "$prName ($prId)" } else { "$prId" }
+                Write-Host ("  [{0}] Link existing project: {1} (id: {2})" -f ($i + 1), $fullName, $prId)
             }
         }
         else {
@@ -180,7 +252,8 @@ function Ensure-EasProjectConfigured {
 
         $selIdx = 0
         if ([int]::TryParse($choice, [ref]$selIdx) -and $selIdx -ge 1 -and $selIdx -le $projects.Count) {
-            $chosenId = $projects[$selIdx - 1].id
+            $chosenId = Get-SafePropertyValue -Object $projects[$selIdx - 1] -Name 'id'
+            if (-not $chosenId) { throw "Selected EAS project did not include an id." }
             Write-Host "Linking $PackageName to existing EAS project $chosenId..." -ForegroundColor Green
             Invoke-EasInitAndSaveConfig -AppPath $AppPath -InitArgs @('init', '--id', $chosenId, '--non-interactive', '--force')
             return
@@ -267,8 +340,9 @@ function Resolve-PnpmInvoker {
         $pinned = Get-ChildItem -LiteralPath $pinnedRoot -Directory -Filter 'pnpm-*' -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object {
-                Join-Path $_.FullName 'node_modules\.bin\pnpm.cmd'
+                Join-Path $_.FullName 'node_modules\pnpm\pnpm.exe'
                 Join-Path $_.FullName 'native\pnpm.exe'
+                Join-Path $_.FullName 'node_modules\.bin\pnpm.cmd'
             } |
             Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
             Select-Object -First 1
@@ -294,23 +368,27 @@ function Invoke-Pnpm {
     if (-not $script:PnpmInvoker) {
         throw "pnpm (or corepack) is required on PATH to invoke pnpm."
     }
+    $script:NpxInvoker = Resolve-NpxInvoker
 
     if ($Mode -eq 'eas' -and -not $DryRun) {
+        if (-not $script:NpxInvoker) {
+            throw "npx (npx.cmd) is required on PATH for Mode=eas."
+        }
         if (-not $env:EXPO_TOKEN -and $NonInteractive) {
             throw "EXPO_TOKEN environment variable is required when running Mode=eas with -NonInteractive."
         }
         if (-not $env:EXPO_TOKEN) {
             $prevPref = $ErrorActionPreference
             $ErrorActionPreference = 'Continue'
-            $whoami = & npx --yes --loglevel=error eas-cli whoami 2>&1
+            $whoami = Invoke-Npx @('--yes', '--loglevel=error', 'eas-cli', 'whoami') 2>&1
             $whoExit = $LASTEXITCODE
             $ErrorActionPreference = $prevPref
             if ($whoExit -ne 0) {
                 Write-Host "`n[INFO] Not logged into Expo EAS." -ForegroundColor Yellow
                 if (-not $NonInteractive) {
-                    $doLogin = Read-Host "Would you like to run 'npx --yes eas-cli login' now? (y/N)"
+                    $doLogin = Read-Host "Would you like to run 'npx.cmd --yes eas-cli login' now? (y/N)"
                     if ($doLogin -match '^(y|yes)$') {
-                        & npx --yes --loglevel=error eas-cli login
+                        Invoke-Npx @('--yes', '--loglevel=error', 'eas-cli', 'login')
                         if ($LASTEXITCODE -ne 0) {
                             throw "Expo EAS login failed."
                         }
@@ -364,12 +442,18 @@ function Invoke-Pnpm {
         $ErrorActionPreference = $prevPref
         if ($tcExit -ne 0 -and (($tcOut | Out-String) -match 'ERR_PNPM_VERIFY_DEPS_BEFORE_RUN|workspace structure has changed')) {
             Write-Host "[Pre-Flight] Workspace dependencies out of sync; running 'pnpm install --no-frozen-lockfile'..." -ForegroundColor Yellow
+            $ErrorActionPreference = 'Continue'
             Invoke-Pnpm @('install', '--no-frozen-lockfile')
-            if ($LASTEXITCODE -ne 0) {
-                throw "Workspace dependency sync (pnpm install) failed with exit code $LASTEXITCODE"
+            $installExit = $LASTEXITCODE
+            $ErrorActionPreference = $prevPref
+            if ($installExit -ne 0) {
+                throw "Workspace dependency sync (pnpm install) failed with exit code $installExit"
             }
-            Invoke-Pnpm @('--filter', '@socion/mobile-core', 'type-check')
+            $ErrorActionPreference = 'Continue'
+            $tcRetryOut = Invoke-Pnpm @('--filter', '@socion/mobile-core', 'type-check') 2>&1
             $tcExit = $LASTEXITCODE
+            $ErrorActionPreference = $prevPref
+            $tcRetryOut | ForEach-Object { Write-Host $_ }
         }
         else {
             $tcOut | ForEach-Object { Write-Host $_ }
@@ -426,22 +510,22 @@ function Invoke-Pnpm {
             Push-Location $t.Path
             try {
                 $env:EAS_SKIP_AUTO_FINGERPRINT = "1"
-                $easArgs = @('--yes', '--loglevel=error', 'eas-cli', 'build', '--platform', $t.Platform, '--profile', $BuildProfile, '--json')
-                if ($NonInteractive) {
-                    $easArgs += '--non-interactive'
-                }
-                $easJsonRaw = & npx @easArgs
-                if ($LASTEXITCODE -ne 0) {
-                    throw "EAS build failed for $($t.Package) (exit $LASTEXITCODE)"
+                $easArgs = @('--yes', '--loglevel=error', 'eas-cli', 'build', '--platform', $t.Platform, '--profile', $BuildProfile, '--json', '--non-interactive')
+                $prevPref = $ErrorActionPreference
+                $ErrorActionPreference = 'Continue'
+                $easJsonRaw = Invoke-Npx $easArgs 2>&1
+                $easExit = $LASTEXITCODE
+                $ErrorActionPreference = $prevPref
+                if ($easExit -ne 0) {
+                    Write-Host ($easJsonRaw | Out-String) -ForegroundColor DarkGray
+                    throw "EAS build failed for $($t.Package) (exit $easExit)"
                 }
                 $artifactUrl = $null
-                try {
-                    $parsed = $easJsonRaw | ConvertFrom-Json
+                $parsed = ConvertFrom-EasJsonOutput -RawOutput $easJsonRaw
+                if ($parsed) {
                     $entry = if ($parsed -is [System.Array]) { $parsed[0] } else { $parsed }
-                    $artifactUrl = $entry.artifacts.buildUrl
-                }
-                catch {
-                    $artifactUrl = $null
+                    $artifactsObj = Get-SafePropertyValue -Object $entry -Name 'artifacts'
+                    $artifactUrl = Get-SafePropertyValue -Object $artifactsObj -Name 'buildUrl'
                 }
 
                 if ($artifactUrl) {
@@ -450,7 +534,7 @@ function Invoke-Pnpm {
                     $artifactLocation = "$expectedFile (EAS URL: $artifactUrl)"
                 }
                 else {
-                    $artifactLocation = "Check Expo EAS dashboard (run 'npx --yes eas-cli build:list' in $($t.Path))"
+                    $artifactLocation = "Check Expo EAS dashboard (run 'npx.cmd --yes eas-cli build:list' in $($t.Path))"
                 }
             }
             finally {
@@ -476,7 +560,7 @@ catch {
 }
 finally {
     Pop-Location
-    if (-not $NonInteractive) {
+    if (-not $NonInteractive -and -not $env:CI -and -not [Console]::IsInputRedirected) {
         Read-Host "`nPress Enter to exit"
     }
     exit $exitCode

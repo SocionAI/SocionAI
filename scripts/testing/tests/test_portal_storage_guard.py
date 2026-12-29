@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -12,11 +11,8 @@ from pathlib import Path
 def test_only_owned_loopback_bucket_and_media_methods_are_allowed() -> None:
     root = Path(__file__).resolve().parents[3]
     version = (root / ".node-version").read_text(encoding="utf-8").strip()
-    node = (
-        str(root / ".local/tools" / f"node-v{version}-win-x64/node.exe")
-        if os.name == "nt"
-        else shutil.which("node")
-    )
+    private_node = root / ".local/tools" / f"node-v{version}-win-x64/node.exe"
+    node = str(private_node) if private_node.is_file() else shutil.which("node")
     assert node, "The selected Node runtime is required."
     module = (root / "tests/e2e/playwright/portal-storage.mts").as_uri()
     source = f"""

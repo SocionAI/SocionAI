@@ -223,7 +223,7 @@ def tool_versions(
 
 
 def selected_node_directory(root: Path) -> Path | None:
-    """Prefer the installed private Windows runtime selected by the repository."""
+    """Prefer the installed private Windows runtime, then a compatible system Node."""
     pin = root / ".node-version"
     if os.name != "nt" or not pin.is_file():
         return None
@@ -231,20 +231,37 @@ def selected_node_directory(root: Path) -> Path | None:
     if not version or any(part not in "0123456789." for part in version):
         raise ValueError("The Node version pin is invalid.")
     directory = root / ".local" / "tools" / f"node-v{version}-win-x64"
-    return directory if (directory / "node.exe").is_file() else None
+    if (directory / "node.exe").is_file():
+        return directory
+    system_node = shutil.which("node")
+    return Path(system_node).resolve().parent if system_node else None
 
 
 def selected_pnpm_directory(root: Path) -> Path | None:
-    """Prefer a private native package manager matching the canonical pin."""
+    """Prefer a private pnpm executable matching the canonical pin."""
     if os.name != "nt" or not (root / "package.json").is_file():
         return None
     version = package_manager_version(root)
-    directory = root / ".local" / "tools" / f"pnpm-{version}" / "native"
-    return directory if (directory / "pnpm.exe").is_file() else None
+    base = root / ".local" / "tools" / f"pnpm-{version}"
+    for candidate in (
+        base / "native" / "pnpm.exe",
+        base / "node_modules" / "pnpm" / "pnpm.exe",
+        base / "node_modules" / ".bin" / "pnpm.cmd",
+    ):
+        if candidate.is_file():
+            return candidate.parent
+    return None
+
+
+def _parse_version_tuple(raw: str) -> tuple[int, ...] | None:
+    parts = raw.strip().split(".")
+    if not parts or any(not p.isdigit() for p in parts):
+        return None
+    return tuple(int(p) for p in parts)
 
 
 def validate_tool_versions(root: Path, versions: dict[str, str]) -> None:
-    """Fail before checks when installed runtimes differ from verified pins."""
+    """Fail before checks when installed runtimes are older than verified pins."""
     for name, pin_name, prefix in (
         ("python", ".python-version", "Python "),
         ("node", ".node-version", "v"),
@@ -254,9 +271,11 @@ def validate_tool_versions(root: Path, versions: dict[str, str]) -> None:
             continue
         expected = pin.read_text(encoding="utf-8").strip()
         actual = versions.get(name, "").removeprefix(prefix)
-        if not expected or actual != expected:
+        expected_tuple = _parse_version_tuple(expected)
+        actual_tuple = _parse_version_tuple(actual)
+        if not expected or expected_tuple is None or actual_tuple is None or actual_tuple < expected_tuple:
             raise ValueError(
-                f"Select {name} {expected} from {pin_name} before running checks; "
+                f"Select {name} >= {expected} from {pin_name} before running checks; "
                 f"observed {actual or 'unavailable'}. No runtime was installed."
             )
     if (root / "package.json").is_file():

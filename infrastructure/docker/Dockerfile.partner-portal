@@ -1,10 +1,10 @@
 # ==============================================================================
 # Multi-Stage Dockerfile for Next.js 16.4.6 Partner & Vendor Portal
-# Base: Node 26.13.1-alpine | Package Manager: pnpm 12.25.1 | Turborepo
+# Base: Node 26.15.1-alpine | Package Manager: pnpm 12.25.1 | Turborepo
 # Output: Next.js Standalone Mode
 # ==============================================================================
 
-FROM node:26.13.1-alpine AS base
+FROM node:26.15.1-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN npm install --global pnpm@12.25.1
@@ -40,7 +40,7 @@ COPY --from=pruner /app/out/full/ .
 RUN pnpm --filter partner-portal build
 
 # ── Stage 4: Production Runner ────────────────────────────────────────────────
-FROM node:26.13.1-alpine AS runner
+FROM node:26.15.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

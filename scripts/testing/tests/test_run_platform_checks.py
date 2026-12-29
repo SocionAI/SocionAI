@@ -166,7 +166,7 @@ class PlatformCheckRunnerTests(unittest.TestCase):
         (self.root / ".python-version").write_text("3.15.2", encoding="utf-8")
         with (
             patch.object(runner, "execute_check") as execute,
-            self.assertRaisesRegex(ValueError, "Select python 3.15.2"),
+            self.assertRaisesRegex(ValueError, "Select python >= 3.15.2"),
         ):
             self.run_selected(["ruff"])
         execute.assert_not_called()
@@ -176,6 +176,9 @@ class PlatformCheckRunnerTests(unittest.TestCase):
         (self.root / ".node-version").write_text("26.13.1", encoding="utf-8")
         runner.validate_tool_versions(
             self.root, {"python": "Python 3.15.2", "node": "v26.13.1"}
+        )
+        runner.validate_tool_versions(
+            self.root, {"python": "Python 3.15.2", "node": "v26.15.1"}
         )
 
     def test_unknown_suite_is_rejected_without_execution(self) -> None:

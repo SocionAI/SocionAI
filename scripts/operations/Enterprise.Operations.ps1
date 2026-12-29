@@ -195,8 +195,14 @@ function Get-PnpmVersionPin {
 
 function Get-SelectedPnpmPath {
     $version = Get-PnpmVersionPin
-    $private = Join-Path $Root ".local\tools\pnpm-$version\native\pnpm.exe"
-    if (Test-Path -LiteralPath $private -PathType Leaf) { return $private }
+    $candidates = @(
+        (Join-Path $Root ".local\tools\pnpm-$version\native\pnpm.exe"),
+        (Join-Path $Root ".local\tools\pnpm-$version\node_modules\pnpm\pnpm.exe"),
+        (Join-Path $Root ".local\tools\pnpm-$version\node_modules\.bin\pnpm.cmd")
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+    }
     $command = Get-Command pnpm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($command) { return $command.Source }
     return 'pnpm'

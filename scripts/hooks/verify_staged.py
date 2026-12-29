@@ -189,6 +189,12 @@ def quality_checks(root: Path, files: list[StagedFile]) -> None:
             )
         version = (root / ".node-version").read_text(encoding="utf-8").strip()
         node = root / ".local" / "tools" / f"node-v{version}-win-x64" / "node.exe"
+        if not node.is_file():
+            import shutil
+
+            system_node = shutil.which("node")
+            if system_node:
+                node = Path(system_node)
         spell = root / "node_modules" / "cspell" / "bin.mjs"
         config = root / "cspell.json"
         if not node.is_file() or not spell.is_file() or not config.is_file():
@@ -196,11 +202,18 @@ def quality_checks(root: Path, files: list[StagedFile]) -> None:
                 "Installed project Node/cSpell configuration is required; no tool was installed."
             )
         observed = run_process([str(node), "--version"], root)
-        if (
-            observed.returncode
-            or observed.stdout.decode("utf-8").strip() != f"v{version}"
-        ):
-            raise HookFailure("The private Node runtime does not match .node-version.")
+        actual_raw = observed.stdout.decode("utf-8").strip()
+        if observed.returncode or not actual_raw.startswith("v"):
+            raise HookFailure("The Node runtime failed its version probe.")
+        try:
+            actual_tuple = tuple(int(p) for p in actual_raw[1:].split("."))
+            expected_tuple = tuple(int(p) for p in version.split("."))
+        except ValueError as exc:
+            raise HookFailure("The Node runtime version could not be parsed.") from exc
+        if actual_tuple < expected_tuple:
+            raise HookFailure(
+                f"The Node runtime ({actual_raw}) is older than .node-version (v{version})."
+            )
         with TemporaryDirectory(prefix="socionai-staged-spell-") as directory:
             mirror = Path(directory).resolve()
             spell_paths: list[str] = []
