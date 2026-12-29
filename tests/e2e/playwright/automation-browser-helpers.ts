@@ -7,7 +7,13 @@ import type {
   AutomationWorkflowDTO,
   UserMeData,
 } from "../../../packages/ts-types/src";
-import { clickPortalNav, expect, fillCredentialInput, openCustomerAuthGate } from "./fixtures";
+import {
+  clickPortalNav,
+  expect,
+  fillCredentialInput,
+  openCustomerAuthGate,
+  registerCustomerPortalAccount,
+} from "./fixtures";
 import {
   localOrigin,
   seedAccount,
@@ -245,8 +251,7 @@ async function ensureSandboxPlan(
     if (!feature) return 0;
     return feature.is_unlimited ? Number.POSITIVE_INFINITY : feature.allowance;
   };
-  // Every run creates a business in this long-lived organization, so a plan that merely lists
-  // the entitlement is not enough: it must still have room left for this run's business.
+  // This invocation owns a fresh tenant; still require a plan with business capacity.
   const hasBusinessHeadroom = (plan: PublicPlan): boolean =>
     businessQuota.is_unlimited ||
     businessAllowance(plan) > (businessQuota.consumed ?? 0);
@@ -316,13 +321,19 @@ export async function customerSetup(
   label: string,
   approval = true,
 ): Promise<AutomationBrowserContext> {
-  await loginSeed(page, runtime, "customer");
+  await registerCustomerPortalAccount(page, {
+    email: `automation-${randomUUID()}@e2e.example.com`,
+    fullName: "Automation Browser Owner",
+    orgName: `Automation ${label} ${randomUUID()}`,
+  });
   const organizationId = requireIdentifier(
     await page.evaluate(() => {
       const raw = window.localStorage.getItem("socionai_customer_session");
       if (!raw) return "";
       try {
-        return String((JSON.parse(raw) as { activeOrgId?: string }).activeOrgId ?? "");
+        return String(
+          (JSON.parse(raw) as { activeOrgId?: string }).activeOrgId ?? "",
+        );
       } catch {
         return "";
       }
@@ -483,11 +494,9 @@ export async function authorWorkflow(
     .getByLabel("Rule 1 comparison value type", { exact: true })
     .selectOption("number");
   await page.getByLabel("Rule 1 comparison value", { exact: true }).fill("4");
-  await page
-    .getByLabel("On match", { exact: true })
-    .selectOption({
-      label: mode === "approval" ? "Notify owner" : "Long wait",
-    });
+  await page.getByLabel("On match", { exact: true }).selectOption({
+    label: mode === "approval" ? "Notify owner" : "Long wait",
+  });
   await page
     .getByLabel("Otherwise", { exact: true })
     .selectOption({ label: "Stop safely" });
