@@ -427,7 +427,9 @@ async def review_suggestion(
         )
     ).scalar_one_or_none()
     if row is None:
-        raise ResourceNotFoundException("SopImprovementSuggestion", "Improvement suggestion not found.")
+        raise ResourceNotFoundException(
+            "SopImprovementSuggestion", "Improvement suggestion not found."
+        )
     await authorize_business_access(db, ctx, row.business_id, "automation:manage")
     if decision not in {"APPROVED", "REJECTED"}:
         raise ValidationException("Decision must be APPROVED or REJECTED.")

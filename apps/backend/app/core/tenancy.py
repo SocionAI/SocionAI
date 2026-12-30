@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization import (
     PermissionDeniedException,
+    PlatformAdminRole,
     platform_role_has_permission,
     role_has_permission,
 )
@@ -349,7 +350,9 @@ async def require_platform_admin(
     user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """FastAPI dependency ensuring caller has platform-wide administrator privileges."""
-    if not getattr(user, "is_platform_admin", False):
+    if not getattr(user, "is_platform_admin", False) or getattr(
+        user, "platform_role", None
+    ) not in {role.value for role in PlatformAdminRole}:
         raise PermissionDeniedException("platform:admin")
     return user
 
@@ -360,7 +363,7 @@ def require_platform_permission(permission: str):
     async def _platform_perm_guard(
         user: Annotated[User, Depends(require_platform_admin)],
     ) -> User:
-        role = getattr(user, "platform_role", None) or "SUPER_ADMIN"
+        role = getattr(user, "platform_role", None)
         if not platform_role_has_permission(role, permission):
             raise PermissionDeniedException(permission)
         return user

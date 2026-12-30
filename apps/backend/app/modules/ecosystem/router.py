@@ -50,12 +50,17 @@ from app.modules.ecosystem.schemas import (
 router = APIRouter(prefix="/ecosystem", tags=["Ecosystem, Low-Code & Sub-Models"])
 
 
-@router.get("/marketplace/plugins", response_model=StandardResponseEnvelope[list[PluginMarketplaceItemResponseDTO]])
+@router.get(
+    "/marketplace/plugins",
+    response_model=StandardResponseEnvelope[list[PluginMarketplaceItemResponseDTO]],
+)
 async def list_marketplace_plugins_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[PluginMarketplaceItemResponseDTO]]:
     rows = await service.list_marketplace_plugins(db)
-    return StandardResponseEnvelope(data=[PluginMarketplaceItemResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[PluginMarketplaceItemResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -65,7 +70,9 @@ async def list_marketplace_plugins_endpoint(
 )
 async def create_marketplace_plugin_endpoint(
     dto: PluginMarketplaceItemCreateDTO,
-    _ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    _ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PluginMarketplaceItemResponseDTO]:
     row = await service.create_marketplace_plugin(db, dto)
@@ -79,7 +86,9 @@ async def create_marketplace_plugin_endpoint(
 )
 async def install_plugin_endpoint(
     dto: TenantPluginInstallDTO,
-    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[TenantPluginInstallationResponseDTO]:
     row = await service.install_tenant_plugin(db, ctx, dto)
@@ -95,7 +104,9 @@ async def list_installations_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[TenantPluginInstallationResponseDTO]]:
     rows = await service.list_tenant_plugins(db, ctx)
-    return StandardResponseEnvelope(data=[TenantPluginInstallationResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[TenantPluginInstallationResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -105,7 +116,9 @@ async def list_installations_endpoint(
 )
 async def create_developer_app_endpoint(
     dto: DeveloperAppCreateDTO,
-    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[DeveloperAppCreatedDTO]:
     row, secret = await service.create_developer_app(db, ctx, dto)
@@ -114,7 +127,9 @@ async def create_developer_app_endpoint(
     return StandardResponseEnvelope(data=DeveloperAppCreatedDTO(**payload))
 
 
-@router.get("/developer/apps", response_model=StandardResponseEnvelope[list[DeveloperAppResponseDTO]])
+@router.get(
+    "/developer/apps", response_model=StandardResponseEnvelope[list[DeveloperAppResponseDTO]]
+)
 async def list_developer_apps_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
@@ -138,7 +153,9 @@ async def list_sdks_endpoint(
 )
 async def create_workflow_endpoint(
     dto: VisualWorkflowCreateDTO,
-    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[VisualWorkflowResponseDTO]:
     row = await service.create_visual_workflow(db, ctx, dto)
@@ -151,7 +168,9 @@ async def list_workflows_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[VisualWorkflowResponseDTO]]:
     rows = await service.list_visual_workflows(db, ctx)
-    return StandardResponseEnvelope(data=[VisualWorkflowResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[VisualWorkflowResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -182,13 +201,18 @@ async def create_voice_interaction_endpoint(
     return StandardResponseEnvelope(data=VoiceAiInteractionResponseDTO.model_validate(row))
 
 
-@router.get("/voice-ai/interactions", response_model=StandardResponseEnvelope[list[VoiceAiInteractionResponseDTO]])
+@router.get(
+    "/voice-ai/interactions",
+    response_model=StandardResponseEnvelope[list[VoiceAiInteractionResponseDTO]],
+)
 async def list_voice_interactions_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[VoiceAiInteractionResponseDTO]]:
     rows = await service.list_voice_interactions(db, ctx)
-    return StandardResponseEnvelope(data=[VoiceAiInteractionResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[VoiceAiInteractionResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -205,14 +229,18 @@ async def index_search_doc_endpoint(
     return StandardResponseEnvelope(data=SearchDocumentResponseDTO.model_validate(row))
 
 
-@router.get("/search/documents", response_model=StandardResponseEnvelope[list[SearchDocumentResponseDTO]])
+@router.get(
+    "/search/documents", response_model=StandardResponseEnvelope[list[SearchDocumentResponseDTO]]
+)
 async def query_search_docs_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
     q: str = Query(default=""),
 ) -> StandardResponseEnvelope[list[SearchDocumentResponseDTO]]:
     rows = await service.query_search_documents(db, ctx, q)
-    return StandardResponseEnvelope(data=[SearchDocumentResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[SearchDocumentResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -252,7 +280,9 @@ async def create_collab_team_endpoint(
     return StandardResponseEnvelope(data=CollabTeamResponseDTO.model_validate(row))
 
 
-@router.get("/collaboration/teams", response_model=StandardResponseEnvelope[list[CollabTeamResponseDTO]])
+@router.get(
+    "/collaboration/teams", response_model=StandardResponseEnvelope[list[CollabTeamResponseDTO]]
+)
 async def list_collab_teams_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
@@ -296,20 +326,26 @@ async def list_collab_messages_endpoint(
 )
 async def create_routing_rule_endpoint(
     dto: CrmRoutingRuleCreateDTO,
-    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[CrmRoutingRuleResponseDTO]:
     row = await service.create_crm_routing_rule(db, ctx, dto)
     return StandardResponseEnvelope(data=CrmRoutingRuleResponseDTO.model_validate(row))
 
 
-@router.get("/crm/routing-rules", response_model=StandardResponseEnvelope[list[CrmRoutingRuleResponseDTO]])
+@router.get(
+    "/crm/routing-rules", response_model=StandardResponseEnvelope[list[CrmRoutingRuleResponseDTO]]
+)
 async def list_routing_rules_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[CrmRoutingRuleResponseDTO]]:
     rows = await service.list_crm_routing_rules(db, ctx)
-    return StandardResponseEnvelope(data=[CrmRoutingRuleResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[CrmRoutingRuleResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -326,13 +362,17 @@ async def create_quotation_endpoint(
     return StandardResponseEnvelope(data=CustomerQuotationResponseDTO.model_validate(row))
 
 
-@router.get("/crm/quotations", response_model=StandardResponseEnvelope[list[CustomerQuotationResponseDTO]])
+@router.get(
+    "/crm/quotations", response_model=StandardResponseEnvelope[list[CustomerQuotationResponseDTO]]
+)
 async def list_quotations_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[CustomerQuotationResponseDTO]]:
     rows = await service.list_quotations(db, ctx)
-    return StandardResponseEnvelope(data=[CustomerQuotationResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[CustomerQuotationResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(
@@ -349,7 +389,9 @@ async def create_booking_widget_endpoint(
     return StandardResponseEnvelope(data=BookingWidgetResponseDTO.model_validate(row))
 
 
-@router.get("/bookings/widgets", response_model=StandardResponseEnvelope[list[BookingWidgetResponseDTO]])
+@router.get(
+    "/bookings/widgets", response_model=StandardResponseEnvelope[list[BookingWidgetResponseDTO]]
+)
 async def list_booking_widgets_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
@@ -372,13 +414,17 @@ async def create_callback_endpoint(
     return StandardResponseEnvelope(data=CallbackScheduleResponseDTO.model_validate(row))
 
 
-@router.get("/callbacks", response_model=StandardResponseEnvelope[list[CallbackScheduleResponseDTO]])
+@router.get(
+    "/callbacks", response_model=StandardResponseEnvelope[list[CallbackScheduleResponseDTO]]
+)
 async def list_callbacks_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[CallbackScheduleResponseDTO]]:
     rows = await service.list_callback_schedules(db, ctx)
-    return StandardResponseEnvelope(data=[CallbackScheduleResponseDTO.model_validate(r) for r in rows])
+    return StandardResponseEnvelope(
+        data=[CallbackScheduleResponseDTO.model_validate(r) for r in rows]
+    )
 
 
 @router.post(

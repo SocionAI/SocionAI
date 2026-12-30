@@ -49,6 +49,8 @@
   - [ADM-WEB-021 — Admin Organizations / Tenants (+ Critical Mobile `404` Bug #9)](#adm-web-021--admin-organizations--tenants--critical-mobile-404-bug-9)
   - [ADM-WEB-022 & ADM-WEB-017 — Billing Admin & AI Governance (Read-Only Review)](#adm-web-022--adm-web-017--billing-admin--ai-governance-read-only-review)
   - [ADM-WEB-019/020, 006, 011–013 — Service Setup, Jobs, Security, Compliance & Release Governance](#adm-web-019020-006-011013--service-setup-jobs-security-compliance--release-governance)
+  - [ADM-WEB-002..005, 007–010, 014–016, 018, 023 — Remaining 14 Admin Panels Audit](#adm-web-002005-007010-014016-018-023--remaining-14-admin-panels-audit)
+  - [W3-CUS-002 — Customer Channel Workspaces (9 Channels Audit)](#w3-cus-002--customer-channel-workspaces-9-channels-audit)
 
 ---
 
@@ -124,9 +126,9 @@
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CUS-WEB-032 | Web | Customer Portal | Public Marketing Landing | `/` (unauthenticated) | Hero, features, CTA to sign in / register (`PublicMarketingLanding`) | Public | DISCOVERED | P0 |
+| CUS-WEB-032 | Web | Customer Portal | Public Marketing Landing | `/` (unauthenticated) | Hero, features, CTA to sign in / register (`PublicMarketingLanding`) | Public | ACCEPTED (`W3-CUS-003`) | P0 |
 | CUS-WEB-033 | Web | Customer Portal | Auth Gate (Login / Register / Reset) | `/?auth=required` (overlay/view) | Login, registration (`STANDARD` only + Partner link), password reset & OTP, password toggle, CAPTCHA, legal footer (`CustomerAuthGate`) | Public | READY FOR REVIEW (Tests Passed) | P0 |
-| CUS-WEB-034 | Web | Customer Portal | OAuth Integration Callback | `/integrations/callback` | Handles third-party OAuth return (`OAuthReturnPanel`) | Public / Authenticated | DISCOVERED | P0 |
+| CUS-WEB-034 | Web | Customer Portal | OAuth Integration Callback | `/integrations/callback` | Handles third-party OAuth return (`OAuthReturnPanel`) | Public / Authenticated | ACCEPTED (`W3-CUS-003`) | P0 |
 | CUS-WEB-035 | Web | Customer Portal | Features | `/features` | Public product feature showcase | Public | DISCOVERED | P1 |
 | CUS-WEB-036 | Web | Customer Portal | Solutions | `/solutions` | Public persona & industry solutions | Public | DISCOVERED | P1 |
 | CUS-WEB-037 | Web | Customer Portal | Pricing | `/pricing` | Public plans & billing cycle selection | Public | DISCOVERED | P0 |
@@ -445,8 +447,8 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | **SHR-WEB-001** | Shared Layout Chrome (`@socion/ui` + portal `QueryProvider` / `SiteFooter` + branding defaults) | Complete | Approved | Complete (Items 1–6, 8, 9 + live-caught fixes; Item 7 deferred) | Unit/TC/Lint/Pytest/Ruff/cspell Passed · Live Playwright **4/4 passed** · Live Browser Verified | **LOCKED (Web)** |
 | **SHR-MOB-001** | Shared Mobile Chrome & Theme/Parity (all 6 Android/iOS apps) | Complete (Phase 2 & 3) | Approved (Items 1–5) | Complete (Items 1–4; Item 5 phased per page) | `mobile-core` `9/9`, `eslint=0`, `cspell=0`, all 6 apps `tsc=0` · Zero legacy mobile hexes · Native emulators not run on Windows | **Ready for Review (Chrome)** |
 | *Remaining discovered entries* | *See §2A–§2F* | Pending | Pending | Not started | Not started | Pending |
-| *(Accepted)* **CUS-WEB-033 / CUS-AND-001 / CUS-IOS-001** | Customer Auth Gate (Login / Register / Reset / MFA / OTP / CAPTCHA) | Complete (Phase 2 & 3) | Approved (All Items 1–4 + 5 Option A) | Complete (Backend + Web + Mobile + Tests) | Pytest/Ruff/Vitest/All-9-Apps `tsc`/ESLint/cspell Passed · Live Docker/Emulator Pending | **ACCEPTED** |
-| *(Accepted)* **CUS-WEB-001 / CUS-AND-002 / CUS-IOS-002** | Customer Dashboard (Web, Android & iOS) + global `Button` icon fix | Complete (Phase 2 & 3) | Approved (Items 1–4; mobile agent deferred) | Complete | `@socion/ui` `57/57`, `mobile-core` `10/10`, `customer-portal` `7/7`, `tsc`/ESLint/cspell Passed · Live Docker rebuild underway | **ACCEPTED** |
+| *(Accepted)* **CUS-WEB-033 / CUS-AND-001 / CUS-IOS-001** | Customer Auth Gate (Login / Register / Reset / MFA / OTP / CAPTCHA) | Complete (Phase 2 & 3) | Approved (All Items 1–4 + 5 Option A) | Complete (Backend + Web + Mobile + Tests) | Pytest/Ruff/Vitest/All-9-Apps `tsc`/ESLint/cspell Passed · Live DEV Docker & browser verified (native emulators not run on Windows) | **ACCEPTED** |
+| *(Accepted)* **CUS-WEB-001 / CUS-AND-002 / CUS-IOS-002** | Customer Dashboard (Web, Android & iOS) + global `Button` icon fix | Complete (Phase 2 & 3) | Approved (Items 1–4; mobile agent deferred) | Complete | `@socion/ui` `57/57`, `mobile-core` `10/10`, `customer-portal` `7/7`, `tsc`/ESLint/cspell Passed · DEV `web-customer` rebuilt `Healthy` · Live Playwright **4/4 passed** (auth UI gated by CAPTCHA) | **ACCEPTED** |
 | *(Accepted)* **CUS-WEB-002** | Connected Accounts Hub (+ Mobile `channels` 404 fix & parity + `/integrations` route) | Complete (Phase 2 & 3) | Approved (All Items 1–4 + 5 Option A) | Complete | `@socion/ui` `6/6`, `mobile-core` `10/10`, `customer-portal` `13/13`, `admin-portal` `3/3`, `tsc`/ESLint/cspell Passed · Live Playwright `shared-chrome.spec.ts` **4/4 passed** · Live HTTP `/integrations` `307` -> http://localhost:3000/?auth=required&next=%2Fintegrations verified | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-024** | Admin Auth Gate (full-width header/footer + tab contrast fix) | Bug Fix Logged | Approved | Complete | `AuthGate` + `AdminAuthGate` `tsc`/ESLint/tests Passed · Live Playwright **4/4 passed** · Live browser verified `:3002` (`1280×800`, Light/Dark, zero console errors) | **ACCEPTED (Fix)** |
 | *(Accepted)* **CUS-WEB-006** | AI Creative Studio (+ Mobile `ai_studio` `422` payload fix, `Image Prompt`, `Submit for Approval`, `VIEWER` gate) | Complete (Phase 2 & 3) | Approved (Items 1–4 + 5 Option A) | Complete | `mobile-core` `10/10`, `customer-portal` `ai_studio` `2/2`, `tsc`/ESLint/cspell Passed · Live `web-customer` `Healthy` · Live Playwright **4/4 passed** · `/creative-studio` `307` | **ACCEPTED** |
@@ -468,6 +470,8 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | *(Accepted)* **ADM-WEB-021** | Admin Organizations / Tenants (Critical Mobile `/platform/organizations` `404` bug #9 + typed `AdminTenantsPanel`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `f6750f2` | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-022 / ADM-WEB-017** | Billing Admin & AI Governance (Web clean, 0 legacy hexes; key/plan mutations kept Web-only) | Complete (Phase 2 & 3) | Approved (Option A) | Complete (No code changes needed) | Existing `admin_panels_comprehensive` & `ai_governance` tests passing | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-019/020, 006, 011–013** | Service Setup/Registry, Jobs & Usage, Security/Audit, Compliance & Release Governance (all routes verified, 0 legacy hexes) | Complete (Phase 2 & 3) | Approved | Complete (No code changes needed) | Existing `admin-portal` `36/36` passing | **ACCEPTED** |
+| *(Accepted)* **ADM-WEB-002..005, 007–010, 014–016, 018, 023** | Remaining 14 Admin Panels (Health, Logs, Incidents, Automations, Ops, Brand Studio, CMS, Blog, Support/DR, CRM, SEO, Creative, Taxonomy, BI — **100% Admin Portal Tabs Covered!**) | Complete (Phase 2 & 3) | Approved (Option A) | Complete (`admin_brand_cms_blog.test.tsx` added) | `admin-portal` `39/39` (`3/3` new, `0` warnings), `tsc`/ESLint/cspell Passed | **ACCEPTED** |
+| *(Accepted)* **W3-CUS-002** | Customer Channel Workspaces (9 channels: GBP, Meta, LinkedIn, X, YouTube, Pinterest, WhatsApp, Google Ads, GA4 + centralized `VIEWER` banner) | Complete (Phase 2 & 3) | Approved (Option A) | Complete (`CustomerPortalShell.tsx`) | `customer-portal` **`14/14`** (7 files), `tsc`/ESLint/cspell Passed | **ACCEPTED** |
 
 ---
 
@@ -1558,3 +1562,172 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 **Decision Needed:**
 1. Approve marking **`ADM-WEB-019`, `ADM-WEB-020`, `ADM-WEB-006`, `ADM-WEB-011`, `ADM-WEB-012`, and `ADM-WEB-013`** as **`ACCEPTED`**?
+
+---
+
+## `ADM-WEB-002..005`, `007–010`, `014–016`, `018`, `023` — Remaining 14 Admin Panels Audit
+
+> **Status:** `ACCEPTED` (Option A approved — backend routes verified, zero legacy hexes, new unit test `admin_brand_cms_blog.test.tsx` added; **100% of Admin Portal tabs now covered and accepted!**).
+
+### A. Verified Audit Matrix
+
+| Page ID | Component | Backend Verification | Legacy Hexes | Unit Test Coverage |
+| :--- | :--- | :--- | :---: | :--- |
+| **`ADM-WEB-003`** | `HealthAndJobsPanel.tsx` | `/api/v1/health/{ready,storage}`, `/api/v1/jobs/sample{,/{id}}` verified | `0` | `admin_panels_comprehensive.test.tsx` |
+| **`ADM-WEB-004`** | `AdminMonitoringLogsPanel.tsx` | `/api/v1/platform/monitoring/{services,infrastructure,apm}`, `/api/v1/platform/logs` verified | `0` | `prompt38_enterprise_ops.test.tsx` |
+| **`ADM-WEB-005`** | `AdminIncidentsAlertsPanel.tsx` | `/api/v1/platform/{incidents*,monitoring/alert-rules,maintenance}` verified | `0` | `prompt38_enterprise_ops.test.tsx` |
+| **`ADM-WEB-007`** | `AdminAutomationMonitorPanel.tsx` | `/api/v1/automations/admin/overview` verified | `0` | `automation_monitor.test.tsx` |
+| **`ADM-WEB-008`** | `AdminOpsTelemetryPanel.tsx` | `/api/v1/platform/{monitoring,monitoring/alerts/*,tests,admin/users,feature-flags,admin/support-tickets}`, `/api/v1/integrations/admin/overview` verified | `0` | `control_center.test.tsx` |
+| **`ADM-WEB-009`** | `AdminBrandStudioPanel.tsx` | `/api/v1/platform/branding/{draft,versions,publish,rollback/{version}}` verified | `0` | **Missing (`UNTESTED`)** |
+| **`ADM-WEB-010`** | `AdminCmsPanel.tsx` | `/api/v1/platform/cms/pages{,/{slug},/{slug}/publish}` verified | `0` | **Missing (`UNTESTED`)** |
+| **`ADM-WEB-010`** | `AdminBlogEditor.tsx` | `/api/v1/platform/blog/posts/{slug}` verified | `0` | **Missing (`UNTESTED`)** |
+| **`ADM-WEB-014`** | `AdminSupportDrConfigPanel.tsx` | `/api/v1/platform/{admin/support-tickets*,support/sla-*,dr/readiness,configs,banner}` verified | `0` | `prompt38_enterprise_ops.test.tsx` |
+| **`ADM-WEB-015`** | `AdminCrmPanel.tsx` | `/api/v1/crm/admin/overview` verified | `0` | `admin_crm.test.tsx` |
+| **`ADM-WEB-016`** | `AdminSeoSettingsPanel.tsx` | `/api/v1/platform/admin/seo/overview` verified | `0` | `admin_seo.test.tsx` |
+| **`ADM-WEB-018`** | `AdminCreativeStudioPanel.tsx` | `/api/v1/platform/creative-studio/system-templates*`, `/api/v1/ai/admin/overview` verified | `0` | `creative_governance.test.tsx` |
+| **`ADM-WEB-023`** | `AdminTaxonomyBusinessPanel.tsx` | `/api/v1/businesses{,/categories,/industries,/taxonomy/seed}` verified | `0` | `admin_panels_comprehensive.test.tsx` |
+| **`ADM-WEB-002`** | `AdminBiPanel.tsx` | `/api/v1/platform/admin/bi` verified | `0` | `admin_bi.test.tsx` |
+
+### B. Phase 3 — Proposed Changes for Approval
+
+| Option | Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Option A — Add Unit Tests for the 3 Untested Panels & Accept All 13 IDs** | Add focused Vitest test file `apps/admin-portal/src/__tests__/admin_brand_cms_blog.test.tsx` covering `AdminBrandStudioPanel`, `AdminCmsPanel`, and `AdminBlogEditor`; then accept all 13 Admin page IDs (**completing 100% of Admin Portal tabs!**) | Closes every remaining Admin test gap with zero app-code risk | Zero | **Approve Option A (Recommended)** |
+| **Option B — Accept All Read-Only Without New Tests** | Mark all 13 Admin IDs `ACCEPTED` now; leave the 3 panels untested for later | Fastest | Leaves Brand/CMS/Blog untested | Alternative |
+
+**Decision Needed:**
+1. Approve **Option A (Recommended: add `admin_brand_cms_blog.test.tsx`, run `vitest`/`tsc`/`eslint`/`cspell`, and mark all 13 Admin page IDs `ACCEPTED`)** or **Option B**?
+
+### C. Implementation & Verification Record
+
+- **Added:** `apps/admin-portal/src/__tests__/admin_brand_cms_blog.test.tsx` (`3/3` tests covering `AdminBrandStudioPanel` draft hydration & save, `AdminCmsPanel` page list & publish, and `AdminBlogEditor` `SUPER_ADMIN` role guard + load/confirm/publish flow).
+- **Verification:** `admin_brand_cms_blog.test.tsx` **`3/3` passed** (zero `act(...)` warnings; combined suite **`39/39`** across 13 files after fixing `input.value` assertion & wrapping `setState` in `act`), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Zero app source files modified.
+
+---
+
+## `W3-CUS-002` — Customer Channel Workspaces (9 Channels Audit)
+
+> **Status:** `ACCEPTED` (Option A implemented — centralized `VIEWER` read-only banner added in `CustomerPortalShell.tsx`; all 9 channel test suites passing, `0` legacy hexes, `0` missing backend prefixes).
+
+### A. Verified Audit Matrix
+
+| Channel Tab | Component (Size) | Backend Prefix Match | Legacy Hexes | Unit Test Suite | Next.js Route |
+| :--- | :--- | :--- | :---: | :--- | :---: |
+| `gbp` | `GoogleBusinessPanel.tsx` (32.9 KB) | `/api/v1/integrations/google-business-profile` ✅ | `0` | `customer.test.tsx`, `customer_core_and_social.test.tsx` | `/?tab=gbp` |
+| `meta` | `MetaSocialPanel.tsx` (34.8 KB) | `/api/v1/integrations/meta` ✅ | `0` | `customer.test.tsx`, `customer_core_and_social.test.tsx` | `/?tab=meta` |
+| `linkedin` | `LinkedInSocialPanel.tsx` (40.2 KB) | `/api/v1/integrations/linkedin` ✅ | `0` | `customer.test.tsx`, `customer_core_and_social.test.tsx` | `/?tab=linkedin` |
+| `x` | `XSocialPanel.tsx` (49.3 KB) | `/api/v1/integrations/x` ✅ | `0` | `customer.test.tsx`, `customer_core_and_social.test.tsx` | `/?tab=x` |
+| `youtube` | `YouTubePanel.tsx` (70.0 KB) | `/api/v1/integrations/youtube` ✅ | `0` | `youtube_calendar.test.tsx` | `/?tab=youtube` |
+| `pinterest` | `PinterestPanel.tsx` (61.5 KB) | `/api/v1/integrations/pinterest` ✅ | `0` | `pinterest.test.tsx` | `/?tab=pinterest` |
+| `whatsapp` | `WhatsAppPanel.tsx` (47.2 KB) | `/api/v1/integrations/whatsapp` ✅ | `0` | `whatsapp.test.tsx` | `/whatsapp` ✅ |
+| `google_ads` | `GoogleAdsPanel.tsx` (45.0 KB) | `/api/v1/integrations/google-ads` ✅ | `0` | `google_ads.test.tsx` | `/?tab=google_ads` |
+| `google_analytics` | `GoogleAnalyticsPanel.tsx` (43.4 KB) | `/api/v1/integrations/google-analytics` ✅ | `0` | `google_analytics.test.tsx` | `/?tab=google_analytics` |
+
+*(Backend also registers `/api/v1/integrations/tiktok`, managed via Connected Accounts Hub & Publishing per `CUS-WEB-002`.)*
+
+### B. Gaps Found & Phase 3 Options
+
+1. **UX Gap (`VIEWER` Read-Only Notice):** None of the 9 channel panels render a `VIEWER` read-only notice or gate mutating controls client-side (backend enforces RBAC with `403`).
+2. **Maintainability (Deferred):** All 9 panels are `33–70 KB` (`YouTubePanel.tsx` 70 KB, `PinterestPanel.tsx` 61.5 KB).
+
+| Option | Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Option A — Accept Clean + Centralize Read-Only Notice in `CustomerPortalShell.tsx`** | Render one shared non-intrusive `VIEWER` read-only notice banner above the active channel workspace in `CustomerPortalShell.tsx` (instead of duplicating across 9 huge files!), run tests, and accept all 9 channels | Zero duplication, consistent UX across all 9 channels, minimal diff | Very low | **Approve Option A (Recommended)** |
+| **Option B — Accept Read-Only With Zero Code Changes** | Mark all 9 channel workspaces `ACCEPTED` as-is (backend enforces RBAC) | Zero risk, fastest | `VIEWER` gets no upfront banner | Alternative |
+
+**Decision Needed:**
+1. Approve **Option A (Recommended)** or **Option B**?
+
+### C. Implementation & Verification Record
+
+- **Modified:** `apps/customer-portal/src/components/CustomerPortalShell.tsx` (added `CHANNEL_WORKSPACE_TABS` set for all 9 channels and one centralized `role="status"` `data-testid="channel-viewer-notice"` banner when `isViewer` is true).
+- **Verification:** `customer-portal` **7/7 test files (`14/14` tests)** (`customer`, `customer_core_and_social`, `youtube_calendar`, `pinterest`, `whatsapp`, `google_ads`, `google_analytics`), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`); confirmed `channel-viewer-notice` in live `.next` chunks. *(Authenticated `VIEWER`-role visual walkthrough still optional.)*
+
+---
+
+## `W3-CUS-003` — Customer Public, OAuth & Legal Pages (20 Routes Audit)
+
+> **Status:** `ACCEPTED` (Option A implemented — `contact/page.tsx` wired to `useBrand().support_email`, static legal & 404 smoke test added; `20/20` routes clean, `0` legacy hexes, `0` hardcoded `© 202x` years, `5/5` backend API endpoints verified verbatim).
+
+### A. Verified Audit Matrix
+
+| Route / File | Page ID / Group | Backend API Match | Legacy Hexes | Unit Test Suite | Findings |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| `/` (`page.tsx`) | `CUS-WEB-032` | N/A (public landing / shell) | `0` | `public_routes_and_branding.test.tsx` | Clean |
+| `/integrations/callback` (`integrations/callback/page.tsx`) | `CUS-WEB-034` | `POST /api/v1/integrations/oauth/callback/{provider_id}` (`integrations/router.py:155,198`) ✅ | `0` | `oauth_popup.test.tsx`, `oauth_return.test.ts`, `oauth_return_panel.test.tsx` | `no-referrer`, `robots: noindex/nofollow`, strips query string via `history.replaceState` |
+| `/features` (`features/page.tsx`) | Public Marketing | Static catalog | `0` | `public_routes_and_branding.test.tsx` | Clean |
+| `/solutions` (`solutions/page.tsx`) | Public Marketing | Static catalog (customer-only; excludes agency portfolio) | `0` | `public_routes_and_branding.test.tsx` | Clean |
+| `/pricing` (`pricing/page.tsx`) | Public Marketing | `GET /api/v1/plans` (`billing/router.py:58`) ✅ | `0` | `pricing_verification.test.tsx`, `public_routes_and_branding.test.tsx` | Clean |
+| `/blog`, `/blog/[slug]` (`blog/posts.ts`) | Public Blog (RSC) | `GET /api/v1/public/blog/posts{,/{slug}}` (`cms/blog_router.py:38,49`) ✅ | `0` | `blog.test.tsx` | Strict slug regex, `credentials: "omit"`, `redirect: "error"`, `8s` timeout |
+| `/about` (`about/page.tsx`) | Public Info | Static | `0` | `about_page.test.tsx` | Clean |
+| `/contact` (`contact/page.tsx`) | Public Support | `POST /api/v1/platform/public/contact` (`platform_ops/router.py:84`) ✅ | `0` | `contact_page.test.tsx` | Hardcoded `support@socionai.com`, `privacy@socionai.com`, `billing@socionai.com` |
+| `/status` (`status/page.tsx`) | Public Status | `GET /api/v1/platform/status` (`platform_ops/ops_router.py:75`) ✅ | `0` | `status_page.test.tsx`, `prompt38_support_status.test.tsx` | Clean |
+| `/privacy` (`privacy/page.tsx`) | Legal | Static | `0` | `privacy_page.test.tsx` | Hardcoded `privacy@socionai.com` |
+| `/terms` (`terms/page.tsx`) | Legal | Static | `0` | `terms_page.test.tsx` | Clean |
+| `/refund-policy` (`refund-policy/page.tsx`) | Legal | Static | `0` | `refund_policy_page.test.tsx` | Clean |
+| `/data-deletion` (`data-deletion/page.tsx`) | Legal | Static | `0` | `data_deletion_page.test.tsx` | Hardcoded `privacy@socionai.com` |
+| `/acceptable-use` (`acceptable-use/page.tsx`) | Legal | Static | `0` | No dedicated test | Low-risk static legal page |
+| `/cookies` (`cookies/page.tsx`) | Legal | Static (documents `Path=/api/v1/auth` cookie) | `0` | No dedicated test | Low-risk static legal page |
+| `/security` (`security/page.tsx`) | Legal | Static | `0` | No dedicated test | Low-risk static legal page |
+| `not-found.tsx`, `error.tsx`, `global-error.tsx` | System Error Boundaries | N/A | `0` | No dedicated test | Low-risk Next.js error boundaries |
+
+### B. Gaps Found & Phase 3 Options
+
+1. **White-Label / Config Hygiene (`@socionai.com` emails):** `contact/page.tsx` (`support@`, `privacy@`, `billing@`), `data-deletion/page.tsx` (`privacy@`), and `privacy/page.tsx` (`privacy@`) hardcode `@socionai.com` literals. `BrandBootstrapConfig` (`packages/ui/src/components/BrandContext.tsx:16`) already exposes `support_email` (it does not currently have separate `privacy_email` / `billing_email` fields).
+2. **Test Coverage Gap (Minor):** Static legal pages (`/acceptable-use`, `/cookies`, `/security`) and Next.js error boundaries (`not-found.tsx`, `error.tsx`, `global-error.tsx`) have no dedicated unit test files.
+
+| Option | Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Option A — Wire `support_email` in `/contact` + Add Static Legal/Error Smoke Test** | Replace hardcoded `support@socionai.com` in `contact/page.tsx` with `useBrand().support_email` (keeping `privacy@` / `billing@` until backend Brand schema adds dedicated fields), add a compact Vitest smoke test covering `/acceptable-use`, `/cookies`, `/security`, and `not-found.tsx`, and mark all 20 routes (`CUS-WEB-032`, `CUS-WEB-034`, public/legal/error) `ACCEPTED` | Aligns support contact with dynamic `BrandContext`, closes static-page test gap without schema changes | Very low (client hook in `contact/page.tsx` only) | **Approve Option A (Recommended)** |
+| **Option B — Accept All 20 Routes Read-Only With Zero Code Changes** | Keep hardcoded `@socionai.com` copy as-is and mark `W3-CUS-003` (`CUS-WEB-032`, `CUS-WEB-034`, public/legal/error) `ACCEPTED` now | Zero diff, zero risk | `support@socionai.com` won't follow admin-updated `support_email` | Alternative |
+| **Option C — Full Brand Schema Extension (`privacy_email` + `billing_email`)** | Add `privacy_email` and `billing_email` across backend Brand model/API, Alembic migration, Admin Brand Studio, `BrandContext`, and all 3 legal pages | Full white-label email configurability | Cross-stack schema change (overkill for this audit wave) | Deferred / Optional |
+
+**Decision Needed:**
+1. Approve **Option A (Recommended)**, **Option B**, or **Option C**?
+
+### C. Implementation & Verification Record
+
+- **Modified:** `apps/customer-portal/src/app/contact/page.tsx` (wired `useBrand().support_email` into the error fallback and Support email card; `0` remaining `support@socionai.com` literals in file).
+- **Added:** `apps/customer-portal/src/__tests__/legal_and_not_found_smoke.test.tsx` (`4/4` tests covering `AcceptableUsePage`, `CookiePolicyPage`, `SecurityPage`, and `NotFound`).
+- **Verification:** `vitest` **`2/2` files (`8/8` tests)** (`contact_page.test.tsx` + `legal_and_not_found_smoke.test.tsx`), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`); confirmed `support_email` in `/contact` SSR/client chunks, all tested public routes returned `200`, and `shared-chrome.spec.ts` passed **`4/4` (`PW_EXIT=0`)**. *(Note: pre-existing `BrandLogo` async state `act(...)` stderr warning observed in both Vitest files inside `PublicComplianceLayout`.)*
+
+---
+
+## `W3-CUS-004` — Customer Secondary Tabs (9 Panels Audit)
+
+> **Status:** `UNDER REVIEW` (Read-only discovery complete — `9/9` backend router prefixes verified verbatim, `0` legacy hex tokens, `6/9` panels lack dedicated unit tests).
+
+### A. Verified Audit Matrix
+
+| Component (Size) | Backend Prefix Match | Legacy Hexes | Unit Test Coverage |
+| :--- | :--- | :---: | :--- |
+| `BusinessesPanel.tsx` (20.0 KB) | `/api/v1/businesses*` (`business/router.py`) ✅ | `0` | `customer_core_and_social.test.tsx` |
+| `WorkspaceTeamPanel.tsx` (19.2 KB) | `/api/v1/organizations*`, `/api/v1/invitations/me`, `/api/v1/auth/me` (`tenancy/router.py`, `identity/router.py`) ✅ | `0` | `customer_core_and_social.test.tsx` |
+| `CustomerReportsAndSupportPanel.tsx` (14.2 KB) | `/api/v1/support/tickets*` (`platform_ops/router.py`, `ops_router.py`) ✅ | `0` | `customer_core_and_social.test.tsx`, `dashboards_and_hub.test.tsx`, `prompt38_support_status.test.tsx` |
+| `AiAssistantStudioPanel.tsx` (15.3 KB) | `/api/v1/ai/{knowledge-bases,marketplace,assistant/chat}` (`ai_engine/router.py`) ✅ | `0` | **Missing (`UNTESTED`)** |
+| `BusinessOpsSuitePanel.tsx` (16.7 KB) | `/api/v1/business-ops/{appointments,orders,review-requests,calls}` (`business_ops/router.py`) ✅ | `0` | **Missing (`UNTESTED`)** |
+| `TelephonyOpsPanel.tsx` (6.7 KB) | `/api/v1/telephony/{calls,live-status,did-routes}` (`telephony/router.py`) ✅ | `0` | **Missing (`UNTESTED`)** |
+| `MarketingScorePanel.tsx` (6.9 KB) | `/api/v1/analytics/marketing-score` (`analytics/router.py:675`) ✅ | `0` | **Missing (`UNTESTED`)** |
+| `TenantWhiteLabelPanel.tsx` (6.2 KB) | `/api/v1/branding/tenant` (`branding/router.py:124,137`) ✅ | `0` | **Missing (`UNTESTED`)** |
+| `EngagementOpsPanel.tsx` (15.9 KB) | `/api/v1/engagement/{tickets,kb,directories,availability,ivr-queues}` (`engagement/router.py`) ✅ | `0` | **Missing (`UNTESTED`)** |
+
+### B. Gaps Found & Phase 3 Options
+
+1. **Test Coverage Gap:** 6 of the 9 secondary Customer panels (`AiAssistantStudioPanel`, `BusinessOpsSuitePanel`, `TelephonyOpsPanel`, `MarketingScorePanel`, `TenantWhiteLabelPanel`, `EngagementOpsPanel`) currently have zero unit tests.
+2. **Backend Contract & Branding:** All 9/9 panels match registered FastAPI routes verbatim and contain `0` legacy hex tokens.
+
+| Option | Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Option A — Add Unit Tests for the 6 Untested Secondary Panels & Accept All 9** | Create `apps/customer-portal/src/__tests__/customer_secondary_panels.test.tsx` verifying initial render, API fetches, and empty/loaded states for all 6 untested panels (`AiAssistantStudioPanel`, `BusinessOpsSuitePanel`, `TelephonyOpsPanel`, `MarketingScorePanel`, `TenantWhiteLabelPanel`, `EngagementOpsPanel`); run `vitest`, `tsc`, `eslint`, `cspell`; then mark `W3-CUS-004` `ACCEPTED` | Closes every remaining Customer secondary panel test gap with zero app-code risk | Zero | **Approve Option A (Recommended)** |
+| **Option B — Accept All 9 Panels Read-Only Without New Tests** | Mark `W3-CUS-004` `ACCEPTED` as-is | Fastest | Leaves 6 Customer panels untested | Alternative |
+
+**Decision Needed:**
+1. Approve **Option A (Recommended)** or **Option B**?
+
+---
+
+## Global search authorization hardening — review pending
+
+Global search now applies domain permissions and business or branch assignments before limiting results. CRM search subtitles contain lead status instead of email addresses. Search rejects whitespace-only input and treats SQL LIKE wildcard characters literally.
+
+The targeted unit suite covers permission denial, delegated scope, branch filters, organization predicates, input handling, and email omission. The full backend DEV suite passed against restricted-role PostgreSQL. Isolated DEV browser verification covers cross-organization denial and restricted business search. See the implementation status evidence. This change has not been accepted through the page review process.

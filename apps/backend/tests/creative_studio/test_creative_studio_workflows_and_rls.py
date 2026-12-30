@@ -194,6 +194,7 @@ async def test_creative_studio_router_auth_and_rbac(
     assert Permission.CREATIVE_VIEW.value
     admin = create_mock_user(email="superadmin@socionai.com", full_name="Super Admin")
     admin.is_platform_admin = True
+    admin.platform_role = "SUPER_ADMIN"
     sys_row = CreativeSystemTemplate(
         id=uuid.uuid4(),
         template_key="sys_social_post",

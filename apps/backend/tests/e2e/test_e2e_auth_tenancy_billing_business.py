@@ -6,6 +6,7 @@ Business Hierarchy, Operating Hours, Catalogue, Brand, Verification & RLS Isolat
 
 from __future__ import annotations
 
+import os
 import uuid
 
 from sqlalchemy import select
@@ -43,6 +44,7 @@ async def _ensure_platform_admin_account(email: str, password: str, full_name: s
                 existing.is_active = True
                 existing.is_verified = True
                 existing.is_platform_admin = True
+                existing.platform_role = "SUPER_ADMIN"
                 existing.password_hash = hash_password(password)
                 mem = (
                     await db.execute(
@@ -84,6 +86,7 @@ async def _ensure_platform_admin_account(email: str, password: str, full_name: s
                 is_active=True,
                 is_verified=True,
                 is_platform_admin=True,
+                platform_role="SUPER_ADMIN",
             )
             db.add(admin_user)
             await db.flush()
@@ -127,6 +130,7 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         "/api/v1/auth/bootstrap-admin",
         test_name=tname,
         summary="Attempt initial platform admin bootstrap",
+        extra_headers={"X-Bootstrap-Token": os.environ.get("BOOTSTRAP_ADMIN_TOKEN", "")},
         json_body={
             "email": admin_email,
             "password": password,
@@ -308,7 +312,17 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         summary="List public commercial subscription plans",
     )
     assert public_plans.status_code == 200
-    assert any(p["code"] == plan_code for p in public_plans.json()["data"])
+    assert all(p["code"] != plan_code for p in public_plans.json()["data"])
+    admin_plans = api_client.request(
+        "GET",
+        "/api/v1/admin/plans",
+        test_name=tname,
+        summary="Verify test plans remain available to administrators",
+        token=admin_token,
+        org_id=admin_org_id,
+    )
+    assert admin_plans.status_code == 200
+    assert any(p["code"] == plan_code for p in admin_plans.json()["data"])
 
     coupon_code = f"SAVE20_{run_id.upper()}"
     coupon_resp = api_client.request(
@@ -841,11 +855,12 @@ async def test_full_platform_e2e_lifecycle_and_isolation(
         "POST",
         "/api/v1/subscriptions/renew",
         test_name=tname,
-        summary="Renew Tenant A subscription period",
+        summary="Verify renewal requires confirmed payment",
         token=token_a,
         org_id=org_a_id,
     )
-    assert renew_sub.status_code == 200
+    assert renew_sub.status_code == 409
+    assert renew_sub.json()["error"]["code"] == "PAYMENT_CONFIRMATION_REQUIRED"
 
     # 9. Tenant B Registration & Live Multi-Tenant Isolation Proof
     owner_b_email = f"owner-b-{run_id}@tenant-b.example.com"

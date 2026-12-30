@@ -67,7 +67,7 @@ def upgrade() -> None:
             "ai_handoff_keywords_json",
             sa.JSON(),
             nullable=False,
-            server_default=sa.text("'[\"agent\", \"human\", \"support\", \"manager\"]'"),
+            server_default=sa.text('\'["agent", "human", "support", "manager"]\''),
         ),
     )
 
@@ -192,7 +192,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(sa.text("DROP POLICY IF EXISTS tenant_isolation_policy ON whatsapp_drip_enrollments"))
+    op.execute(
+        sa.text("DROP POLICY IF EXISTS tenant_isolation_policy ON whatsapp_drip_enrollments")
+    )
     op.drop_index("ix_wa_drip_enrollments_org_status_next", table_name="whatsapp_drip_enrollments")
     op.drop_table("whatsapp_drip_enrollments")
 

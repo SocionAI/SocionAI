@@ -43,7 +43,11 @@ DEFAULT_THIRD_PARTY_LICENSES: list[dict[str, str]] = [
     {"name": "Next.js", "license": "MIT", "owner": "Vercel, Inc."},
     {"name": "React", "license": "MIT", "owner": "Meta Platforms, Inc."},
     {"name": "lucide-react", "license": "ISC", "owner": "Lucide Contributors"},
-    {"name": "Plus Jakarta Sans / Inter / JetBrains Mono", "license": "SIL OFL 1.1", "owner": "Google Fonts"},
+    {
+        "name": "Plus Jakarta Sans / Inter / JetBrains Mono",
+        "license": "SIL OFL 1.1",
+        "owner": "Google Fonts",
+    },
     {"name": "FastAPI / Pydantic", "license": "MIT", "owner": "Tiangolo / Pydantic"},
     {"name": "SQLAlchemy", "license": "MIT", "owner": "SQLAlchemy Authors"},
 ]
@@ -61,7 +65,9 @@ def sanitize_custom_css(css: str | None) -> str | None:
     if not cleaned:
         return None
     if _UNSAFE_CSS_RE.search(cleaned):
-        raise ValueError("Custom CSS contains disallowed directives (@import, expression, javascript:).")
+        raise ValueError(
+            "Custom CSS contains disallowed directives (@import, expression, javascript:)."
+        )
     return cleaned[:16384]
 
 

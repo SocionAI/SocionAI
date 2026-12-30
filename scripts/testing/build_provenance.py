@@ -18,6 +18,17 @@ DEFAULT_BUILD_PROFILE: dict[str, str | None] = {
     "NEXT_PUBLIC_API_URL": "http://localhost:8000",
     "NEXT_PUBLIC_APP_ENV": "DEV",
     "NEXT_OUTPUT": None,
+    # Optional portal settings are unset in the default DEV build.
+    "API_INTERNAL_URL": None,
+    "NEXT_PUBLIC_CUSTOMER_PORTAL_URL": None,
+    "NEXT_PUBLIC_PARTNER_PORTAL_URL": None,
+    "NEXT_PUBLIC_SITE_URL": None,
+    "NEXT_PUBLIC_SUPPORT_EMAIL": None,
+    "NEXT_PUBLIC_FACEBOOK_URL": None,
+    "NEXT_PUBLIC_INSTAGRAM_URL": None,
+    "NEXT_PUBLIC_LINKEDIN_URL": None,
+    "NEXT_PUBLIC_X_URL": None,
+    "NEXT_PUBLIC_YOUTUBE_URL": None,
 }
 INPUT_DIRECTORIES = (
     "apps/admin-portal",

@@ -6,7 +6,7 @@ import logging
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -111,9 +111,10 @@ async def bootstrap_admin_endpoint(
     dto: UserRegisterDTO,
     response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    bootstrap_token: Annotated[str | None, Header(alias="X-Bootstrap-Token")] = None,
 ) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
     """Creates the initial platform admin account when none exists in the database."""
-    user, orgs = await services.bootstrap_first_platform_admin(db, dto)
+    user, orgs = await services.bootstrap_first_platform_admin(db, dto, bootstrap_token)
     return _session_envelope(response, user, orgs)
 
 

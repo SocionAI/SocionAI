@@ -19,9 +19,14 @@ class TelephonyCallLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "telephony_call_logs"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
-    agent_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True, index=True)
+    agent_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True, index=True
+    )
     provider_code: Mapped[str] = mapped_column(String(40), nullable=False, default="sandbox")
     direction: Mapped[str] = mapped_column(String(20), nullable=False, default="OUTBOUND")
     dial_mode: Mapped[str] = mapped_column(String(30), nullable=False, default="MANUAL")
@@ -48,7 +53,10 @@ class AgentPresenceState(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "agent_presence_states"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="ONLINE", index=True)
@@ -65,7 +73,10 @@ class DIDRouteConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "did_route_configs"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     country_code: Mapped[str] = mapped_column(String(10), nullable=False, default="+91")
     did_number: Mapped[str] = mapped_column(String(40), nullable=False, index=True)

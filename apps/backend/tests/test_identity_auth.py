@@ -8,10 +8,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.core.database import get_db_session
 from app.core.security import create_access_token, create_refresh_token, hash_password
 from app.main import app
+from app.modules.identity import services as identity_services
 from app.modules.identity.models import User
 from app.modules.identity.schemas import UserOrganizationSummaryDTO
 from tests.tenancy_helpers import (
@@ -115,26 +117,62 @@ def test_bootstrap_admin_conflict_when_admin_exists(client: TestClient) -> None:
     existing_admin = create_mock_user(email="root@platform.example.com")
     existing_admin.is_platform_admin = True
     mock_db = create_mock_db_session()
-    mock_db.execute.return_value = create_mock_result(scalar=existing_admin)
+    mock_db.execute.side_effect = [
+        create_mock_result(),
+        create_mock_result(scalar=existing_admin),
+    ]
 
     async def _override_db():
         yield mock_db
 
     app.dependency_overrides[get_db_session] = _override_db
     try:
-        res = client.post(
-            "/api/v1/auth/bootstrap-admin",
-            json={
-                "email": "second-admin@platform.example.com",
-                "password": "StrongPassword!123",
-                "full_name": "Second Admin",
-            },
-        )
+        with patch.object(
+            identity_services.settings, "BOOTSTRAP_ADMIN_TOKEN", SecretStr("test-token")
+        ):
+            res = client.post(
+                "/api/v1/auth/bootstrap-admin",
+                headers={"X-Bootstrap-Token": "test-token"},
+                json={
+                    "email": "second-admin@platform.example.com",
+                    "password": "StrongPassword!123",
+                    "full_name": "Second Admin",
+                },
+            )
     finally:
         app.dependency_overrides.clear()
 
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "CONFLICT_ERROR"
+
+
+@pytest.mark.parametrize("token", [None, "wrong-token"])
+def test_bootstrap_rejects_missing_or_invalid_token(client: TestClient, token: str | None) -> None:
+    with patch.object(identity_services.settings, "BOOTSTRAP_ADMIN_TOKEN", SecretStr("test-token")):
+        res = client.post(
+            "/api/v1/auth/bootstrap-admin",
+            headers={"X-Bootstrap-Token": token} if token else {},
+            json={
+                "email": "admin@platform.example.com",
+                "password": "StrongPassword!123",
+                "full_name": "Platform Admin",
+            },
+        )
+    assert res.status_code == 403
+
+
+def test_bootstrap_disabled_without_configured_token(client: TestClient) -> None:
+    with patch.object(identity_services.settings, "BOOTSTRAP_ADMIN_TOKEN", SecretStr("")):
+        res = client.post(
+            "/api/v1/auth/bootstrap-admin",
+            headers={"X-Bootstrap-Token": "anything"},
+            json={
+                "email": "admin@platform.example.com",
+                "password": "StrongPassword!123",
+                "full_name": "Platform Admin",
+            },
+        )
+    assert res.status_code == 403
 
 
 def test_login_success_invalid_password_and_disabled_user(client: TestClient) -> None:
@@ -295,6 +333,7 @@ def test_admin_organizations_requires_platform_admin(client: TestClient) -> None
 
     platform_admin = create_mock_user(email="superadmin@socionai.local")
     platform_admin.is_platform_admin = True
+    platform_admin.platform_role = "SUPER_ADMIN"
     with fastapi_dependency_overrides(
         app,
         user=platform_admin,

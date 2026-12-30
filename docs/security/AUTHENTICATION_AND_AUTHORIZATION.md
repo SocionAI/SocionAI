@@ -52,6 +52,22 @@ The platform implements fine-grained, hierarchy-aware RBAC:
 | `audit_logs:read` | ✅ | ✅ | ❌ | ❌ | ❌ |
 
 
+## Platform role assignment and initial access
+
+Platform access requires both the administrator flag and a recognized explicit
+role. Only a Super Admin can change another user's platform role. An
+administrator cannot change their own role. Missing and unknown roles fail
+closed.
+
+The initial bootstrap endpoint requires the operator to configure
+`BOOTSTRAP_ADMIN_TOKEN` and supply it in the `X-Bootstrap-Token` header.
+It is disabled when the token is empty. A PostgreSQL transaction advisory
+lock serializes the existence check and account creation. Remove the token
+from the environment after provisioning. Use a securely generated secret and
+HTTPS. Migration `20261230_0050` makes the previously effective Super Admin
+role explicit for legacy administrator accounts with a null role. Review
+those accounts before deployment.
+
 ## Browser session persistence
 
 Web portals store credentials only in HttpOnly cookies. Local storage retains

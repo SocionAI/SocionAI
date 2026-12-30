@@ -68,12 +68,16 @@ async def list_appointments_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(AppointmentBooking)
-            .where(AppointmentBooking.organization_id == ctx.organization.id)
-            .order_by(desc(AppointmentBooking.scheduled_at))
+        (
+            await db.execute(
+                select(AppointmentBooking)
+                .where(AppointmentBooking.organization_id == ctx.organization.id)
+                .order_by(desc(AppointmentBooking.scheduled_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {
@@ -164,12 +168,16 @@ async def list_orders_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(CustomerOrder)
-            .where(CustomerOrder.organization_id == ctx.organization.id)
-            .order_by(desc(CustomerOrder.created_at))
+        (
+            await db.execute(
+                select(CustomerOrder)
+                .where(CustomerOrder.organization_id == ctx.organization.id)
+                .order_by(desc(CustomerOrder.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     total_points = int(
         (
             await db.execute(
@@ -243,12 +251,16 @@ async def list_review_requests_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(ReviewRequestCampaign)
-            .where(ReviewRequestCampaign.organization_id == ctx.organization.id)
-            .order_by(desc(ReviewRequestCampaign.created_at))
+        (
+            await db.execute(
+                select(ReviewRequestCampaign)
+                .where(ReviewRequestCampaign.organization_id == ctx.organization.id)
+                .order_by(desc(ReviewRequestCampaign.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {
@@ -305,12 +317,16 @@ async def list_calls_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(CallRecord)
-            .where(CallRecord.organization_id == ctx.organization.id)
-            .order_by(desc(CallRecord.created_at))
+        (
+            await db.execute(
+                select(CallRecord)
+                .where(CallRecord.organization_id == ctx.organization.id)
+                .order_by(desc(CallRecord.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {

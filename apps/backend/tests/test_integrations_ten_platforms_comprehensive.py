@@ -851,6 +851,7 @@ async def test_all_ten_integration_routers_auth_fail_closed_and_status_endpoints
     # Platform admin succeeds on /api/v1/integrations/admin/overview
     admin_user = create_mock_user(email="superadmin@socionai.com", full_name="Admin")
     admin_user.is_platform_admin = True
+    admin_user.platform_role = "SUPER_ADMIN"
     with fastapi_dependency_overrides(app, user=admin_user, org=org, mock_db=db):
         async with httpx.AsyncClient(
             transport=ASGITransport(app=app), base_url="http://testserver"

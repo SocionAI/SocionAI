@@ -23,6 +23,7 @@ import {
   sensitivePortalOptions,
   clickPortalNav,
 } from "./fixtures";
+import { completePortalCaptcha } from "./portal-captcha";
 
 test.use(sensitivePortalOptions);
 test.describe.configure({ retries: 0 });
@@ -649,6 +650,7 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     // ── Step 7: Forgot Password OTP Reset End-to-End via Live Mail Inbox ───
     await page.click('[data-testid="customer-tab-reset"]');
     await page.fill('[data-testid="customer-reset-email"]', tenantAEmail);
+    await completePortalCaptcha(page);
     await page.click('[data-testid="customer-reset-submit"]');
 
     let resetOtpCode = "";
@@ -690,11 +692,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     const newResetPass = `SocionReset!${stamp}`;
     await page.fill('[data-testid="password-reset-otp-input"]', resetOtpCode);
     await page.fill('[data-testid="password-reset-new-password"]', newResetPass);
+    await completePortalCaptcha(page);
     await page.click('[data-testid="customer-reset-submit"]');
     await expect(page.getByTestId("customer-login-email")).toBeVisible({ timeout: 15_000 });
 
     await page.fill('[data-testid="customer-login-email"]', tenantAEmail);
     await page.fill('[data-testid="customer-login-password"]', newResetPass);
+    await completePortalCaptcha(page);
     await page.click('[data-testid="customer-login-submit"]');
     await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "12-customer-password-reset-login.png");

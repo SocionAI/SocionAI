@@ -106,15 +106,10 @@ _RLS_TABLES = [
 def upgrade() -> None:
     op.execute(
         text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
-            "mfa_enabled BOOLEAN NOT NULL DEFAULT false"
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT false"
         )
     )
-    existing = (
-        set()
-        if context.is_offline_mode()
-        else set(inspect(op.get_bind()).get_table_names())
-    )
+    existing = set() if context.is_offline_mode() else set(inspect(op.get_bind()).get_table_names())
     for name, ddl, idx_list in _GLOBAL_TABLES + _RLS_TABLES:
         if name not in existing:
             op.execute(text(ddl))

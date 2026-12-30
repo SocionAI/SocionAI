@@ -35,19 +35,123 @@ class PlatformServiceConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 DEFAULT_SERVICE_CATALOG: list[dict[str, Any]] = [
-    {"service_key": "telephony.sandbox", "category": "telephony", "display_name": "Sandbox WebRTC Dialer", "provider_code": "sandbox", "is_enabled": True, "is_default": True, "public_settings": {"supports_auto_dialer": True, "supports_whisper_barge": True}},
-    {"service_key": "telephony.twilio", "category": "telephony", "display_name": "Twilio Voice & WebRTC", "provider_code": "twilio", "is_enabled": False, "is_default": False, "public_settings": {"region": "us1"}},
-    {"service_key": "telephony.exotel", "category": "telephony", "display_name": "Exotel Cloud Telephony (India)", "provider_code": "exotel", "is_enabled": False, "is_default": False, "public_settings": {"region": "in"}},
-    {"service_key": "telephony.plivo", "category": "telephony", "display_name": "Plivo Voice API", "provider_code": "plivo", "is_enabled": False, "is_default": False, "public_settings": {}},
-    {"service_key": "ai.gemini", "category": "ai", "display_name": "Google Gemini", "provider_code": "gemini", "is_enabled": True, "is_default": True, "public_settings": {"model": "gemini-2.5-flash"}},
-    {"service_key": "ai.openai", "category": "ai", "display_name": "OpenAI GPT", "provider_code": "openai", "is_enabled": True, "is_default": False, "public_settings": {"model": "gpt-4o"}},
-    {"service_key": "ai.claude", "category": "ai", "display_name": "Anthropic Claude", "provider_code": "claude", "is_enabled": True, "is_default": False, "public_settings": {"model": "claude-sonnet-4"}},
-    {"service_key": "payment.stripe", "category": "payment", "display_name": "Stripe Billing", "provider_code": "stripe", "is_enabled": True, "is_default": True, "public_settings": {"currencies": ["USD", "EUR", "GBP"]}},
-    {"service_key": "payment.razorpay", "category": "payment", "display_name": "Razorpay (India/INR)", "provider_code": "razorpay", "is_enabled": True, "is_default": False, "public_settings": {"currencies": ["INR"]}},
-    {"service_key": "payment.paytm", "category": "payment", "display_name": "Paytm Payment Links", "provider_code": "paytm", "is_enabled": False, "is_default": False, "public_settings": {"currencies": ["INR"]}},
-    {"service_key": "messaging.whatsapp", "category": "messaging", "display_name": "WhatsApp Business Cloud API", "provider_code": "whatsapp", "is_enabled": True, "is_default": True, "public_settings": {"csw_hours": 24}},
-    {"service_key": "messaging.wati", "category": "messaging", "display_name": "Wati WhatsApp Sync", "provider_code": "wati", "is_enabled": False, "is_default": False, "public_settings": {}},
-    {"service_key": "messaging.sms_dlt", "category": "messaging", "display_name": "DLT SMS Gateway", "provider_code": "dlt_sms", "is_enabled": True, "is_default": True, "public_settings": {"requires_entity_id": True}},
+    {
+        "service_key": "telephony.sandbox",
+        "category": "telephony",
+        "display_name": "Sandbox WebRTC Dialer",
+        "provider_code": "sandbox",
+        "is_enabled": True,
+        "is_default": True,
+        "public_settings": {"supports_auto_dialer": True, "supports_whisper_barge": True},
+    },
+    {
+        "service_key": "telephony.twilio",
+        "category": "telephony",
+        "display_name": "Twilio Voice & WebRTC",
+        "provider_code": "twilio",
+        "is_enabled": False,
+        "is_default": False,
+        "public_settings": {"region": "us1"},
+    },
+    {
+        "service_key": "telephony.exotel",
+        "category": "telephony",
+        "display_name": "Exotel Cloud Telephony (India)",
+        "provider_code": "exotel",
+        "is_enabled": False,
+        "is_default": False,
+        "public_settings": {"region": "in"},
+    },
+    {
+        "service_key": "telephony.plivo",
+        "category": "telephony",
+        "display_name": "Plivo Voice API",
+        "provider_code": "plivo",
+        "is_enabled": False,
+        "is_default": False,
+        "public_settings": {},
+    },
+    {
+        "service_key": "ai.gemini",
+        "category": "ai",
+        "display_name": "Google Gemini",
+        "provider_code": "gemini",
+        "is_enabled": True,
+        "is_default": True,
+        "public_settings": {"model": "gemini-2.5-flash"},
+    },
+    {
+        "service_key": "ai.openai",
+        "category": "ai",
+        "display_name": "OpenAI GPT",
+        "provider_code": "openai",
+        "is_enabled": True,
+        "is_default": False,
+        "public_settings": {"model": "gpt-4o"},
+    },
+    {
+        "service_key": "ai.claude",
+        "category": "ai",
+        "display_name": "Anthropic Claude",
+        "provider_code": "claude",
+        "is_enabled": True,
+        "is_default": False,
+        "public_settings": {"model": "claude-sonnet-4"},
+    },
+    {
+        "service_key": "payment.stripe",
+        "category": "payment",
+        "display_name": "Stripe Billing",
+        "provider_code": "stripe",
+        "is_enabled": True,
+        "is_default": True,
+        "public_settings": {"currencies": ["USD", "EUR", "GBP"]},
+    },
+    {
+        "service_key": "payment.razorpay",
+        "category": "payment",
+        "display_name": "Razorpay (India/INR)",
+        "provider_code": "razorpay",
+        "is_enabled": True,
+        "is_default": False,
+        "public_settings": {"currencies": ["INR"]},
+    },
+    {
+        "service_key": "payment.paytm",
+        "category": "payment",
+        "display_name": "Paytm Payment Links",
+        "provider_code": "paytm",
+        "is_enabled": False,
+        "is_default": False,
+        "public_settings": {"currencies": ["INR"]},
+    },
+    {
+        "service_key": "messaging.whatsapp",
+        "category": "messaging",
+        "display_name": "WhatsApp Business Cloud API",
+        "provider_code": "whatsapp",
+        "is_enabled": True,
+        "is_default": True,
+        "public_settings": {"csw_hours": 24},
+    },
+    {
+        "service_key": "messaging.wati",
+        "category": "messaging",
+        "display_name": "Wati WhatsApp Sync",
+        "provider_code": "wati",
+        "is_enabled": False,
+        "is_default": False,
+        "public_settings": {},
+    },
+    {
+        "service_key": "messaging.sms_dlt",
+        "category": "messaging",
+        "display_name": "DLT SMS Gateway",
+        "provider_code": "dlt_sms",
+        "is_enabled": True,
+        "is_default": True,
+        "public_settings": {"requires_entity_id": True},
+    },
 ]
 
 
@@ -76,8 +180,7 @@ registry_router = APIRouter(tags=["Dynamic Service Registry"])
 
 async def _ensure_catalog(db: AsyncSession) -> list[PlatformServiceConfig]:
     existing = {
-        r.service_key: r
-        for r in (await db.execute(select(PlatformServiceConfig))).scalars().all()
+        r.service_key: r for r in (await db.execute(select(PlatformServiceConfig))).scalars().all()
     }
     for item in DEFAULT_SERVICE_CATALOG:
         if item["service_key"] not in existing:
@@ -155,6 +258,4 @@ async def admin_update_service_registry(
         if payload.public_settings is not None:
             target.public_settings = payload.public_settings
     await db.flush()
-    return StandardResponseEnvelope(
-        success=True, data=ServiceConfigDTO.model_validate(target)
-    )
+    return StandardResponseEnvelope(success=True, data=ServiceConfigDTO.model_validate(target))

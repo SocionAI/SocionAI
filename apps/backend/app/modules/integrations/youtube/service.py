@@ -2196,7 +2196,9 @@ async def upload_youtube_thumbnail(
         mime_type=dto.mime_type, file_size_bytes=dto.file_size_bytes
     )
     image_bytes = (
-        base64.b64decode(dto.image_base64) if dto.image_base64 else b"\xff\xd8\xff\xe0socionai-thumb"
+        base64.b64decode(dto.image_base64)
+        if dto.image_base64
+        else b"\xff\xd8\xff\xe0socionai-thumb"
     )
     token = await _get_valid_access_token(
         db, organization_id=org_id, connection=conn, adapter=adapter

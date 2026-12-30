@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { TextScaleToggle } from "./TextScaleToggle";
@@ -62,7 +68,10 @@ const DEFAULT_FOOTER_LINKS: AppShellFooterLink[] = [
   { href: "/status", label: "Status" },
 ];
 
-function trapFocusWithin(event: KeyboardEvent, container: HTMLElement | null): void {
+function trapFocusWithin(
+  event: KeyboardEvent,
+  container: HTMLElement | null,
+): void {
   if (event.key !== "Tab" || !container) return;
   const focusable = Array.from(
     container.querySelectorAll<HTMLElement>(
@@ -161,9 +170,13 @@ export function AppShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
+  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>(
+    {},
+  );
   const [query, setQuery] = useState("");
-  const [entityResults, setEntityResults] = useState<AppShellEntitySearchResult[]>([]);
+  const [entityResults, setEntityResults] = useState<
+    AppShellEntitySearchResult[]
+  >([]);
   const [entitySearching, setEntitySearching] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -179,12 +192,13 @@ export function AppShell({
 
   const activeGroup = useMemo(
     () => items.find((item) => item.id === activeId)?.group ?? "General",
-    [items, activeId]
+    [items, activeId],
   );
 
   const isGroupExpanded = useCallback(
-    (groupName: string) => groupOverrides[groupName] ?? groupName === activeGroup,
-    [activeGroup, groupOverrides]
+    (groupName: string) =>
+      groupOverrides[groupName] ?? groupName === activeGroup,
+    [activeGroup, groupOverrides],
   );
 
   const toggleGroup = useCallback(
@@ -197,7 +211,7 @@ export function AppShell({
         };
       });
     },
-    [activeGroup]
+    [activeGroup],
   );
 
   const filteredItems = useMemo(() => {
@@ -229,7 +243,7 @@ export function AppShell({
       setMoreOpen(false);
       closePalette();
     },
-    [onNavigate, closePalette]
+    [onNavigate, closePalette],
   );
 
   const handleSelectEntity = useCallback(
@@ -239,7 +253,7 @@ export function AppShell({
       setMoreOpen(false);
       closePalette();
     },
-    [onSelectEntity, onNavigate, closePalette]
+    [onSelectEntity, onNavigate, closePalette],
   );
 
   useEffect(() => {
@@ -277,7 +291,9 @@ export function AppShell({
   useEffect(() => {
     if (moreOpen) {
       window.requestAnimationFrame(() => {
-        moreSheetRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+        moreSheetRef.current
+          ?.querySelector<HTMLButtonElement>("button")
+          ?.focus();
       });
     }
   }, [moreOpen]);
@@ -320,14 +336,18 @@ export function AppShell({
 
   const totalPaletteCount = filteredItems.length + entityResults.length;
 
-  const handlePaletteKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handlePaletteKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (totalPaletteCount === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setHighlightedIndex((prev) => (prev + 1) % totalPaletteCount);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlightedIndex((prev) => (prev - 1 + totalPaletteCount) % totalPaletteCount);
+      setHighlightedIndex(
+        (prev) => (prev - 1 + totalPaletteCount) % totalPaletteCount,
+      );
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (highlightedIndex < filteredItems.length) {
@@ -374,7 +394,9 @@ export function AppShell({
                   <circle cx="11" cy="11" r="8" />
                   <path d="m21 21-4.3-4.3" />
                 </svg>
-                <span className="truncate">Search workspaces, channels, or settings...</span>
+                <span className="truncate">
+                  Search workspaces, channels, or settings...
+                </span>
               </span>
               <kbd className="shrink-0 rounded border border-[#0F172A]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#0F172A]/70 dark:border-white/20 dark:bg-[#090D16] dark:text-white/70">
                 Ctrl+K
@@ -383,7 +405,7 @@ export function AppShell({
           </div>
           <div
             data-testid="app-shell-actions"
-            className="order-2 flex min-w-0 shrink-0 items-center gap-2 md:order-3 md:gap-3"
+            className="order-2 flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 md:order-3 md:shrink-0 md:flex-nowrap md:gap-3"
           >
             {showThemeToggle ? <ThemeToggle /> : null}
             <TextScaleToggle className="hidden sm:inline-flex" />
@@ -408,13 +430,19 @@ export function AppShell({
             {/* Desktop grouped expandable sidebar */}
             <div className="hidden w-full space-y-2.5 overflow-y-auto px-3 py-4 md:block">
               {collapsibleSidebar ? (
-                <div className={`mb-1 flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}>
+                <div
+                  className={`mb-1 flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}
+                >
                   <button
                     type="button"
                     data-testid="app-shell-sidebar-collapse-btn"
-                    aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-label={
+                      sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                    }
                     aria-expanded={!sidebarCollapsed}
-                    title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    title={
+                      sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                    }
                     onClick={() => setSidebarCollapsed((prev) => !prev)}
                     className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-[6px] border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A]/75 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white/75 dark:hover:text-[#2DD4BF]"
                   >
@@ -453,7 +481,10 @@ export function AppShell({
                         }`}
                       >
                         {item.icon ?? (
-                          <span aria-hidden="true" className="text-[10px] font-extrabold opacity-75">
+                          <span
+                            aria-hidden="true"
+                            className="text-[10px] font-extrabold opacity-75"
+                          >
                             {getCompactBadge(item.label)}
                           </span>
                         )}
@@ -463,76 +494,82 @@ export function AppShell({
                 </div>
               ) : (
                 groupedSections.map((section) => {
-                const expanded = isGroupExpanded(section.group);
-                const groupIcon = groupIcons[section.group];
-                return (
-                  <div key={section.group} className="space-y-1">
-                    <button
-                      type="button"
-                      data-testid={`${navTestIdPrefix}-group-${section.slug}`}
-                      aria-expanded={expanded}
-                      onClick={() => toggleGroup(section.group)}
-                      className="flex min-h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-left text-[11px] font-extrabold tracking-wider text-[#0F172A]/75 uppercase transition-colors hover:bg-[#F0FDFA]/70 hover:text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white/75 dark:hover:bg-[#1E293B] dark:hover:text-white"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        {groupIcon ? (
-                          <span aria-hidden="true" className="shrink-0 text-[#0F766E]">
-                            {groupIcon}
-                          </span>
-                        ) : null}
-                        <span className="truncate">{section.group}</span>
-                      </span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-                          expanded ? "rotate-180" : ""
-                        }`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                  const expanded = isGroupExpanded(section.group);
+                  const groupIcon = groupIcons[section.group];
+                  return (
+                    <div key={section.group} className="space-y-1">
+                      <button
+                        type="button"
+                        data-testid={`${navTestIdPrefix}-group-${section.slug}`}
+                        aria-expanded={expanded}
+                        onClick={() => toggleGroup(section.group)}
+                        className="flex min-h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-left text-[11px] font-extrabold tracking-wider text-[#0F172A]/75 uppercase transition-colors hover:bg-[#F0FDFA]/70 hover:text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white/75 dark:hover:bg-[#1E293B] dark:hover:text-white"
                       >
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
-                    </button>
-
-                    {expanded ? (
-                      <div className="flex flex-col gap-1 pl-1">
-                        {section.items.map((item) => {
-                          const active = item.id === activeId;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              title={item.label}
-                              data-testid={`${navTestIdPrefix}-${item.id}`}
-                              aria-current={active ? "page" : undefined}
-                              onClick={() => onNavigate(item.id)}
-                              className={`flex min-h-10 w-full items-center justify-start gap-2.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-bold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
-                                active
-                                  ? "bg-[#0F766E] text-white shadow-sm"
-                                  : "text-[#0F172A] hover:bg-[#F0FDFA] dark:text-white dark:hover:bg-[#1E293B]"
-                              }`}
+                        <span className="flex min-w-0 items-center gap-2">
+                          {groupIcon ? (
+                            <span
+                              aria-hidden="true"
+                              className="shrink-0 text-[#0F766E]"
                             >
-                              {item.icon ? (
-                                <span aria-hidden="true" className="shrink-0">
-                                  {item.icon}
-                                </span>
-                              ) : (
-                                <span aria-hidden="true" className="text-[10px] font-extrabold opacity-75">
-                                  {getCompactBadge(item.label)}
-                                </span>
-                              )}
-                              <span className="truncate">{item.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                );
+                              {groupIcon}
+                            </span>
+                          ) : null}
+                          <span className="truncate">{section.group}</span>
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                            expanded ? "rotate-180" : ""
+                          }`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </button>
+
+                      {expanded ? (
+                        <div className="flex flex-col gap-1 pl-1">
+                          {section.items.map((item) => {
+                            const active = item.id === activeId;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                title={item.label}
+                                data-testid={`${navTestIdPrefix}-${item.id}`}
+                                aria-current={active ? "page" : undefined}
+                                onClick={() => onNavigate(item.id)}
+                                className={`flex min-h-10 w-full items-center justify-start gap-2.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-bold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
+                                  active
+                                    ? "bg-[#0F766E] text-white shadow-sm"
+                                    : "text-[#0F172A] hover:bg-[#F0FDFA] dark:text-white dark:hover:bg-[#1E293B]"
+                                }`}
+                              >
+                                {item.icon ? (
+                                  <span aria-hidden="true" className="shrink-0">
+                                    {item.icon}
+                                  </span>
+                                ) : (
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-[10px] font-extrabold opacity-75"
+                                  >
+                                    {getCompactBadge(item.label)}
+                                  </span>
+                                )}
+                                <span className="truncate">{item.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
                 })
               )}
             </div>
@@ -561,7 +598,9 @@ export function AppShell({
                     <span aria-hidden="true" className="shrink-0">
                       {item.icon ?? getCompactBadge(item.label)}
                     </span>
-                    <span className="max-w-full truncate">{getMobileShortLabel(item)}</span>
+                    <span className="max-w-full truncate">
+                      {getMobileShortLabel(item)}
+                    </span>
                   </button>
                 );
               })}
@@ -599,7 +638,9 @@ export function AppShell({
         </aside>
 
         <div className="flex min-w-0 max-w-full flex-1 flex-col">
-          <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">{children}</main>
+          <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">
+            {children}
+          </main>
           {footerLinks.length > 0 ? (
             <footer
               data-testid="app-shell-footer"
@@ -607,7 +648,10 @@ export function AppShell({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>&copy; {new Date().getFullYear()} SocionAI</span>
-                <nav aria-label="Workspace legal links" className="flex flex-wrap items-center gap-3">
+                <nav
+                  aria-label="Workspace legal links"
+                  className="flex flex-wrap items-center gap-3"
+                >
                   {footerLinks.map((link) => (
                     <a
                       key={link.href}
@@ -751,7 +795,9 @@ export function AppShell({
               </button>
             </div>
             <ul className="max-h-80 overflow-y-auto p-2">
-              {filteredItems.length === 0 && entityResults.length === 0 && !entitySearching ? (
+              {filteredItems.length === 0 &&
+              entityResults.length === 0 &&
+              !entitySearching ? (
                 <li className="px-3 py-6 text-center text-xs opacity-65">
                   No matching workspace or record found.
                 </li>
@@ -775,7 +821,10 @@ export function AppShell({
                         >
                           <span className="flex items-center gap-2 font-semibold">
                             {item.icon ? (
-                              <span aria-hidden="true" className="shrink-0 opacity-85">
+                              <span
+                                aria-hidden="true"
+                                className="shrink-0 opacity-85"
+                              >
                                 {item.icon}
                               </span>
                             ) : null}
@@ -806,41 +855,43 @@ export function AppShell({
                     const combinedIdx = filteredItems.length + entityIdx;
                     const isHighlighted = combinedIdx === highlightedIndex;
                     return (
-                    <li key={`${hit.type}-${hit.id}`}>
-                      <button
-                        type="button"
-                        data-testid={`command-entity-${hit.type}-${hit.id}`}
-                        onClick={() => handleSelectEntity(hit)}
-                        onMouseEnter={() => setHighlightedIndex(combinedIdx)}
-                        className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
-                          isHighlighted
-                            ? "bg-[#0F766E] text-white"
-                            : "hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
-                        }`}
-                      >
-                        <span className="min-w-0 truncate">
-                          <span className="block truncate font-semibold">{hit.title}</span>
-                          {hit.subtitle ? (
-                            <span
-                              className={`block truncate text-[11px] ${
-                                isHighlighted ? "text-white/85" : "opacity-65"
-                              }`}
-                            >
-                              {hit.subtitle}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span
-                          className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      <li key={`${hit.type}-${hit.id}`}>
+                        <button
+                          type="button"
+                          data-testid={`command-entity-${hit.type}-${hit.id}`}
+                          onClick={() => handleSelectEntity(hit)}
+                          onMouseEnter={() => setHighlightedIndex(combinedIdx)}
+                          className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
                             isHighlighted
-                              ? "bg-white/20 text-white"
-                              : "bg-[#0F766E]/10 text-[#0F766E]"
+                              ? "bg-[#0F766E] text-white"
+                              : "hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
                           }`}
                         >
-                          {hit.type}
-                        </span>
-                      </button>
-                    </li>
+                          <span className="min-w-0 truncate">
+                            <span className="block truncate font-semibold">
+                              {hit.title}
+                            </span>
+                            {hit.subtitle ? (
+                              <span
+                                className={`block truncate text-[11px] ${
+                                  isHighlighted ? "text-white/85" : "opacity-65"
+                                }`}
+                              >
+                                {hit.subtitle}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span
+                            className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                              isHighlighted
+                                ? "bg-white/20 text-white"
+                                : "bg-[#0F766E]/10 text-[#0F766E]"
+                            }`}
+                          >
+                            {hit.type}
+                          </span>
+                        </button>
+                      </li>
                     );
                   })}
                 </>

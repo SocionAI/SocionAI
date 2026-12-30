@@ -832,6 +832,7 @@ async def test_platform_service_connection(
                 test_status = "FAILED"
                 message = "ClamAV host cannot target link-local or metadata endpoints."
             else:
+
                 def _ping_clamav() -> bytes:
                     with socket.create_connection((host, port), timeout=3) as sock:
                         sock.sendall(b"zPING\x00")

@@ -101,9 +101,7 @@ async def get_or_create_draft(db: AsyncSession) -> PlatformBrandConfig:
     return draft
 
 
-async def update_draft(
-    db: AsyncSession, payload: BrandConfigUpdateDTO
-) -> PlatformBrandConfig:
+async def update_draft(db: AsyncSession, payload: BrandConfigUpdateDTO) -> PlatformBrandConfig:
     draft = await get_or_create_draft(db)
     for field, val in payload.model_dump().items():
         setattr(draft, field, val)
@@ -111,9 +109,7 @@ async def update_draft(
     return draft
 
 
-async def publish_draft(
-    db: AsyncSession, *, actor_id: uuid.UUID
-) -> PlatformBrandConfig:
+async def publish_draft(db: AsyncSession, *, actor_id: uuid.UUID) -> PlatformBrandConfig:
     draft = await get_or_create_draft(db)
     existing_published = await db.execute(
         select(PlatformBrandConfig).where(PlatformBrandConfig.status == "PUBLISHED")
@@ -139,9 +135,7 @@ async def rollback_to_version(
     db: AsyncSession, *, version: int, actor_id: uuid.UUID
 ) -> PlatformBrandConfig:
     target = (
-        await db.execute(
-            select(PlatformBrandConfig).where(PlatformBrandConfig.version == version)
-        )
+        await db.execute(select(PlatformBrandConfig).where(PlatformBrandConfig.version == version))
     ).scalar_one_or_none()
     if target is None:
         raise HTTPException(
@@ -221,13 +215,27 @@ async def get_public_bootstrap(
         nav.update(override.navigation_overrides or {})
 
     return PublicBootstrapDTO(
-        product_name=(override.product_name if override and override.product_name else published.product_name),
-        short_name=(override.short_name if override and override.short_name else published.short_name),
+        product_name=(
+            override.product_name if override and override.product_name else published.product_name
+        ),
+        short_name=(
+            override.short_name if override and override.short_name else published.short_name
+        ),
         tagline=(override.tagline if override and override.tagline else published.tagline),
         description=published.description,
-        logo_light_url=(override.logo_light_url if override and override.logo_light_url else published.logo_light_url),
-        logo_dark_url=(override.logo_dark_url if override and override.logo_dark_url else published.logo_dark_url),
-        favicon_url=(override.favicon_url if override and override.favicon_url else published.favicon_url),
+        logo_light_url=(
+            override.logo_light_url
+            if override and override.logo_light_url
+            else published.logo_light_url
+        ),
+        logo_dark_url=(
+            override.logo_dark_url
+            if override and override.logo_dark_url
+            else published.logo_dark_url
+        ),
+        favicon_url=(
+            override.favicon_url if override and override.favicon_url else published.favicon_url
+        ),
         app_icon_url=published.app_icon_url,
         login_banner_url=published.login_banner_url,
         support_email=published.support_email,
@@ -242,9 +250,7 @@ async def get_public_bootstrap(
     )
 
 
-async def get_tenant_override(
-    db: AsyncSession, *, tenant_id: uuid.UUID
-) -> TenantBrandOverrideDTO:
+async def get_tenant_override(db: AsyncSession, *, tenant_id: uuid.UUID) -> TenantBrandOverrideDTO:
     row = (
         await db.execute(
             select(TenantBrandOverride).where(TenantBrandOverride.tenant_id == tenant_id)

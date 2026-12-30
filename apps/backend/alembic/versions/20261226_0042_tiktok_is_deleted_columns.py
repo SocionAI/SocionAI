@@ -15,9 +15,21 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute(text("ALTER TABLE tiktok_accounts ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"))
-    op.execute(text("ALTER TABLE tiktok_business_mappings ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"))
-    op.execute(text("ALTER TABLE tiktok_videos ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"))
+    op.execute(
+        text(
+            "ALTER TABLE tiktok_accounts ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"
+        )
+    )
+    op.execute(
+        text(
+            "ALTER TABLE tiktok_business_mappings ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"
+        )
+    )
+    op.execute(
+        text(
+            "ALTER TABLE tiktok_videos ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT false"
+        )
+    )
 
 
 def downgrade() -> None:

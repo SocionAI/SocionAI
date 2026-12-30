@@ -110,6 +110,7 @@ def create_application() -> FastAPI:
             "Idempotency-Key",
             "Origin",
             "X-Organization-ID",
+            "X-Bootstrap-Token",
             "X-Request-ID",
         ],
     )

@@ -20,7 +20,10 @@ from app.modules.publishing.validators import (
 
 
 def test_ssrf_guard_blocks_internal_urls() -> None:
-    assert validate_safe_link_url("https://socionai.example/launch") == "https://socionai.example/launch"
+    assert (
+        validate_safe_link_url("https://socionai.example/launch")
+        == "https://socionai.example/launch"
+    )
     with pytest.raises(ValidationException):
         validate_safe_link_url("http://169.254.169.254/latest/meta-data/")
     with pytest.raises(ValidationException):

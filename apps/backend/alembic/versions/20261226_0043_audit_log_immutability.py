@@ -64,7 +64,11 @@ def upgrade() -> None:
     op.execute(sa.text("GRANT socion_audit_retention TO socionai_audit_retention_svc;"))
 
     # 2. Private guard schema & table owned by socion_audit_purge_owner
-    op.execute(sa.text("CREATE SCHEMA IF NOT EXISTS audit_internal AUTHORIZATION socion_audit_purge_owner;"))
+    op.execute(
+        sa.text(
+            "CREATE SCHEMA IF NOT EXISTS audit_internal AUTHORIZATION socion_audit_purge_owner;"
+        )
+    )
     op.execute(sa.text("REVOKE ALL ON SCHEMA audit_internal FROM PUBLIC;"))
     op.execute(
         sa.text(
@@ -92,7 +96,11 @@ def upgrade() -> None:
             """
         )
     )
-    op.execute(sa.text("ALTER TABLE audit_internal.purge_execution_guard OWNER TO socion_audit_purge_owner;"))
+    op.execute(
+        sa.text(
+            "ALTER TABLE audit_internal.purge_execution_guard OWNER TO socion_audit_purge_owner;"
+        )
+    )
     op.execute(sa.text("REVOKE ALL ON TABLE audit_internal.purge_execution_guard FROM PUBLIC;"))
 
     # Snapshot exact pre-0043 table grants so downgrade() restores the exact pre-migration state
@@ -109,7 +117,11 @@ def upgrade() -> None:
             """
         )
     )
-    op.execute(sa.text("ALTER TABLE audit_internal.pre_0043_table_grants OWNER TO socion_audit_purge_owner;"))
+    op.execute(
+        sa.text(
+            "ALTER TABLE audit_internal.pre_0043_table_grants OWNER TO socion_audit_purge_owner;"
+        )
+    )
     op.execute(sa.text("REVOKE ALL ON TABLE audit_internal.pre_0043_table_grants FROM PUBLIC;"))
     op.execute(
         sa.text(
@@ -144,7 +156,9 @@ def upgrade() -> None:
             )
         )
         op.execute(
-            sa.text(f"GRANT SELECT, DELETE ON TABLE public.{table_name} TO socion_audit_purge_owner;")
+            sa.text(
+                f"GRANT SELECT, DELETE ON TABLE public.{table_name} TO socion_audit_purge_owner;"
+            )
         )
         op.execute(
             sa.text(
@@ -295,13 +309,19 @@ def upgrade() -> None:
         )
     )
     op.execute(
-        sa.text("ALTER FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) OWNER TO socion_audit_purge_owner;")
+        sa.text(
+            "ALTER FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) OWNER TO socion_audit_purge_owner;"
+        )
     )
     op.execute(
-        sa.text("REVOKE ALL ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) FROM PUBLIC;")
+        sa.text(
+            "REVOKE ALL ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) FROM PUBLIC;"
+        )
     )
     op.execute(
-        sa.text("GRANT EXECUTE ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) TO socion_audit_retention;")
+        sa.text(
+            "GRANT EXECUTE ON FUNCTION public.purge_expired_audit_logs(text, timestamptz, uuid) TO socion_audit_retention;"
+        )
     )
     op.execute(
         sa.text(
@@ -355,15 +375,23 @@ def upgrade() -> None:
         )
     )
     op.execute(
-        sa.text("ALTER FUNCTION audit_internal.enforce_audit_log_delete_policy() OWNER TO socion_audit_purge_owner;")
+        sa.text(
+            "ALTER FUNCTION audit_internal.enforce_audit_log_delete_policy() OWNER TO socion_audit_purge_owner;"
+        )
     )
     op.execute(
-        sa.text("REVOKE ALL ON FUNCTION audit_internal.enforce_audit_log_delete_policy() FROM PUBLIC;")
+        sa.text(
+            "REVOKE ALL ON FUNCTION audit_internal.enforce_audit_log_delete_policy() FROM PUBLIC;"
+        )
     )
 
     # 7. Attach triggers to all 7 audit tables
     for table_name in ALL_AUDIT_TABLES:
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_update ON public.{table_name};"))
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_update ON public.{table_name};"
+            )
+        )
         op.execute(
             sa.text(
                 f"CREATE TRIGGER trg_{table_name}_prevent_update "
@@ -371,7 +399,11 @@ def upgrade() -> None:
                 "FOR EACH ROW EXECUTE FUNCTION public.prevent_audit_log_update();"
             )
         )
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_truncate ON public.{table_name};"))
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_truncate ON public.{table_name};"
+            )
+        )
         op.execute(
             sa.text(
                 f"CREATE TRIGGER trg_{table_name}_prevent_truncate "
@@ -379,7 +411,11 @@ def upgrade() -> None:
                 "FOR EACH STATEMENT EXECUTE FUNCTION public.prevent_audit_log_truncate();"
             )
         )
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_enforce_delete ON public.{table_name};"))
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_enforce_delete ON public.{table_name};"
+            )
+        )
         op.execute(
             sa.text(
                 f"CREATE TRIGGER trg_{table_name}_enforce_delete "
@@ -391,10 +427,26 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table_name in ALL_AUDIT_TABLES:
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_enforce_delete ON public.{table_name};"))
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_truncate ON public.{table_name};"))
-        op.execute(sa.text(f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_update ON public.{table_name};"))
-        op.execute(sa.text(f"REVOKE SELECT, DELETE ON TABLE public.{table_name} FROM socion_audit_purge_owner;"))
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_enforce_delete ON public.{table_name};"
+            )
+        )
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_truncate ON public.{table_name};"
+            )
+        )
+        op.execute(
+            sa.text(
+                f"DROP TRIGGER IF EXISTS trg_{table_name}_prevent_update ON public.{table_name};"
+            )
+        )
+        op.execute(
+            sa.text(
+                f"REVOKE SELECT, DELETE ON TABLE public.{table_name} FROM socion_audit_purge_owner;"
+            )
+        )
 
     # Restore ONLY the exact UPDATE/DELETE/TRUNCATE grants captured prior to migration 0043
     op.execute(
@@ -434,7 +486,9 @@ def downgrade() -> None:
     )
 
     op.execute(sa.text("DROP FUNCTION IF EXISTS audit_internal.enforce_audit_log_delete_policy();"))
-    op.execute(sa.text("DROP FUNCTION IF EXISTS public.purge_expired_audit_logs(text, timestamptz, uuid);"))
+    op.execute(
+        sa.text("DROP FUNCTION IF EXISTS public.purge_expired_audit_logs(text, timestamptz, uuid);")
+    )
     op.execute(sa.text("DROP FUNCTION IF EXISTS public.prevent_audit_log_truncate();"))
     op.execute(sa.text("DROP FUNCTION IF EXISTS public.prevent_audit_log_update();"))
     op.execute(sa.text("DROP TABLE IF EXISTS audit_internal.pre_0043_table_grants;"))

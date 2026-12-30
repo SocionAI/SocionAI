@@ -15,6 +15,7 @@ import {
   visibleTestId,
   type PortalRuntime,
 } from "./portal-runtime";
+import { completePortalCaptcha } from "./portal-captcha";
 
 export { clickPortalNav, expect, visibleTestId };
 
@@ -78,6 +79,7 @@ export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<v
   await page.click('[data-testid="admin-tab-login"]');
   await fillCredentialInput(page, '[data-testid="admin-login-email"]', creds.email);
   await fillCredentialInput(page, '[data-testid="admin-login-password"]', creds.password);
+  await completePortalCaptcha(page);
   await page.click('[data-testid="admin-login-submit"]');
   await page.waitForSelector('[data-testid="admin-user-menu-trigger"]', { timeout: 20_000 });
 }
@@ -141,6 +143,7 @@ export async function registerCustomerPortalAccount(
   }
   await page.fill('[data-testid="customer-register-email"]', opts.email);
   await fillCredentialInput(page, '[data-testid="customer-register-password"]', password);
+  await completePortalCaptcha(page);
   await page.click('[data-testid="customer-register-submit"]');
   await page.waitForSelector('[data-testid="customer-user-menu-trigger"]', { timeout: 20_000 });
 }

@@ -10,10 +10,11 @@ from datetime import datetime, time, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import and_, delete, false, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authorization import (
+    Permission,
     PermissionDeniedException,
     business_role_has_permission,
 )
@@ -2129,22 +2130,88 @@ async def automation_business_scope(
     return list((await db.execute(stmt)).scalars())
 
 
+async def search_business_scope(
+    db: AsyncSession, ctx: TenantContext, permission: str
+) -> dict[uuid.UUID, set[uuid.UUID] | None] | None:
+    """Resolve search access. None means all businesses, an empty map means none."""
+    if not ctx.has_permission(permission):
+        return {}
+    if ctx.is_agency_delegate:
+        return (
+            {uuid.UUID(str(value)): None for value in ctx.restricted_business_ids}
+            if ctx.restricted_business_ids
+            else None
+        )
+    if getattr(ctx.user, "is_platform_admin", False) or ctx.role in {"OWNER", "ADMIN"}:
+        return None
+    rows = (
+        await db.execute(
+            select(
+                BusinessMemberAssignment.business_id,
+                BusinessMemberAssignment.location_id,
+                BusinessMemberAssignment.role,
+            )
+            .join(Business, Business.id == BusinessMemberAssignment.business_id)
+            .where(
+                Business.organization_id == ctx.organization.id,
+                Business.is_deleted.is_(False),
+                BusinessMemberAssignment.user_id == ctx.user.id,
+                BusinessMemberAssignment.is_active.is_(True),
+            )
+        )
+    ).all()
+    scope: dict[uuid.UUID, set[uuid.UUID] | None] = {}
+    for row in rows:
+        if not business_role_has_permission(_enum_str(row.role), permission):
+            continue
+        if row.location_id is None:
+            scope[row.business_id] = None
+        elif row.business_id not in scope:
+            scope[row.business_id] = {row.location_id}
+        elif scope[row.business_id] is not None:
+            locations = scope[row.business_id]
+            if locations is not None:
+                locations.add(row.location_id)
+    return scope
+
+
+def search_scope_filter(
+    scope: dict[uuid.UUID, set[uuid.UUID] | None] | None,
+    business_column: Any,
+    location_column: Any | None = None,
+) -> Any:
+    """Restrict search before applying the result limit."""
+    if scope is None:
+        return true()
+    if location_column is None:
+        return business_column.in_(list(scope))
+    clauses = [
+        business_column == business_id
+        if locations is None
+        else and_(business_column == business_id, location_column.in_(list(locations)))
+        for business_id, locations in scope.items()
+    ]
+    return or_(*clauses) if clauses else false()
+
+
+def literal_search_pattern(query: str) -> str:
+    """Escape SQL LIKE metacharacters for literal substring matching."""
+    return "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def search_businesses_summary(
-    db: AsyncSession,
-    *,
-    organization_id: uuid.UUID,
-    q: str,
-    limit: int = 5,
+    db: AsyncSession, *, ctx: TenantContext, q: str, limit: int = 5
 ) -> list[dict[str, str]]:
-    """Tenant-scoped business search returning lightweight global-search result rows."""
-    pattern = f"%{q.strip()}%"
+    """Return only businesses visible to the current actor."""
+    scope = await search_business_scope(db, ctx, Permission.BUSINESS_VIEW.value)
     rows = (
         await db.execute(
             select(Business.id, Business.name, Business.brand_name)
             .where(
-                Business.organization_id == organization_id,
-                Business.deleted_at.is_(None),
-                Business.name.ilike(pattern),
+                Business.organization_id == ctx.organization.id,
+                Business.is_deleted.is_(False),
+                search_scope_filter(scope, Business.id),
+                Business.name.ilike(literal_search_pattern(q), escape="\\"),
             )
             .limit(limit)
         )

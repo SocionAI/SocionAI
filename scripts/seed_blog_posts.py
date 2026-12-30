@@ -30,14 +30,20 @@ POSTS: list[dict[str, object]] = [
             "publishing, unified inbox, and metered AI usage — all inside one business-isolated home."
         ),
         "paragraphs": [
-            ("The SocionAI Workspace brings social publishing, Google Business Profile management, "
-            "a unified customer inbox, and CRM follow-up into a single dashboard so small teams "
-            "can run their marketing without juggling five separate tools."),
-            ("Every workspace is isolated at the database layer with role-based access control, "
-            "and OAuth credentials for connected channels are encrypted at rest with AES-256-GCM."),
-            ("New accounts start with a 14-day free trial. Connect your channels from Settings, "
-            "invite your team, and let the AI Studio draft on-brand posts you can approve before "
-            "anything goes live."),
+            (
+                "The SocionAI Workspace brings social publishing, Google Business Profile management, "
+                "a unified customer inbox, and CRM follow-up into a single dashboard so small teams "
+                "can run their marketing without juggling five separate tools."
+            ),
+            (
+                "Every workspace is isolated at the database layer with role-based access control, "
+                "and OAuth credentials for connected channels are encrypted at rest with AES-256-GCM."
+            ),
+            (
+                "New accounts start with a 14-day free trial. Connect your channels from Settings, "
+                "invite your team, and let the AI Studio draft on-brand posts you can approve before "
+                "anything goes live."
+            ),
         ],
     },
     {
@@ -48,15 +54,21 @@ POSTS: list[dict[str, object]] = [
             "tokens consumed — with hard monthly caps and zero surprise overages."
         ),
         "paragraphs": [
-            ("AI features in SocionAI are metered with a two-phase reserve-and-settle flow: an "
-            "estimated token cost is reserved before generation, then reconciled against the "
-            "provider's exact usage once the response returns."),
-            ("Your plan includes a hard monthly token allowance. When the cap is reached, "
-            "generations pause rather than billing you automatically, so spend stays predictable "
-            "for finance teams."),
-            ("If the primary model is unavailable, requests fail over to the next provider in the "
-            "configured chain, and the generated content carries provenance metadata so you always "
-            "know how a draft was produced."),
+            (
+                "AI features in SocionAI are metered with a two-phase reserve-and-settle flow: an "
+                "estimated token cost is reserved before generation, then reconciled against the "
+                "provider's exact usage once the response returns."
+            ),
+            (
+                "Your plan includes a hard monthly token allowance. When the cap is reached, "
+                "generations pause rather than billing you automatically, so spend stays predictable "
+                "for finance teams."
+            ),
+            (
+                "If the primary model is unavailable, requests fail over to the next provider in the "
+                "configured chain, and the generated content carries provenance metadata so you always "
+                "know how a draft was produced."
+            ),
         ],
     },
     {
@@ -67,14 +79,20 @@ POSTS: list[dict[str, object]] = [
             "practical habits that improve local search visibility."
         ),
         "paragraphs": [
-            ("Accurate location data is the foundation of local search performance. Connect your "
-            "Google Business Profile locations to the workspace so name, address, phone, and hours "
-            "stay consistent across every branch."),
-            ("Review response speed matters. The unified inbox surfaces new Google reviews alongside "
-            "social messages, and sensitive replies — such as responses to reviews under three "
-            "stars — can be routed through a team approval gate before publishing."),
-            ("Publish local updates on a schedule to keep your profile active, and use the built-in "
-            "analytics to see which posts drive calls, direction requests, and website visits."),
+            (
+                "Accurate location data is the foundation of local search performance. Connect your "
+                "Google Business Profile locations to the workspace so name, address, phone, and hours "
+                "stay consistent across every branch."
+            ),
+            (
+                "Review response speed matters. The unified inbox surfaces new Google reviews alongside "
+                "social messages, and sensitive replies — such as responses to reviews under three "
+                "stars — can be routed through a team approval gate before publishing."
+            ),
+            (
+                "Publish local updates on a schedule to keep your profile active, and use the built-in "
+                "analytics to see which posts drive calls, direction requests, and website visits."
+            ),
         ],
     },
 ]

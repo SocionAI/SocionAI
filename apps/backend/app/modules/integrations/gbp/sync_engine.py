@@ -235,7 +235,9 @@ def compute_location_diff(
 ) -> tuple[list[dict[str, Any]], int]:
     """Compares normalized SocionAI business/location state with cached GBP location state."""
     socionai_title = socionai_loc.name if socionai_loc else business.name
-    socionai_phone = (socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone) or ""
+    socionai_phone = (
+        socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone
+    ) or ""
     socionai_website = (
         socionai_loc.website if socionai_loc and socionai_loc.website else business.website
     ) or ""
@@ -393,7 +395,9 @@ def build_google_patch_payload(
                 payload["title"] = val
                 update_mask.append("title")
         elif field == "phoneNumbers":
-            phone = (socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone) or ""
+            phone = (
+                socionai_loc.phone if socionai_loc and socionai_loc.phone else business.phone
+            ) or ""
             if phone:
                 payload["phoneNumbers"] = {"primaryPhone": phone}
                 update_mask.append("phoneNumbers")
@@ -529,7 +533,9 @@ async def apply_import_to_socionai(
                         BusinessOperatingHours.location_id == socionai_loc.id
                     )
                 )
-                for row in gbp_regular_to_socionai_hours(socionai_loc.id, gbp_loc.regular_hours_payload):
+                for row in gbp_regular_to_socionai_hours(
+                    socionai_loc.id, gbp_loc.regular_hours_payload
+                ):
                     db.add(row)
                 applied.append("regularHours")
             else:
@@ -543,7 +549,9 @@ async def apply_import_to_socionai(
                         BusinessSpecialHours.location_id == socionai_loc.id
                     )
                 )
-                for row in gbp_special_to_socionai_hours(socionai_loc.id, gbp_loc.special_hours_payload):
+                for row in gbp_special_to_socionai_hours(
+                    socionai_loc.id, gbp_loc.special_hours_payload
+                ):
                     db.add(row)
                 applied.append("specialHours")
             else:

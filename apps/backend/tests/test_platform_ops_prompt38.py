@@ -136,7 +136,9 @@ async def test_account_lockout_blocks_login_when_locked() -> None:
     db.execute.return_value = create_mock_result(scalar=user)
 
     with pytest.raises(BasePlatformException) as exc:
-        await authenticate_user(db, UserLoginDTO(email="locked@socionai.example.com", password="pw"))
+        await authenticate_user(
+            db, UserLoginDTO(email="locked@socionai.example.com", password="pw")
+        )
     assert exc.value.code == "ACCOUNT_LOCKED"
     assert exc.value.status_code == 423
 

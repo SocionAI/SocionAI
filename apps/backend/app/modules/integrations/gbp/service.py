@@ -984,7 +984,9 @@ async def sync_location_profile(
 
     if dto.mode in {"import_to_socionai"}:
         if dto.validate_only:
-            diffs, conflicts = compute_location_diff(loc, business, socionai_loc, op_hours, sp_hours)
+            diffs, conflicts = compute_location_diff(
+                loc, business, socionai_loc, op_hours, sp_hours
+            )
             return {
                 "gbp_location_id": loc.id,
                 "mode": dto.mode,
@@ -998,7 +1000,11 @@ async def sync_location_profile(
             }
 
         applied, skipped = await apply_import_to_socionai(
-            db, requested_fields=dto.fields, gbp_loc=loc, business=business, socionai_loc=socionai_loc
+            db,
+            requested_fields=dto.fields,
+            gbp_loc=loc,
+            business=business,
+            socionai_loc=socionai_loc,
         )
         _, socionai_loc, op_hours, sp_hours = await _load_mapped_socionai_entities(
             db, organization_id=org_id, mapping=mapping
@@ -1056,7 +1062,9 @@ async def sync_location_profile(
         sp_hours=sp_hours,
     )
     if not update_mask:
-        raise ValidationException("No non-empty writable SocionAI fields available to push to Google.")
+        raise ValidationException(
+            "No non-empty writable SocionAI fields available to push to Google."
+        )
 
     await _run_with_token_refresh_retry(
         db,

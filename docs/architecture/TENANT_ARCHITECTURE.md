@@ -67,38 +67,27 @@ erDiagram
 
 ## 2. Row-Level Security (RLS) Implementation
 
-To ensure non-negotiable data isolation across tenants, the platform relies on **PostgreSQL Row-Level Security (RLS)** as the fundamental defense layer, preventing accidental data leaks even if an application query lacks an explicit `WHERE tenant_id = ...` clause.
+PostgreSQL Row-Level Security (RLS) provides a database defense for
+organization-scoped records. Policies use the organization column for the
+specific table and the transaction-local `app.current_organization_id` setting.
+The application must connect with a role that cannot bypass RLS.
 
 ### Step 1: Database Table Policy Definition
 ```sql
--- Enable RLS on the table
-ALTER TABLE publishing_posts ENABLE ROW LEVEL SECURITY;
-
--- Force RLS even for table owners/application users
-ALTER TABLE publishing_posts FORCE ROW LEVEL SECURITY;
-
--- Define tenant isolation policy
-CREATE POLICY tenant_isolation_policy ON publishing_posts
+-- Example for a table with an organization_id column
+ALTER TABLE organization_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization_audit_logs FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_policy ON organization_audit_logs
     FOR ALL
-    USING (tenant_id = current_setting('app.current_tenant_id', true)::uuid)
-    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true)::uuid);
+    USING (organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid)
+    WITH CHECK (organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid);
 ```
 
 ### Step 2: FastAPI Middleware Context Propagation
-On every incoming HTTP request, the tenancy middleware verifies the user JWT, extracts `tenant_id`, and configures the PostgreSQL session:
-
-```python
-# app/core/tenancy.py
-from fastapi import Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-
-async def set_tenant_context(session: AsyncSession, tenant_id: str):
-    await session.execute(
-        text("SET LOCAL app.current_tenant_id = :tenant_id"),
-        {"tenant_id": str(tenant_id)}
-    )
-```
+After authorization, `bind_organization_context` in `app/core/database.py`
+sets the verified organization UUID using transaction-local `set_config`.
+The session restores this scope when a new transaction begins and clears it
+on close, reset or invalidation. A raw request header cannot establish scope.
 
 ---
 
@@ -111,7 +100,7 @@ async def set_tenant_context(session: AsyncSession, tenant_id: str):
 
 ### Mode 2: Commercial Multi-Tenant SaaS
 - Multiple independent subscribing organizations share the database cluster.
-- RLS guarantees 100% cryptographic separation of client records.
+- RLS enforces row access using the authorized organization context.
 - Automated subscription entitlement checks enforce location limits and AI token caps.
 
 ### Mode 3: Demo / Sandbox Mode

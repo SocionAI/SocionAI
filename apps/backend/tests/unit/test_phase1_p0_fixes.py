@@ -153,7 +153,9 @@ def test_url_threat_webhook_rejects_duplicate_replay(monkeypatch: pytest.MonkeyP
     url_threat_service._SEEN_WEBHOOK_SIGNATURES.clear()
     ts = str(int(time.time()))
     body = b'{"url":"https://suspicious.example.test/login"}'
-    sig = hmac.new(secret.encode("utf-8"), f"{ts}.".encode("utf-8") + body, hashlib.sha256).hexdigest()
+    sig = hmac.new(
+        secret.encode("utf-8"), f"{ts}.".encode("utf-8") + body, hashlib.sha256
+    ).hexdigest()
 
     url_threat_service.verify_url_threat_webhook_signature(
         raw_body=body, signature_header=f"sha256={sig}", timestamp_header=ts

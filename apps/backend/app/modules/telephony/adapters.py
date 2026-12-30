@@ -35,9 +35,7 @@ class SandboxTelephonyAdapter:
             "dial_mode": dial_mode,
         }
 
-    async def transfer_call(
-        self, *, call_id: uuid.UUID, mode: str, target: str
-    ) -> dict[str, Any]:
+    async def transfer_call(self, *, call_id: uuid.UUID, mode: str, target: str) -> dict[str, Any]:
         return {
             "provider": self.provider_code,
             "call_id": str(call_id),

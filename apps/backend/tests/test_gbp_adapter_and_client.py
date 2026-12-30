@@ -61,7 +61,9 @@ async def test_gbp_http_client_calls_verified_official_endpoints() -> None:
             decoded_url = unquote(url_str)
             assert "updateMask=title,websiteUri" in decoded_url
             assert "validateOnly=true" in decoded_url
-            return httpx.Response(200, json={"name": "locations/987654", "title": "SocionAI Updated"})
+            return httpx.Response(
+                200, json={"name": "locations/987654", "title": "SocionAI Updated"}
+            )
         if "mybusiness.googleapis.com/v4/accounts/123456/locations/987654/reviews" in url_str:
             if request.method == "GET":
                 return httpx.Response(

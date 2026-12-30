@@ -121,12 +121,16 @@ def _chunk_text(text: str, chunk_size: int = 500, overlap: int = 60) -> list[str
 
 async def list_knowledge_bases(db: AsyncSession, ctx: TenantContext) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(AiKnowledgeBase)
-            .where(AiKnowledgeBase.organization_id == ctx.organization.id)
-            .order_by(desc(AiKnowledgeBase.created_at))
+        (
+            await db.execute(
+                select(AiKnowledgeBase)
+                .where(AiKnowledgeBase.organization_id == ctx.organization.id)
+                .order_by(desc(AiKnowledgeBase.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         {
             "id": str(r.id),
@@ -166,15 +170,19 @@ async def list_documents(
     db: AsyncSession, ctx: TenantContext, *, kb_id: uuid.UUID
 ) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(AiDocument)
-            .where(
-                AiDocument.organization_id == ctx.organization.id,
-                AiDocument.knowledge_base_id == kb_id,
+        (
+            await db.execute(
+                select(AiDocument)
+                .where(
+                    AiDocument.organization_id == ctx.organization.id,
+                    AiDocument.knowledge_base_id == kb_id,
+                )
+                .order_by(desc(AiDocument.created_at))
             )
-            .order_by(desc(AiDocument.created_at))
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         {
             "id": str(r.id),
@@ -257,13 +265,17 @@ async def query_knowledge_base(
     top_k: int = 4,
 ) -> dict[str, Any]:
     chunks = (
-        await db.execute(
-            select(AiDocumentChunk).where(
-                AiDocumentChunk.organization_id == ctx.organization.id,
-                AiDocumentChunk.knowledge_base_id == kb_id,
+        (
+            await db.execute(
+                select(AiDocumentChunk).where(
+                    AiDocumentChunk.organization_id == ctx.organization.id,
+                    AiDocumentChunk.knowledge_base_id == kb_id,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     q_vec = _compute_embedding(query)
     scored = [
         (
@@ -307,7 +319,11 @@ async def run_specialized_assistant(
 
     if mode == "faq":
         q_lower = message.lower()
-        hits = [f for f in _FAQ_ENTRIES if any(w in f["q"].lower() or w in f["a"].lower() for w in q_lower.split())]
+        hits = [
+            f
+            for f in _FAQ_ENTRIES
+            if any(w in f["q"].lower() or w in f["a"].lower() for w in q_lower.split())
+        ]
         reply = (
             "\n\n".join(f"**{h['q']}**\n{h['a']}" for h in hits[:2])
             if hits
@@ -341,10 +357,10 @@ async def ensure_marketplace_seeded(db: AsyncSession) -> None:
 async def list_marketplace(db: AsyncSession, ctx: TenantContext) -> list[dict[str, Any]]:
     await ensure_marketplace_seeded(db)
     items = (
-        await db.execute(
-            select(AiMarketplaceItem).where(AiMarketplaceItem.is_active.is_(True))
-        )
-    ).scalars().all()
+        (await db.execute(select(AiMarketplaceItem).where(AiMarketplaceItem.is_active.is_(True))))
+        .scalars()
+        .all()
+    )
     installed_ids = set(
         (
             await db.execute(

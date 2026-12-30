@@ -18,6 +18,7 @@ from app.common.email import EmailSendRequest, EmailService
 from app.common.schemas import StandardResponseEnvelope
 from app.core.authorization import PlatformPermission
 from app.core.database import get_db_session
+from app.core.exceptions import ValidationException
 from app.core.tenancy import (
     TenantContext,
     get_current_tenant_context,
@@ -374,7 +375,7 @@ async def decide_promotion_endpoint(
         if target["to_env"] == "PROD"
         else PlatformPermission.RELEASE_APPROVE_QA.value
     )
-    role = getattr(actor, "platform_role", None) or "SUPER_ADMIN"
+    role = getattr(actor, "platform_role", None)
     if not platform_role_has_permission(role, needed_perm):
         raise PermissionDeniedException(needed_perm)
 
@@ -700,19 +701,20 @@ async def global_tenant_search_endpoint(
     from app.modules.crm import service as crm_service
 
     query = q.strip()
-    org_id = tenant_context.organization.id
+    if not query:
+        raise ValidationException("Search query must contain a non-whitespace character.")
     results: list[dict[str, str]] = [
         *(
             await business_service.search_businesses_summary(
-                db, organization_id=org_id, q=query, limit=limit
+                db, ctx=tenant_context, q=query, limit=limit
             )
         ),
         *(
             await campaigns_service.search_campaigns_summary(
-                db, organization_id=org_id, q=query, limit=limit
+                db, ctx=tenant_context, q=query, limit=limit
             )
         ),
-        *(await crm_service.search_leads_summary(db, organization_id=org_id, q=query, limit=limit)),
+        *(await crm_service.search_leads_summary(db, ctx=tenant_context, q=query, limit=limit)),
     ]
 
     return StandardResponseEnvelope(

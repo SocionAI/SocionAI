@@ -13,6 +13,12 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
+function Get-PortalEvidenceSha256([string]$Path) {
+    $stream=[IO.File]::OpenRead($Path)
+    $hasher=[Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($hasher.ComputeHash($stream))).Replace('-','').ToLowerInvariant() }
+    finally { $hasher.Dispose(); $stream.Dispose() }
+}
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 if (-not $PythonExecutable) { $PythonExecutable=Join-Path $Root '.local\venv-latest\Scripts\python.exe' }
 if (-not $InvocationId) { $InvocationId=[Guid]::NewGuid().ToString('N') }
@@ -171,7 +177,7 @@ try {
     $browserCommandStarted=$true
     $cli=Join-Path $Root 'node_modules\@playwright\test\cli.js'
     $specs=if ($Mode -eq 'workflows') {
-        $baseSpecs=@('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts')
+        $baseSpecs=@('tests/e2e/playwright/admin-portal.spec.ts','tests/e2e/playwright/customer-portal.spec.ts','tests/e2e/playwright/cookie-portal-workflows.spec.ts','tests/e2e/playwright/global-search-isolation.spec.ts','tests/e2e/playwright/automation-workflows.spec.ts','tests/e2e/playwright/analytics-bi.spec.ts','tests/e2e/playwright/crm.spec.ts','tests/e2e/playwright/creative-studio.spec.ts','tests/e2e/playwright/seo.spec.ts','tests/e2e/playwright/responsive-layout.spec.ts')
         if ($env:MOBILE_URL) { $baseSpecs += 'tests/e2e/playwright/mobile-app.spec.ts' }
         $baseSpecs
     } else { @('tests/e2e/playwright/theme-persistence.spec.ts') }
@@ -182,7 +188,7 @@ try {
     $status=if ($exitCode -eq 0) { 'PASSED' } else { 'FAILED' }
     if ($exitCode -eq 0) {
         $browserEvidence=Get-Content -LiteralPath (Join-Path $reportDirectory 'playwright-results.json') -Raw | ConvertFrom-Json
-        $requiredCases=if ($Mode -eq 'workflows') { if ($env:MOBILE_URL) { 43 } else { 42 } } else { 16 }
+        $requiredCases=if ($Mode -eq 'workflows') { if ($env:MOBILE_URL) { 44 } else { 43 } } else { 16 }
         if ($browserEvidence.stats.expected -ne $requiredCases -or
             $browserEvidence.stats.unexpected -ne 0 -or $browserEvidence.stats.skipped -ne 0 -or $browserEvidence.stats.flaky -ne 0) {
             throw 'Browser results did not execute the complete required scope without skipped tests.'
@@ -190,7 +196,7 @@ try {
     }
     foreach ($portalRecord in $portalRecords) { Assert-OwnedPortalAlive -PidPath $portalRecord.PidPath -ExpectedProcessId $portalRecord.ProcessId }
     $detail=if ($Mode -eq 'workflows') {
-        'Actual production portal bundles and isolated sandbox API: Admin, Customer, Cookie, Automation, Analytics & BI, CRM, Creative Studio, and SEO & SMO browser workflows (18 specs) plus multi-device portrait/landscape responsive layout verification (24 specs). External provider behavior uses sandbox adapters; no live provider or native app verification.'
+        'Actual production portal bundles and isolated sandbox API: Admin, Customer, Cookie, Automation, Analytics & BI, CRM, Creative Studio, and SEO & SMO, and global search isolation browser workflows (19 specs) plus multi-device portrait/landscape responsive layout verification (24 specs). External provider behavior uses sandbox adapters; no live provider or native app verification.'
     } else {
         'Actual portal bundles; mocked runtime metadata/readiness. No API, database, worker or provider workflow verification.'
     }
@@ -221,7 +227,7 @@ try {
     $artifacts=@()
     $jsonPath=Join-Path $reportDirectory 'playwright-results.json'
     if (Test-Path -LiteralPath $jsonPath) {
-        $artifacts+=@{format='playwright';path='playwright-results.json';sha256=(Get-FileHash -LiteralPath $jsonPath -Algorithm SHA256).Hash.ToLowerInvariant();application='web-portals';module=$taskModule;category=$taskCategory;suite=$taskSuite}
+        $artifacts+=@{format='playwright';path='playwright-results.json';sha256=(Get-PortalEvidenceSha256 $jsonPath);application='web-portals';module=$taskModule;category=$taskCategory;suite=$taskSuite}
     }
     $commandName=if ($Mode -eq 'workflows') { 'Real cookie portal browser workflows' } else { 'Isolated portal UI browser command' }
     $manifest=@{provenance=$context;artifacts=$artifacts;results=@(@{record_type='command';application='web-portals';module=$taskModule;category=$taskCategory;suite=$taskSuite;name=$commandName;status=$status;duration_seconds=$watch.Elapsed.TotalSeconds;details=$detail;exit_code=$exitCode})}

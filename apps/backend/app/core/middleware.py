@@ -160,10 +160,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def _increment_fallback(self, key: str, bucket_window: int) -> int:
         now = time.monotonic()
         with self._fallback_lock:
-            if (
-                now - self._last_fallback_log_monotonic
-                >= self._FALLBACK_LOG_INTERVAL_SECONDS
-            ):
+            if now - self._last_fallback_log_monotonic >= self._FALLBACK_LOG_INTERVAL_SECONDS:
                 logger.warning(
                     "Redis unavailable for rate limiting; enforcing bounded in-process fallback."
                 )

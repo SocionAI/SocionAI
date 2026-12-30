@@ -46,7 +46,9 @@ async def publish_tenant_event(
         from app.core.redis import get_redis_client
 
         client = get_redis_client()
-        await client.publish(tenant_channel_name(organization_id), json.dumps(envelope, default=str))
+        await client.publish(
+            tenant_channel_name(organization_id), json.dumps(envelope, default=str)
+        )
         return True
     except Exception as exc:
         logger.debug("Realtime event publish skipped for org %s: %s", organization_id, exc)

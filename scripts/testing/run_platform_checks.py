@@ -273,7 +273,12 @@ def validate_tool_versions(root: Path, versions: dict[str, str]) -> None:
         actual = versions.get(name, "").removeprefix(prefix)
         expected_tuple = _parse_version_tuple(expected)
         actual_tuple = _parse_version_tuple(actual)
-        if not expected or expected_tuple is None or actual_tuple is None or actual_tuple < expected_tuple:
+        if (
+            not expected
+            or expected_tuple is None
+            or actual_tuple is None
+            or actual_tuple < expected_tuple
+        ):
             raise ValueError(
                 f"Select {name} >= {expected} from {pin_name} before running checks; "
                 f"observed {actual or 'unavailable'}. No runtime was installed."

@@ -1,5 +1,7 @@
 # Implementation Status & Milestone Tracking
 
+Current architecture and functionality review is in [Solution Review](SOLUTION_REVIEW.md), with the [API operation inventory](API_OPERATION_INVENTORY.md).
+
 ## Cloud development checkpoint — 2026-12-29
 
 At the official SocionAI main baseline, the partner authorization boundary, canonical seeded-account email lookup, and CRM masked-export policy are already present. Focused tests cover the partner API boundary, seed safety, and CRM PII redaction. Workflow entitlement reads and creation enforcement now share the same count of non-deleted approval workflows; browser automation setup now registers a fresh customer tenant per run.
@@ -1416,3 +1418,71 @@ build validation. These focused checks precede the final combined checkpoint.
   - Refactored `global_tenant_search_endpoint` in `apps/backend/app/modules/platform_ops/router.py` to remove direct foreign SQLAlchemy model imports and inline queries (zero contract change).
   - Added `apps/backend/tests/unit/test_platform_global_search.py`.
 - **Verification:** `pytest` **1/1 passed** (`PY_EXIT=0`), `ruff check=0`, `ruff format` clean, `cspell=0` (`0` issues in 5 files). DEV `socionai_dev_backend` rebuilt **`Healthy`** (`DOCKER_EXIT=0`).
+
+## Global search authorization hardening
+
+- **Status** — Implemented, ready for review. Isolated DEV portal workflows passed.
+- **Changes** — Global search passes the authenticated tenant context to domain services, filters business and branch access, omits lead email from summaries, and validates literal search input.
+- **Verification** — Search unit tests cover permission and scope filters. The isolated DEV browser test also verifies organization denial, visible assigned businesses and exclusion of unassigned and external businesses.
+- **Evidence** — [DEV search and portal verification](../../reports/test-reports/backend-services-de75637146374918b2f132b669a7921d/results.json) passed the complete 43-case browser suite and 60 backend end-to-end tests. Release approval remains separate.
+
+## Platform role and bootstrap hardening
+
+- Platform access requires a recognized explicit role. Only Super Admins can
+  assign roles, and self changes are rejected.
+- Initial bootstrap requires an operator-provided token and uses a transaction
+  lock. Migration 0050 preserves the previous effective role for legacy
+  administrator records with null roles. Review these accounts before promotion.
+- The isolated DEV verifier uses a generated bootstrap token, disables rate
+  limiting only in its private test stack, and validates its sandbox configuration.
+  Public plan and unpaid renewal tests now reflect the existing billing rules.
+- Verification passed 1,058 backend tests and 60 real-service DEV E2E tests.
+  Portal browser verification passed 42 of 42 tests in isolated DEV. See
+  [ADR 0036](../adr/0036-platform-role-and-bootstrap-hardening.md).
+
+### Portal build verification
+
+The default DEV build profile explicitly records known optional portal settings
+as unset. Verification still rejects unexpected values unless an expected
+profile supplies them. Browser verification uses source-bound portal build
+evidence and disposable DEV services.
+
+Browser workflow helpers now complete the displayed CAPTCHA through its real
+verification control. The report hashes evidence using the .NET cryptography
+API, including on Windows PowerShell installations that cannot load the utility
+module automatically. The responsive matrix and workflow results are recorded in the
+source-bound DEV verification report.
+
+The [DEV verification run](../../reports/test-reports/backend-services-30979382c6634d6eb30ef4ff2a9c7c50/results.json) passed 60 backend end-to-end tests and 42 portal tests. Fresh DEV images were built for the backend and all three portals. Each portal returned HTTP 200 in an isolated container. Existing services and volumes were preserved.
+
+---
+
+## `ADM-WEB-002..005`, `007–010`, `014–016`, `018`, `023` — Remaining 14 Admin Panels Audit & Tests (2026-12-30)
+
+- **Status:** **`ACCEPTED`** in [docs/Inventory.md](../Inventory.md) (**100% of Admin Portal tabs now audited, tested, and accepted**).
+- **Changes:**
+  - Verified all `/api/v1/...` routes across the remaining 14 Admin panels against FastAPI routers (`0` missing endpoints) and confirmed `0` legacy hex tokens / leftover Plum or Indigo labels.
+  - Added `apps/admin-portal/src/__tests__/admin_brand_cms_blog.test.tsx` covering `AdminBrandStudioPanel` (draft hydration & save), `AdminCmsPanel` (page list & publish), and `AdminBlogEditor` (`SUPER_ADMIN` guard + load/confirm/publish).
+  - Cleaned 2 stale tracker cells in `docs/Inventory.md` (`CUS-WEB-033`, `CUS-WEB-001`).
+- **Verification:** `admin_brand_cms_blog.test.tsx` **`3/3 passed`** (`0` `act(...)` warnings; combined `admin-portal` suite **`39/39`** across 13 files), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Zero app source files modified.
+
+---
+
+## `W3-CUS-002` — Customer Channel Workspaces (9 Channels Audit & Centralized `VIEWER` Notice) (2026-12-30)
+
+- **Status:** **`ACCEPTED`** in [docs/Inventory.md](../Inventory.md).
+- **Changes:**
+  - Verified all 9/9 channel panels match their registered FastAPI router prefixes verbatim, contain `0` legacy hex tokens, and have unit test coverage.
+  - Added `CHANNEL_WORKSPACE_TABS` and one centralized `role="status"` `data-testid="channel-viewer-notice"` banner for `VIEWER` users inside `apps/customer-portal/src/components/CustomerPortalShell.tsx` (zero duplication across 9 large panels).
+- **Verification:** `customer-portal` **7/7 test files (`14/14` tests)**, `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`.
+
+---
+
+## `W3-CUS-003` — Customer Public, OAuth & Legal Pages (20 Routes Audit & Brand Support Email) (2026-12-30)
+
+- **Status:** **`ACCEPTED`** in [docs/Inventory.md](../Inventory.md) (`CUS-WEB-032`, `CUS-WEB-034`, and 18 public/legal/error routes).
+- **Changes:**
+  - Verified all `20/20` routes have `0` legacy hex tokens, `0` hardcoded `© 202x` years, and `5/5` backend API endpoints match registered FastAPI routes verbatim (`/api/v1/integrations/oauth/callback/{provider_id}`, `/api/v1/plans`, `/api/v1/public/blog/posts{,/{slug}}`, `/api/v1/platform/public/contact`, `/api/v1/platform/status`).
+  - Wired `useBrand().support_email` into `apps/customer-portal/src/app/contact/page.tsx` (`0` remaining `support@socionai.com` literals).
+  - Added `apps/customer-portal/src/__tests__/legal_and_not_found_smoke.test.tsx` (`4/4` tests for `/acceptable-use`, `/cookies`, `/security`, and `not-found.tsx`).
+- **Verification:** `vitest` **`2/2` files (`8/8` tests)** (`contact_page.test.tsx` + `legal_and_not_found_smoke.test.tsx`), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Live DEV `socionai_dev_web_customer` rebuilt (`Healthy`); confirmed `channel-viewer-notice` (`W3-CUS-002`) and `support_email` (`W3-CUS-003`) in live chunks, public routes returned `200`, and `shared-chrome.spec.ts` passed **`4/4` (`PW_EXIT=0`)**. *(Pre-existing `BrandLogo` `act(...)` stderr warning noted.)*

@@ -86,7 +86,9 @@ def test_phase1_dto_contracts() -> None:
         whatsapp_phone_db_id=uuid.uuid4(),
         template_db_id=uuid.uuid4(),
         name="Spring Promo",
-        recipient_rows=[{"phone_e164": "+15550105555", "profile_name": "Eve", "variables": {"1": "Eve"}}],
+        recipient_rows=[
+            {"phone_e164": "+15550105555", "profile_name": "Eve", "variables": {"1": "Eve"}}
+        ],
         min_delay_seconds=3,
         max_delay_seconds=10,
         batch_size=25,

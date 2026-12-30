@@ -33,6 +33,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
   test("Customer Brand Guidelines, AI Creative Wizard, Visual Editor & Tenant Isolation", async ({
     page,
     request,
+    realApi,
   }) => {
     const errors = attachRuntimeErrorGuard(page);
     const stamp = Date.now();
@@ -87,6 +88,8 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     await page.getByRole("button", { name: "+ Shape" }).click();
     await page.getByRole("button", { name: "Save Design" }).click();
     await expect(page.getByText(/Saved creative/i)).toBeVisible({ timeout: 20_000 });
+
+    await realApi.idle();
 
     // 6. Verify Tenant B isolation: register Tenant B and ensure Tenant A Brand Kit is invisible
     await page.click('[data-testid="customer-user-menu-trigger"]');

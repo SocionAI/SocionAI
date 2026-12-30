@@ -2,13 +2,14 @@
 Identity Authentication Services: Registration, Login, Token Refresh & Profile Lookup.
 """
 
+import hmac
 import uuid
 from asyncio import to_thread
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.authorization import ROLE_PERMISSIONS
+from app.core.authorization import ROLE_PERMISSIONS, PermissionDeniedException, PlatformAdminRole
 from app.core.config import get_settings
 from app.core.exceptions import BasePlatformException, ConflictException
 from app.core.security import (
@@ -86,6 +87,7 @@ async def register_user(
         is_active=True,
         is_verified=False,
         is_platform_admin=is_platform_admin,
+        platform_role=PlatformAdminRole.SUPER_ADMIN.value if is_platform_admin else None,
     )
     db.add(user)
     # Keep the account, initial organization, membership and audit in one transaction.
@@ -111,8 +113,19 @@ async def register_user(
 async def bootstrap_first_platform_admin(
     db: AsyncSession,
     dto: UserRegisterDTO,
+    bootstrap_token: str | None,
 ) -> tuple[User, list[UserOrganizationSummaryDTO]]:
     """Bootstraps the initial platform administrator only if none exists yet."""
+    configured_token = settings.BOOTSTRAP_ADMIN_TOKEN.get_secret_value()
+    if (
+        not configured_token
+        or not bootstrap_token
+        or not hmac.compare_digest(configured_token.encode(), bootstrap_token.encode())
+    ):
+        raise PermissionDeniedException("platform:bootstrap")
+
+    # Serialize the existence check and creation until register_user commits.
+    await db.execute(text("SELECT pg_advisory_xact_lock(731924601)"))
     admin_check = (
         select(User)
         .where(
@@ -236,7 +249,7 @@ def build_token_pair(user: User) -> tuple[str, str, int]:
     """Generates access and refresh tokens plus expiration seconds."""
     claims = {
         "is_platform_admin": bool(user.is_platform_admin),
-        "platform_role": user.platform_role or ("SUPER_ADMIN" if user.is_platform_admin else None),
+        "platform_role": user.platform_role,
         "email": user.email,
         "tv": int(getattr(user, "token_version", 1) or 1),
     }
@@ -323,8 +336,7 @@ async def get_platform_users_overview(
                 "is_active": u.is_active,
                 "is_verified": u.is_verified,
                 "is_platform_admin": u.is_platform_admin,
-                "platform_role": u.platform_role
-                or ("SUPER_ADMIN" if u.is_platform_admin else None),
+                "platform_role": u.platform_role,
                 "created_at": u.created_at,
                 "organizations_count": org_counts.get(u.id, 0),
             }
@@ -342,8 +354,12 @@ async def update_platform_user_role(
     platform_role: str | None,
 ) -> User:
     """Assigns or updates platform administration role (Super Admin only)."""
-    from app.core.authorization import PlatformAdminRole
     from app.core.exceptions import ResourceNotFoundException, ValidationException
+
+    if not actor.is_platform_admin or actor.platform_role != PlatformAdminRole.SUPER_ADMIN.value:
+        raise PermissionDeniedException("platform:users_manage")
+    if target_user_id == actor.id:
+        raise ValidationException("Administrators cannot change their own platform role.")
 
     if platform_role is not None:
         allowed = {r.value for r in PlatformAdminRole}
@@ -351,9 +367,6 @@ async def update_platform_user_role(
             raise ValidationException(
                 f"Invalid platform_role '{platform_role}'. Allowed: {', '.join(sorted(allowed))}"
             )
-    if target_user_id == actor.id and not is_platform_admin:
-        raise ValidationException("Administrators cannot revoke their own platform admin access.")
-
     user = (
         await db.execute(select(User).where(User.id == target_user_id, User.is_deleted.is_(False)))
     ).scalar_one_or_none()

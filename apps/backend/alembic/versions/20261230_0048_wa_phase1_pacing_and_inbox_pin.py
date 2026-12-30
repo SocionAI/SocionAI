@@ -51,7 +51,9 @@ def upgrade() -> None:
     )
     op.add_column(
         "whatsapp_campaigns",
-        sa.Column("auto_pause_on_quality_drop", sa.Boolean(), nullable=False, server_default=sa.true()),
+        sa.Column(
+            "auto_pause_on_quality_drop", sa.Boolean(), nullable=False, server_default=sa.true()
+        ),
     )
     op.add_column(
         "whatsapp_campaigns",

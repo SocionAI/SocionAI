@@ -36,7 +36,10 @@ def record_http_request(method: str, path: str, status_code: int, duration_ms: f
     norm_method = method.upper()[:10]
     duration_seconds = max(duration_ms, 0.0) / 1000.0
     with _LOCK:
-        if len(_REQUEST_COUNTS) < _MAX_LABEL_KEYS or (norm_method, norm_path, status_code) in _REQUEST_COUNTS:
+        if (
+            len(_REQUEST_COUNTS) < _MAX_LABEL_KEYS
+            or (norm_method, norm_path, status_code) in _REQUEST_COUNTS
+        ):
             key = (norm_method, norm_path, int(status_code))
             _REQUEST_COUNTS[key] = _REQUEST_COUNTS.get(key, 0) + 1
         dkey = (norm_method, norm_path)
@@ -87,7 +90,7 @@ def render_prometheus_metrics() -> str:
             "# TYPE socionai_http_request_duration_seconds summary",
         ]
     )
-    for (method, path) in sorted(dur_sums.keys()):
+    for method, path in sorted(dur_sums.keys()):
         lines.append(
             f'socionai_http_request_duration_seconds_sum{{method="{_escape_label(method)}",'
             f'path="{_escape_label(path)}"}} {dur_sums[(method, path)]:.6f}'
@@ -104,7 +107,9 @@ def render_prometheus_metrics() -> str:
         ]
     )
     for scope, count in rl_items:
-        lines.append(f'socionai_rate_limit_exceeded_total{{scope="{_escape_label(scope)}"}} {count}')
+        lines.append(
+            f'socionai_rate_limit_exceeded_total{{scope="{_escape_label(scope)}"}} {count}'
+        )
 
     lines.extend(
         [

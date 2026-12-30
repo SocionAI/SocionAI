@@ -43,7 +43,11 @@ class PasswordPolicyConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "password_policy_configs"
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+        Uuid,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=False,
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
     min_length: Mapped[int] = mapped_column(Integer, default=8, nullable=False)

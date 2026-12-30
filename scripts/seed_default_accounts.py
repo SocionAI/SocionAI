@@ -186,6 +186,7 @@ async def _get_or_create_user(
             is_active=True,
             is_verified=True,
             is_platform_admin=is_platform_admin,
+            platform_role="SUPER_ADMIN" if is_platform_admin else None,
         )
         db.add(user)
         await db.flush()
@@ -193,6 +194,10 @@ async def _get_or_create_user(
         user.is_active = True
         user.is_verified = True
         user.is_platform_admin = is_platform_admin
+        if not is_platform_admin:
+            user.platform_role = None
+        elif user.platform_role is None:
+            user.platform_role = "SUPER_ADMIN"
         user.password_hash = hash_password(password)
     return user
 

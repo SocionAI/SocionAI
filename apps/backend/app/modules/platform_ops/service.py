@@ -17,7 +17,7 @@ import httpx
 from sqlalchemy import desc, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.authorization import Permission, PlatformAdminRole
+from app.core.authorization import Permission
 from app.core.config import get_settings
 from app.core.exceptions import (
     ConflictException,
@@ -158,7 +158,7 @@ def _record_ops_audit(
     details: dict[str, Any] | None = None,
 ) -> None:
     role = (
-        (getattr(actor, "platform_role", None) or PlatformAdminRole.SUPER_ADMIN.value)
+        getattr(actor, "platform_role", None)
         if actor and getattr(actor, "is_platform_admin", False)
         else None
     )
@@ -747,7 +747,7 @@ async def decide_promotion_request(
     rel = (
         await db.execute(select(PlatformRelease).where(PlatformRelease.id == req.release_id))
     ).scalar_one()
-    role = getattr(actor, "platform_role", None) or PlatformAdminRole.SUPER_ADMIN.value
+    role = getattr(actor, "platform_role", None)
 
     if dto.decision == "APPROVED":
         if req.to_env == "PROD" and not req.test_gate_passed:

@@ -89,14 +89,20 @@ def evaluate_channel_policy(check: PolicyCheckInput) -> dict[str, object]:
             )
 
     if provider == "youtube":
-        if check.youtube_daily_units_used + check.youtube_action_cost > check.youtube_daily_units_limit:
+        if (
+            check.youtube_daily_units_used + check.youtube_action_cost
+            > check.youtube_daily_units_limit
+        ):
             raise BasePlatformException(
                 message="YouTube Data API v3 daily quota budget would be exceeded.",
                 code="POLICY_QUOTA_EXCEEDED",
                 status_code=429,
             )
 
-    if provider in ("whatsapp", "whatsapp_business") and action in ("send_template", "campaign_send"):
+    if provider in ("whatsapp", "whatsapp_business") and action in (
+        "send_template",
+        "campaign_send",
+    ):
         if check.whatsapp_opted_out or not check.whatsapp_has_opt_in:
             raise BasePlatformException(
                 message="WhatsApp outbound messaging requires active opt-in consent and no opt-out.",

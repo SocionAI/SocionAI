@@ -62,7 +62,9 @@ async def stream_tenant_events(
                 pubsub = client.pubsub()
                 await pubsub.subscribe(channel)
             except Exception as exc:
-                logger.warning("Redis Pub/Sub unavailable for SSE stream; using heartbeat mode: %s", exc)
+                logger.warning(
+                    "Redis Pub/Sub unavailable for SSE stream; using heartbeat mode: %s", exc
+                )
                 pubsub = None
 
             while True:

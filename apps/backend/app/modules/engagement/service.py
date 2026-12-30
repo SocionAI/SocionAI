@@ -175,9 +175,7 @@ async def record_loyalty_entry(
     return row
 
 
-async def list_loyalty_entries(
-    db: AsyncSession, ctx: TenantContext
-) -> list[CustomerLoyaltyLedger]:
+async def list_loyalty_entries(db: AsyncSession, ctx: TenantContext) -> list[CustomerLoyaltyLedger]:
     stmt = (
         select(CustomerLoyaltyLedger)
         .where(CustomerLoyaltyLedger.organization_id == ctx.organization.id)
@@ -244,18 +242,14 @@ async def submit_partner_doc(
     return row
 
 
-async def list_partner_docs(
-    db: AsyncSession, ctx: TenantContext
-) -> list[PartnerVerificationDoc]:
+async def list_partner_docs(db: AsyncSession, ctx: TenantContext) -> list[PartnerVerificationDoc]:
     stmt = select(PartnerVerificationDoc).where(
         PartnerVerificationDoc.organization_id == ctx.organization.id
     )
     return list((await db.execute(stmt)).scalars().all())
 
 
-async def list_partner_payouts(
-    db: AsyncSession, ctx: TenantContext
-) -> list[PartnerPayoutLedger]:
+async def list_partner_payouts(db: AsyncSession, ctx: TenantContext) -> list[PartnerPayoutLedger]:
     stmt = select(PartnerPayoutLedger).where(
         PartnerPayoutLedger.organization_id == ctx.organization.id
     )

@@ -678,9 +678,7 @@ class AiKnowledgeBase(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Tenant-scoped RAG knowledge base container."""
 
     __tablename__ = "ai_knowledge_bases"
-    __table_args__ = (
-        Index("ix_ai_kb_org_created", "organization_id", desc("created_at")),
-    )
+    __table_args__ = (Index("ix_ai_kb_org_created", "organization_id", desc("created_at")),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
@@ -698,9 +696,7 @@ class AiDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Uploaded or pasted knowledge document indexed into RAG chunks."""
 
     __tablename__ = "ai_documents"
-    __table_args__ = (
-        Index("ix_ai_docs_org_created", "organization_id", desc("created_at")),
-    )
+    __table_args__ = (Index("ix_ai_docs_org_created", "organization_id", desc("created_at")),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True

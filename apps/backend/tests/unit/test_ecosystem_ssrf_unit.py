@@ -18,7 +18,10 @@ def test_validate_public_https_url_accepts_public_domain(monkeypatch: pytest.Mon
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))
         ],
     )
-    assert _validate_public_https_url("https://hooks.example.com/socionai") == "https://hooks.example.com/socionai"
+    assert (
+        _validate_public_https_url("https://hooks.example.com/socionai")
+        == "https://hooks.example.com/socionai"
+    )
 
 
 @pytest.mark.parametrize(

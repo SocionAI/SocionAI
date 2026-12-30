@@ -28,9 +28,7 @@ DEFAULT_CMS_SLUGS: dict[str, tuple[str, str]] = {
 
 
 async def ensure_default_pages(db: AsyncSession) -> None:
-    existing = set(
-        (await db.execute(select(CmsPage.slug))).scalars().all()
-    )
+    existing = set((await db.execute(select(CmsPage.slug))).scalars().all())
     now = datetime.now(timezone.utc)
     for slug, (title, ptype) in DEFAULT_CMS_SLUGS.items():
         if slug in existing:
@@ -100,7 +98,9 @@ async def get_public_page(db: AsyncSession, *, slug: str) -> CmsPageDTO:
     await ensure_default_pages(db)
     page = (await db.execute(select(CmsPage).where(CmsPage.slug == slug))).scalar_one_or_none()
     if page is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Page '{slug}' not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Page '{slug}' not found."
+        )
     return await _to_dto(db, page, prefer_draft=False)
 
 
@@ -148,7 +148,9 @@ async def upsert_page_draft(
 async def publish_page(db: AsyncSession, *, slug: str) -> CmsPageDTO:
     page = (await db.execute(select(CmsPage).where(CmsPage.slug == slug))).scalar_one_or_none()
     if page is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Page '{slug}' not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Page '{slug}' not found."
+        )
     latest = (
         await db.execute(
             select(CmsPageVersion)

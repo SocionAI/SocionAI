@@ -156,7 +156,9 @@ async def test_dns_rebinding_prevented_single_lookup_and_multi_ip_fallback() -> 
 
 
 @pytest.mark.asyncio
-async def test_real_tls_socket_connects_to_pinned_ip_and_verifies_original_hostname(tmp_path: Path) -> None:
+async def test_real_tls_socket_connects_to_pinned_ip_and_verifies_original_hostname(
+    tmp_path: Path,
+) -> None:
     cert_path, key_path = _generate_self_signed_cert("pinned-test.example", tmp_path)
     server_ssl = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server_ssl.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
@@ -187,7 +189,10 @@ async def test_real_tls_socket_connects_to_pinned_ip_and_verifies_original_hostn
 
     try:
         # Simulate public DNS returning 127.0.0.1 only for this local TLS socket test
-        with patch("app.core.safe_http.resolve_and_validate_ips_async", AsyncMock(return_value=["127.0.0.1"])):
+        with patch(
+            "app.core.safe_http.resolve_and_validate_ips_async",
+            AsyncMock(return_value=["127.0.0.1"]),
+        ):
             transport = SafeAsyncTransport(verify=client_ssl, require_https=True)
             async with create_safe_async_client(timeout=5.0, transport=transport) as client:
                 resp = await client.get(f"https://pinned-test.example:{port}/hello")
@@ -198,7 +203,9 @@ async def test_real_tls_socket_connects_to_pinned_ip_and_verifies_original_hostn
             # Hostname mismatch must fail TLS certificate verification
             transport_bad = SafeAsyncTransport(verify=client_ssl, require_https=True)
             async with create_safe_async_client(timeout=5.0, transport=transport_bad) as client_bad:
-                with pytest.raises((httpx.ConnectError, httpcore.ConnectError, ssl.SSLCertVerificationError)):
+                with pytest.raises(
+                    (httpx.ConnectError, httpcore.ConnectError, ssl.SSLCertVerificationError)
+                ):
                     await client_bad.get(f"https://wrong-host.example:{port}/hello")
     finally:
         server.close()
@@ -219,7 +226,10 @@ async def test_real_http_redirect_chain_to_metadata_blocked() -> None:
     port = server.sockets[0].getsockname()[1]
 
     try:
-        with patch("app.core.safe_http.resolve_and_validate_ips_async", AsyncMock(return_value=["127.0.0.1"])):
+        with patch(
+            "app.core.safe_http.resolve_and_validate_ips_async",
+            AsyncMock(return_value=["127.0.0.1"]),
+        ):
             async with create_safe_async_client(timeout=5.0) as client:
                 with pytest.raises(SSRFBlockedException):
                     await safe_request_with_redirects(
@@ -291,7 +301,10 @@ async def test_timeout_cancellation_and_connection_cleanup() -> None:
     port = server.sockets[0].getsockname()[1]
 
     try:
-        with patch("app.core.safe_http.resolve_and_validate_ips_async", AsyncMock(return_value=["127.0.0.1"])):
+        with patch(
+            "app.core.safe_http.resolve_and_validate_ips_async",
+            AsyncMock(return_value=["127.0.0.1"]),
+        ):
             transport = SafeAsyncTransport()
             async with create_safe_async_client(timeout=0.15, transport=transport) as client:
                 with pytest.raises((httpx.ReadTimeout, httpcore.ReadTimeout)):
@@ -299,7 +312,9 @@ async def test_timeout_cancellation_and_connection_cleanup() -> None:
             assert len(transport._pool.connections) == 0
 
             transport_cancel = SafeAsyncTransport()
-            async with create_safe_async_client(timeout=5.0, transport=transport_cancel) as client_c:
+            async with create_safe_async_client(
+                timeout=5.0, transport=transport_cancel
+            ) as client_c:
                 task = asyncio.create_task(client_c.get(f"http://slow.example:{port}/cancel"))
                 await asyncio.sleep(0.05)
                 task.cancel()

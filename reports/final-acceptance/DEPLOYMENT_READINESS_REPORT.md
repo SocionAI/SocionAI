@@ -7,7 +7,7 @@
 | **Env Template** | `.env.dev.example` / `.env` | `.env.qa.example` | `.env.production.example` |
 | **Compose File** | `infrastructure/docker/docker-compose.dev.yml` | `infrastructure/docker/docker-compose.qa.yml` | `infrastructure/docker/docker-compose.prod.yml` |
 | **Sandbox Mode** | `ENABLE_SANDBOX_MODE=true` | `ENABLE_SANDBOX_MODE=true` | `ENABLE_SANDBOX_MODE=false` |
-| **DB Role Safety** | `gbs_app` (unprivileged, no `BYPASSRLS`) | `gbs_app` required | `gbs_app` required |
+| **DB Role Safety** | `socion_ai` (unprivileged, no `BYPASSRLS`) | `socion_ai` required | `socion_ai` required |
 | **CI/CD Workflow** | `.github/workflows/deploy-dev.yml` | `.github/workflows/promote-qa.yml` | `.github/workflows/deploy-prod.yml` |
 | **Current State** | **READY & VERIFIED (Local)** | **SECRET-GATED (Multi-Target Ready)** | **SECRET-GATED (Multi-Target Ready)** |
 

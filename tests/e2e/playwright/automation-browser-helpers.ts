@@ -14,6 +14,7 @@ import {
   openCustomerAuthGate,
   registerCustomerPortalAccount,
 } from "./fixtures";
+import { completePortalCaptcha } from "./portal-captcha";
 import {
   localOrigin,
   seedAccount,
@@ -182,6 +183,7 @@ export async function loginSeed(
       `[data-testid="${portal}-login-password"]`,
       account.password,
     );
+    await completePortalCaptcha(page);
     await page.getByTestId(`${portal}-login-submit`).click();
   } catch {
     throw new Error(
@@ -217,7 +219,7 @@ interface PublicPlan {
     allowance: number;
   }[];
 }
-async function ensureSandboxPlan(
+export async function ensureSandboxPlan(
   page: Page,
   organizationId: string,
 ): Promise<void> {

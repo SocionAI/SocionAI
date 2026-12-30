@@ -49,14 +49,27 @@ def _wait_for_postgres(container_name: str, user: str, db: str, timeout_s: float
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         res = subprocess.run(
-            ["docker", "exec", container_name, "pg_isready", "-h", "127.0.0.1", "-U", user, "-d", db],
+            [
+                "docker",
+                "exec",
+                container_name,
+                "pg_isready",
+                "-h",
+                "127.0.0.1",
+                "-U",
+                user,
+                "-d",
+                db,
+            ],
             capture_output=True,
             text=True,
         )
         if res.returncode == 0:
             return
         time.sleep(0.5)
-    raise RuntimeError(f"Disposable Postgres container {container_name} did not become ready in {timeout_s}s")
+    raise RuntimeError(
+        f"Disposable Postgres container {container_name} did not become ready in {timeout_s}s"
+    )
 
 
 @pytest.fixture(scope="module")
@@ -108,7 +121,19 @@ def disposable_pg16() -> dict[str, str | int]:
             GRANT USAGE, SELECT ON SEQUENCES TO socionai_app;
         """
         subprocess.run(
-            ["docker", "exec", "-i", container_name, "psql", "-U", "postgres", "-d", db_name, "-v", "ON_ERROR_STOP=1"],
+            [
+                "docker",
+                "exec",
+                "-i",
+                container_name,
+                "psql",
+                "-U",
+                "postgres",
+                "-d",
+                db_name,
+                "-v",
+                "ON_ERROR_STOP=1",
+            ],
             input=bootstrap_sql,
             check=True,
             capture_output=True,
@@ -130,7 +155,9 @@ def disposable_pg16() -> dict[str, str | int]:
             capture_output=True,
             text=True,
         )
-        assert alembic_res.returncode == 0, f"Alembic upgrade head failed:\n{alembic_res.stdout}\n{alembic_res.stderr}"
+        assert alembic_res.returncode == 0, (
+            f"Alembic upgrade head failed:\n{alembic_res.stdout}\n{alembic_res.stderr}"
+        )
 
         # Set test password on socionai_audit_retention_svc inside the disposable DB only
         subprocess.run(
@@ -167,7 +194,9 @@ def disposable_pg16() -> dict[str, str | int]:
 
 
 @pytest.mark.asyncio
-async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict[str, str | int]) -> None:
+async def test_sec008_roles_rls_immutability_and_retention(
+    disposable_pg16: dict[str, str | int],
+) -> None:
     host = str(disposable_pg16["host"])
     port = int(disposable_pg16["port"])
     db = str(disposable_pg16["db"])
@@ -175,9 +204,15 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
     app_pw = str(disposable_pg16["app_password"])
     ret_pw = str(disposable_pg16["ret_password"])
 
-    owner_conn = await asyncpg.connect(host=host, port=port, user="postgres", password=pg_pw, database=db)
-    app_conn = await asyncpg.connect(host=host, port=port, user="socionai_app", password=app_pw, database=db)
-    ret_conn = await asyncpg.connect(host=host, port=port, user="socionai_audit_retention_svc", password=ret_pw, database=db)
+    owner_conn = await asyncpg.connect(
+        host=host, port=port, user="postgres", password=pg_pw, database=db
+    )
+    app_conn = await asyncpg.connect(
+        host=host, port=port, user="socionai_app", password=app_pw, database=db
+    )
+    ret_conn = await asyncpg.connect(
+        host=host, port=port, user="socionai_audit_retention_svc", password=ret_pw, database=db
+    )
 
     try:
         # 1. Verify role attributes and FORCE RLS on all 7 audit tables
@@ -215,8 +250,12 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         )
         assert len(rls_rows) == 6
         for row in rls_rows:
-            assert row["relrowsecurity"] is True, f"{row['relname']} missing ENABLE ROW LEVEL SECURITY"
-            assert row["relforcerowsecurity"] is True, f"{row['relname']} missing FORCE ROW LEVEL SECURITY"
+            assert row["relrowsecurity"] is True, (
+                f"{row['relname']} missing ENABLE ROW LEVEL SECURITY"
+            )
+            assert row["relforcerowsecurity"] is True, (
+                f"{row['relname']} missing FORCE ROW LEVEL SECURITY"
+            )
 
         # 1b. Verify socion_audit_purge_owner does NOT own any audit table and has NO UPDATE/TRUNCATE/INSERT
         owners = await owner_conn.fetch(
@@ -255,7 +294,9 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
 
         # socionai_app INSERT & SELECT with tenant context (verifies normal app behavior + RLS isolation)
         async with app_conn.transaction():
-            await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_a))
+            await app_conn.execute(
+                "SELECT set_config('app.current_organization_id', $1, true)", str(org_a)
+            )
             exp_a_id = uuid.uuid4()
             rec_a_id = uuid.uuid4()
             await app_conn.execute(
@@ -274,7 +315,9 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
             assert visible_a == 2
 
         async with app_conn.transaction():
-            await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_b))
+            await app_conn.execute(
+                "SELECT set_config('app.current_organization_id', $1, true)", str(org_b)
+            )
             exp_b_id = uuid.uuid4()
             rec_b_id = uuid.uuid4()
             await app_conn.execute(
@@ -309,14 +352,22 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
 
         # 3. Direct DELETE / UPDATE / TRUNCATE blocked for socionai_app
         async with app_conn.transaction():
-            await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_a))
+            await app_conn.execute(
+                "SELECT set_config('app.current_organization_id', $1, true)", str(org_a)
+            )
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
-                await app_conn.execute("DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id)
+                await app_conn.execute(
+                    "DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id
+                )
 
         async with app_conn.transaction():
-            await app_conn.execute("SELECT set_config('app.current_organization_id', $1, true)", str(org_a))
+            await app_conn.execute(
+                "SELECT set_config('app.current_organization_id', $1, true)", str(org_a)
+            )
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
-                await app_conn.execute("UPDATE organization_audit_logs SET action = 'tampered' WHERE id = $1", exp_a_id)
+                await app_conn.execute(
+                    "UPDATE organization_audit_logs SET action = 'tampered' WHERE id = $1", exp_a_id
+                )
 
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("TRUNCATE TABLE organization_audit_logs")
@@ -328,7 +379,9 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         async with ret_conn.transaction():
             await ret_conn.execute("SET LOCAL ROLE socion_audit_retention")
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
-                await ret_conn.execute("DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id)
+                await ret_conn.execute(
+                    "DELETE FROM organization_audit_logs WHERE id = $1", exp_a_id
+                )
 
         # 5. Calling purge_expired_audit_logs as socionai_app blocked; role escalation & guard table blocked
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
@@ -343,7 +396,9 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("GRANT socion_audit_retention TO socionai_app")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
-            await app_conn.execute("ALTER TABLE organization_audit_logs DISABLE TRIGGER trg_organization_audit_logs_enforce_delete")
+            await app_conn.execute(
+                "ALTER TABLE organization_audit_logs DISABLE TRIGGER trg_organization_audit_logs_enforce_delete"
+            )
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app_conn.execute("SELECT * FROM audit_internal.purge_execution_guard")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
@@ -438,7 +493,9 @@ async def test_sec008_roles_rls_immutability_and_retention(disposable_pg16: dict
         assert remaining_plat == {plat_rec_id}
 
         # Guard table must be empty after purge completion
-        guard_count = await owner_conn.fetchval("SELECT count(*) FROM audit_internal.purge_execution_guard")
+        guard_count = await owner_conn.fetchval(
+            "SELECT count(*) FROM audit_internal.purge_execution_guard"
+        )
         assert guard_count == 0
     finally:
         await app_conn.close()
@@ -466,7 +523,9 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
         capture_output=True,
         text=True,
     )
-    assert down_res.returncode == 0, f"Alembic downgrade failed:\n{down_res.stdout}\n{down_res.stderr}"
+    assert down_res.returncode == 0, (
+        f"Alembic downgrade failed:\n{down_res.stdout}\n{down_res.stderr}"
+    )
 
     # Verify socionai_app pre-0043 SELECT/INSERT/UPDATE/DELETE grants were restored without expanding privileges
     restored_grants = subprocess.run(
@@ -517,4 +576,6 @@ def test_sec008_alembic_downgrade_and_reupgrade(disposable_pg16: dict[str, str |
         capture_output=True,
         text=True,
     )
-    assert reup_res.returncode == 0, f"Alembic re-upgrade failed:\n{reup_res.stdout}\n{reup_res.stderr}"
+    assert reup_res.returncode == 0, (
+        f"Alembic re-upgrade failed:\n{reup_res.stdout}\n{reup_res.stderr}"
+    )

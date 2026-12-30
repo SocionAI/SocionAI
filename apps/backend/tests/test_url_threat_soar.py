@@ -26,7 +26,11 @@ def test_heuristic_signals_detect_phishing_brand_and_suspicious_tld() -> None:
         [
             {"hop": 1, "url": "http://bit.ly/3xFake", "status_code": 302},
             {"hop": 2, "url": "http://tiny.cc/2", "status_code": 302},
-            {"hop": 3, "url": "http://paypal-secure-login.verify-account.tk/signin", "status_code": 200},
+            {
+                "hop": 3,
+                "url": "http://paypal-secure-login.verify-account.tk/signin",
+                "status_code": 200,
+            },
         ],
     )
     assert signals["heuristic_score"] >= 75
@@ -38,7 +42,10 @@ def test_heuristic_signals_detect_phishing_brand_and_suspicious_tld() -> None:
         final_url="http://paypal-secure-login.verify-account.tk/signin/confirm-identity",
         heuristic_score=signals["heuristic_score"],
         indicators=signals["indicators"],
-        iocs={"domains": ["paypal-secure-login.verify-account.tk"], "resolved_ips": ["203.0.113.10"]},
+        iocs={
+            "domains": ["paypal-secure-login.verify-account.tk"],
+            "resolved_ips": ["203.0.113.10"],
+        },
     )
     assert verdict["verdict"] in {"PHISHING", "MALWARE"}
     assert _score_to_severity(verdict["risk_score"], verdict["verdict"]) in {"HIGH", "CRITICAL"}

@@ -19,7 +19,9 @@ def upgrade() -> None:
         "cms_newsletter_subscribers",
         sa.Column("email", sa.String(length=320), primary_key=True),
         sa.Column("consented", sa.Boolean(), nullable=False, server_default=sa.text("true")),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
     )
 
 

@@ -64,11 +64,17 @@ async def _persist(db: AsyncSession, row: _T) -> _T:
 
 
 async def list_marketplace_plugins(db: AsyncSession) -> list[PluginMarketplaceItem]:
-    stmt = select(PluginMarketplaceItem).where(PluginMarketplaceItem.is_published.is_(True)).order_by(PluginMarketplaceItem.name)
+    stmt = (
+        select(PluginMarketplaceItem)
+        .where(PluginMarketplaceItem.is_published.is_(True))
+        .order_by(PluginMarketplaceItem.name)
+    )
     return list((await db.execute(stmt)).scalars().all())
 
 
-async def create_marketplace_plugin(db: AsyncSession, dto: PluginMarketplaceItemCreateDTO) -> PluginMarketplaceItem:
+async def create_marketplace_plugin(
+    db: AsyncSession, dto: PluginMarketplaceItemCreateDTO
+) -> PluginMarketplaceItem:
     item = PluginMarketplaceItem(**dto.model_dump(), is_verified=True, is_published=True)
     return await _persist(db, item)
 
@@ -89,7 +95,9 @@ async def install_tenant_plugin(
     return await _persist(db, row)
 
 
-async def list_tenant_plugins(db: AsyncSession, ctx: TenantContext) -> list[TenantPluginInstallation]:
+async def list_tenant_plugins(
+    db: AsyncSession, ctx: TenantContext
+) -> list[TenantPluginInstallation]:
     stmt = (
         select(TenantPluginInstallation)
         .where(TenantPluginInstallation.organization_id == ctx.organization.id)
@@ -144,7 +152,9 @@ async def create_visual_workflow(
     return await _persist(db, row)
 
 
-async def list_visual_workflows(db: AsyncSession, ctx: TenantContext) -> list[VisualWorkflowDefinition]:
+async def list_visual_workflows(
+    db: AsyncSession, ctx: TenantContext
+) -> list[VisualWorkflowDefinition]:
     stmt = (
         select(VisualWorkflowDefinition)
         .where(VisualWorkflowDefinition.organization_id == ctx.organization.id)
@@ -269,7 +279,9 @@ async def create_collab_team(
     return await _persist(db, row)
 
 
-async def list_collab_teams(db: AsyncSession, ctx: TenantContext) -> list[EnterpriseCollaborationTeam]:
+async def list_collab_teams(
+    db: AsyncSession, ctx: TenantContext
+) -> list[EnterpriseCollaborationTeam]:
     stmt = (
         select(EnterpriseCollaborationTeam)
         .where(EnterpriseCollaborationTeam.organization_id == ctx.organization.id)
@@ -392,9 +404,7 @@ async def list_callback_schedules(db: AsyncSession, ctx: TenantContext) -> list[
     return list((await db.execute(stmt)).scalars().all())
 
 
-async def create_tax_rate(
-    db: AsyncSession, ctx: TenantContext, dto: TaxRateCreateDTO
-) -> TaxRate:
+async def create_tax_rate(db: AsyncSession, ctx: TenantContext, dto: TaxRateCreateDTO) -> TaxRate:
     row = TaxRate(
         organization_id=ctx.organization.id,
         tenant_id=ctx.organization.id,

@@ -40,7 +40,9 @@ def sanitize_csv_cell(value: Any) -> str:
     return text
 
 
-def _pick_column(headers: list[str], preferred: str | None, candidates: tuple[str, ...]) -> str | None:
+def _pick_column(
+    headers: list[str], preferred: str | None, candidates: tuple[str, ...]
+) -> str | None:
     if preferred and preferred in headers:
         return preferred
     lower_map = {h.strip().lower(): h for h in headers}

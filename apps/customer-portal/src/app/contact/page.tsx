@@ -1,6 +1,6 @@
 "use client";
 
-import { apiRequest, ApiClientError, FormErrorBanner } from "@socion/ui";
+import { apiRequest, ApiClientError, FormErrorBanner, useBrand } from "@socion/ui";
 import { CheckCircle2, LifeBuoy, Send, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useId, useState } from "react";
@@ -29,6 +29,8 @@ interface PublicContactResponse {
 }
 
 function ContactPageContent(): React.ReactElement {
+  const { brand } = useBrand();
+  const supportEmail = brand.support_email;
   const searchParams = useSearchParams();
   const initialTopic = normalizeTopic(searchParams.get("topic"));
 
@@ -83,7 +85,7 @@ function ContactPageContent(): React.ReactElement {
       setError(
         err instanceof ApiClientError
           ? err.message
-          : "Unable to submit your inquiry right now. Please email support@socionai.com directly.",
+          : `Unable to submit your inquiry right now. Please email ${supportEmail} directly.`,
       );
     } finally {
       setSubmitting(false);
@@ -100,7 +102,7 @@ function ContactPageContent(): React.ReactElement {
           </h2>
           <p className="mt-2 text-xs text-[#475569] dark:text-[#94A3B8]">
             Email:{" "}
-            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">support@socionai.com</strong>
+            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">{supportEmail}</strong>
           </p>
           <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
             Response SLA: Within 1 business day for standard plans; 4 hours for Enterprise plans.

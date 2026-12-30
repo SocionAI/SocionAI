@@ -32,7 +32,11 @@ class WhiteLabelConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "white_label_configs"
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+        Uuid,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     brand_name: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -228,18 +232,24 @@ async def upsert_whitelabel_endpoint(
     )
 
 
-@ecosystem_router.get("/developer/api-keys", response_model=StandardResponseEnvelope[list[dict[str, Any]]])
+@ecosystem_router.get(
+    "/developer/api-keys", response_model=StandardResponseEnvelope[list[dict[str, Any]]]
+)
 async def list_api_keys_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(TenantApiKey)
-            .where(TenantApiKey.organization_id == ctx.organization.id)
-            .order_by(desc(TenantApiKey.created_at))
+        (
+            await db.execute(
+                select(TenantApiKey)
+                .where(TenantApiKey.organization_id == ctx.organization.id)
+                .order_by(desc(TenantApiKey.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {
@@ -291,7 +301,9 @@ async def create_api_key_endpoint(
     )
 
 
-@ecosystem_router.delete("/developer/api-keys/{key_id}", response_model=StandardResponseEnvelope[dict[str, Any]])
+@ecosystem_router.delete(
+    "/developer/api-keys/{key_id}", response_model=StandardResponseEnvelope[dict[str, Any]]
+)
 async def revoke_api_key_endpoint(
     key_id: uuid.UUID,
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
@@ -312,18 +324,24 @@ async def revoke_api_key_endpoint(
     return StandardResponseEnvelope(data={"id": str(key_id), "revoked": True})
 
 
-@ecosystem_router.get("/developer/webhooks", response_model=StandardResponseEnvelope[list[dict[str, Any]]])
+@ecosystem_router.get(
+    "/developer/webhooks", response_model=StandardResponseEnvelope[list[dict[str, Any]]]
+)
 async def list_webhooks_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(TenantWebhookSubscription)
-            .where(TenantWebhookSubscription.organization_id == ctx.organization.id)
-            .order_by(desc(TenantWebhookSubscription.created_at))
+        (
+            await db.execute(
+                select(TenantWebhookSubscription)
+                .where(TenantWebhookSubscription.organization_id == ctx.organization.id)
+                .order_by(desc(TenantWebhookSubscription.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {
@@ -371,9 +389,13 @@ async def create_webhook_endpoint(
     )
 
 
-@ecosystem_router.get("/admin/role-simulator", response_model=StandardResponseEnvelope[dict[str, Any]])
+@ecosystem_router.get(
+    "/admin/role-simulator", response_model=StandardResponseEnvelope[dict[str, Any]]
+)
 async def simulate_role_permissions_endpoint(
-    _: Annotated[User, Depends(require_platform_permission(PlatformPermission.SECURITY_READ.value))],
+    _: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.SECURITY_READ.value))
+    ],
     role: str = Query(default="ORG_ADMIN"),
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     matched = None
@@ -397,18 +419,24 @@ async def simulate_role_permissions_endpoint(
     )
 
 
-@ecosystem_router.get("/compliance/retention", response_model=StandardResponseEnvelope[list[dict[str, Any]]])
+@ecosystem_router.get(
+    "/compliance/retention", response_model=StandardResponseEnvelope[list[dict[str, Any]]]
+)
 async def list_retention_policies_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(DataRetentionPolicy)
-            .where(DataRetentionPolicy.organization_id == ctx.organization.id)
-            .order_by(desc(DataRetentionPolicy.created_at))
+        (
+            await db.execute(
+                select(DataRetentionPolicy)
+                .where(DataRetentionPolicy.organization_id == ctx.organization.id)
+                .order_by(desc(DataRetentionPolicy.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {
@@ -453,18 +481,24 @@ async def create_retention_policy_endpoint(
     )
 
 
-@ecosystem_router.get("/compliance/exports", response_model=StandardResponseEnvelope[list[dict[str, Any]]])
+@ecosystem_router.get(
+    "/compliance/exports", response_model=StandardResponseEnvelope[list[dict[str, Any]]]
+)
 async def list_compliance_exports_endpoint(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(ComplianceExportJob)
-            .where(ComplianceExportJob.organization_id == ctx.organization.id)
-            .order_by(desc(ComplianceExportJob.created_at))
+        (
+            await db.execute(
+                select(ComplianceExportJob)
+                .where(ComplianceExportJob.organization_id == ctx.organization.id)
+                .order_by(desc(ComplianceExportJob.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         data=[
             {

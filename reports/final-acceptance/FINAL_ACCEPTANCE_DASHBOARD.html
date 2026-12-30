@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SocionAI (DAMCO) — Final Enterprise Acceptance Dashboard</title>
+  <title>SocionAI — Final Enterprise Acceptance Dashboard</title>
   <style>
     :root {
       --brand-primary: #E32200;
@@ -85,7 +85,7 @@
 <body>
   <header>
     <div>
-      <h1>SocionAI (DAMCO) — Final Enterprise Acceptance Dashboard</h1>
+      <h1>SocionAI — Final Enterprise Acceptance Dashboard</h1>
       <div style="font-size:0.9rem;opacity:0.85;">Commit: <code>d734a57</code> · Audit Date: 2026-12-16 · Python 3.15.2 · Node 26.13.1 · Next.js 16.4.6</div>
     </div>
     <div class="verdict">VERDICT: NOT READY (STAGING / PROD) · DEV VERIFIED</div>
@@ -123,7 +123,7 @@
           <tbody>
             <tr><td>Backend Unit &amp; Integration</td><td><code>pytest apps/backend/tests --ignore=apps/backend/tests/e2e</code></td><td><span class="badge b-pass">PASSED (881)</span></td><td>19 modules, RLS, auth, billing, integrations</td></tr>
             <tr><td>Security &amp; RLS Subset</td><td><code>pytest test_tenant_isolation.py test_security_stabilization.py test_database_role_safety.py</code></td><td><span class="badge b-pass">PASSED (70)</span></td><td>Cross-tenant isolation, Argon2id, AES-GCM, DB role safety</td></tr>
-            <tr><td>JS/TS Unit Tests</td><td><code>pnpm test</code></td><td><span class="badge b-pass">PASSED (246)</span></td><td>@damco/ui (44), mobile (45), web-admin (35), web-customer (122)</td></tr>
+            <tr><td>JS/TS Unit Tests</td><td><code>pnpm test</code></td><td><span class="badge b-pass">PASSED (246)</span></td><td>@socion_ai/ui (44), mobile (45), web-admin (35), web-customer (122)</td></tr>
             <tr><td>Operational Scripts</td><td><code>pytest scripts/testing/tests</code> &amp; <code>Test-EnterpriseOperations.ps1</code></td><td><span class="badge b-pass">PASSED (279)</span></td><td>176 Python + 103 PowerShell cases</td></tr>
             <tr><td>Production Builds</td><td><code>pnpm build</code></td><td><span class="badge b-pass">PASSED (3/3)</span></td><td>web-admin, web-customer, mobile Android Hermes bundle</td></tr>
             <tr><td>Lint, Types &amp; Spell</td><td><code>ruff check</code>, <code>pnpm lint</code>, <code>pnpm type-check</code>, <code>pnpm cspell</code></td><td><span class="badge b-pass">PASSED</span></td><td>0 errors across 1,029 spell-checked files</td></tr>

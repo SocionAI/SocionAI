@@ -12,11 +12,11 @@
 | Check | Exact Command | Result | Details |
 |---|---|---|---|
 | **Backend Linter** | `.local\tools\uv-0.13.10\bin\uv.exe run --project apps/backend ruff check apps/backend` | **PASSED** | `All checks passed!` (0 errors) |
-| **JS/TS Lint** | `pnpm lint` (with local Node/pnpm on `PATH`) | **PASSED** | `5 successful, 5 total` (`@damco/ts-types`, `@damco/ui`, `mobile`, `web-admin`, `web-customer`) |
+| **JS/TS Lint** | `pnpm lint` (with local Node/pnpm on `PATH`) | **PASSED** | `5 successful, 5 total` (`@socion_ai/ts-types`, `@socion_ai/ui`, `mobile`, `web-admin`, `web-customer`) |
 | **JS/TS Type-Check** | `pnpm type-check` (with local Node/pnpm on `PATH`) | **PASSED** | `5 successful, 5 total` |
 | **Spell Check** | `.local\tools\pnpm-12.25.1\native\pnpm.exe cspell` | **PASSED** | `Files checked: 1029, Issues found: 0 in 0 files.` |
 | **Production Builds** | `pnpm build` (with local Node/pnpm on `PATH`) | **PASSED** | `3 successful, 3 total` (`web-admin`, `web-customer` Next.js 16.4.6; `mobile` Android Hermes bundle `2.6MB`) |
-| **JS/TS Unit Tests** | `pnpm test` (`turbo run test`) | **PASSED** | **246/246 passed** (`@damco/ui`: 44/9 files, `mobile`: 45/7 files, `web-admin`: 35/12 files, `web-customer`: 122/27 files, `@damco/ts-types`: ok) |
+| **JS/TS Unit Tests** | `pnpm test` (`turbo run test`) | **PASSED** | **246/246 passed** (`@socion_ai/ui`: 44/9 files, `mobile`: 45/7 files, `web-admin`: 35/12 files, `web-customer`: 122/27 files, `@socion_ai/ts-types`: ok) |
 | **Backend Unit & Integration** | `.local\venv-latest\Scripts\python.exe -m pytest apps/backend/tests -q --tb=short --ignore=apps/backend/tests/e2e` | **PASSED** | **881/881 passed** (`[100%]`, exit code 0, 1m21s) |
 | **Security & RLS Subset** | `.local\venv-latest\Scripts\python.exe -m pytest apps/backend/tests/test_tenant_isolation.py apps/backend/tests/test_security_stabilization.py apps/backend/tests/test_database_role_safety.py -v --tb=short` | **PASSED** | **70/70 passed** in 3.50s |
 | **Ops Script Pytest** | `.local\venv-latest\Scripts\python.exe -m pytest scripts/testing/tests -q --tb=short` | **PASSED** | **176 passed, 84 subtests passed** in 165.34s |

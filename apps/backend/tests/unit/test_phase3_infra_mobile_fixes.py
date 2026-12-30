@@ -8,9 +8,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_p1_005_and_006_prod_compose_has_partner_pgbouncer_and_limits() -> None:
-    prod_compose = (
-        REPO_ROOT / "infrastructure" / "docker" / "docker-compose.prod.yml"
-    ).read_text(encoding="utf-8")
+    prod_compose = (REPO_ROOT / "infrastructure" / "docker" / "docker-compose.prod.yml").read_text(
+        encoding="utf-8"
+    )
     assert "socionai_prod_partner_portal" in prod_compose
     assert "pgbouncer:" in prod_compose
     assert "POOL_MODE: transaction" in prod_compose

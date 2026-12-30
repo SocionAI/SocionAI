@@ -89,4 +89,6 @@ class TenantBrandOverride(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     palette_tokens: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     typography_tokens: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    navigation_overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    navigation_overrides: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict
+    )

@@ -110,6 +110,7 @@ export function AuthGate({
   const [mode, setMode] = useState<AuthGateMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [bootstrapToken, setBootstrapToken] = useState("");
   const [fullName, setFullName] = useState("");
   const [orgName, setOrgName] = useState(defaultOrgName);
   const [orgType, setOrgType] = useState<"STANDARD" | "AGENCY" | "ENTERPRISE">(
@@ -212,7 +213,9 @@ export function AuthGate({
       const res = await requestFn<AuthGateSessionPayload>(endpoint, {
         method: "POST",
         body: payload,
+        ...(mode === "bootstrap" ? { headers: { "X-Bootstrap-Token": bootstrapToken } } : {}),
       });
+      setBootstrapToken("");
 
       if (validateSession) {
         const validationError = validateSession(res.data);
@@ -285,6 +288,7 @@ export function AuthGate({
                 data-testid={`${testIdPrefix}-tab-${m}`}
                 onClick={() => {
                   setMode(m);
+                  setBootstrapToken("");
                   setResetRequested(false);
                   setErrorMsg(null);
                   setSuccessMsg(null);
@@ -331,6 +335,25 @@ export function AuthGate({
           ) : null}
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            {mode === "bootstrap" && (
+              <div>
+                <label
+                  htmlFor={`${formId}-bootstrap-token`}
+                  className="mb-1 block text-xs font-bold tracking-wider uppercase"
+                >
+                  Bootstrap token
+                </label>
+                <input
+                  id={`${formId}-bootstrap-token`}
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={bootstrapToken}
+                  onChange={(e) => setBootstrapToken(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+            )}
             {(mode === "register" || mode === "bootstrap") && (
               <>
                 <div>

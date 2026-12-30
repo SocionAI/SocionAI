@@ -554,7 +554,9 @@ async def _execute_viral_video_run(
                             organization_id=org_id,
                             schedule_id=run.id,
                             target_id=uuid.uuid5(run.id, platform),
-                            business_id=dto.business_id or getattr(eligible, "business_id", None) or org_id,
+                            business_id=dto.business_id
+                            or getattr(eligible, "business_id", None)
+                            or org_id,
                             location_id=eligible.location_id,
                             provider_key=platform,
                             external_account_ref_id=eligible.external_account_ref_id,

@@ -179,6 +179,18 @@ const PROVIDER_TO_TAB: Record<string, CustomerTab> = {
   google_search_console: "seo",
 };
 
+const CHANNEL_WORKSPACE_TABS: ReadonlySet<CustomerTab> = new Set([
+  "gbp",
+  "meta",
+  "linkedin",
+  "x",
+  "youtube",
+  "pinterest",
+  "whatsapp",
+  "google_ads",
+  "google_analytics",
+]);
+
 export function CustomerPortalShell({
   initialTab = "dashboard",
 }: {
@@ -519,6 +531,15 @@ export function CustomerPortalShell({
         <ErrorState title="Workspace access unavailable" message="Your current workspace permissions do not include this page." />
       ) : (
         <>
+        {isViewer && CHANNEL_WORKSPACE_TABS.has(activeTab) && (
+          <div
+            role="status"
+            data-testid="channel-viewer-notice"
+            className="mb-4 rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            Read-only Viewer access: you can review channel status and metrics, while connect, sync, and publishing actions require higher workspace permissions.
+          </div>
+        )}
         {activeTab === "dashboard" && <CustomerDashboardPanel onNavigate={navigateTab} />}
         {activeTab === "integrations" && (
           <ConnectedAccountsHubPanel

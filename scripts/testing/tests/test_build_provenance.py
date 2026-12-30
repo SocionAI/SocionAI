@@ -248,6 +248,33 @@ class PortalBuildEvidenceTests(unittest.TestCase):
         ):
             self.verify()
 
+    def test_optional_portal_settings_must_be_unset_in_default_profile(self) -> None:
+        variables = (
+            "API_INTERNAL_URL",
+            "NEXT_PUBLIC_CUSTOMER_PORTAL_URL",
+            "NEXT_PUBLIC_PARTNER_PORTAL_URL",
+            "NEXT_PUBLIC_SITE_URL",
+            "NEXT_PUBLIC_SUPPORT_EMAIL",
+            "NEXT_PUBLIC_FACEBOOK_URL",
+            "NEXT_PUBLIC_INSTAGRAM_URL",
+            "NEXT_PUBLIC_LINKEDIN_URL",
+            "NEXT_PUBLIC_X_URL",
+            "NEXT_PUBLIC_YOUTUBE_URL",
+        )
+        (self.root / "apps/admin-portal/src/page.tsx").write_text(
+            "\n".join(f"process.env.{name}" for name in variables), encoding="utf-8"
+        )
+        self.write()
+        self.verify()
+        for name in variables:
+            with self.subTest(name=name):
+                self.build_environment[name] = "unexpected"
+                self.write()
+                with self.assertRaisesRegex(ValueError, "environment differs"):
+                    self.verify()
+                self.verify({name: "unexpected"})
+                del self.build_environment[name]
+
     def test_different_or_unknown_consumed_build_environment_requires_profile(
         self,
     ) -> None:

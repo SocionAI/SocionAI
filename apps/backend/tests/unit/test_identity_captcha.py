@@ -28,17 +28,13 @@ def test_captcha_enforced_rejects_missing_and_invalid_tokens(
     assert missing_exc.value.status_code == 400
 
     # Raw unverified challenge token (text != "VERIFIED") must be rejected
-    _, raw_challenge_token = sign_captcha_token(
-        settings.JWT_SECRET_KEY, "ABC123", ttl_seconds=300
-    )
+    _, raw_challenge_token = sign_captcha_token(settings.JWT_SECRET_KEY, "ABC123", ttl_seconds=300)
     with pytest.raises(BasePlatformException) as raw_exc:
         iam_sec.require_verified_captcha_token(raw_challenge_token)
     assert raw_exc.value.code == "CAPTCHA_INVALID"
 
     # Expired verified token must be rejected
-    _, expired_token = sign_captcha_token(
-        settings.JWT_SECRET_KEY, "VERIFIED", ttl_seconds=-10
-    )
+    _, expired_token = sign_captcha_token(settings.JWT_SECRET_KEY, "VERIFIED", ttl_seconds=-10)
     with pytest.raises(BasePlatformException) as exp_exc:
         iam_sec.require_verified_captcha_token(expired_token)
     assert exp_exc.value.code == "CAPTCHA_INVALID"
@@ -49,7 +45,5 @@ def test_captcha_enforced_rejects_missing_and_invalid_tokens(
     assert tampered_exc.value.code == "CAPTCHA_INVALID"
 
     # Valid VERIFIED token succeeds
-    _, verified_token = sign_captcha_token(
-        settings.JWT_SECRET_KEY, "VERIFIED", ttl_seconds=300
-    )
+    _, verified_token = sign_captcha_token(settings.JWT_SECRET_KEY, "VERIFIED", ttl_seconds=300)
     iam_sec.require_verified_captcha_token(verified_token)

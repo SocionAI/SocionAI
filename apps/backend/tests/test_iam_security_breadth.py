@@ -252,6 +252,7 @@ def test_apple_signin_sandbox_and_role_simulator(client: TestClient) -> None:
 
     admin = create_mock_user(email="admin@example.com")
     admin.is_platform_admin = True
+    admin.platform_role = "SUPER_ADMIN"
     admin_token = create_access_token(admin.id, extra_claims={"tv": admin.token_version})
     mock_db.execute.side_effect = [create_mock_result(scalar=admin)]
     with _override_db(mock_db):

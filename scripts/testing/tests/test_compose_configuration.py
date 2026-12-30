@@ -169,6 +169,9 @@ class ComposeConfigurationTests(unittest.TestCase):
             "SMTP_USERNAME": "synthetic-mail-user",
             "SMTP_PASSWORD": "synthetic-mail-password",
             "EMAIL_USE_TLS": "true" if remote else "false",
+            "S3_ENDPOINT_URL": f"https://storage-{environment}.example.test",
+            "S3_ACCESS_KEY": f"synthetic-{environment}-storage-user",
+            "S3_SECRET_KEY": f"synthetic-{environment}-storage-password",
             "NEXT_PUBLIC_API_URL": "https://api-fixture.example.test",
             # Overlay builds must set their own environment even if this disagrees.
             "NEXT_PUBLIC_APP_ENV": "DEV",

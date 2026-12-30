@@ -38,7 +38,12 @@ from app.modules.approvals.models import (
     ApprovalTargetType,
 )
 from app.modules.business.models import Business, BusinessLocation
-from app.modules.business.services import authorize_business_access
+from app.modules.business.services import (
+    authorize_business_access,
+    literal_search_pattern,
+    search_business_scope,
+    search_scope_filter,
+)
 from app.modules.campaigns.catalog import CHANNEL_CAPABILITY_REGISTRY, OBJECTIVE_CATALOG
 from app.modules.campaigns.models import (
     Campaign,
@@ -2113,21 +2118,18 @@ async def create_automation_task(
 
 
 async def search_campaigns_summary(
-    db: AsyncSession,
-    *,
-    organization_id: uuid.UUID,
-    q: str,
-    limit: int = 5,
+    db: AsyncSession, *, ctx: TenantContext, q: str, limit: int = 5
 ) -> list[dict[str, str]]:
-    """Tenant-scoped campaign search returning lightweight global-search result rows."""
-    pattern = f"%{q.strip()}%"
+    """Return campaigns visible to the current actor."""
+    scope = await search_business_scope(db, ctx, Permission.CAMPAIGNS_VIEW.value)
     rows = (
         await db.execute(
             select(Campaign.id, Campaign.name, Campaign.status)
             .where(
-                Campaign.organization_id == organization_id,
-                Campaign.deleted_at.is_(None),
-                Campaign.name.ilike(pattern),
+                Campaign.organization_id == ctx.organization.id,
+                Campaign.is_deleted.is_(False),
+                search_scope_filter(scope, Campaign.business_id, Campaign.location_id),
+                Campaign.name.ilike(literal_search_pattern(q), escape="\\"),
             )
             .limit(limit)
         )

@@ -126,7 +126,9 @@ async def update_phone_ai_config(
     phone.ai_mode = dto.ai_mode
     phone.ai_knowledge_base_id = dto.ai_knowledge_base_id
     phone.ai_confidence_threshold = dto.ai_confidence_threshold
-    phone.ai_handoff_keywords_json = [k.strip().lower() for k in dto.ai_handoff_keywords if k.strip()]
+    phone.ai_handoff_keywords_json = [
+        k.strip().lower() for k in dto.ai_handoff_keywords if k.strip()
+    ]
     await db.commit()
     await db.refresh(phone)
     return WhatsAppPhoneAiConfigDTO(
@@ -558,7 +560,10 @@ async def get_lead_radar_candidates(
             .where(
                 WhatsAppConversation.organization_id == org_id,
                 WhatsAppConversation.status.in_(
-                    [WhatsAppConversationStatus.OPEN.value, WhatsAppConversationStatus.PENDING.value]
+                    [
+                        WhatsAppConversationStatus.OPEN.value,
+                        WhatsAppConversationStatus.PENDING.value,
+                    ]
                 ),
                 WhatsAppContact.opt_in_status != WhatsAppOptInStatus.OPTED_OUT.value,
                 WhatsAppConversation.updated_at <= cutoff,

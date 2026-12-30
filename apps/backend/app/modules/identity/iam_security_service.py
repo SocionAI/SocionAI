@@ -81,7 +81,9 @@ def generate_totp_secret() -> str:
     return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
 
 
-def totp_code_for_time(secret: str, for_time: int | None = None, step: int = 30, digits: int = 6) -> str:
+def totp_code_for_time(
+    secret: str, for_time: int | None = None, step: int = 30, digits: int = 6
+) -> str:
     """Computes RFC 6238 TOTP code using HMAC-SHA1."""
     padded = secret.upper() + "=" * ((8 - len(secret) % 8) % 8)
     key = base64.b32decode(padded, casefold=True)
@@ -306,9 +308,7 @@ def validate_password_against_policy(password: str, policy: PasswordPolicyDTO) -
         )
 
 
-async def record_password_history(
-    db: AsyncSession, user_id: uuid.UUID, password_hash: str
-) -> None:
+async def record_password_history(db: AsyncSession, user_id: uuid.UUID, password_hash: str) -> None:
     db.add(
         PasswordHistory(
             user_id=user_id,
@@ -546,7 +546,11 @@ async def authenticate_apple_identity(
                 status_code=401,
             )
         email = parts[1].strip().lower()
-        subject = parts[2].strip() if len(parts) > 2 and parts[2].strip() else f"apple-{_hash_code(email)[:16]}"
+        subject = (
+            parts[2].strip()
+            if len(parts) > 2 and parts[2].strip()
+            else f"apple-{_hash_code(email)[:16]}"
+        )
     else:
         try:
             claims = _decode_jwt_unverified_payload(dto.id_token)
@@ -574,9 +578,7 @@ async def authenticate_apple_identity(
     user: User | None = None
     if ext:
         user = (
-            await db.execute(
-                select(User).where(User.id == ext.user_id, User.is_deleted.is_(False))
-            )
+            await db.execute(select(User).where(User.id == ext.user_id, User.is_deleted.is_(False)))
         ).scalar_one_or_none()
 
     if not user and email:

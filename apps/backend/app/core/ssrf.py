@@ -91,7 +91,10 @@ def _is_non_standard_numeric_ipv4(hostname: str) -> bool:
         if p
     ):
         return True
-    if any(p.startswith(("0x", "0X")) or (p.isdigit() and len(p) > 1 and p.startswith("0")) for p in parts):
+    if any(
+        p.startswith(("0x", "0X")) or (p.isdigit() and len(p) > 1 and p.startswith("0"))
+        for p in parts
+    ):
         if all(p.isdigit() or p.startswith(("0x", "0X")) for p in parts if p):
             return True
     return False
@@ -106,10 +109,14 @@ def normalize_and_validate_host(
     del require_https
     hostname = raw_hostname.strip().lower().rstrip(".")
     if not hostname or any(c.isspace() for c in hostname):
-        raise SSRFBlockedException(f"https://{raw_hostname}", "URL hostname is missing or malformed.")
+        raise SSRFBlockedException(
+            f"https://{raw_hostname}", "URL hostname is missing or malformed."
+        )
 
     if hostname in _BLOCKED_HOSTNAMES or hostname.endswith((".internal", ".local", ".localhost")):
-        raise SSRFBlockedException(f"https://{hostname}", f"Forbidden internal hostname '{hostname}'.")
+        raise SSRFBlockedException(
+            f"https://{hostname}", f"Forbidden internal hostname '{hostname}'."
+        )
 
     # Reject IPv6 brackets if passed raw
     stripped = hostname[1:-1] if hostname.startswith("[") and hostname.endswith("]") else hostname
@@ -126,15 +133,21 @@ def normalize_and_validate_host(
         return stripped, literal_ip
 
     if _is_non_standard_numeric_ipv4(hostname):
-        raise SSRFBlockedException(f"https://{hostname}", "Non-standard numeric IPv4 notation is prohibited.")
+        raise SSRFBlockedException(
+            f"https://{hostname}", "Non-standard numeric IPv4 notation is prohibited."
+        )
 
     try:
         ascii_host = hostname.encode("idna").decode("ascii")
     except UnicodeError as exc:
         raise SSRFBlockedException(f"https://{hostname}", "Malformed IDNA hostname.") from exc
 
-    if ascii_host in _BLOCKED_HOSTNAMES or ascii_host.endswith((".internal", ".local", ".localhost")):
-        raise SSRFBlockedException(f"https://{ascii_host}", f"Forbidden internal hostname '{ascii_host}'.")
+    if ascii_host in _BLOCKED_HOSTNAMES or ascii_host.endswith(
+        (".internal", ".local", ".localhost")
+    ):
+        raise SSRFBlockedException(
+            f"https://{ascii_host}", f"Forbidden internal hostname '{ascii_host}'."
+        )
 
     return ascii_host, None
 

@@ -220,8 +220,7 @@ $before=$null
 $imageIds=@{}
 try {
     $before=Get-SourceContext 'before'
-    if ($VerifyPortals) {
-        $sampleHostFixture=Get-SandboxSampleHosts
+    $sampleHostFixture=Get-SandboxSampleHosts
         $validateSampleHostsCode=@'
 import ipaddress
 import json
@@ -242,6 +241,7 @@ for value in hosts.values():
 '@
         Invoke-LoggedCommand $PythonExecutable @('-c',$validateSampleHostsCode,(ConvertTo-Json -InputObject $sampleHostFixture -Compress)) 'verify-sample-host-fixture' | Out-Null
         foreach ($entry in $sampleHostFixture.GetEnumerator()) { $sampleHostOptions+=@('--add-host',"$($entry.Key):$($entry.Value)") }
+    if ($VerifyPortals) {
         if (Test-Path -LiteralPath (Join-Path $repoRoot ".local\run\ui-$runId")) { throw 'Portal invocation records already exist; no process will be adopted.' }
         Invoke-LoggedCommand $PythonExecutable @((Join-Path $PSScriptRoot 'build_provenance.py'),'--verify','--fingerprint',$before.workspace_fingerprint) 'verify-portal-build-evidence' | Out-Null
         $portalAdminPort=Get-FreePortalPort
@@ -303,7 +303,8 @@ print(digest.hexdigest())
     Wait-Protocol $dbName @('pg_isready','-U','audit','-d',$database) 'accepting connections'
     Wait-Protocol $redisName @('redis-cli','--no-auth-warning','ping') 'PONG'
     # Only this fixed-destination TCP gateway has a normal bridge interface.
-    # Its single-file mount contains no application configuration or credentials.
+    # Pass only the fixed gateway code and resource names to avoid host bind-mount
+    # failures on Docker Desktop. No credentials are included in this command.
     $targets=@{ '5432'=@($dbName,5432); '6379'=@($redisName,6379); '9000'=@($storageName,9000); '1025'=@($mailName,1025); '8025'=@($mailName,8025); '8000'=@($apiName,8000) }
     $gatewayCode=@'
 import json
@@ -373,11 +374,11 @@ finally:
         listener.close()
 '@
     $gatewayCode=$gatewayCode.Replace('__TARGETS_JSON__',($targets | ConvertTo-Json -Depth 4 -Compress))
-    $gatewayFile=Join-Path $secretDirectory 'gateway.py'
-    [IO.File]::WriteAllText($gatewayFile,$gatewayCode,$utf8)
-    $gatewayOptions=@('--no-healthcheck','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--sysctl','net.ipv4.ip_forward=0','--mount',"type=bind,source=$gatewayFile,target=/gateway.py,readonly")
+    $gatewayEncoded=[Convert]::ToBase64String($utf8.GetBytes($gatewayCode))
+    $gatewayCommand="exec(__import__('base64').b64decode('$gatewayEncoded'))"
+    $gatewayOptions=@('--no-healthcheck','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--sysctl','net.ipv4.ip_forward=0')
     foreach ($port in @(5432,6379,9000,1025,8025,8000)) { $gatewayOptions+=@('--publish',"127.0.0.1::${port}") }
-    Start-OwnedContainer $gatewayName $imageIds[$BackendImage] $gatewayOptions @('python','-B','-u','/gateway.py') -Network $gatewayNetworkName
+    Start-OwnedContainer $gatewayName $imageIds[$BackendImage] $gatewayOptions @('python','-B','-u','-c',$gatewayCommand) -Network $gatewayNetworkName
     Invoke-LoggedCommand docker @('network','connect',$networkName,$gatewayName) 'attach-gateway-to-isolated-network' | Out-Null
     $dbPort=Get-PublishedPort $gatewayName 5432
     $redisPort=Get-PublishedPort $gatewayName 6379
@@ -385,8 +386,11 @@ finally:
     $mailPort=Get-PublishedPort $gatewayName 8025
     $smtpPort=Get-PublishedPort $gatewayName 1025
     $apiPort=Get-PublishedPort $gatewayName 8000
+    $bootstrapToken=New-PrivateSecret
+    $secretValues.Add($bootstrapToken)
     $runtime=@{
         ENVIRONMENT='development'; DEBUG='false'; ENABLE_SANDBOX_MODE='true'; RELEASE_CHANNEL='dev'
+        RATE_LIMIT_ENABLED='false'; BOOTSTRAP_ADMIN_TOKEN=$bootstrapToken
         POSTGRES_USER='audit_app'; POSTGRES_PASSWORD=$applicationPassword; POSTGRES_DB=$database; POSTGRES_HOST=$dbName
         DATABASE_URL="postgresql+asyncpg://audit_app:${applicationPassword}@${dbName}:5432/$database"
         DATABASE_URL_SYNC="postgresql://audit_app:${applicationPassword}@${dbName}:5432/$database"
@@ -404,6 +408,22 @@ finally:
         $runtime['CORS_ORIGINS']=ConvertTo-Json -InputObject @("http://localhost:$portalAdminPort","http://localhost:$portalCustomerPort","http://127.0.0.1:$portalAdminPort","http://127.0.0.1:$portalCustomerPort") -Compress
         $runtime['NEXT_PUBLIC_ADMIN_URL']="http://localhost:$portalAdminPort"
         $runtime['NEXT_PUBLIC_CUSTOMER_URL']="http://localhost:$portalCustomerPort"
+        $runtime['OAUTH_ALLOWED_REDIRECT_URIS']=ConvertTo-Json -InputObject @(
+            'http://localhost:3000/integrations/callback',
+            'http://localhost:3001/integrations/callback',
+            'http://localhost:8000/api/v1/integrations/oauth/callback',
+            'http://127.0.0.1:3000/integrations/callback',
+            'http://127.0.0.1:3001/integrations/callback',
+            'http://127.0.0.1:8000/api/v1/integrations/oauth/callback',
+            "http://localhost:$portalCustomerPort/integrations/callback"
+        ) -Compress
+    }
+    if ($runtime.ENVIRONMENT -ne 'development' -or $runtime.RELEASE_CHANNEL -ne 'dev' -or
+        $runtime.ENABLE_SANDBOX_MODE -ne 'true' -or $runtime.RATE_LIMIT_ENABLED -ne 'false') {
+        throw 'The isolated backend verifier requires DEV sandbox configuration and test-only throttling settings.'
+    }
+    foreach ($key in @('GEMINI_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','STABILITY_API_KEY','REPLICATE_API_TOKEN','STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET')) {
+        if ($runtime[$key]) { throw "Live provider credentials are not permitted in the isolated verifier: $key" }
     }
     $runtimeFile=Write-EnvironmentFile 'application' $runtime
     $workspaceOptions=@('--env-file',$runtimeFile,'--workdir','/app/apps/backend')

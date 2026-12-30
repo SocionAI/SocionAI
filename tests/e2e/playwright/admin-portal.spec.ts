@@ -35,7 +35,7 @@ test.describe("Admin Portal — Complete Platform Governance E2E", () => {
     await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 45_000 });
     await expect(page.getByTestId("environment-banner")).toBeVisible();
 
-    const logo = page.getByTestId("socion-brand-logo");
+    const logo = page.getByTestId("public-site-header").getByTestId("socion-brand-logo");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("data-logo-variant", "light-primary");
     await expect(logo).toContainText("SocionAI");

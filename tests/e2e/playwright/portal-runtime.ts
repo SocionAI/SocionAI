@@ -14,6 +14,13 @@ export type Portal = "admin" | "customer" | "partner";
 type Phase = "anonymous" | "authenticated";
 export type SeedAccount = { email: string; password: string };
 
+function requestIsEventStream(request: Request): boolean {
+  return (
+    request.method() === "GET" &&
+    new URL(request.url()).pathname === "/api/v1/realtime/events"
+  );
+}
+
 const compiledApi = new URL("http://localhost:8000");
 const defaults = {
   CUSTOMER_URL: "http://localhost:3000",
@@ -116,6 +123,13 @@ export async function settlePortalPage(page: Page): Promise<void> {
 }
 
 export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  await expect
+    .poll(async () => {
+      const box = await page.getByTestId("app-shell-actions").boundingBox();
+      return box ? box.x + box.width : Infinity;
+    })
+    .toBeLessThanOrEqual(viewportWidth + 1);
   const context = await page.getByTestId("app-shell-context").boundingBox();
   const actions = await page.getByTestId("app-shell-actions").boundingBox();
   const logo = await page
@@ -124,7 +138,6 @@ export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
     .boundingBox();
   if (!context || !actions || !logo)
     throw new Error("The mobile workspace header is incomplete.");
-  const viewportWidth = await page.evaluate(() => window.innerWidth);
   // Narrow viewports stack the context row above the actions row; wider ones keep both in one
   // row. Either layout is valid as long as the regions never overlap or leave the viewport.
   const stacked = actions.y >= context.y + context.height - 1;
@@ -138,10 +151,14 @@ export async function verifyMobileHeaderLayout(page: Page): Promise<void> {
   expect(logo.x + logo.width).toBeLessThanOrEqual(
     context.x + context.width + 1,
   );
-  const cmdTrigger = await page.getByTestId("app-shell-command-trigger").boundingBox();
+  const cmdTrigger = await page
+    .getByTestId("app-shell-command-trigger")
+    .boundingBox();
   if (cmdTrigger) {
     expect(cmdTrigger.x).toBeGreaterThanOrEqual(0);
-    expect(cmdTrigger.x + cmdTrigger.width).toBeLessThanOrEqual(viewportWidth + 1);
+    expect(cmdTrigger.x + cmdTrigger.width).toBeLessThanOrEqual(
+      viewportWidth + 1,
+    );
   }
   const switcher = page.getByTestId("customer-org-switcher");
   if (await switcher.count()) {
@@ -159,6 +176,7 @@ function runtimeMonitor(apiOrigins: Set<string>) {
   const errors: string[] = [];
   const activeRequests = new Set<Request>();
   const handledResponses = new WeakSet<Request>();
+  const openedStreams = new WeakSet<Request>();
   const expectedAnonymousConsoleErrors = new Map<string, number>();
   let phase: Phase = "anonymous";
 
@@ -242,6 +260,11 @@ function runtimeMonitor(apiOrigins: Set<string>) {
     });
     page.on("requestfailed", (request) => {
       const url = new URL(request.url());
+      if (
+        openedStreams.has(request) &&
+        request.failure()?.errorText === "net::ERR_ABORTED"
+      )
+        return;
       const reason =
         request.failure()?.errorText.match(/(?:net::)?ERR_[A-Z_]+/)?.[0] ??
         "unclassified";
@@ -251,6 +274,14 @@ function runtimeMonitor(apiOrigins: Set<string>) {
     });
     page.on("response", (response) => {
       const url = new URL(response.url());
+      if (
+        apiOrigins.has(url.origin) &&
+        requestIsEventStream(response.request()) &&
+        response.status() === 200 &&
+        response.headers()["content-type"]?.startsWith("text/event-stream")
+      ) {
+        openedStreams.add(response.request());
+      }
       if (url.pathname.startsWith("/api/v1/"))
         responseStatus(response.request(), response.status());
       else if (response.status() >= 400) {
@@ -278,6 +309,7 @@ export async function observeRealApi(
   context: BrowserContext,
   page: Page,
 ): Promise<PortalRuntime> {
+  let sessionAccessToken: string | undefined;
   const target = localOrigin("API_URL");
   const frontOrigins = [
     localOrigin("ADMIN_URL"),
@@ -346,6 +378,20 @@ export async function observeRealApi(
       await route.abort("blockedbyclient");
       return;
     }
+    // Streaming responses must remain connected to the browser. route.fetch buffers the body.
+    if (requestIsEventStream(request)) {
+      const headers = await request.allHeaders();
+      delete headers.host;
+      // The isolated API has a different origin from the compiled browser API.
+      // Forward the actual session token issued by the real login/refresh response.
+      if (sessionAccessToken)
+        headers.authorization = `Bearer ${sessionAccessToken}`;
+      await route.continue({
+        url: `${target.origin}${source.pathname}${source.search}`,
+        headers,
+      });
+      return;
+    }
     monitor.activeRequests.add(request);
     try {
       const headers = await request.allHeaders();
@@ -365,6 +411,28 @@ export async function observeRealApi(
         timeout: 20_000,
       });
       try {
+        if (response.ok() && request.method() === "POST") {
+          if (
+            [
+              "/api/v1/auth/login",
+              "/api/v1/auth/refresh",
+              "/api/v1/auth/register",
+            ].includes(source.pathname)
+          ) {
+            const body: unknown = await response.json();
+            if (
+              typeof body === "object" &&
+              body !== null &&
+              "data" in body &&
+              typeof body.data === "object" &&
+              body.data !== null &&
+              "access_token" in body.data &&
+              typeof body.data.access_token === "string"
+            )
+              sessionAccessToken = body.data.access_token;
+          } else if (source.pathname === "/api/v1/auth/logout")
+            sessionAccessToken = undefined;
+        }
         monitor.responseStatus(request, response.status());
         // Preserve the real body, status, CORS and every Set-Cookie header.
         await route.fulfill({ response });
@@ -372,7 +440,9 @@ export async function observeRealApi(
         await response.dispose();
       }
     } catch (error) {
-      monitor.runtime.errors.push(`Real API transport failed: ${operation} (${transportFailureCategory(error)})`);
+      monitor.runtime.errors.push(
+        `Real API transport failed: ${operation} (${transportFailureCategory(error)})`,
+      );
       await route.abort("failed").catch(() => undefined);
     } finally {
       monitor.activeRequests.delete(request);

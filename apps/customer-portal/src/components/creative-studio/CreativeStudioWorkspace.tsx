@@ -53,18 +53,18 @@ export function CreativeStudioWorkspace({
   const formatsQuery = useQuery({
     queryKey: ["creative-formats", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<PlatformFormatSpecDTO[]>("/api/v1/creative-studio/formats", authOpts)).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<PlatformFormatSpecDTO[]>("/api/v1/creative-studio/formats", { ...authOpts, signal })).data,
   });
 
   const capableModelsQuery = useQuery({
     queryKey: ["creative-capable-models", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<CapableAiModelDTO[]>(
           "/api/v1/creative-studio/capabilities/models?capability=image_generation",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -72,11 +72,11 @@ export function CreativeStudioWorkspace({
   const guidelinesQuery = useQuery({
     queryKey: ["creative-guidelines", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<BrandGuidelineDTO[]>(
           "/api/v1/creative-studio/brand-guidelines",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -84,11 +84,11 @@ export function CreativeStudioWorkspace({
   const collectionsQuery = useQuery({
     queryKey: ["creative-collections", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<BrandAssetCollectionDTO[]>(
           "/api/v1/creative-studio/brand-collections",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -96,11 +96,11 @@ export function CreativeStudioWorkspace({
   const assetsQuery = useQuery({
     queryKey: ["creative-brand-assets", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<BrandAssetDTO[]>(
           "/api/v1/creative-studio/brand-assets?page_size=100",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -108,26 +108,26 @@ export function CreativeStudioWorkspace({
   const unusedAssetsQuery = useQuery({
     queryKey: ["creative-unused-assets", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<BrandAssetDTO[]>("/api/v1/creative-studio/brand-assets/unused", authOpts))
+    queryFn: async ({ signal }) =>
+      (await apiRequest<BrandAssetDTO[]>("/api/v1/creative-studio/brand-assets/unused", { ...authOpts, signal }))
         .data,
   });
 
   const templatesQuery = useQuery({
     queryKey: ["creative-templates", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<DesignTemplateDTO[]>("/api/v1/creative-studio/templates", authOpts)).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<DesignTemplateDTO[]>("/api/v1/creative-studio/templates", { ...authOpts, signal })).data,
   });
 
   const projectsQuery = useQuery({
     queryKey: ["creative-projects", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<CreativeProjectDTO[]>(
           "/api/v1/creative-studio/projects?page_size=50",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -135,11 +135,11 @@ export function CreativeStudioWorkspace({
   const documentsQuery = useQuery({
     queryKey: ["creative-documents", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<CreativeDocumentDTO[]>(
           "/api/v1/creative-studio/documents?page_size=50",
-          authOpts
+          { ...authOpts, signal }
         )
       ).data,
   });
@@ -147,30 +147,30 @@ export function CreativeStudioWorkspace({
   const exportsQuery = useQuery({
     queryKey: ["creative-exports", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<CreativeExportDTO[]>("/api/v1/creative-studio/exports", authOpts)).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<CreativeExportDTO[]>("/api/v1/creative-studio/exports", { ...authOpts, signal })).data,
   });
 
   const campaignsQuery = useQuery({
     queryKey: ["creative-campaigns-ref", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<CampaignSummary[]>("/api/v1/campaigns?page_size=50", authOpts)).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<CampaignSummary[]>("/api/v1/campaigns?page_size=50", { ...authOpts, signal })).data,
   });
 
   const analyticsQuery = useQuery({
     queryKey: ["creative-analytics", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<CreativeAnalyticsResponseDTO>("/api/v1/creative-studio/analytics", authOpts))
+    queryFn: async ({ signal }) =>
+      (await apiRequest<CreativeAnalyticsResponseDTO>("/api/v1/creative-studio/analytics", { ...authOpts, signal }))
         .data,
   });
 
   const usageQuery = useQuery({
     queryKey: ["creative-usage-dashboard", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<CreativeUsageDashboardDTO>("/api/v1/creative-studio/usage", authOpts)).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<CreativeUsageDashboardDTO>("/api/v1/creative-studio/usage", { ...authOpts, signal })).data,
   });
 
   const refreshStudio = async (): Promise<void> => {

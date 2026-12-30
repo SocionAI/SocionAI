@@ -165,6 +165,7 @@ async def test_ai_router_auth_rbac_and_admin_overview_endpoints(
 
     admin = create_mock_user(email="admin.ai@socionai.com", full_name="Platform Admin")
     admin.is_platform_admin = True
+    admin.platform_role = "SUPER_ADMIN"
     with fastapi_dependency_overrides(
         app, user=admin, org=org, role=MemberRole.OWNER.value, mock_db=db
     ):

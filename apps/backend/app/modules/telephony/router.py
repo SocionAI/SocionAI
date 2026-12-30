@@ -61,7 +61,9 @@ class PresenceUpdateDTO(BaseModel):
 class DIDRouteUpsertDTO(BaseModel):
     country_code: str = "+91"
     did_number: str = Field(min_length=4, max_length=40)
-    route_type: Literal["USER_GROUP", "IVR", "VOICEMAIL", "MISSED_CALL", "WEBHOOK", "AI_BOT"] = "USER_GROUP"
+    route_type: Literal["USER_GROUP", "IVR", "VOICEMAIL", "MISSED_CALL", "WEBHOOK", "AI_BOT"] = (
+        "USER_GROUP"
+    )
     target_ref: str | None = None
     sticky_mode: Literal["LOOSELY_BIND", "STRICTLY_BIND", "FULLY_BIND"] = "LOOSELY_BIND"
     ring_strategy: Literal["PARALLEL", "SEQUENCE", "ROUND_ROBIN"] = "ROUND_ROBIN"
@@ -157,13 +159,17 @@ async def list_call_logs(
     limit: int = Query(default=50, ge=1, le=200),
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(TelephonyCallLog)
-            .where(TelephonyCallLog.tenant_id == ctx.organization.id)
-            .order_by(desc(TelephonyCallLog.created_at))
-            .limit(limit)
+        (
+            await db.execute(
+                select(TelephonyCallLog)
+                .where(TelephonyCallLog.tenant_id == ctx.organization.id)
+                .order_by(desc(TelephonyCallLog.created_at))
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         success=True,
         data=[
@@ -213,13 +219,17 @@ async def get_live_status(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(AgentPresenceState)
-            .where(AgentPresenceState.tenant_id == ctx.organization.id)
-            .order_by(desc(AgentPresenceState.created_at))
-            .limit(50)
+        (
+            await db.execute(
+                select(AgentPresenceState)
+                .where(AgentPresenceState.tenant_id == ctx.organization.id)
+                .order_by(desc(AgentPresenceState.created_at))
+                .limit(50)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         success=True,
         data=[
@@ -243,10 +253,14 @@ async def list_did_routes(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[list[dict[str, Any]]]:
     rows = (
-        await db.execute(
-            select(DIDRouteConfig).where(DIDRouteConfig.tenant_id == ctx.organization.id)
+        (
+            await db.execute(
+                select(DIDRouteConfig).where(DIDRouteConfig.tenant_id == ctx.organization.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return StandardResponseEnvelope(
         success=True,
         data=[
@@ -267,7 +281,9 @@ async def list_did_routes(
 @router.post("/did-routes")
 async def create_did_route(
     payload: DIDRouteUpsertDTO,
-    ctx: Annotated[TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))],
+    ctx: Annotated[
+        TenantContext, Depends(require_permission(Permission.INTEGRATIONS_MANAGE.value))
+    ],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[dict[str, Any]]:
     row = DIDRouteConfig(
@@ -281,4 +297,6 @@ async def create_did_route(
     )
     db.add(row)
     await db.flush()
-    return StandardResponseEnvelope(success=True, data={"id": str(row.id), "did_number": row.did_number})
+    return StandardResponseEnvelope(
+        success=True, data={"id": str(row.id), "did_number": row.did_number}
+    )

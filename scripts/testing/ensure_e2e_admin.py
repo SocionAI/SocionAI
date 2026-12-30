@@ -44,6 +44,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
                 is_active=True,
                 is_verified=True,
                 is_platform_admin=True,
+                platform_role="SUPER_ADMIN",
             )
             db.add(user)
             await db.flush()
@@ -72,6 +73,7 @@ async def ensure_admin(email: str, password: str) -> dict[str, str]:
         user.is_active = True
         user.is_verified = True
         user.is_platform_admin = True
+        user.platform_role = "SUPER_ADMIN"
         user.password_hash = hash_password(password)
         mem = (
             await db.execute(

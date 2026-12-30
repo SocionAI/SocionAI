@@ -19,7 +19,12 @@ from app.core.authorization import Permission, PermissionDeniedException
 from app.core.entitlements import EntitlementDeniedException, check_entitlement
 from app.core.exceptions import ConflictException, ResourceNotFoundException, ValidationException
 from app.core.tenancy import TenantContext
-from app.modules.business.services import authorize_business_access
+from app.modules.business.services import (
+    authorize_business_access,
+    literal_search_pattern,
+    search_business_scope,
+    search_scope_filter,
+)
 from app.modules.crm.models import (
     DEFAULT_AI_CAPABILITIES,
     DEFAULT_LIFECYCLE_STAGES,
@@ -1600,21 +1605,18 @@ async def convert_lead(
 
 
 async def search_leads_summary(
-    db: AsyncSession,
-    *,
-    organization_id: uuid.UUID,
-    q: str,
-    limit: int = 5,
+    db: AsyncSession, *, ctx: TenantContext, q: str, limit: int = 5
 ) -> list[dict[str, str]]:
-    """Tenant-scoped CRM lead search returning lightweight global-search result rows."""
-    pattern = f"%{q.strip()}%"
+    """Return visible leads without exposing contact details in search."""
+    scope = await search_business_scope(db, ctx, Permission.CRM_VIEW.value)
     rows = (
         await db.execute(
-            select(CrmLead.id, CrmLead.full_name, CrmLead.email, CrmLead.status)
+            select(CrmLead.id, CrmLead.full_name, CrmLead.status)
             .where(
-                CrmLead.organization_id == organization_id,
-                CrmLead.deleted_at.is_(None),
-                CrmLead.full_name.ilike(pattern),
+                CrmLead.organization_id == ctx.organization.id,
+                CrmLead.is_deleted.is_(False),
+                search_scope_filter(scope, CrmLead.business_id, CrmLead.location_id),
+                CrmLead.full_name.ilike(literal_search_pattern(q), escape="\\"),
             )
             .limit(limit)
         )
@@ -1624,7 +1626,7 @@ async def search_leads_summary(
             "id": str(row.id),
             "type": "lead",
             "title": row.full_name,
-            "subtitle": row.email or f"Lead • {row.status}",
+            "subtitle": f"Lead • {row.status}",
             "target_tab": "crm",
         }
         for row in rows

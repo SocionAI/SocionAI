@@ -22,7 +22,8 @@ _RLS_TABLES = [
 
 
 def upgrade() -> None:
-    op.execute(text("""
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS platform_brand_configs (
             id UUID NOT NULL PRIMARY KEY,
             version INTEGER NOT NULL DEFAULT 1,
@@ -49,8 +50,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS tenant_brand_overrides (
             id UUID NOT NULL PRIMARY KEY,
             tenant_id UUID NOT NULL UNIQUE REFERENCES organizations(id) ON DELETE CASCADE,
@@ -69,8 +72,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS pluggable_service_registry (
             id UUID NOT NULL PRIMARY KEY,
             service_key VARCHAR(80) NOT NULL UNIQUE,
@@ -84,8 +89,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS cms_pages (
             id UUID NOT NULL PRIMARY KEY,
             slug VARCHAR(80) NOT NULL UNIQUE,
@@ -100,8 +107,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS cms_page_versions (
             id UUID NOT NULL PRIMARY KEY,
             page_id UUID NOT NULL REFERENCES cms_pages(id) ON DELETE CASCADE,
@@ -114,8 +123,10 @@ def upgrade() -> None:
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             CONSTRAINT uq_cms_page_version UNIQUE (page_id, version)
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS telephony_call_logs (
             id UUID NOT NULL PRIMARY KEY,
             tenant_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -141,8 +152,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS agent_presence_states (
             id UUID NOT NULL PRIMARY KEY,
             tenant_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -156,8 +169,10 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
-    op.execute(text("""
+    """)
+    )
+    op.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS did_route_configs (
             id UUID NOT NULL PRIMARY KEY,
             tenant_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -172,16 +187,19 @@ def upgrade() -> None:
             created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
             updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
         );
-    """))
+    """)
+    )
 
     for tbl in _RLS_TABLES:
         op.execute(text(f"ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY"))
         op.execute(text(f"ALTER TABLE {tbl} FORCE ROW LEVEL SECURITY"))
         op.execute(text(f"DROP POLICY IF EXISTS tenant_isolation_policy ON {tbl}"))
-        op.execute(text(f"""
+        op.execute(
+            text(f"""
             CREATE POLICY tenant_isolation_policy ON {tbl}
                 FOR ALL USING (tenant_id = current_setting('app.current_tenant_id', true)::uuid)
-        """))
+        """)
+        )
 
 
 def downgrade() -> None:

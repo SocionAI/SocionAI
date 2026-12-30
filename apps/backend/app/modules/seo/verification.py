@@ -24,7 +24,11 @@ def generate_verification_challenge(*, domain_name: str, method: str) -> tuple[s
     token = f"socionai-verify-{secrets.token_urlsafe(24)}"
     clean_domain = domain_name.strip().lower().rstrip(".")
     if method == "DNS_TXT":
-        return token, f"_socionai-verification.{clean_domain}", f"socionai-site-verification={token}"
+        return (
+            token,
+            f"_socionai-verification.{clean_domain}",
+            f"socionai-site-verification={token}",
+        )
     if method == "HTML_FILE":
         return (
             token,

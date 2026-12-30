@@ -247,7 +247,9 @@ class PinterestAdapter(IntegrationProviderAdapterPort):
         return DiscoveredExternalAccount(
             provider_account_id=f"pin_acct_{suffix}",
             account_name=username,
-            display_name="SocionAI Design Studio" if acct_type == "BUSINESS" else "SocionAI Creator",
+            display_name="SocionAI Design Studio"
+            if acct_type == "BUSINESS"
+            else "SocionAI Creator",
             account_type=acct_type,
             provider_user_id=f"pin_acct_{suffix}",
             profile_image_url=f"https://i.pinimg.com/280x280_RS/sandbox/{suffix}.jpg",

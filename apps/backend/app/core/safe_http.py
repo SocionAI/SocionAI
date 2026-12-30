@@ -44,7 +44,9 @@ def _validate_resolved_addrinfos(
     addr_infos: list[tuple[typing.Any, ...]],
 ) -> list[str]:
     if not addr_infos:
-        raise SSRFBlockedException(f"https://{hostname}", f"No DNS records returned for '{hostname}'.")
+        raise SSRFBlockedException(
+            f"https://{hostname}", f"No DNS records returned for '{hostname}'."
+        )
 
     validated_ips: list[str] = []
     seen: set[str] = set()
@@ -148,7 +150,9 @@ class SafeAsyncNetworkBackend(httpcore.AsyncNetworkBackend):
         timeout: float | None = None,
         socket_options: typing.Iterable[httpcore.SOCKET_OPTION] | None = None,
     ) -> httpcore.AsyncNetworkStream:
-        raise SSRFBlockedException("unix://", "Unix domain sockets are prohibited for outbound HTTP.")
+        raise SSRFBlockedException(
+            "unix://", "Unix domain sockets are prohibited for outbound HTTP."
+        )
 
     async def sleep(self, seconds: float) -> None:
         await self._inner.sleep(seconds)
@@ -174,9 +178,7 @@ class SafeSyncNetworkBackend(httpcore.NetworkBackend):
         local_address: str | None = None,
         socket_options: typing.Iterable[httpcore.SOCKET_OPTION] | None = None,
     ) -> httpcore.NetworkStream:
-        validated_ips = resolve_and_validate_ips_sync(
-            host, port, require_https=self._require_https
-        )
+        validated_ips = resolve_and_validate_ips_sync(host, port, require_https=self._require_https)
         last_exc: Exception | None = None
         for ip_addr in validated_ips:
             try:
@@ -200,7 +202,9 @@ class SafeSyncNetworkBackend(httpcore.NetworkBackend):
         timeout: float | None = None,
         socket_options: typing.Iterable[httpcore.SOCKET_OPTION] | None = None,
     ) -> httpcore.NetworkStream:
-        raise SSRFBlockedException("unix://", "Unix domain sockets are prohibited for outbound HTTP.")
+        raise SSRFBlockedException(
+            "unix://", "Unix domain sockets are prohibited for outbound HTTP."
+        )
 
     def sleep(self, seconds: float) -> None:
         self._inner.sleep(seconds)
@@ -257,7 +261,9 @@ class SafeAsyncTransport(httpx.AsyncBaseTransport):
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         if self._require_https and request.url.scheme.lower() != "https":
-            raise SSRFBlockedException(str(request.url), "HTTPS is required for this outbound request.")
+            raise SSRFBlockedException(
+                str(request.url), "HTTPS is required for this outbound request."
+            )
         if request.url.username or request.url.password:
             raise SSRFBlockedException(str(request.url), "Embedded URL credentials are prohibited.")
 
@@ -312,7 +318,9 @@ class SafeSyncTransport(httpx.BaseTransport):
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         if self._require_https and request.url.scheme.lower() != "https":
-            raise SSRFBlockedException(str(request.url), "HTTPS is required for this outbound request.")
+            raise SSRFBlockedException(
+                str(request.url), "HTTPS is required for this outbound request."
+            )
         if request.url.username or request.url.password:
             raise SSRFBlockedException(str(request.url), "Embedded URL credentials are prohibited.")
 
@@ -400,7 +408,9 @@ async def safe_request_with_redirects(
         scheme = parsed.scheme.lower()
         allowed = {"https"} if require_https else {"https", "http"}
         if scheme not in allowed or not parsed.hostname:
-            raise SSRFBlockedException(current, f"Unsupported or malformed redirect URL '{current}'.")
+            raise SSRFBlockedException(
+                current, f"Unsupported or malformed redirect URL '{current}'."
+            )
         normalize_and_validate_host(parsed.hostname, require_https=require_https)
 
         resp = await client.request(method, current, headers=headers, follow_redirects=False)

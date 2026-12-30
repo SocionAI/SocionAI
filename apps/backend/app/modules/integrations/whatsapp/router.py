@@ -659,9 +659,7 @@ async def list_contacts_endpoint(
     opt_in_status: str | None = Query(default=None),
     q: str | None = Query(default=None),
 ) -> StandardResponseEnvelope[list[WhatsAppContactResponseDTO]]:
-    items = await service.list_contacts(
-        db, tenant_context, opt_in_status=opt_in_status, q=q
-    )
+    items = await service.list_contacts(db, tenant_context, opt_in_status=opt_in_status, q=q)
     return StandardResponseEnvelope(
         data=[WhatsAppContactResponseDTO.model_validate(i) for i in items],
         meta={"total": len(items)},
@@ -915,9 +913,7 @@ async def resume_campaign_endpoint(
     tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[WhatsAppCampaignResponseDTO]:
-    camp = await service.resume_campaign(
-        db, campaign_id=campaign_id, tenant_context=tenant_context
-    )
+    camp = await service.resume_campaign(db, campaign_id=campaign_id, tenant_context=tenant_context)
     return StandardResponseEnvelope(data=WhatsAppCampaignResponseDTO.model_validate(camp))
 
 
@@ -931,9 +927,7 @@ async def cancel_campaign_endpoint(
     tenant_context: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[WhatsAppCampaignResponseDTO]:
-    camp = await service.cancel_campaign(
-        db, campaign_id=campaign_id, tenant_context=tenant_context
-    )
+    camp = await service.cancel_campaign(db, campaign_id=campaign_id, tenant_context=tenant_context)
     return StandardResponseEnvelope(data=WhatsAppCampaignResponseDTO.model_validate(camp))
 
 

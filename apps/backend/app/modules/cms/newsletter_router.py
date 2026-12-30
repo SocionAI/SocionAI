@@ -15,7 +15,10 @@ router = APIRouter(tags=["Public Newsletter"])
 Database = Annotated[AsyncSession, Depends(get_db_session)]
 
 
-@router.post("/public/newsletter/subscribe", response_model=StandardResponseEnvelope[NewsletterSubscribeResult])
+@router.post(
+    "/public/newsletter/subscribe",
+    response_model=StandardResponseEnvelope[NewsletterSubscribeResult],
+)
 async def subscribe_newsletter(
     payload: NewsletterSubscribeInput, db: Database
 ) -> StandardResponseEnvelope[NewsletterSubscribeResult]:

@@ -420,11 +420,7 @@ _TENANT_TABLES = [
 
 
 def upgrade() -> None:
-    existing = (
-        set()
-        if context.is_offline_mode()
-        else set(inspect(op.get_bind()).get_table_names())
-    )
+    existing = set() if context.is_offline_mode() else set(inspect(op.get_bind()).get_table_names())
     for name, ddl, idx_list in _GLOBAL_TABLES:
         if name not in existing:
             op.execute(text(ddl))

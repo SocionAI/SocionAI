@@ -1,5 +1,6 @@
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 import { expect, openCustomerAuthGate, test, sensitivePortalOptions } from "./fixtures";
+import { completePortalCaptcha } from "./portal-captcha";
 import {
   localOrigin,
   seedAccount,
@@ -147,6 +148,7 @@ for (const portal of ["admin", "customer"] as const) {
       .catch(() => null);
     try {
       await enterSeedCredentials(page, portal, account);
+      await completePortalCaptcha(page);
       await signIn.click();
     } catch {
       throw new Error(

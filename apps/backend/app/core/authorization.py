@@ -343,7 +343,6 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
         PlatformPermission.ENV_READ.value,
         PlatformPermission.MONITORING_READ.value,
         PlatformPermission.USERS_READ.value,
-        PlatformPermission.USERS_MANAGE.value,
         PlatformPermission.SECURITY_READ.value,
         PlatformPermission.SECURITY_MANAGE.value,
         PlatformPermission.INCIDENTS_READ.value,
@@ -367,8 +366,7 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
 
 def platform_role_has_permission(role: str | None, permission: str) -> bool:
     """Evaluates platform administration role permission matrix."""
-    effective_role = role or PlatformAdminRole.SUPER_ADMIN.value
-    return permission in PLATFORM_ROLE_PERMISSIONS.get(effective_role, set())
+    return permission in PLATFORM_ROLE_PERMISSIONS.get(role or "", set())
 
 
 # Scoped role permission mappings

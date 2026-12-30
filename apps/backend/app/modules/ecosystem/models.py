@@ -18,7 +18,9 @@ class PluginMarketplaceItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
-    category: Mapped[str] = mapped_column(String(64), default="INTEGRATION", index=True, nullable=False)
+    category: Mapped[str] = mapped_column(
+        String(64), default="INTEGRATION", index=True, nullable=False
+    )
     version: Mapped[str] = mapped_column(String(32), default="1.0.0", nullable=False)
     summary: Mapped[str] = mapped_column(String(400), nullable=False)
     manifest_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
@@ -139,7 +141,10 @@ class VisualWorkflowExecution(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
     workflow_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("visual_workflow_definitions.id", ondelete="CASCADE"), index=True, nullable=False
+        Uuid,
+        ForeignKey("visual_workflow_definitions.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
     )
     status: Mapped[str] = mapped_column(String(32), default="COMPLETED", nullable=False)
     input_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
@@ -158,7 +163,9 @@ class VoiceAiInteraction(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     caller_number_masked: Mapped[str] = mapped_column(String(32), nullable=False)
     recording_consent_granted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    consent_evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    consent_evidence_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
     transcript: Mapped[str] = mapped_column(Text, default="", nullable=False)
     sentiment: Mapped[str] = mapped_column(String(32), default="UNKNOWN", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="COMPLETED", nullable=False)
@@ -209,7 +216,10 @@ class EnterpriseCollaborationMessage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True, nullable=False)
     team_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("enterprise_collaboration_teams.id", ondelete="CASCADE"), index=True, nullable=False
+        Uuid,
+        ForeignKey("enterprise_collaboration_teams.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
     )
     sender_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True

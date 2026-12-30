@@ -701,7 +701,9 @@ async def meta_data_deletion_callback(
         )
 
     confirmation_code = f"del_{hashlib.sha256(f'{user_id}:{secrets.token_hex(6)}'.encode('utf-8')).hexdigest()[:16]}"
-    base_portal = str(getattr(settings, "FRONTEND_CUSTOMER_URL", "") or "http://localhost:3001").rstrip("/")
+    base_portal = str(
+        getattr(settings, "FRONTEND_CUSTOMER_URL", "") or "http://localhost:3001"
+    ).rstrip("/")
     return {
         "url": f"{base_portal}/data-deletion?code={confirmation_code}",
         "confirmation_code": confirmation_code,
@@ -713,7 +715,9 @@ async def meta_data_deletion_callback(
     response_model=StandardResponseEnvelope[dict[str, str]],
     summary="Check Meta Data Deletion Request Status",
 )
-async def meta_data_deletion_status(confirmation_code: str) -> StandardResponseEnvelope[dict[str, str]]:
+async def meta_data_deletion_status(
+    confirmation_code: str,
+) -> StandardResponseEnvelope[dict[str, str]]:
     """Returns status for a Meta data deletion confirmation code."""
     return StandardResponseEnvelope(
         data={

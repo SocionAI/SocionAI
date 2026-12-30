@@ -395,9 +395,7 @@ async def test_stripe_and_razorpay_adapters_signatures_webhooks_and_refunds() ->
     bad_json_sig = hmac.new(
         b"whsec_stripe", f"{ts_now}.".encode("utf-8") + b"{bad", hashlib.sha256
     ).hexdigest()
-    bad_json_res = await stripe_gw.process_webhook_event(
-        b"{bad", f"t={ts_now},v1={bad_json_sig}"
-    )
+    bad_json_res = await stripe_gw.process_webhook_event(b"{bad", f"t={ts_now},v1={bad_json_sig}")
     assert bad_json_res.status == "MALFORMED_PAYLOAD"
 
     refund_s = await stripe_gw.initiate_refund("tx_1", Decimal("25.00"), reason="duplicate")

@@ -52,9 +52,7 @@ async def get_brand_draft(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PlatformBrandConfigDTO]:
     draft = await service.get_or_create_draft(db)
-    return StandardResponseEnvelope(
-        success=True, data=PlatformBrandConfigDTO.model_validate(draft)
-    )
+    return StandardResponseEnvelope(success=True, data=PlatformBrandConfigDTO.model_validate(draft))
 
 
 @router.put(
@@ -68,9 +66,7 @@ async def update_brand_draft(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PlatformBrandConfigDTO]:
     draft = await service.update_draft(db, payload)
-    return StandardResponseEnvelope(
-        success=True, data=PlatformBrandConfigDTO.model_validate(draft)
-    )
+    return StandardResponseEnvelope(success=True, data=PlatformBrandConfigDTO.model_validate(draft))
 
 
 @router.post(
@@ -143,7 +139,5 @@ async def update_tenant_branding(
     ctx: Annotated[TenantContext, Depends(get_current_tenant_context)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[TenantBrandOverrideDTO]:
-    data = await service.upsert_tenant_override(
-        db, tenant_id=ctx.organization.id, payload=payload
-    )
+    data = await service.upsert_tenant_override(db, tenant_id=ctx.organization.id, payload=payload)
     return StandardResponseEnvelope(success=True, data=data)

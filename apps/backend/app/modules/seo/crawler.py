@@ -181,7 +181,9 @@ async def crawl_website(
     robot_parser = RobotFileParser()
     effective_delay = 1.0 / max(float(config.requests_per_second), 0.2)
 
-    async with create_safe_async_client(timeout=config.timeout_seconds, transport=transport) as client:
+    async with create_safe_async_client(
+        timeout=config.timeout_seconds, transport=transport
+    ) as client:
         # 1. Fetch robots.txt safely
         robots_url = f"{parsed_seed.scheme}://{parsed_seed.netloc}/robots.txt"
         try:

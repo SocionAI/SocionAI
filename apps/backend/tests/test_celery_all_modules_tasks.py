@@ -415,7 +415,13 @@ def test_core_integrations_and_ten_platform_celery_sweeps_and_workers(
     )
     assert whatsapp_tasks.run_whatsapp_campaigns_sweep_task.run()["enqueued_orgs"] == 1
     assert whatsapp_tasks.run_whatsapp_sync_sweep_task.run()["enqueued_orgs"] == 1
-    monkeypatch.setattr(whatsapp_tasks, "_with_tenant_async_session", _fake_with_tenant_session)
+
+    async def _fake_whatsapp_session(org_id_str, coro_fn):
+        db = create_mock_db_session()
+        db.execute.return_value = create_mock_result()
+        return await coro_fn(db)
+
+    monkeypatch.setattr(whatsapp_tasks, "_with_tenant_async_session", _fake_whatsapp_session)
     monkeypatch.setattr(
         wa_service, "dispatch_due_campaigns_for_org", AsyncMock(return_value={"dispatched": 1})
     )
