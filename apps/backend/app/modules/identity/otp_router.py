@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
 from app.core.tenancy import get_current_user
+from app.modules.identity import iam_security_service as iam_sec
 from app.modules.identity import otp_service
 from app.modules.identity.models import User
 from app.modules.identity.schemas import (
@@ -68,6 +69,7 @@ async def request_password_reset(
     db: AsyncSession = Depends(get_db_session),
 ) -> StandardResponseEnvelope[PasswordResetRequestResponseDTO]:
     """Dispatches a single-use password reset verification OTP without disclosing account existence."""
+    iam_sec.require_verified_captcha_token(payload.captcha_token)
     client_ip = request.client.host if request.client else "unknown"
     result = await otp_service.request_password_reset_otp(
         db,

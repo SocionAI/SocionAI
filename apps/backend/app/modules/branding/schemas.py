@@ -10,10 +10,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 DEFAULT_PALETTE_TOKENS: dict[str, str] = {
-    "primary": "#4F46E5",
-    "primary_dark": "#6366F1",
+    "primary": "#0F766E",
+    "primary_dark": "#0D9488",
     "secondary": "#0F172A",
-    "accent": "#0D9488",
+    "accent": "#2DD4BF",
     "canvas_light": "#F8FAFC",
     "canvas_dark": "#090D16",
     "surface_light": "#FFFFFF",

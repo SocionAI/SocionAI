@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "testing", "qa", "staging", "production", "sandbox"] = (
         "development"
     )
+    CAPTCHA_ENFORCED: bool | None = None
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["text", "json"] = "text"
     METRICS_ENABLED: bool = True
@@ -316,6 +317,13 @@ class Settings(BaseSettings):
         raise ValueError(
             "MIGRATION_DATABASE_URL must be configured explicitly for QA and PROD migrations."
         )
+
+    @property
+    def captcha_enforced(self) -> bool:
+        """Enforces server-side CAPTCHA verification in QA/staging/PROD by default."""
+        if self.CAPTCHA_ENFORCED is not None:
+            return self.CAPTCHA_ENFORCED
+        return self.ENVIRONMENT in {"production", "qa", "staging"}
 
     @property
     def normalized_env_tier(self) -> str:

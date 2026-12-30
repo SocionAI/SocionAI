@@ -482,6 +482,29 @@ def verify_captcha_challenge(token: str, answer: str) -> tuple[bool, str]:
     return True, verified_token
 
 
+def require_verified_captcha_token(captcha_token: str | None) -> None:
+    """Enforces server-side CAPTCHA verification when `settings.captcha_enforced` is enabled."""
+    if not settings.captcha_enforced:
+        return
+    if not captcha_token or not captcha_token.strip():
+        raise BasePlatformException(
+            message="Security CAPTCHA verification is required.",
+            code="CAPTCHA_REQUIRED",
+            status_code=400,
+        )
+    valid, _ = decode_and_verify_captcha_token(
+        settings.JWT_SECRET_KEY,
+        captcha_token.strip(),
+        answer="VERIFIED",
+    )
+    if not valid:
+        raise BasePlatformException(
+            message="Invalid or expired CAPTCHA verification token.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+
+
 def get_captcha_audio_wav(token: str) -> bytes:
     valid, text = decode_and_verify_captcha_token(settings.JWT_SECRET_KEY, token, answer=None)
     if not valid or not text:

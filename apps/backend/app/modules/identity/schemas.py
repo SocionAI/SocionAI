@@ -115,6 +115,7 @@ class PasswordResetRequestDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: EmailStr
+    captcha_token: str | None = Field(default=None, max_length=1024)
 
 
 class PasswordResetRequestResponseDTO(BaseModel):

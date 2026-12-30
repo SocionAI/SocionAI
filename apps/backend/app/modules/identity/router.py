@@ -88,6 +88,7 @@ async def register_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
     """Creates a universal identity user and optionally provisions their initial organization."""
+    iam_sec.require_verified_captcha_token(dto.captcha_token)
     user, orgs = await services.register_user(db, dto)
     envelope = _session_envelope(response, user, orgs)
     await iam_sec.record_user_session(
@@ -128,6 +129,7 @@ async def login_endpoint(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
     """Authenticates email/password credentials and returns signed JWT tokens."""
+    iam_sec.require_verified_captcha_token(dto.captcha_token)
     user, orgs = await services.authenticate_user(db, dto)
     envelope = _session_envelope(response, user, orgs)
     await iam_sec.record_user_session(
