@@ -8,7 +8,7 @@ import {
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ownedStorageRequest } from "./portal-storage.mts";
-import { transportFailureCategory } from "./portal-transport.mts";
+import { isCancelledCreativeRead, transportFailureCategory } from "./portal-transport.mts";
 
 export type Portal = "admin" | "customer" | "partner";
 type Phase = "anonymous" | "authenticated";
@@ -260,6 +260,10 @@ function runtimeMonitor(apiOrigins: Set<string>) {
     });
     page.on("requestfailed", (request) => {
       const url = new URL(request.url());
+      if (
+        apiOrigins.has(url.origin) &&
+        isCancelledCreativeRead(request.method(), url.pathname, request.failure()?.errorText)
+      ) return;
       if (
         openedStreams.has(request) &&
         request.failure()?.errorText === "net::ERR_ABORTED"

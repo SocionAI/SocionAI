@@ -17,7 +17,7 @@ def test_transport_categories_never_include_sensitive_error_text() -> None:
     module = (root / "tests/e2e/playwright/portal-transport.mts").as_uri()
     script = f"""
 import assert from 'node:assert/strict';
-import {{transportFailureCategory as category}} from {json.dumps(module)};
+import {{transportFailureCategory as category, isCancelledCreativeRead}} from {json.dumps(module)};
 const privateText='Authorization: private-test-value Cookie: private-test-cookie';
 for(const [message,expected] of [
  ['Timeout 20000ms exceeded','TIMEOUT'],['socket hang up','CONNECTION_RESET'],
@@ -28,6 +28,12 @@ for(const [message,expected] of [
  assert.equal(result,expected);assert.equal(result.includes('private-test'),false);
 }}
 for(const value of [null,undefined,privateText,{{message:privateText}}]) assert.equal(category(value),'UNCLASSIFIED');
+assert.equal(isCancelledCreativeRead('GET','/api/v1/creative-studio/templates','net::ERR_ABORTED'),true);
+for(const args of [
+ ['POST','/api/v1/creative-studio/templates','net::ERR_ABORTED'],
+ ['GET','/api/v1/creative-studio/templates','net::ERR_CONNECTION_RESET'],
+ ['GET','/api/v1/other','net::ERR_ABORTED'],
+]) assert.equal(isCancelledCreativeRead(...args),false);
 """
     result = subprocess.run(
         [node, "--input-type=module", "-e", script],

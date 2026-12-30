@@ -58,7 +58,7 @@ The customer, partner and administration experiences have separate entry points.
 
 ## Verification and remaining decisions
 
-- [Latest isolated DEV run](../../reports/test-reports/backend-services-de75637146374918b2f132b669a7921d/results.json) passed 60 backend E2E tests and 43 browser tests, including restricted search and 24 responsive cases.
+- [Isolated DEV run](../../reports/test-reports/backend-services-5216741bfafa40ce8d30ffdfdf63acc4/results.json) passed 60 backend E2E tests and 43 browser tests, including restricted search and 24 responsive cases.
 - [Build, type, lint and spelling checks](../../reports/test-reports/platform-checks-20261230T135554608233Z-0fec24a2/) passed for the tested source snapshot. Later documentation edits require refreshed source-bound evidence.
 - Live billing provider execution remains unavailable outside sandbox modes. Remote deployment and restore execution remain gated. See the [audit guide](PROMPT_33_AUDIT.md) and [release governance](../deployment/CI_CD_AND_RELEASE_GOVERNANCE.md).
 - Native APK/IPA builds and device tests require the corresponding toolchains. Web and JavaScript checks do not establish native device behavior.

@@ -1424,7 +1424,8 @@ build validation. These focused checks precede the final combined checkpoint.
 - **Status** — Implemented, ready for review. Isolated DEV portal workflows passed.
 - **Changes** — Global search passes the authenticated tenant context to domain services, filters business and branch access, omits lead email from summaries, and validates literal search input.
 - **Verification** — Search unit tests cover permission and scope filters. The isolated DEV browser test also verifies organization denial, visible assigned businesses and exclusion of unassigned and external businesses.
-- **Evidence** — [DEV search and portal verification](../../reports/test-reports/backend-services-de75637146374918b2f132b669a7921d/results.json) passed the complete 43-case browser suite and 60 backend end-to-end tests. Release approval remains separate.
+- **Evidence** — [DEV search and portal verification](../../reports/test-reports/backend-services-5216741bfafa40ce8d30ffdfdf63acc4/results.json) passed the complete 43-case browser suite and 60 backend end-to-end tests. Release approval remains separate.
+- **Follow-up** — Creative Studio reads now support cancellation on sign-out. Browser checks recognize cancellation of those specific reads, with regression coverage. The isolated gateway starts without a host-file mount for Docker Desktop compatibility.
 
 ## Platform role and bootstrap hardening
 
