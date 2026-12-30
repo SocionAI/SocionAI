@@ -2127,3 +2127,35 @@ async def automation_business_scope(
             )
         )
     return list((await db.execute(stmt)).scalars())
+
+
+async def search_businesses_summary(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    q: str,
+    limit: int = 5,
+) -> list[dict[str, str]]:
+    """Tenant-scoped business search returning lightweight global-search result rows."""
+    pattern = f"%{q.strip()}%"
+    rows = (
+        await db.execute(
+            select(Business.id, Business.name, Business.brand_name)
+            .where(
+                Business.organization_id == organization_id,
+                Business.deleted_at.is_(None),
+                Business.name.ilike(pattern),
+            )
+            .limit(limit)
+        )
+    ).all()
+    return [
+        {
+            "id": str(row.id),
+            "type": "business",
+            "title": row.name,
+            "subtitle": row.brand_name or "Business Profile",
+            "target_tab": "businesses",
+        }
+        for row in rows
+    ]

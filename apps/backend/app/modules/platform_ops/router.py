@@ -695,85 +695,29 @@ async def global_tenant_search_endpoint(
     q: str = Query(min_length=1, max_length=120),
     limit: int = Query(default=5, ge=1, le=20),
 ) -> StandardResponseEnvelope[dict[str, Any]]:
-    from sqlalchemy import select
+    from app.modules.business import services as business_service
+    from app.modules.campaigns import service as campaigns_service
+    from app.modules.crm import service as crm_service
 
-    from app.modules.business.models import Business
-    from app.modules.campaigns.models import Campaign
-    from app.modules.crm.models import CrmLead
-
-    pattern = f"%{q.strip()}%"
+    query = q.strip()
     org_id = tenant_context.organization.id
-    results: list[dict[str, str]] = []
-
-    biz_rows = (
-        await db.execute(
-            select(Business.id, Business.name, Business.brand_name)
-            .where(
-                Business.organization_id == org_id,
-                Business.deleted_at.is_(None),
-                Business.name.ilike(pattern),
+    results: list[dict[str, str]] = [
+        *(
+            await business_service.search_businesses_summary(
+                db, organization_id=org_id, q=query, limit=limit
             )
-            .limit(limit)
-        )
-    ).all()
-    for row in biz_rows:
-        results.append(
-            {
-                "id": str(row.id),
-                "type": "business",
-                "title": row.name,
-                "subtitle": row.brand_name or "Business Profile",
-                "target_tab": "businesses",
-            }
-        )
-
-    camp_rows = (
-        await db.execute(
-            select(Campaign.id, Campaign.name, Campaign.status)
-            .where(
-                Campaign.organization_id == org_id,
-                Campaign.deleted_at.is_(None),
-                Campaign.name.ilike(pattern),
+        ),
+        *(
+            await campaigns_service.search_campaigns_summary(
+                db, organization_id=org_id, q=query, limit=limit
             )
-            .limit(limit)
-        )
-    ).all()
-    for row in camp_rows:
-        results.append(
-            {
-                "id": str(row.id),
-                "type": "campaign",
-                "title": row.name,
-                "subtitle": f"Campaign • {row.status}",
-                "target_tab": "campaigns",
-            }
-        )
-
-    lead_rows = (
-        await db.execute(
-            select(CrmLead.id, CrmLead.full_name, CrmLead.email, CrmLead.status)
-            .where(
-                CrmLead.organization_id == org_id,
-                CrmLead.deleted_at.is_(None),
-                CrmLead.full_name.ilike(pattern),
-            )
-            .limit(limit)
-        )
-    ).all()
-    for row in lead_rows:
-        results.append(
-            {
-                "id": str(row.id),
-                "type": "lead",
-                "title": row.full_name,
-                "subtitle": row.email or f"Lead • {row.status}",
-                "target_tab": "crm",
-            }
-        )
+        ),
+        *(await crm_service.search_leads_summary(db, organization_id=org_id, q=query, limit=limit)),
+    ]
 
     return StandardResponseEnvelope(
         data={
-            "query": q.strip(),
+            "query": query,
             "results": results,
             "total": len(results),
         }

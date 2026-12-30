@@ -1597,3 +1597,35 @@ async def convert_lead(
         "lead": serialize_lead(lead, ctx=ctx),
         "opportunity_id": str(opportunity_id) if opportunity_id else None,
     }
+
+
+async def search_leads_summary(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    q: str,
+    limit: int = 5,
+) -> list[dict[str, str]]:
+    """Tenant-scoped CRM lead search returning lightweight global-search result rows."""
+    pattern = f"%{q.strip()}%"
+    rows = (
+        await db.execute(
+            select(CrmLead.id, CrmLead.full_name, CrmLead.email, CrmLead.status)
+            .where(
+                CrmLead.organization_id == organization_id,
+                CrmLead.deleted_at.is_(None),
+                CrmLead.full_name.ilike(pattern),
+            )
+            .limit(limit)
+        )
+    ).all()
+    return [
+        {
+            "id": str(row.id),
+            "type": "lead",
+            "title": row.full_name,
+            "subtitle": row.email or f"Lead • {row.status}",
+            "target_tab": "crm",
+        }
+        for row in rows
+    ]

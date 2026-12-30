@@ -1405,3 +1405,14 @@ build validation. These focused checks precede the final combined checkpoint.
 - **Changes (`packages/mobile-core/src/screens/PersonaMobileSuites.tsx`):**
   - Replaced raw `<MobileEndpointCard>` calling non-existent `/api/v1/platform/organizations` (`404`) with typed `AdminTenantsPanel` calling `GET /api/v1/admin/organizations` (`name`, `org_type`, `status` badge) and `Alert.alert`-confirmed `Suspend` / `Reinstate` (`POST /api/v1/organizations/{id}/{suspend|reinstate}`).
 - **Verification:** Zero remaining `platform/organizations` references across `apps/` & `packages/`. `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `platform_ops/router.py` `/search` Modular Monolith Boundary Refactor (2026-12-30)
+
+- **Status:** Implemented & unit/ruff/cspell verified (**Ready for Review**). Resolved deferred finding #9 in [docs/Inventory.md](../Inventory.md).
+- **Changes:**
+  - Added public tenant-scoped search helpers: `business/services.py` (`search_businesses_summary`), `campaigns/service.py` (`search_campaigns_summary`), and `crm/service.py` (`search_leads_summary`).
+  - Refactored `global_tenant_search_endpoint` in `apps/backend/app/modules/platform_ops/router.py` to remove direct foreign SQLAlchemy model imports and inline queries (zero contract change).
+  - Added `apps/backend/tests/unit/test_platform_global_search.py`.
+- **Verification:** `pytest` **1/1 passed** (`PY_EXIT=0`), `ruff check=0`, `ruff format` clean, `cspell=0` (`0` issues in 5 files). DEV `socionai_dev_backend` rebuilt **`Healthy`** (`DOCKER_EXIT=0`).

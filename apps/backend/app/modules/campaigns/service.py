@@ -2110,3 +2110,35 @@ async def create_automation_task(
         dto=dto,
         operation_id=operation_id,
     )
+
+
+async def search_campaigns_summary(
+    db: AsyncSession,
+    *,
+    organization_id: uuid.UUID,
+    q: str,
+    limit: int = 5,
+) -> list[dict[str, str]]:
+    """Tenant-scoped campaign search returning lightweight global-search result rows."""
+    pattern = f"%{q.strip()}%"
+    rows = (
+        await db.execute(
+            select(Campaign.id, Campaign.name, Campaign.status)
+            .where(
+                Campaign.organization_id == organization_id,
+                Campaign.deleted_at.is_(None),
+                Campaign.name.ilike(pattern),
+            )
+            .limit(limit)
+        )
+    ).all()
+    return [
+        {
+            "id": str(row.id),
+            "type": "campaign",
+            "title": row.name,
+            "subtitle": f"Campaign • {row.status}",
+            "target_tab": "campaigns",
+        }
+        for row in rows
+    ]
