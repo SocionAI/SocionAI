@@ -1385,3 +1385,14 @@ build validation. These focused checks precede the final combined checkpoint.
   - `packages/ui/src/components/StatusBadge.tsx`: `POSITIVE` statuses `#330033`/`#721562` → teal `#0F766E`/`#0D9488`; `DANGER` statuses `#0F766E` → crimson `#94122C`.
   - **Result:** Absolute **`0`** legacy hex styling tokens across `customer-portal`, `partner-portal`, `admin-portal`, `packages/mobile-core`, and `packages/ui/src/components/`!
 - **Verification:** `@socion/ui` **`57/57` (`UI_TSC=0`)**, `eslint=0`, `cspell=0`. Rebuilt all 3 DEV web portals (`web-customer`, `partner-portal`, `web-admin` all **`Healthy`**, `DOCKER_EXIT=0`), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 12.7s)**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `PAR-WEB-001..006` Partner Workspace & Mobile Parity (2026-12-30)
+
+- **Status:** Implemented & mobile unit/6-app `tsc`/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `SHR-UI-001` marked **`ACCEPTED`** (previous commit `74fa121`).
+- **Changes (`packages/mobile-core/src/screens/PersonaMobileSuites.tsx`):**
+  - Fixed Partner Mobile KYC DTO mismatch #8 (`status` → `verification_status` badge + optional `reviewer_notes`).
+  - Added `Sun`–`Sat` (`0`–`6`) weekday selector to `PartnerAvailabilityPanel` + human-readable day labels.
+  - Replaced raw Payouts `<MobileEndpointCard>` with typed `PartnerPayoutsPanel` (`period_label`, `currency` + `amount_usd`, `payout_status` badge).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.

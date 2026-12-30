@@ -44,6 +44,8 @@
   - [W3-CUS-001 — Wave 3 Customer Hygiene (`/whatsapp` Route, Orphan `AgencyDashboardPanel` & Last 6 Legacy-Hex Files)](#w3-cus-001--wave-3-customer-hygiene-whatsapp-route-orphan-agencydashboardpanel--last-6-legacy-hex-files)
   - [PAR-WEB-007 — Partner Auth Gate (Wave 4 Entry)](#par-web-007--partner-auth-gate-wave-4-entry)
   - [ADM-WEB-001 — Platform Overview & Final 2 Portal Legacy-Hex Files (Wave 5)](#adm-web-001--platform-overview--final-2-portal-legacy-hex-files-wave-5)
+  - [SHR-UI-001 — Final Shared `@socion/ui` Legacy-Hex Cleanup](#shr-ui-001--final-shared-socionui-legacy-hex-cleanup-monorepo-absolute-zero)
+  - [PAR-WEB-001..006 — Partner Workspace & Mobile Parity (`PersonaMobileSuites.tsx`)](#par-web-001006--partner-workspace--mobile-parity-personamobilesuitestsx)
 
 ---
 
@@ -459,6 +461,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | *(Accepted)* **PAR-WEB-007** | Partner Auth Gate (Full-width `<NavigationFooter />` `pageFooterSlot`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `partner-portal` `2/2`, `tsc`/ESLint/cspell Passed · Live `partner-portal` `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-001** | Platform Overview (`lg:grid-cols-3` probes, **0 legacy hexes** in all 3 web portals & `mobile-core`, `PulseCard` tucked motif) | Complete (Phase 2 & 3) | Approved (Items 1–3, Option B) | Complete | `@socion/ui` **`57/57`**, `admin-portal` **`36/36`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **SHR-UI-001** | Final Shared `@socion/ui` Legacy-Hex Cleanup (`ConfirmDialog`, `EnvironmentBanner`, `StatusBadge` — **Monorepo Absolute Zero!**) | Complete | Approved (Option A) | Complete | `@socion/ui` **`57/57`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
+| *(Accepted)* **PAR-WEB-001..006** | Partner Workspace & Mobile Parity (KYC `verification_status` DTO bug #8, weekday picker, typed Payouts card) | Complete (Phase 2 & 3) | Approved (Items 1–3) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed | **ACCEPTED** |
 
 ---
 
@@ -1437,3 +1440,40 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | `packages/ui/src/components/StatusBadge.tsx` | `POSITIVE` statuses `#330033`/`#721562` → teal `#0F766E`/`#0D9488`; `DANGER` statuses `#0F766E` → crimson `#94122C` |
 
 **Automated & Live Verification:** `@socion/ui` **`57/57` (`12/12` files, `UI_TSC=0`)**, `eslint=0`, `cspell=0` (`0` issues in 3 files). Only the 2 intentional legacy-indigo detection guards (`BrandContext.tsx:105`, `BrandLogo.tsx:50`) and 1 test title (`mobileCore.test.ts:288`) reference legacy hex strings anywhere in the frontend/mobile source tree. Rebuilt all 3 DEV web portals (`socionai_dev_web_customer`, `socionai_dev_partner_portal`, `socionai_dev_web_admin` all **`Healthy`**, `DOCKER_EXIT=0`) and ran live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 12.7s)**. Native Android/iOS emulators were not run on Windows.
+
+---
+
+## `PAR-WEB-001..006` — Partner Workspace & Mobile Parity (`PersonaMobileSuites.tsx`)
+
+> **Status:** `ACCEPTED` (All 3 approved Items implemented; `mobile-core` `10/10`, all 6 native apps `tsc=0`, `eslint=0`, `cspell=0`).  
+> **Scope:** Web `apps/partner-portal/src/components/{PartnerPortalShell,PartnerWorkspaceSuite}.tsx` and Partner Mobile screens inside `packages/mobile-core/src/screens/PersonaMobileSuites.tsx`.
+
+### A. Verified Findings
+
+| # | Category | Finding (Verified in Source) | Exact Location |
+| :---: | :--- | :--- | :--- |
+| 1 | **[DTO MISMATCH #8 — PARTNER MOBILE]** | `MobileVerificationDoc` reads `d.status`, which **does not exist** on `PartnerVerificationDocResponseDTO` (`verification_status`, `reviewer_notes`) — **Partner KYC status always renders blank on Android & iOS!** | `PersonaMobileSuites.tsx:76,168` |
+| 2 | **[FUNCTIONAL UX BUG — PARTNER MOBILE]** | `PartnerAvailabilityPanel` hardcodes `day_of_week: 1` (Monday only) with no day picker (`0`–`6`) — mobile partners cannot schedule shifts for any other weekday! | `PersonaMobileSuites.tsx:232` |
+| 3 | **[UI/UX PARITY — PARTNER MOBILE]** | `Partner Payouts` renders a raw generic `<MobileEndpointCard>` instead of a structured list showing `period_label`, `amount_usd` / `currency`, and `payout_status`. | `PersonaMobileSuites.tsx:545-552` |
+| 4 | **[POSITIVE CHECK]** | Web `PartnerPortalShell.tsx` & `PartnerWorkspaceSuite.tsx` already use exact `verification_status` / `payout_status` fields, `PUT /directories` matches backend, and Partner Portal has **zero** legacy hex tokens! | `apps/partner-portal/src/components/` |
+
+### B. Phase 3 — Proposed Changes for Approval (`PAR-WEB-001..006`)
+
+| Item | Existing Behavior | Proposed Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Fix Partner Mobile KYC `verification_status` DTO** | Reads non-existent `d.status` | Map `verification_status` and optional `reviewer_notes` from `PartnerVerificationDocResponseDTO` | Fixes blank KYC status on Partner Android & iOS | Zero | **Approve (Recommended)** |
+| **2. Add Weekday Selector (`Sun`–`Sat`, `0`–`6`) to `PartnerAvailabilityPanel`** | Hardcodes `day_of_week: 1` | Add `SocionChipGroup` weekday selector (`Sun`–`Sat`) + human-readable day label on existing rule rows | Lets mobile partners schedule any day of the week | Zero | **Approve (Recommended)** |
+| **3. Replace Raw Payouts `<MobileEndpointCard>` with Typed `PartnerPayoutsPanel`** | Raw JSON card | Structured card showing `period_label`, formatted `amount_usd` / `currency`, and `payout_status` badge | Clean Partner FinOps parity with Web Payouts table | Low | **Approve (Recommended)** |
+
+**Decisions Needed:**
+1. Approve **`PAR-WEB-001..006` Items 1–3** above?
+
+### C. Implementation & Verification Record (Phase 4 -> Phase 5)
+
+| Item | Status | Files Changed |
+| :--- | :---: | :--- |
+| **1. Fix Partner Mobile KYC `verification_status` DTO** | **Implemented** | `packages/mobile-core/src/screens/PersonaMobileSuites.tsx` (`verification_status` badge + optional `reviewer_notes`) |
+| **2. Add Weekday Selector (`Sun`–`Sat`, `0`–`6`)** | **Implemented** | `PersonaMobileSuites.tsx` (`SocionChipGroup` weekday picker + human-readable day names on rule rows) |
+| **3. Typed `PartnerPayoutsPanel`** | **Implemented** | `PersonaMobileSuites.tsx` (replaced raw `<MobileEndpointCard>` with structured `period_label`, `currency` + `amount_usd`, and `payout_status` badge) |
+
+**Automated Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Native Android/iOS emulators were not run on Windows.

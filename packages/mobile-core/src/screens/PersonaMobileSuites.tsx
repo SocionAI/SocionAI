@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
 import { MobileAuthScaffold, useMobileTheme, type MobileTabDef } from "../components/MobileAuthScaffold";
-import { SocionCard } from "../components/MobileUiPrimitives";
+import { SocionBadge, SocionCard, SocionChipGroup } from "../components/MobileUiPrimitives";
 import { CustomerMobileShell } from "./customer/CustomerMobileShell";
 import { MobileSecurityPanel } from "../components/MobileSecurityPanel";
 
@@ -71,8 +71,29 @@ interface MobileVerificationDoc {
   id: string;
   doc_type: string;
   document_url: string;
-  status: string;
+  verification_status: string;
+  reviewer_notes?: string | null;
 }
+
+interface MobilePartnerPayout {
+  id: string;
+  amount_usd: number;
+  currency: string;
+  payout_status: string;
+  period_label: string;
+}
+
+const WEEKDAYS = [
+  { value: "0", label: "Sun" },
+  { value: "1", label: "Mon" },
+  { value: "2", label: "Tue" },
+  { value: "3", label: "Wed" },
+  { value: "4", label: "Thu" },
+  { value: "5", label: "Fri" },
+  { value: "6", label: "Sat" },
+] as const;
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function PartnerVerificationPanel({
   apiBaseUrl,
@@ -164,10 +185,94 @@ function PartnerVerificationPanel({
       {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {docs.slice(0, 5).map((d) => (
         <View key={d.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
-          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{d.doc_type}</Text>
-          <Text style={[styles.itemSub, { color: theme.textMuted }]}>{d.status}</Text>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{d.doc_type}</Text>
+            <SocionBadge
+              theme={theme}
+              label={d.verification_status || "PENDING"}
+              tone={
+                d.verification_status === "APPROVED" || d.verification_status === "VERIFIED"
+                  ? "success"
+                  : d.verification_status === "REJECTED"
+                    ? "danger"
+                    : "warning"
+              }
+            />
+          </View>
+          {d.reviewer_notes ? (
+            <Text style={[styles.itemSub, { color: theme.textMuted }]}>{d.reviewer_notes}</Text>
+          ) : null}
         </View>
       ))}
+    </SocionCard>
+  );
+}
+
+function PartnerPayoutsPanel({
+  apiBaseUrl,
+  accessToken,
+  organizationId,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+  organizationId?: string | null;
+}): React.ReactElement {
+  const theme = useMobileTheme();
+  const [payouts, setPayouts] = useState<MobilePartnerPayout[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobilePartnerPayout[]>(
+        apiBaseUrl,
+        "/api/v1/engagement/partner/payouts",
+        { accessToken, organizationId },
+      );
+      setPayouts(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load payouts.");
+    }
+  }, [apiBaseUrl, accessToken, organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <SocionCard theme={theme}>
+      <View style={styles.rowBetween}>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>
+          Partner Payouts ({payouts.length})
+        </Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
+      {payouts.length === 0 ? (
+        <Text style={[styles.itemSub, { color: theme.textMuted }]}>
+          No scheduled or settled payouts yet.
+        </Text>
+      ) : (
+        payouts.slice(0, 6).map((p) => (
+          <View key={p.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                {p.period_label}
+              </Text>
+              <SocionBadge
+                theme={theme}
+                label={p.payout_status || "PENDING"}
+                tone={p.payout_status === "PAID" || p.payout_status === "SETTLED" ? "success" : "neutral"}
+              />
+            </View>
+            <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+              {p.currency || "USD"} {Number(p.amount_usd ?? 0).toFixed(2)}
+            </Text>
+          </View>
+        ))
+      )}
     </SocionCard>
   );
 }
@@ -192,6 +297,7 @@ function PartnerAvailabilityPanel({
   const theme = useMobileTheme();
   const [rules, setRules] = useState<MobileAvailabilityItem[]>([]);
   const [staffName, setStaffName] = useState("");
+  const [dayOfWeek, setDayOfWeek] = useState<string>("1");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
   const [busy, setBusy] = useState(false);
@@ -229,7 +335,7 @@ function PartnerAvailabilityPanel({
           organizationId,
           body: {
             staff_name: staffName.trim(),
-            day_of_week: 1,
+            day_of_week: Number(dayOfWeek),
             start_time_hhmm: startTime,
             end_time_hhmm: endTime,
           },
@@ -259,6 +365,12 @@ function PartnerAvailabilityPanel({
         placeholder="Staff member name..."
         placeholderTextColor={theme.textMuted}
       />
+      <SocionChipGroup
+        theme={theme}
+        value={dayOfWeek}
+        onChange={setDayOfWeek}
+        options={[...WEEKDAYS]}
+      />
       <View style={styles.rowGap}>
         <TextInput
           style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
@@ -287,7 +399,7 @@ function PartnerAvailabilityPanel({
         <View key={r.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
           <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{r.staff_name}</Text>
           <Text style={[styles.itemSub, { color: theme.textMuted }]}>
-            Day {r.day_of_week} · {r.start_time_hhmm}–{r.end_time_hhmm}
+            {WEEKDAY_NAMES[r.day_of_week] ?? `Day ${r.day_of_week}`} · {r.start_time_hhmm}–{r.end_time_hhmm}
           </Text>
         </View>
       ))}
@@ -542,11 +654,8 @@ export function PartnerMobileApp({
             accessToken={s.access_token}
             organizationId={s.default_organization_id}
           />
-          <MobileEndpointCard
-            title="Partner Payouts"
-            subtitle="Scheduled & settled partner payouts"
+          <PartnerPayoutsPanel
             apiBaseUrl={apiBaseUrl}
-            path="/api/v1/engagement/partner/payouts"
             accessToken={s.access_token}
             organizationId={s.default_organization_id}
           />
