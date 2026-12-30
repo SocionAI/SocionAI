@@ -46,6 +46,7 @@
   - [ADM-WEB-001 — Platform Overview & Final 2 Portal Legacy-Hex Files (Wave 5)](#adm-web-001--platform-overview--final-2-portal-legacy-hex-files-wave-5)
   - [SHR-UI-001 — Final Shared `@socion/ui` Legacy-Hex Cleanup](#shr-ui-001--final-shared-socionui-legacy-hex-cleanup-monorepo-absolute-zero)
   - [PAR-WEB-001..006 — Partner Workspace & Mobile Parity (`PersonaMobileSuites.tsx`)](#par-web-001006--partner-workspace--mobile-parity-personamobilesuitestsx)
+  - [ADM-WEB-021 — Admin Organizations / Tenants (+ Critical Mobile `404` Bug #9)](#adm-web-021--admin-organizations--tenants--critical-mobile-404-bug-9)
 
 ---
 
@@ -461,7 +462,8 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | *(Accepted)* **PAR-WEB-007** | Partner Auth Gate (Full-width `<NavigationFooter />` `pageFooterSlot`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `partner-portal` `2/2`, `tsc`/ESLint/cspell Passed · Live `partner-portal` `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-001** | Platform Overview (`lg:grid-cols-3` probes, **0 legacy hexes** in all 3 web portals & `mobile-core`, `PulseCard` tucked motif) | Complete (Phase 2 & 3) | Approved (Items 1–3, Option B) | Complete | `@socion/ui` **`57/57`**, `admin-portal` **`36/36`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **SHR-UI-001** | Final Shared `@socion/ui` Legacy-Hex Cleanup (`ConfirmDialog`, `EnvironmentBanner`, `StatusBadge` — **Monorepo Absolute Zero!**) | Complete | Approved (Option A) | Complete | `@socion/ui` **`57/57`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
-| *(Accepted)* **PAR-WEB-001..006** | Partner Workspace & Mobile Parity (KYC `verification_status` DTO bug #8, weekday picker, typed Payouts card) | Complete (Phase 2 & 3) | Approved (Items 1–3) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed | **ACCEPTED** |
+| *(Accepted)* **PAR-WEB-001..006** | Partner Workspace & Mobile Parity (KYC `verification_status` DTO bug #8, weekday picker, typed Payouts card) | Complete (Phase 2 & 3) | Approved (Items 1–3) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `519c3fc` | **ACCEPTED** |
+| *(Accepted)* **ADM-WEB-021** | Admin Organizations / Tenants (Critical Mobile `/platform/organizations` `404` bug #9 + typed `AdminTenantsPanel`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed | **ACCEPTED** |
 
 ---
 
@@ -1476,4 +1478,36 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | **2. Add Weekday Selector (`Sun`–`Sat`, `0`–`6`)** | **Implemented** | `PersonaMobileSuites.tsx` (`SocionChipGroup` weekday picker + human-readable day names on rule rows) |
 | **3. Typed `PartnerPayoutsPanel`** | **Implemented** | `PersonaMobileSuites.tsx` (replaced raw `<MobileEndpointCard>` with structured `period_label`, `currency` + `amount_usd`, and `payout_status` badge) |
 
-**Automated Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Native Android/iOS emulators were not run on Windows.
+**Automated Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Committed cleanly as `519c3fc`. Native Android/iOS emulators were not run on Windows.
+
+---
+
+## `ADM-WEB-021` — Admin Organizations / Tenants (+ Critical Mobile `404` Bug #9)
+
+> **Status:** `ACCEPTED` (Item 1 implemented; critical Admin Mobile `/platform/organizations` `404` fixed; `mobile-core` `10/10`, all 6 native apps `tsc=0`, `eslint=0`, `cspell=0`).  
+> **Scope:** Web `apps/admin-portal/src/components/AdminOrganizationsPanel.tsx` and Admin Mobile `Tenants` tab (`packages/mobile-core/src/screens/PersonaMobileSuites.tsx:1003-1017`).
+
+### A. Verified Findings
+
+| # | Category | Finding (Verified in Source) | Exact Location |
+| :---: | :--- | :--- | :--- |
+| 1 | **[CRITICAL BUG #9 — ADMIN MOBILE `404`]** | Admin Mobile `Tenants` tab calls **`/api/v1/platform/organizations`**, which **does not exist**! Real endpoint is **`/api/v1/admin/organizations`** (`apps/backend/app/modules/tenancy/router.py:91`, matching `AdminOrganizationsPanel.tsx:39`). | `PersonaMobileSuites.tsx:1011` |
+| 2 | **[UI/UX PARITY — ADMIN MOBILE]** | `Organizations & Partners` renders a generic raw `<MobileEndpointCard>` instead of a structured list showing `name`, `org_type`, `status`, and `Suspend`/`Reinstate` actions (`POST /api/v1/organizations/{id}/{suspend|reinstate}`). | `PersonaMobileSuites.tsx:1007-1013` |
+| 3 | **[POSITIVE CHECK]** | Web `AdminOrganizationsPanel.tsx` already uses `/api/v1/admin/organizations`, `/api/v1/organizations/{id}/{suspend|reinstate}`, and **0** legacy hex tokens. Other Admin Mobile endpoints (`/health`, `/platform/security/events`, `/platform/audit-center`, `/platform/compliance/exports`) all exist! | `apps/admin-portal/src/components/AdminOrganizationsPanel.tsx` |
+
+### B. Phase 3 — Proposed Changes for Approval (`ADM-WEB-021`)
+
+| Item | Existing Behavior | Proposed Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Fix Critical Admin Mobile `404` + Typed `AdminOrganizationsPanel`** | Calls non-existent `/api/v1/platform/organizations` inside raw `<MobileEndpointCard>` | Replace with typed `AdminTenantsPanel` calling `GET /api/v1/admin/organizations` displaying `name`, `org_type`, `status` badge, and confirmed `Suspend`/`Reinstate` (`POST /api/v1/organizations/{id}/{suspend|reinstate}`) | Fixes broken Admin Mobile Tenants screen + brings safe operational parity | Low | **Approve (Recommended)** |
+
+**Decisions Needed:**
+1. Approve **`ADM-WEB-021` Item 1** above?
+
+### C. Implementation & Verification Record (Phase 4 -> Phase 5)
+
+| Item | Status | Files Changed |
+| :--- | :---: | :--- |
+| **1. Fix Critical Admin Mobile `404` + Typed `AdminTenantsPanel`** | **Implemented** | `packages/mobile-core/src/screens/PersonaMobileSuites.tsx` (replaced non-existent `/api/v1/platform/organizations` `<MobileEndpointCard>` with typed `AdminTenantsPanel` calling `GET /api/v1/admin/organizations` + `Alert.alert`-confirmed `POST /api/v1/organizations/{id}/{suspend\|reinstate}`) |
+
+**Automated Verification:** Zero remaining `platform/organizations` references in `apps/` or `packages/`. `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Native Android/iOS emulators were not run on Windows.

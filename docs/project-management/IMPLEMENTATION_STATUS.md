@@ -1396,3 +1396,12 @@ build validation. These focused checks precede the final combined checkpoint.
   - Added `Sun`–`Sat` (`0`–`6`) weekday selector to `PartnerAvailabilityPanel` + human-readable day labels.
   - Replaced raw Payouts `<MobileEndpointCard>` with typed `PartnerPayoutsPanel` (`period_label`, `currency` + `amount_usd`, `payout_status` badge).
 - **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `ADM-WEB-021` Admin Organizations / Tenants — Critical Mobile `404` Bug #9 (2026-12-30)
+
+- **Status:** Implemented & mobile unit/6-app `tsc`/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `PAR-WEB-001..006` marked **`ACCEPTED`** (committed `519c3fc`).
+- **Changes (`packages/mobile-core/src/screens/PersonaMobileSuites.tsx`):**
+  - Replaced raw `<MobileEndpointCard>` calling non-existent `/api/v1/platform/organizations` (`404`) with typed `AdminTenantsPanel` calling `GET /api/v1/admin/organizations` (`name`, `org_type`, `status` badge) and `Alert.alert`-confirmed `Suspend` / `Reinstate` (`POST /api/v1/organizations/{id}/{suspend|reinstate}`).
+- **Verification:** Zero remaining `platform/organizations` references across `apps/` & `packages/`. `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.

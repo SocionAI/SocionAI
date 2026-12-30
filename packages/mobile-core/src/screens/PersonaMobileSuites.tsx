@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
 import { MobileAuthScaffold, useMobileTheme, type MobileTabDef } from "../components/MobileAuthScaffold";
 import { SocionBadge, SocionCard, SocionChipGroup } from "../components/MobileUiPrimitives";
@@ -895,6 +895,141 @@ function AdminLicensePanel({
   );
 }
 
+interface MobileAdminOrg {
+  id: string;
+  name: string;
+  org_type?: string;
+  status: string;
+}
+
+function AdminTenantsPanel({
+  apiBaseUrl,
+  accessToken,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+}): React.ReactElement {
+  const theme = useMobileTheme();
+  const [orgs, setOrgs] = useState<MobileAdminOrg[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileAdminOrg[]>(
+        apiBaseUrl,
+        "/api/v1/admin/organizations",
+        { accessToken },
+      );
+      setOrgs(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load organizations.");
+    }
+  }, [apiBaseUrl, accessToken]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleToggleStatus = (org: MobileAdminOrg) => {
+    const isSuspended = org.status === "SUSPENDED";
+    const actionLabel = isSuspended ? "Reinstate" : "Suspend";
+    Alert.alert(
+      `${actionLabel} "${org.name}"?`,
+      isSuspended
+        ? "This will restore workspace access for members of this organization."
+        : "This will temporarily suspend workspace access for this organization.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: actionLabel,
+          style: isSuspended ? "default" : "destructive",
+          onPress: () =>
+            void (async () => {
+              setBusyId(org.id);
+              setErr(null);
+              setInfo(null);
+              try {
+                await mobileApiRequest(
+                  apiBaseUrl,
+                  `/api/v1/organizations/${org.id}/${isSuspended ? "reinstate" : "suspend"}`,
+                  {
+                    method: "POST",
+                    accessToken,
+                    organizationId: org.id,
+                    includeIdempotencyKey: true,
+                  },
+                );
+                setInfo(`"${org.name}" ${isSuspended ? "reinstated" : "suspended"}.`);
+                await load();
+              } catch (e) {
+                setErr(e instanceof MobileApiError ? e.message : "Action failed.");
+              } finally {
+                setBusyId(null);
+              }
+            })(),
+        },
+      ],
+    );
+  };
+
+  return (
+    <SocionCard theme={theme}>
+      <View style={styles.rowBetween}>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>
+          Organizations &amp; Partners ({orgs.length})
+        </Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
+      {info ? <Text style={[styles.stat, { color: theme.success }]}>{info}</Text> : null}
+      {orgs.length === 0 ? (
+        <Text style={[styles.itemSub, { color: theme.textMuted }]}>No organizations loaded.</Text>
+      ) : (
+        orgs.slice(0, 10).map((org) => {
+          const isSuspended = org.status === "SUSPENDED";
+          return (
+            <View key={org.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.itemTitle, { color: theme.textPrimary, flex: 1 }]}>
+                  {org.name}
+                </Text>
+                <SocionBadge
+                  theme={theme}
+                  label={org.status}
+                  tone={isSuspended ? "danger" : org.status === "ACTIVE" ? "success" : "neutral"}
+                />
+              </View>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.itemSub, { color: theme.textMuted }]}>
+                  {org.org_type || "STANDARD"}
+                </Text>
+                <TouchableOpacity
+                  disabled={busyId === org.id}
+                  onPress={() => handleToggleStatus(org)}
+                >
+                  <Text
+                    style={[
+                      styles.link,
+                      { color: isSuspended ? theme.success : theme.danger },
+                    ]}
+                  >
+                    {busyId === org.id ? "Working..." : isSuspended ? "Reinstate" : "Suspend"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          );
+        })
+      )}
+    </SocionCard>
+  );
+}
+
 function AdminComplianceExportPanel({
   apiBaseUrl,
   accessToken,
@@ -1004,13 +1139,7 @@ export function AdminMobileApp({
       label: "Tenants",
       render: (s) => (
         <View style={styles.stack}>
-          <MobileEndpointCard
-            title="Organizations & Partners"
-            subtitle="Active tenants & approval queue"
-            apiBaseUrl={apiBaseUrl}
-            path="/api/v1/platform/organizations"
-            accessToken={s.access_token}
-          />
+          <AdminTenantsPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
           <AdminLicensePanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
         </View>
       ),
