@@ -424,8 +424,8 @@ export function PublishingComposerModal({
       aria-modal="true"
       data-testid="publishing-composer-modal"
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#C8BFB0] bg-white shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712]">
-        <div className="flex items-center justify-between border-b border-[#E5DEC9] px-6 py-4 dark:border-[#3E352B]">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#CBD5E1] bg-white shadow-2xl dark:border-[#334155] dark:bg-[#111827]">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4 dark:border-[#334155]">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               Omnichannel Post Composer & Scheduler
@@ -438,7 +438,7 @@ export function PublishingComposerModal({
             type="button"
             data-testid="close-composer-modal"
             onClick={onClose}
-            className="rounded border border-[#C8BFB0] px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
+            className="rounded border border-[#CBD5E1] px-3 py-1.5 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#334155]"
           >
             Close
           </button>
@@ -468,7 +468,7 @@ export function PublishingComposerModal({
                     setBusinessId(e.target.value);
                     setLocationId("");
                   }}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   <option value="">Select Business...</option>
                   {(bizQuery.data ?? []).map((b) => (
@@ -484,7 +484,7 @@ export function PublishingComposerModal({
                 <select
                   value={locationId}
                   onChange={(e) => setLocationId(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   <option value="">All Branches / HQ</option>
                   {(locQuery.data ?? []).map((loc) => (
@@ -497,8 +497,8 @@ export function PublishingComposerModal({
             </div>
 
             {/* AI Creative Studio Reuse Bar */}
-            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]">
-              <div className="mb-2 font-bold uppercase tracking-wider text-[#4F473E] dark:text-[#C8BFB0]">
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#1E293B]">
+              <div className="mb-2 font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
                 Import from AI Creative Studio (Optional)
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -506,7 +506,7 @@ export function PublishingComposerModal({
                   aria-label="Import AI Draft"
                   value={selectedAiContentId}
                   onChange={(e) => handleImportAiCopy(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2 py-1.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   <option value="">Load saved AI draft...</option>
                   {(aiContentsQuery.data ?? []).map((c) => (
@@ -522,7 +522,7 @@ export function PublishingComposerModal({
                   onChange={(e) => {
                     if (e.target.value) importAiMediaMutation.mutate(e.target.value);
                   }}
-                  className="rounded border border-[#C8BFB0] bg-white px-2 py-1.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   <option value="">Attach AI generated image...</option>
                   {(aiMediaQuery.data ?? []).map((m) => (
@@ -543,7 +543,7 @@ export function PublishingComposerModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Spring Product Spotlight"
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 />
               </label>
 
@@ -552,7 +552,7 @@ export function PublishingComposerModal({
                 <select
                   value={contentType}
                   onChange={(e) => setContentType(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   {CONTENT_TYPES.map((ct) => (
                     <option key={ct} value={ct}>
@@ -571,7 +571,7 @@ export function PublishingComposerModal({
                 value={baseBody}
                 onChange={(e) => setBaseBody(e.target.value)}
                 placeholder="Write omnichannel marketing copy..."
-                className="rounded border border-[#C8BFB0] bg-white p-2.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                className="rounded border border-[#CBD5E1] bg-white p-2.5 dark:border-[#334155] dark:bg-[#0F172A]"
               />
             </label>
 
@@ -583,7 +583,7 @@ export function PublishingComposerModal({
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://socionai.com/offer"
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -593,7 +593,7 @@ export function PublishingComposerModal({
                   value={hashtagsRaw}
                   onChange={(e) => setHashtagsRaw(e.target.value)}
                   placeholder="growth, retail, launch"
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -601,7 +601,7 @@ export function PublishingComposerModal({
                 <select
                   value={contentCategory}
                   onChange={(e) => setContentCategory(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   {CONTENT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -620,7 +620,7 @@ export function PublishingComposerModal({
                   value={campaignLabel}
                   onChange={(e) => setCampaignLabel(e.target.value)}
                   placeholder="Q4 Festive Campaign"
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -628,7 +628,7 @@ export function PublishingComposerModal({
                 <select
                   value={assignedUserId}
                   onChange={(e) => setAssignedUserId(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   <option value="">Unassigned</option>
                   {(membersQuery.data ?? []).map((m) => (
@@ -641,7 +641,7 @@ export function PublishingComposerModal({
             </div>
 
             {/* S3 Staged Media Attachments */}
-            <div className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]">
+            <div className="rounded-lg border border-[#CBD5E1] p-3 dark:border-[#334155]">
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-bold uppercase tracking-wider">
                   Media Attachments ({attachedMedia.length})
@@ -661,7 +661,7 @@ export function PublishingComposerModal({
                   {attachedMedia.map((m) => (
                     <span
                       key={m.id}
-                      className="inline-flex items-center gap-2 rounded bg-[#F0FDFA] px-2.5 py-1 font-semibold text-[var(--brand-ink)] dark:bg-[#2A231B] dark:text-white"
+                      className="inline-flex items-center gap-2 rounded bg-[#F0FDFA] px-2.5 py-1 font-semibold text-[var(--brand-ink)] dark:bg-[#1E293B] dark:text-white"
                     >
                       {m.filename} ({m.media_kind})
                       <button
@@ -680,7 +680,7 @@ export function PublishingComposerModal({
             </div>
 
             {/* Scheduling & Timezone */}
-            <div className="grid gap-3 rounded-lg border border-[#C8BFB0] p-3 sm:grid-cols-2 dark:border-[#3E352B]">
+            <div className="grid gap-3 rounded-lg border border-[#CBD5E1] p-3 sm:grid-cols-2 dark:border-[#334155]">
               <label className="flex flex-col gap-1">
                 <span className="font-bold">Scheduled Date & Time (Local)</span>
                 <input
@@ -688,7 +688,7 @@ export function PublishingComposerModal({
                   data-testid="composer-scheduled-at-input"
                   value={scheduledAtLocal}
                   onChange={(e) => setScheduledAtLocal(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -697,7 +697,7 @@ export function PublishingComposerModal({
                   data-testid="composer-timezone-select"
                   value={timezoneName}
                   onChange={(e) => setTimezoneName(e.target.value)}
-                  className="rounded border border-[#C8BFB0] bg-white px-2.5 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
                 >
                   {IANA_TIMEZONES.map((tz) => (
                     <option key={tz} value={tz}>
@@ -711,7 +711,7 @@ export function PublishingComposerModal({
 
           {/* Right Targets, Variant Controls & Preview Column */}
           <div className="space-y-4 text-xs lg:col-span-5">
-            <div className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]">
+            <div className="rounded-lg border border-[#CBD5E1] p-3 dark:border-[#334155]">
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-extrabold uppercase tracking-wider text-[var(--brand-ink)] dark:text-white">
                   Connected Destinations ({dests.length})
@@ -742,7 +742,7 @@ export function PublishingComposerModal({
                         className={`rounded border p-2 ${
                           checked
                             ? "border-[var(--brand-primary)] bg-[#FFF5F2] dark:bg-[#2A1B18]"
-                            : "border-[#E5DEC9] dark:border-[#3E352B]"
+                            : "border-[#E2E8F0] dark:border-[#334155]"
                         }`}
                       >
                         <label className="flex cursor-pointer items-center justify-between gap-2">
@@ -786,7 +786,7 @@ export function PublishingComposerModal({
                 return (
                   <div
                     key={`var-${key}`}
-                    className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+                    className="rounded border border-[#E2E8F0] p-3 dark:border-[#334155]"
                   >
                     <div className="mb-1 font-bold">Pinterest Board ({d.destination_label})</div>
                     <select
@@ -797,7 +797,7 @@ export function PublishingComposerModal({
                           [key]: { ...curVar, board_db_id: e.target.value },
                         }))
                       }
-                      className="w-full rounded border border-[#C8BFB0] bg-white px-2 py-1.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                      className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 dark:border-[#334155] dark:bg-[#0F172A]"
                     >
                       <option value="">Select Board...</option>
                       {boards.map((b) => (
@@ -821,7 +821,7 @@ export function PublishingComposerModal({
                 return (
                   <div
                     key={`var-${key}`}
-                    className="space-y-2 rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+                    className="space-y-2 rounded border border-[#E2E8F0] p-3 dark:border-[#334155]"
                   >
                     <div className="font-bold">
                       WhatsApp Approved Template Dispatch ({d.destination_label})
@@ -838,7 +838,7 @@ export function PublishingComposerModal({
                           },
                         }))
                       }
-                      className="w-full rounded border border-[#C8BFB0] bg-white px-2 py-1.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                      className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 dark:border-[#334155] dark:bg-[#0F172A]"
                     >
                       <option value="">Select APPROVED Template...</option>
                       {templates.map((t) => (
@@ -859,7 +859,7 @@ export function PublishingComposerModal({
                           },
                         }))
                       }
-                      className="w-full rounded border border-[#C8BFB0] bg-white px-2 py-1.5 dark:border-[#3E352B] dark:bg-[#14110D]"
+                      className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 dark:border-[#334155] dark:bg-[#0F172A]"
                     >
                       <option value="">Select OPTED-IN Contact...</option>
                       {contacts.map((c) => (
@@ -876,7 +876,7 @@ export function PublishingComposerModal({
 
             {/* Live Channel Structural Preview */}
             <div
-              className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]"
+              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#1E293B]"
               data-testid="composer-platform-preview"
             >
               <div className="mb-2 flex items-center justify-between">
@@ -887,7 +887,7 @@ export function PublishingComposerModal({
                   <select
                     value={previewDestKey || destKeyFor(selectedDestinations[0])}
                     onChange={(e) => setPreviewDestKey(e.target.value)}
-                    className="rounded border border-[#C8BFB0] bg-white px-2 py-1 text-[11px] dark:border-[#3E352B] dark:bg-[#14110D]"
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] dark:border-[#334155] dark:bg-[#0F172A]"
                   >
                     {selectedDestinations.map((d) => (
                       <option key={destKeyFor(d)} value={destKeyFor(d)}>
@@ -897,7 +897,7 @@ export function PublishingComposerModal({
                   </select>
                 )}
               </div>
-              <div className="rounded border border-[#E5DEC9] bg-white p-3 dark:border-[#3E352B] dark:bg-[#14110D]">
+              <div className="rounded border border-[#E2E8F0] bg-white p-3 dark:border-[#334155] dark:bg-[#0F172A]">
                 <div className="mb-1 text-[11px] font-bold text-[var(--brand-primary)]">
                   {activePreviewDest
                     ? `${activePreviewDest.destination_label} (${activePreviewDest.provider_key})`
@@ -906,7 +906,7 @@ export function PublishingComposerModal({
                 <div className="font-bold text-[var(--brand-ink)] dark:text-white">
                   {title || "Post Headline"}
                 </div>
-                <p className="mt-1 whitespace-pre-wrap text-[#4F473E] dark:text-[#C8BFB0]">
+                <p className="mt-1 whitespace-pre-wrap text-[#475569] dark:text-[#CBD5E1]">
                   {baseBody || "Your formatted post caption will preview here."}
                 </p>
                 {hashtagsRaw && (
@@ -917,7 +917,7 @@ export function PublishingComposerModal({
                   </p>
                 )}
                 {attachedMedia.length > 0 && (
-                  <div className="mt-2 rounded bg-[#F0FDFA] px-2 py-1 text-[10px] font-bold text-[#4F473E]">
+                  <div className="mt-2 rounded bg-[#F0FDFA] px-2 py-1 text-[10px] font-bold text-[#475569]">
                     Attached: {attachedMedia.map((m) => m.filename).join(", ")}
                   </div>
                 )}
@@ -955,7 +955,7 @@ export function PublishingComposerModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5DEC9] bg-[#FDF9F1] px-6 py-4 dark:border-[#3E352B] dark:bg-[#14110D]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4 dark:border-[#334155] dark:bg-[#0F172A]">
           <button
             type="button"
             disabled={!businessId || selectedDestinations.length === 0 || validateMutation.isPending}
@@ -976,7 +976,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-draft-btn"
               onClick={() => submitScheduleMutation.mutate("draft")}
-              className="rounded-[6px] border border-[#C8BFB0] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-[#F0FDFA] disabled:opacity-40 dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+              className="rounded-[6px] border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-[#F0FDFA] disabled:opacity-40 dark:border-[#334155] dark:bg-[#111827] dark:text-white"
             >
               Save Draft
             </button>
@@ -989,7 +989,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-submit-approval-btn"
               onClick={() => submitScheduleMutation.mutate("approval")}
-              className="rounded-[6px] border border-[#330033] bg-[#330033] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#520052] disabled:opacity-40"
+              className="rounded-[6px] border border-[#0F766E] bg-[#0F766E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#134E4A] disabled:opacity-40"
             >
               Submit for Approval
             </button>
@@ -1016,7 +1016,7 @@ export function PublishingComposerModal({
               }
               data-testid="composer-publish-now-btn"
               onClick={() => submitScheduleMutation.mutate("publish_now")}
-              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#B81C00] disabled:opacity-40"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#134E4A] disabled:opacity-40"
             >
               Publish Now
             </button>

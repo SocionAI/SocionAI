@@ -108,7 +108,7 @@ export function PublishingQueueView({
               className={`rounded-[6px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                 statusTab === st
                   ? "bg-[var(--brand-primary)] text-white"
-                  : "border border-[#C8BFB0] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                  : "border border-[#CBD5E1] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#334155] dark:bg-[#111827] dark:text-white"
               }`}
             >
               {st || "All Queue"} ({count})
@@ -133,7 +133,7 @@ export function PublishingQueueView({
           why: "Centralizes queue empty governance and day-to-day workflow execution.",
         }}
       >
-          <p className="text-sm text-[#4F473E] dark:text-[#C8BFB0]">
+          <p className="text-sm text-[#475569] dark:text-[#CBD5E1]">
             No publishing targets match this queue status filter.
           </p>
         </PulseCard>

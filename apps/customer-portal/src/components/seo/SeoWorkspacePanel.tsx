@@ -211,7 +211,7 @@ export function SeoWorkspacePanel(): React.ReactElement {
           what: "Displays and manages search visibility, technical audits & social optimization controls, records, and operational status.",
           when: "Updates automatically on load and after mutations or background syncs.",
           why: "Centralizes search visibility, technical audits & social optimization governance and day-to-day workflow execution.",
-          formula: "Rate % = (Matching Events / MAX(Total Events, 1)) * 100",
+          formula: "Heuristic Site Health = weighted score across crawlability, metadata, performance, and critical/resolved technical issues (full disclaimers shown below KPIs).",
         }}
       >
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="SEO and SMO Sections">

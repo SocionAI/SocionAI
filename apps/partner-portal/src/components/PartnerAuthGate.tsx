@@ -1,6 +1,7 @@
 "use client";
 
-import { AuthGate, type AuthGateSessionPayload } from "@socion/ui";
+import { AuthGate, NavigationFooter, type AuthGateSessionPayload } from "@socion/ui";
+import Link from "next/link";
 import React from "react";
 
 import {
@@ -56,6 +57,46 @@ export function PartnerAuthGate({
       onBackToHome={onBackToHome}
       backToHomeLabel="Back to Landing"
       onAuthenticated={onAuthenticated}
+      pageFooterSlot={
+        <NavigationFooter
+          fullWidth
+          brandTitle="SocionAI for Partners"
+          description="Partner, agency, restaurant, and vendor operations with multi-client isolation, bookings, and payouts."
+          groups={[
+            {
+              title: "Platform",
+              links: [
+                { href: "/about", label: "About" },
+                { href: "/pricing", label: "Plans" },
+                { href: "/status", label: "Status" },
+                { href: "/contact", label: "Contact" },
+              ],
+            },
+            {
+              title: "Trust & Security",
+              links: [
+                { href: "/security", label: "Security" },
+                { href: "/data-deletion", label: "Data Deletion" },
+              ],
+            },
+            {
+              title: "Legal",
+              links: [
+                { href: "/privacy", label: "Privacy" },
+                { href: "/terms", label: "Terms" },
+                { href: "/refund-policy", label: "Refund Policy" },
+                { href: "/acceptable-use", label: "Acceptable Use" },
+                { href: "/cookies", label: "Cookies" },
+              ],
+            },
+          ]}
+          renderLink={(item) => (
+            <Link href={item.href} className={item.className}>
+              {item.label}
+            </Link>
+          )}
+        />
+      }
     />
   );
 }

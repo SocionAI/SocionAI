@@ -64,30 +64,28 @@ export function AdminAuthGate(): React.ReactElement {
           <StatusBadge status="PENDING" />
         )
       }
-      headerSlot={
-        <div className="mb-8">
-          <PublicHeader
-            eyebrow="Platform Administration"
-            navItems={[
-              { href: "/about", label: "About" },
-              { href: "/pricing", label: "Plans" },
-              { href: "/security", label: "Security" },
-              { href: "/privacy", label: "Privacy" },
-              { href: "/terms", label: "Terms" },
-              { href: "/status", label: "Status" },
-              { href: "/contact", label: "Contact" },
-            ]}
-            renderLink={(item) => (
-              <Link href={item.href} onClick={item.onClick} className={item.className}>
-                {item.label}
-              </Link>
-            )}
-          />
-        </div>
+      pageHeaderSlot={
+        <PublicHeader
+          eyebrow="Platform Administration"
+          navItems={[
+            { href: "/about", label: "About" },
+            { href: "/pricing", label: "Plans" },
+            { href: "/security", label: "Security" },
+            { href: "/privacy", label: "Privacy" },
+            { href: "/terms", label: "Terms" },
+            { href: "/status", label: "Status" },
+            { href: "/contact", label: "Contact" },
+          ]}
+          renderLink={(item) => (
+            <Link href={item.href} onClick={item.onClick} className={item.className}>
+              {item.label}
+            </Link>
+          )}
+        />
       }
-      footerSlot={
+      pageFooterSlot={
         <NavigationFooter
-          className="mt-6"
+          fullWidth
           brandTitle="SocionAI Platform Administration"
           description="Internal platform operations, tenant governance, security, and billing administration."
           groups={[

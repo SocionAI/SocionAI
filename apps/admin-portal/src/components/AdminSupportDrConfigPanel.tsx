@@ -462,7 +462,7 @@ export function AdminSupportDrConfigPanel(): React.ReactElement {
             >
               <option value="brand">SocionAI Teal (#0F766E)</option>
               <option value="warning">Amber Warning (#F59E0B)</option>
-              <option value="info">Plum Info (#330033)</option>
+              <option value="info">Deep Teal Info (#134E4A)</option>
               <option value="dark">Charcoal (#0F172A)</option>
             </select>
           </label>

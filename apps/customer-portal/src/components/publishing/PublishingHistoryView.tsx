@@ -74,7 +74,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
           aria-label="History lookback window"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded-md border border-[#C8BFB0] bg-white px-3 py-1.5 text-xs font-semibold dark:border-[#3E352B] dark:bg-[#1C1712]"
+          className="rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold dark:border-[#334155] dark:bg-[#111827]"
         >
           <option value={7}>Last 7 Days</option>
           <option value={30}>Last 30 Days</option>
@@ -149,12 +149,12 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
             {Object.entries(summary.by_provider).map(([pkey, counts]) => (
               <div
                 key={pkey}
-                className="rounded-md border border-[#E5DEC9] p-3 text-xs dark:border-[#3E352B]"
+                className="rounded-md border border-[#E2E8F0] p-3 text-xs dark:border-[#334155]"
               >
                 <div className="mb-1 font-extrabold uppercase text-[var(--brand-ink)] dark:text-white">
                   {pkey.replace(/_/g, " ")}
                 </div>
-                <div className="space-y-0.5 text-[#4F473E] dark:text-[#C8BFB0]">
+                <div className="space-y-0.5 text-[#475569] dark:text-[#CBD5E1]">
                   {Object.entries(counts).map(([statusKey, count]) => (
                     <div key={statusKey} className="flex justify-between">
                       <span>{statusKey}</span>
@@ -248,7 +248,7 @@ export function PublishingHistoryView({ businessId, providerFilter }: Props) {
             {auditQuery.data.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] px-3 py-2 dark:border-[#3E352B]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] px-3 py-2 dark:border-[#334155]"
               >
                 <div className="font-bold text-[var(--brand-ink)] dark:text-white">{log.action}</div>
                 <div className="text-[#6B6257]">

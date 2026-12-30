@@ -361,7 +361,7 @@ export function BusinessesPanel({
                 type="button"
                 data-testid="submit-verification-btn"
                 onClick={() => void handleSubmitVerification()}
-                className="rounded-[6px] bg-[#330033] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#721562]"
+                className="rounded-[6px] bg-[#0F766E] px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-[#134E4A]"
               >
                 Submit Verification ({verificationHistoryQuery.data?.length ?? 0})
               </button>

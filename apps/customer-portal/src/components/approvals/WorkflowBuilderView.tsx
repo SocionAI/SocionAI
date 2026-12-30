@@ -283,7 +283,7 @@ export function WorkflowBuilderView() {
           {(templatesQuery.data ?? []).map((tpl) => (
             <div
               key={tpl.template_key}
-              className="flex flex-col justify-between rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#14110D]"
+              className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#0F172A]"
             >
               <div>
                 <p className="text-[10px] font-extrabold uppercase text-[var(--brand-primary)]">
@@ -324,13 +324,13 @@ export function WorkflowBuilderView() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Workflow name (e.g. Global Brand Compliance)"
             data-testid="wf-name-input"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
           <select
             value={businessId}
             onChange={(e) => setBusinessId(e.target.value)}
             data-testid="wf-business-select"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           >
             <option value="">All Businesses (Organization Default Scope)</option>
             {(businessesQuery.data ?? []).map((b) => (
@@ -343,18 +343,18 @@ export function WorkflowBuilderView() {
             value={platformsCsv}
             onChange={(e) => setPlatformsCsv(e.target.value)}
             placeholder="Platforms (* or facebook,instagram,linkedin)"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
           <input
             value={contentTypesCsv}
             onChange={(e) => setContentTypesCsv(e.target.value)}
             placeholder="Content Types (* or SOCIAL_POST,BLOG_ARTICLE)"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
           <select
             value={rejectionBehavior}
             onChange={(e) => setRejectionBehavior(e.target.value)}
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           >
             <option value="STOP_WORKFLOW">Rejection: Stop Workflow</option>
             <option value="RETURN_TO_CREATOR">Rejection: Return to Creator</option>
@@ -362,7 +362,7 @@ export function WorkflowBuilderView() {
           <select
             value={revisionBehavior}
             onChange={(e) => setRevisionBehavior(e.target.value)}
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           >
             <option value="RESET_ALL_STAGES">Revision: Reset All Stages</option>
             <option value="RESET_CURRENT_STAGE">Revision: Resume Current Stage</option>
@@ -421,7 +421,7 @@ export function WorkflowBuilderView() {
           {stages.map((st, idx) => (
             <div
               key={`${st.stage_key}-${idx}`}
-              className="grid gap-2 rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#14110D] md:grid-cols-4"
+              className="grid gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#0F172A] md:grid-cols-4"
             >
               <input
                 value={st.name}
@@ -431,7 +431,7 @@ export function WorkflowBuilderView() {
                   )
                 }
                 placeholder="Stage Name"
-                className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
               />
               <select
                 value={st.stage_type}
@@ -440,7 +440,7 @@ export function WorkflowBuilderView() {
                     prev.map((x, i) => (i === idx ? { ...x, stage_type: e.target.value } : x))
                   )
                 }
-                className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
               >
                 <option value="SINGLE">SINGLE</option>
                 <option value="SEQUENTIAL">SEQUENTIAL</option>
@@ -455,7 +455,7 @@ export function WorkflowBuilderView() {
                     prev.map((x, i) => (i === idx ? { ...x, approval_rule: e.target.value } : x))
                   )
                 }
-                className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
               >
                 <option value="ANY_ONE">Any One Reviewer</option>
                 <option value="ALL_REVIEWERS">All Reviewers</option>
@@ -469,7 +469,7 @@ export function WorkflowBuilderView() {
                     prev.map((x, i) => (i === idx ? { ...x, target_type: e.target.value } : x))
                   )
                 }
-                className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
               >
                 <option value="BUSINESS_MANAGER">Business Managers</option>
                 <option value="BRANCH_MANAGER">Branch Managers</option>
@@ -488,7 +488,7 @@ export function WorkflowBuilderView() {
                       )
                     )
                   }
-                  className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                  className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
                 >
                   <option value="">Select Member...</option>
                   {(membersQuery.data ?? []).map((m) => (
@@ -506,7 +506,7 @@ export function WorkflowBuilderView() {
                       prev.map((x, i) => (i === idx ? { ...x, target_role: e.target.value } : x))
                     )
                   }
-                  className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                  className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
                 >
                   <option value="OWNER">OWNER</option>
                   <option value="ADMIN">ADMIN</option>
@@ -524,7 +524,7 @@ export function WorkflowBuilderView() {
                       )
                     )
                   }
-                  className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                  className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
                 >
                   <option value="">Select Team...</option>
                   {(teamsQuery.data ?? []).map((t) => (
@@ -545,7 +545,7 @@ export function WorkflowBuilderView() {
                     )
                   }
                   placeholder="Condition keywords (comma-sep)"
-                  className="rounded border border-[#C8BFB0] px-2 py-1.5 dark:bg-[#1C1712]"
+                  className="rounded border border-[#CBD5E1] px-2 py-1.5 dark:bg-[#111827]"
                 />
               )}
               {stages.length > 1 && (
@@ -597,7 +597,7 @@ export function WorkflowBuilderView() {
             <div
               key={wf.id}
               data-testid={`workflow-row-${wf.id}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] p-3 dark:border-[#334155]"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -619,7 +619,7 @@ export function WorkflowBuilderView() {
                 onClick={() =>
                   toggleActiveMutation.mutate({ id: wf.id, isActive: !wf.is_active })
                 }
-                className="rounded border border-[#C8BFB0] px-3 py-1 font-bold hover:bg-[#F0FDFA]"
+                className="rounded border border-[#CBD5E1] px-3 py-1 font-bold hover:bg-[#F0FDFA]"
               >
                 {wf.is_active ? "Pause Workflow" : "Activate"}
               </button>

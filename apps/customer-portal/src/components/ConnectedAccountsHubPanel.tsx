@@ -10,13 +10,22 @@ import {
   Button,
   ConfirmDialog,
   ErrorState,
+  IconTile,
   PulseCard,
   SkeletonLoader,
   StatusBadge,
   apiRequest,
 } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, HeartPulse, Plug, Unplug } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  HeartPulse,
+  Plug,
+  Unplug,
+} from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { CustomerProviderLogo } from "@/components/CustomerProviderLogo";
 import {
@@ -36,6 +45,21 @@ function formatLocalTimestamp(iso?: string | null): string {
     timeStyle: "short",
   }).format(parsed);
 }
+
+const PROVIDERS_WITH_WORKSPACE = new Set([
+  "google_business_profile",
+  "facebook",
+  "instagram",
+  "meta",
+  "linkedin",
+  "x",
+  "youtube",
+  "pinterest",
+  "whatsapp_business",
+  "google_ads",
+  "google_analytics",
+  "google_search_console",
+]);
 
 export interface ConnectedAccountsHubPanelProps {
   onOpenProviderWorkspace: (providerKey: string) => void;
@@ -463,40 +487,52 @@ export function ConnectedAccountsHubPanel({
 
         {overview && (
           <div className="mb-6 grid gap-3 sm:grid-cols-4">
-            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
-              <p className="text-[11px] font-bold uppercase opacity-70">
-                Providers Supported
-              </p>
-              <p className="text-xl font-bold">
-                {overview.summary.total_providers}
-              </p>
+            <div className="flex items-start justify-between gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
+              <div>
+                <p className="text-[11px] font-bold uppercase opacity-70">
+                  Providers Supported
+                </p>
+                <p className="text-xl font-bold">
+                  {overview.summary.total_providers}
+                </p>
+              </div>
+              <IconTile size="sm" icon={<Plug className="h-4 w-4" aria-hidden="true" />} />
             </div>
-            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
-              <p className="text-[11px] font-bold uppercase opacity-70">
-                Active Connections
-              </p>
-              <p
-                className="text-xl font-bold"
-                data-testid="hub-connected-count"
-              >
-                {overview.summary.connected_accounts_count}
-              </p>
+            <div className="flex items-start justify-between gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
+              <div>
+                <p className="text-[11px] font-bold uppercase opacity-70">
+                  Active Connections
+                </p>
+                <p
+                  className="text-xl font-bold"
+                  data-testid="hub-connected-count"
+                >
+                  {overview.summary.connected_accounts_count}
+                </p>
+              </div>
+              <IconTile size="sm" icon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />} />
             </div>
-            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
-              <p className="text-[11px] font-bold uppercase opacity-70">
-                Expiring (&lt;7d)
-              </p>
-              <p className="text-xl font-bold">
-                {overview.summary.expiring_soon_count}
-              </p>
+            <div className="flex items-start justify-between gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
+              <div>
+                <p className="text-[11px] font-bold uppercase opacity-70">
+                  Expiring (&lt;7d)
+                </p>
+                <p className="text-xl font-bold">
+                  {overview.summary.expiring_soon_count}
+                </p>
+              </div>
+              <IconTile size="sm" icon={<Clock className="h-4 w-4" aria-hidden="true" />} />
             </div>
-            <div className="rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
-              <p className="text-[11px] font-bold uppercase opacity-70">
-                Needs Attention
-              </p>
-              <p className="text-xl font-bold">
-                {overview.summary.attention_required_count}
-              </p>
+            <div className="flex items-start justify-between gap-2 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#111827]">
+              <div>
+                <p className="text-[11px] font-bold uppercase opacity-70">
+                  Needs Attention
+                </p>
+                <p className="text-xl font-bold">
+                  {overview.summary.attention_required_count}
+                </p>
+              </div>
+              <IconTile size="sm" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} />
             </div>
           </div>
         )}
@@ -582,17 +618,23 @@ export function ConnectedAccountsHubPanel({
                       {busyKey === provider.provider_key ? "Connecting..." : "Connect"}
                     </Button>
                   )}
-                  <Button
-                    onClick={() =>
-                      onOpenProviderWorkspace(provider.provider_key)
-                    }
-                    icon={<ExternalLink />}
-                    variant="outline"
-                    size="sm"
-                    fullWidth
-                  >
-                    Open Tool
-                  </Button>
+                  {PROVIDERS_WITH_WORKSPACE.has(provider.provider_key) ? (
+                    <Button
+                      onClick={() =>
+                        onOpenProviderWorkspace(provider.provider_key)
+                      }
+                      icon={<ExternalLink className="h-4 w-4" aria-hidden="true" />}
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                    >
+                      Open Tool
+                    </Button>
+                  ) : (
+                    <span className="inline-flex min-h-8 w-full items-center justify-center rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2 text-[11px] font-semibold text-[#475569] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#CBD5E1]">
+                      Managed via Publishing
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -637,16 +679,18 @@ export function ConnectedAccountsHubPanel({
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={conn.status} />
-                          <Button
-                            loading={busyKey === conn.id}
-                            loadingLabel="Checking"
-                            onClick={() => void handleHealthCheck(conn.id)}
-                            icon={<HeartPulse />}
-                            variant="outline"
-                            size="sm"
-                          >
-                            Health
-                          </Button>
+                          {canManageIntegrations && (
+                            <Button
+                              loading={busyKey === conn.id}
+                              loadingLabel="Checking"
+                              onClick={() => void handleHealthCheck(conn.id)}
+                              icon={<HeartPulse className="h-4 w-4" aria-hidden="true" />}
+                              variant="outline"
+                              size="sm"
+                            >
+                              Health
+                            </Button>
+                          )}
                           {canManageIntegrations && (
                             <Button
                               onClick={() =>

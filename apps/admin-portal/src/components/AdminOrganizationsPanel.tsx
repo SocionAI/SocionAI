@@ -243,7 +243,7 @@ export function AdminOrganizationsPanel(): React.ReactElement {
                             onClick={() => void toggleOrgStatus(org)}
                             className={`rounded-[6px] px-3 py-1 text-xs font-bold uppercase text-white ${
                               org.status === "SUSPENDED"
-                                ? "bg-[#330033] hover:bg-[#721562]"
+                                ? "bg-[#0F766E] hover:bg-[#134E4A]"
                                 : "bg-[var(--brand-primary)] hover:bg-[#134E4A]"
                             }`}
                           >

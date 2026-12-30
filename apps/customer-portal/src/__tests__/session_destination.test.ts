@@ -7,6 +7,11 @@ describe("customer sign-in destinations", () => {
     expect(readCustomerLocation(location, "dashboard")).toMatchObject({ needsSignIn: true, resumeHref: "/inbox" });
   });
 
+  it("resumes a protected WhatsApp link", () => {
+    const location = new URL("https://customer.example/?auth=required&next=%2Fwhatsapp");
+    expect(readCustomerLocation(location, "dashboard")).toMatchObject({ needsSignIn: true, resumeHref: "/whatsapp" });
+  });
+
   it("preserves known plan and cycle fields without treating them as payment confirmation", () => {
     expect(readCustomerDestination("/?tab=billing&plan=PRO&cycle=MONTHLY&unknown=ignored")).toEqual({
       href: "/?tab=billing&plan=PRO&cycle=MONTHLY", needsSignIn: true,

@@ -1,9 +1,25 @@
 "use client";
 
 import type { CustomerDashboardSummaryDTO } from "@socion/ts-types";
-import { ErrorState, PulseCard, SkeletonLoader, StatusBadge, apiRequest } from "@socion/ui";
+import {
+  ErrorState,
+  IconTile,
+  PulseCard,
+  SkeletonLoader,
+  StatusBadge,
+  apiRequest,
+} from "@socion/ui";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarPlus, LayoutDashboard, Link2, RefreshCw, Sparkles } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  CheckCircle2,
+  Inbox,
+  LayoutDashboard,
+  Link2,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import React from "react";
 import { AgentOrchestratorSection } from "@/components/AgentOrchestratorSection";
 import { useCustomerSessionStore } from "@/store/session";
@@ -78,7 +94,7 @@ export function CustomerDashboardPanel({
       <div role="status" aria-live="polite" className="sr-only">
         {liveAnnouncement}
       </div>
-      <AgentOrchestratorSection onNavigate={onNavigate} />
+      <AgentOrchestratorSection onNavigate={onNavigate} canControl={!isViewer} />
       <PulseCard
         variant="hero"
         icon={
@@ -167,12 +183,17 @@ export function CustomerDashboardPanel({
                 onClick={() => onNavigate("integrations")}
                 className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
-                <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Connected Accounts
-                </p>
-                <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-connected">
-                  {data.connections_summary.connected_accounts_count}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                      Connected Accounts
+                    </p>
+                    <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-connected">
+                      {data.connections_summary.connected_accounts_count}
+                    </p>
+                  </div>
+                  <IconTile size="sm" icon={<Link2 className="h-4 w-4" aria-hidden="true" />} />
+                </div>
                 <p className="mt-1 text-xs opacity-75">
                   {data.connections_summary.healthy_connections_count} healthy ·{" "}
                   {data.connections_summary.attention_required_count} need attention
@@ -184,12 +205,17 @@ export function CustomerDashboardPanel({
                 onClick={() => onNavigate("calendar")}
                 className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
-                <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Publishing Pipeline
-                </p>
-                <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-scheduled">
-                  {data.publishing.scheduled_count}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                      Publishing Pipeline
+                    </p>
+                    <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-scheduled">
+                      {data.publishing.scheduled_count}
+                    </p>
+                  </div>
+                  <IconTile size="sm" icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />} />
+                </div>
                 <p className="mt-1 text-xs opacity-75">
                   {data.publishing.published_count} published · {data.publishing.failed_count} failed
                 </p>
@@ -200,12 +226,17 @@ export function CustomerDashboardPanel({
                 onClick={() => onNavigate("approvals")}
                 className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
-                <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Approvals Queue
-                </p>
-                <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-approvals">
-                  {data.approvals.my_pending_tasks}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                      Approvals Queue
+                    </p>
+                    <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-approvals">
+                      {data.approvals.my_pending_tasks}
+                    </p>
+                  </div>
+                  <IconTile size="sm" icon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />} />
+                </div>
                 <p className="mt-1 text-xs opacity-75">
                   {data.approvals.org_in_review} org workflows in review
                 </p>
@@ -216,12 +247,17 @@ export function CustomerDashboardPanel({
                 onClick={() => onNavigate("inbox")}
                 className="min-h-11 rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-left transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#111827] dark:hover:border-[#2DD4BF] dark:focus-visible:outline-[#2DD4BF]"
               >
-                <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Unified Inbox
-                </p>
-                <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-inbox">
-                  {data.inbox.open_conversations}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-70">
+                      Unified Inbox
+                    </p>
+                    <p className="mt-1 text-2xl font-bold" data-testid="dash-kpi-inbox">
+                      {data.inbox.open_conversations}
+                    </p>
+                  </div>
+                  <IconTile size="sm" icon={<Inbox className="h-4 w-4" aria-hidden="true" />} />
+                </div>
                 <p className="mt-1 text-xs opacity-75">
                   {data.inbox.unread_messages} unread · {data.inbox.sla_breached} SLA breached
                 </p>

@@ -166,8 +166,8 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
       aria-modal="true"
       data-testid="publishing-event-drawer"
     >
-      <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#C8BFB0] bg-white p-6 shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712]">
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#E5DEC9] pb-3 dark:border-[#3E352B]">
+      <div className="flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#CBD5E1] bg-white p-6 shadow-2xl dark:border-[#334155] dark:bg-[#111827]">
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3 dark:border-[#334155]">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)]">
               Scheduled Content Inspector
@@ -180,7 +180,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
             type="button"
             data-testid="close-event-drawer"
             onClick={onClose}
-            className="rounded border border-[#C8BFB0] px-2.5 py-1 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
+            className="rounded border border-[#CBD5E1] px-2.5 py-1 text-xs font-bold hover:bg-[#F0FDFA] dark:border-[#334155]"
           >
             Close
           </button>
@@ -199,24 +199,24 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
               {sched.approval_status && sched.approval_status !== "NONE" && (
                 <StatusBadge status={sched.approval_status} />
               )}
-              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#475569] dark:bg-[#1E293B] dark:text-[#CBD5E1]">
                 v{sched.current_version_number ?? 1}
               </span>
-              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#475569] dark:bg-[#1E293B] dark:text-[#CBD5E1]">
                 {sched.content_type}
               </span>
-              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+              <span className="rounded bg-[#F0FDFA] px-2 py-0.5 font-bold uppercase text-[#475569] dark:bg-[#1E293B] dark:text-[#CBD5E1]">
                 {sched.content_category}
               </span>
               {sched.campaign_label && (
-                <span className="rounded border border-[#C8BFB0] px-2 py-0.5 font-semibold">
+                <span className="rounded border border-[#CBD5E1] px-2 py-0.5 font-semibold">
                   Campaign: {sched.campaign_label}
                 </span>
               )}
               <span className="text-[#6B6257]">Source: {sched.source_mode}</span>
             </div>
 
-            <div className="rounded-lg border border-[#E5DEC9] bg-[#FDF9F1] p-3 dark:border-[#3E352B] dark:bg-[#1E293B]">
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#334155] dark:bg-[#1E293B]">
               <p className="whitespace-pre-wrap text-sm text-[var(--brand-ink)] dark:text-white">
                 {sched.base_body || "(No base body copy)"}
               </p>
@@ -227,8 +227,8 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
               )}
             </div>
 
-            <div className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]">
-              <div className="mb-2 font-bold uppercase tracking-wider text-[#4F473E] dark:text-[#C8BFB0]">
+            <div className="rounded-lg border border-[#CBD5E1] p-3 dark:border-[#334155]">
+              <div className="mb-2 font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
                 Timezone & Rescheduling Controls
               </div>
               <div className="mb-2 text-[11px] text-[#6B6257]">
@@ -242,7 +242,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                       type="datetime-local"
                       value={rescheduleLocal}
                       onChange={(e) => setRescheduleLocal(e.target.value)}
-                      className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#14110D]"
+                      className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#0F172A]"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -250,7 +250,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                     <select
                       value={rescheduleTz}
                       onChange={(e) => setRescheduleTz(e.target.value)}
-                      className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#14110D]"
+                      className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#0F172A]"
                     >
                       {TIMEZONES.map((tz) => (
                         <option key={tz} value={tz}>
@@ -285,8 +285,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                   data-testid="drawer-open-approval-review"
                   onClick={() => setReviewInstanceId(sched.active_approval_instance_id ?? null)}
                   icon={<FileCheck />}
-                  variant="custom"
-                  className="bg-[#330033] text-white"
+                  variant="primary"
                   size="sm"
                 >
                   Open Full Review
@@ -301,8 +300,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                     data-testid="drawer-submit-approval-btn"
                     onClick={() => submitApprovalMutation.mutate()}
                     icon={<Send />}
-                    variant="custom"
-                    className="bg-[#330033] text-white"
+                    variant="primary"
                     size="sm"
                   >
                     Submit for Approval
@@ -368,7 +366,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                 <div
                   key={tgt.id}
                   data-testid={`drawer-target-${tgt.provider_key}`}
-                  className="rounded-lg border border-[#C8BFB0] p-3 dark:border-[#3E352B]"
+                  className="rounded-lg border border-[#CBD5E1] p-3 dark:border-[#334155]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -421,7 +419,7 @@ export function PublishingEventDrawer({ scheduleId, onClose }: Props) {
                         onClick={() =>
                           targetActionMutation.mutate({ targetId: tgt.id, action: "pause" })
                         }
-                        className="rounded border border-[#C8BFB0] px-2.5 py-1 text-[11px] font-bold"
+                        className="rounded border border-[#CBD5E1] px-2.5 py-1 text-[11px] font-bold"
                       >
                         Pause
                       </button>

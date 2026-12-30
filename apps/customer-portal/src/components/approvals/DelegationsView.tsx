@@ -116,7 +116,7 @@ export function DelegationsView() {
             value={delegateUserId}
             onChange={(e) => setDelegateUserId(e.target.value)}
             data-testid="delegation-delegate-select"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           >
             <option value="">Select Delegate User...</option>
             {(membersQuery.data ?? []).map((m) => (
@@ -128,7 +128,7 @@ export function DelegationsView() {
           <select
             value={businessId}
             onChange={(e) => setBusinessId(e.target.value)}
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           >
             <option value="">All Businesses</option>
             {(businessesQuery.data ?? []).map((b) => (
@@ -142,14 +142,14 @@ export function DelegationsView() {
             value={startsAt}
             onChange={(e) => setStartsAt(e.target.value)}
             aria-label="Delegation Start Date"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
           <input
             type="datetime-local"
             value={endsAt}
             onChange={(e) => setEndsAt(e.target.value)}
             aria-label="Delegation End Date"
-            className="rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -157,7 +157,7 @@ export function DelegationsView() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Reason (e.g. Out of office Q4 Campaign Week)"
-            className="flex-1 rounded border border-[#C8BFB0] px-3 py-2 dark:border-[#3E352B] dark:bg-[#14110D]"
+            className="flex-1 rounded border border-[#CBD5E1] px-3 py-2 dark:border-[#334155] dark:bg-[#0F172A]"
           />
           <Button
             disabled={!delegateUserId || !startsAt || !endsAt}
@@ -183,7 +183,7 @@ export function DelegationsView() {
           {(delegationsQuery.data ?? []).map((d) => (
             <div
               key={d.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] p-3 dark:border-[#334155]"
             >
               <div>
                 <p className="font-bold">

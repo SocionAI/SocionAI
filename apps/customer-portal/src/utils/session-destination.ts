@@ -20,9 +20,11 @@ const workspaceRoutes: ReadonlyMap<string, CustomerTab> = new Map([
   ["/creative-studio", "ai_studio"],
   ["/crm", "crm"],
   ["/inbox", "inbox"],
+  ["/integrations", "integrations"],
   ["/publishing", "calendar"],
   ["/seo", "seo"],
   ["/settings/security", "setup"],
+  ["/whatsapp", "whatsapp"],
 ]);
 
 export function readCustomerTab(value: string | null): CustomerTab | null {

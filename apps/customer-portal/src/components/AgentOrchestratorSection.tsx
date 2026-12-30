@@ -100,10 +100,13 @@ const STAGE_STATUS_LABELS: Record<StageStatus, string> = {
 
 export interface AgentOrchestratorSectionProps {
   onNavigate: (tab: string) => void;
+  /** When false (e.g., VIEWER role), agent mutating controls are disabled. */
+  canControl?: boolean;
 }
 
 export function AgentOrchestratorSection({
   onNavigate,
+  canControl = true,
 }: AgentOrchestratorSectionProps): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
   const user = useCustomerSessionStore((s) => s.user);
@@ -188,7 +191,8 @@ export function AgentOrchestratorSection({
               aria-label="Agent Mode"
               data-testid="agent-mode-select"
               value={mode}
-              disabled={modeMutation.isPending}
+              disabled={!canControl || modeMutation.isPending}
+              title={!canControl ? "Viewers have read-only access" : undefined}
               onChange={(e) => modeMutation.mutate(e.target.value as AgentMode)}
               className="bg-transparent font-bold outline-none"
             >
@@ -211,11 +215,18 @@ export function AgentOrchestratorSection({
 
           <Button
             data-testid="agent-run-btn"
-            disabled={isRunning}
+            disabled={!canControl || isRunning}
             loading={controlMutation.isPending}
             loadingLabel="Applying"
             onClick={() => controlMutation.mutate(primaryAction)}
-            icon={isPaused ? <RotateCcw /> : <Play />}
+            icon={
+              isPaused ? (
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              )
+            }
+            title={!canControl ? "Viewers have read-only access" : undefined}
             size="sm"
           >
             {isPaused ? "Resume agent" : isRunning ? "Running..." : "Run now"}
@@ -223,11 +234,12 @@ export function AgentOrchestratorSection({
 
           <Button
             data-testid="agent-pause-btn"
-            disabled={!canPause}
+            disabled={!canControl || !canPause}
             loading={controlMutation.isPending}
             loadingLabel="Pausing"
             onClick={() => controlMutation.mutate("pause")}
-            icon={<Pause />}
+            icon={<Pause className="h-4 w-4" aria-hidden="true" />}
+            title={!canControl ? "Viewers have read-only access" : undefined}
             variant="outline"
             size="sm"
           >

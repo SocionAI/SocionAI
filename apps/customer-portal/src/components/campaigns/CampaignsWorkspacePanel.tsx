@@ -42,6 +42,9 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
   const accessToken = useCustomerSessionStore((s) => s.accessToken);
   const user = useCustomerSessionStore((s) => s.user);
   const activeOrgId = useCustomerSessionStore((s) => s.activeOrgId) ?? "";
+  const organizations = useCustomerSessionStore((s) => s.organizations) ?? [];
+  const activeOrg = organizations.find((o) => o.organization_id === activeOrgId) ?? organizations[0];
+  const isViewer = activeOrg?.role === "VIEWER";
 
   const [section, setSection] = useState<WorkspaceSection>("campaigns");
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -271,8 +274,12 @@ export function CampaignsWorkspacePanel(): React.ReactElement {
         <button
           type="button"
           data-testid="launch-campaign-wizard-btn"
-          onClick={() => setWizardOpen(true)}
-          className="rounded-[8px] bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-[#134E4A]"
+          disabled={isViewer}
+          title={isViewer ? "Read-only Viewer role cannot create campaigns." : undefined}
+          onClick={() => {
+            if (!isViewer) setWizardOpen(true);
+          }}
+          className="rounded-[8px] bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           + Create Campaign
         </button>

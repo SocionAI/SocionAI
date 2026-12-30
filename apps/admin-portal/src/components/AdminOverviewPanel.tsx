@@ -155,7 +155,7 @@ export function AdminOverviewPanel({
                   <Icon3D name="gear" size="h-5 w-5" />
                   System Health Probes
                 </h3>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.system_health.map((svc) => (
                     <KpiStatCard
                       key={svc.service_key}

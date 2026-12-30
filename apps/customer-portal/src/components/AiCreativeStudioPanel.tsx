@@ -1587,10 +1587,14 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                       </span>
                     </div>
                     <div className="flex gap-2">
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        loading={busy}
+                        disabled={busy}
                         onClick={() =>
                           void (async () => {
+                            setBusy(true);
                             try {
                               await apiRequest("/api/v1/approvals/instances/submit", {
                                 method: "POST",
@@ -1604,14 +1608,15 @@ export function AiCreativeStudioPanel(): React.ReactElement {
                               await invalidateStudio();
                             } catch (err) {
                               handleError(err, "Failed to submit draft for approval.");
+                            } finally {
+                              setBusy(false);
                             }
                           })()
                         }
                         data-testid="ai-submit-approval-btn"
-                        className="rounded bg-[#330033] px-2.5 py-1 text-xs font-bold text-white"
                       >
                         Submit for Approval
-                      </button>
+                      </Button>
                       <button
                         type="button"
                         onClick={() =>

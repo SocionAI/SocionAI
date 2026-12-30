@@ -158,7 +158,9 @@ function normalizeLegacyItem(raw: UnifiedCalendarItem, tz: string): PublishingCa
 }
 
 export function ContentCalendarPanel({ onSelectProvider }: Props) {
-  const { user, accessToken, activeOrgId } = useCustomerSessionStore();
+  const { user, accessToken, activeOrgId, organizations = [] } = useCustomerSessionStore();
+  const activeOrg = organizations.find((o) => o.organization_id === activeOrgId) ?? organizations[0];
+  const isViewer = activeOrg?.role === "VIEWER";
   const [sectionTab, setSectionTab] = useState<MainSectionTab>("calendar");
   const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
   const [anchorDate, setAnchorDate] = useState<string>(todayIsoDate);
@@ -386,8 +388,12 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
           <button
             type="button"
             data-testid="open-publishing-composer"
-            onClick={() => setComposerOpen(true)}
-            className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#B81C00]"
+            disabled={isViewer}
+            title={isViewer ? "Read-only Viewer role cannot compose or schedule posts." : undefined}
+            onClick={() => {
+              if (!isViewer) setComposerOpen(true);
+            }}
+            className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
           >
             + Compose / Schedule Post
           </button>
@@ -404,7 +410,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               setLocationFilter("");
               setAccountFilter("");
             }}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Businesses</option>
             {(businessesQuery.data ?? []).map((b) => (
@@ -418,7 +424,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             aria-label="Filter by Branch Location"
             value={locationFilter}
             onChange={(e) => setLocationFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Branches</option>
             {(locationsQuery.data ?? []).map((loc) => (
@@ -436,7 +442,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               setProviderFilter(e.target.value);
               setAccountFilter("");
             }}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             {[
               ["", "All Platforms"],
@@ -459,7 +465,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             aria-label="Filter by Connected Account"
             value={accountFilter}
             onChange={(e) => setAccountFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Accounts</option>
             {(destinationsQuery.data ?? []).map((d) => (
@@ -476,7 +482,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             aria-label="Filter by Content Type"
             value={contentTypeFilter}
             onChange={(e) => setContentTypeFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             {CONTENT_TYPES.map((ct) => (
               <option key={ct || "ALL"} value={ct}>
@@ -490,7 +496,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             data-testid="cal-filter-status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             {STATUSES.map((s) => (
               <option key={s || "ALL"} value={s}>
@@ -503,7 +509,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             aria-label="Filter by Assignee"
             value={assignedUserFilter}
             onChange={(e) => setAssignedUserFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Team Members</option>
             {(membersQuery.data ?? []).map((m) => (
@@ -519,7 +525,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             placeholder="Category (e.g. PROMOTION)"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           />
 
           <input
@@ -528,7 +534,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             placeholder="Campaign label..."
             value={campaignFilter}
             onChange={(e) => setCampaignFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           />
 
           <input
@@ -538,7 +544,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             placeholder="Search posts..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           />
 
           <select
@@ -546,7 +552,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             data-testid="cal-timezone-select"
             value={timezoneName}
             onChange={(e) => setTimezoneName(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           >
             {TIMEZONE_OPTIONS.map((tz) => (
               <option key={tz} value={tz}>
@@ -562,7 +568,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             onChange={(e) => {
               if (e.target.value) setAnchorDate(e.target.value);
             }}
-            className="rounded border border-[#C8BFB0] bg-white px-2.5 py-1.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
           />
         </div>
       </PulseCard>
@@ -583,7 +589,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                   className={`rounded px-3 py-1.5 text-xs font-bold uppercase ${
                     viewMode === vm
                       ? "bg-[var(--brand-ink)] text-white dark:bg-[var(--brand-primary)]"
-                      : "border border-[#C8BFB0] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                      : "border border-[#CBD5E1] bg-white text-[var(--brand-ink)] hover:bg-[#F0FDFA] dark:border-[#334155] dark:bg-[#111827] dark:text-white"
                   }`}
                 >
                   {vm}
@@ -595,21 +601,21 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
               <button
                 type="button"
                 onClick={() => shiftAnchor(-1)}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#334155]"
               >
                 Prev
               </button>
               <button
                 type="button"
                 onClick={() => setAnchorDate(todayIsoDate())}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#334155]"
               >
                 Today ({anchorDate})
               </button>
               <button
                 type="button"
                 onClick={() => shiftAnchor(1)}
-                className="rounded border border-[#C8BFB0] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#3E352B]"
+                className="rounded border border-[#CBD5E1] px-2.5 py-1 font-bold hover:bg-[#F0FDFA] dark:border-[#334155]"
               >
                 Next
               </button>
@@ -622,13 +628,13 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
             <>
               {viewMode === "month" && (
                 <div
-                  className="grid grid-cols-7 gap-2 rounded-lg border border-[#C8BFB0] bg-[#FDF9F1] p-2 dark:border-[#3E352B] dark:bg-[#18140F]"
+                  className="grid grid-cols-7 gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-2 dark:border-[#334155] dark:bg-[#0F172A]"
                   data-testid="calendar-month-grid"
                 >
                   {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((wd) => (
                     <div
                       key={wd}
-                      className="px-2 py-1 text-center text-[11px] font-extrabold uppercase text-[#4F473E] dark:text-[#C8BFB0]"
+                      className="px-2 py-1 text-center text-[11px] font-extrabold uppercase text-[#475569] dark:text-[#CBD5E1]"
                     >
                       {wd}
                     </div>
@@ -641,8 +647,8 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                         key={dayIso}
                         className={`min-h-[92px] rounded border p-1.5 text-xs ${
                           isSameMonth
-                            ? "border-[#E5DEC9] bg-white dark:border-[#3E352B] dark:bg-[#1C1712]"
-                            : "border-transparent bg-white/40 opacity-60 dark:bg-[#14110D]"
+                            ? "border-[#E2E8F0] bg-white dark:border-[#334155] dark:bg-[#111827]"
+                            : "border-transparent bg-white/40 opacity-60 dark:bg-[#0F172A]"
                         }`}
                       >
                         <div className="mb-1 text-[10px] font-bold text-[#6B6257]">
@@ -657,7 +663,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                                 if (it.schedule_id) setInspectedScheduleId(it.schedule_id);
                                 else if (onSelectProvider) onSelectProvider(it.provider);
                               }}
-                              className="block w-full truncate rounded bg-[#F0FDFA] px-1.5 py-0.5 text-left text-[10px] font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-primary)] hover:text-white dark:bg-[#2A231B] dark:text-white"
+                              className="block w-full truncate rounded bg-[#F0FDFA] px-1.5 py-0.5 text-left text-[10px] font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-primary)] hover:text-white dark:bg-[#1E293B] dark:text-white"
                             >
                               [{it.provider.slice(0, 3).toUpperCase()}] {it.title || "Post"}
                             </button>
@@ -684,16 +690,16 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                     return (
                       <div
                         key={dayIso}
-                        className="min-h-[180px] rounded-lg border border-[#C8BFB0] bg-white p-2.5 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+                        className="min-h-[180px] rounded-lg border border-[#CBD5E1] bg-white p-2.5 text-xs dark:border-[#334155] dark:bg-[#111827]"
                       >
-                        <div className="mb-2 border-b border-[#E5DEC9] pb-1 font-extrabold text-[var(--brand-ink)] dark:border-[#3E352B] dark:text-white">
+                        <div className="mb-2 border-b border-[#E2E8F0] pb-1 font-extrabold text-[var(--brand-ink)] dark:border-[#334155] dark:text-white">
                           {dayIso}
                         </div>
                         <div className="space-y-1.5">
                           {dayItems.map((it) => (
                             <div
                               key={it.id}
-                              className="cursor-pointer rounded border border-[#E5DEC9] bg-[#FDF9F1] p-2 hover:border-[var(--brand-primary)] dark:border-[#3E352B] dark:bg-[#1E293B]"
+                              className="cursor-pointer rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2 hover:border-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#1E293B]"
                               onClick={() => {
                                 if (it.schedule_id) setInspectedScheduleId(it.schedule_id);
                                 else if (onSelectProvider) onSelectProvider(it.provider);
@@ -725,11 +731,11 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                       (itemsByDay[anchorDate] ?? []).map((it) => (
                         <div
                           key={it.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-3 text-xs dark:border-[#3E352B]"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] p-3 text-xs dark:border-[#334155]"
                         >
                           <div>
                             <div className="font-bold">{it.title || "Scheduled Post"}</div>
-                            <div className="text-[#4F473E] dark:text-[#C8BFB0]">
+                            <div className="text-[#475569] dark:text-[#CBD5E1]">
                               {it.destination_label || it.provider} · {it.scheduled_local_iso}
                             </div>
                           </div>
@@ -769,21 +775,21 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                     {items.map((it) => (
                       <div
                         key={it.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DEC9] p-3 text-xs hover:border-[var(--brand-primary)] dark:border-[#3E352B]"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] p-3 text-xs hover:border-[var(--brand-primary)] dark:border-[#334155]"
                       >
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-extrabold text-[var(--brand-ink)] dark:text-white">
                               {it.title || "Untitled Post"}
                             </span>
-                            <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#4F473E] dark:bg-[#2A231B] dark:text-[#C8BFB0]">
+                            <span className="rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#475569] dark:bg-[#1E293B] dark:text-[#CBD5E1]">
                               {it.provider.replace(/_/g, " ")}
                             </span>
                             {it.destination_label && (
                               <span className="text-[#6B6257]">{it.destination_label}</span>
                             )}
                           </div>
-                          <p className="line-clamp-1 text-[#4F473E] dark:text-[#C8BFB0]">
+                          <p className="line-clamp-1 text-[#475569] dark:text-[#CBD5E1]">
                             {it.text_preview}
                           </p>
                           <div className="text-[11px] text-[#6B6257]">
@@ -811,7 +817,7 @@ export function ContentCalendarPanel({ onSelectProvider }: Props) {
                               <button
                                 type="button"
                                 onClick={() => onSelectProvider(it.provider)}
-                                className="rounded border border-[#C8BFB0] px-2.5 py-1 text-[11px] font-bold"
+                                className="rounded border border-[#CBD5E1] px-2.5 py-1 text-[11px] font-bold"
                               >
                                 Open Channel
                               </button>

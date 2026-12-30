@@ -159,7 +159,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             aria-label="Filter by Business"
             value={businessFilter}
             onChange={(e) => setBusinessFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-3 py-1.5 font-semibold dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-semibold dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Businesses</option>
             {(businessesQuery.data ?? []).map((b) => (
@@ -172,7 +172,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             aria-label="Filter by Platform"
             value={platformFilter}
             onChange={(e) => setPlatformFilter(e.target.value)}
-            className="rounded border border-[#C8BFB0] bg-white px-3 py-1.5 font-semibold dark:border-[#3E352B] dark:bg-[#1C1712]"
+            className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-semibold dark:border-[#334155] dark:bg-[#111827]"
           >
             <option value="">All Platforms</option>
             <option value="facebook">Facebook</option>
@@ -238,7 +238,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
         </PulseCard>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-[#E5DEC9] pb-2 dark:border-[#3E352B]">
+      <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-2 dark:border-[#334155]">
         {(
           [
             ["tasks", "Approval Tasks Inbox"],
@@ -273,7 +273,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
       {bulkResult && (
         <div
           data-testid="bulk-action-result-banner"
-          className="space-y-1 rounded border border-[#C8BFB0] bg-[#FDF9F1] p-3 text-xs dark:border-[#3E352B] dark:bg-[#1C1712]"
+          className="space-y-1 rounded border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs dark:border-[#334155] dark:bg-[#111827]"
         >
           <p className="font-bold">
             Bulk Action Summary: {bulkResult.succeeded_count} succeeded, {bulkResult.failed_count}{" "}
@@ -304,7 +304,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                 className={`rounded border px-2.5 py-1 text-xs font-bold ${
                   taskCategory === cat.id
                     ? "border-[var(--brand-ink)] bg-[var(--brand-ink)] text-white"
-                    : "border-[#C8BFB0] bg-white text-[var(--brand-ink)] dark:border-[#3E352B] dark:bg-[#1C1712] dark:text-white"
+                    : "border-[#CBD5E1] bg-white text-[var(--brand-ink)] dark:border-[#334155] dark:bg-[#111827] dark:text-white"
                 }`}
               >
                 {cat.label}
@@ -313,13 +313,13 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
           </div>
 
           {selectedTaskIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E5DEC9] bg-[#F0FDFA]/60 p-3 text-xs dark:border-[#3E352B] dark:bg-[#1E293B]">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F0FDFA]/60 p-3 text-xs dark:border-[#334155] dark:bg-[#1E293B]">
               <span className="font-bold">{selectedTaskIds.length} selected</span>
               <input
                 value={bulkComment}
                 onChange={(e) => setBulkComment(e.target.value)}
                 placeholder="Bulk rationale (required for Reject)..."
-                className="flex-1 rounded border border-[#C8BFB0] bg-white px-2.5 py-1 dark:bg-[#14110D]"
+                className="flex-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 dark:bg-[#0F172A]"
               />
               <Button
                 loading={bulkMutation.isPending}
@@ -365,7 +365,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                     <div
                       key={t.id}
                       data-testid={`approval-task-row-${t.id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DEC9] p-3 text-xs dark:border-[#3E352B]"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] p-3 text-xs dark:border-[#334155]"
                     >
                       <div className="flex items-start gap-3">
                         <input
@@ -399,7 +399,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
                             {t.due_at ? ` · Due: ${new Date(t.due_at).toLocaleString()}` : ""}
                           </p>
                           {t.latest_comment && (
-                            <p className="mt-1 text-[11px] italic text-[#4F473E] dark:text-[#C8BFB0]">
+                            <p className="mt-1 text-[11px] italic text-[#475569] dark:text-[#CBD5E1]">
                               Latest comment: {t.latest_comment}
                             </p>
                           )}
@@ -434,7 +434,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             {(instancesQuery.data ?? []).map((inst) => (
               <div
                 key={inst.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] p-3 dark:border-[#334155]"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -477,19 +477,19 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
         }}
       >
           <div className="mb-4 grid gap-3 sm:grid-cols-3 text-xs">
-            <div className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]">
+            <div className="rounded border border-[#E2E8F0] p-3 dark:border-[#334155]">
               <p className="font-bold text-[#6B6257]">Approval Rate</p>
               <p className="text-xl font-extrabold text-[#16A34A]">
                 {m?.approval_rate_percent ?? 0}%
               </p>
             </div>
-            <div className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]">
+            <div className="rounded border border-[#E2E8F0] p-3 dark:border-[#334155]">
               <p className="font-bold text-[#6B6257]">Rejection Rate</p>
               <p className="text-xl font-extrabold text-[var(--brand-primary)]">
                 {m?.rejection_rate_percent ?? 0}%
               </p>
             </div>
-            <div className="rounded border border-[#E5DEC9] p-3 dark:border-[#3E352B]">
+            <div className="rounded border border-[#E2E8F0] p-3 dark:border-[#334155]">
               <p className="font-bold text-[#6B6257]">Revision Request Rate</p>
               <p className="text-xl font-extrabold text-[#D97706]">
                 {m?.revision_rate_percent ?? 0}%
@@ -500,7 +500,7 @@ export function ApprovalsPanel({ initialInstanceId }: { initialInstanceId?: stri
             {(auditQuery.data ?? []).map((row) => (
               <div
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5DEC9] p-2.5 dark:border-[#3E352B]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] p-2.5 dark:border-[#334155]"
               >
                 <div>
                   <span className="font-bold text-[var(--brand-ink)] dark:text-white">{row.action}</span>{" "}
