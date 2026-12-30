@@ -47,6 +47,7 @@
   - [SHR-UI-001 — Final Shared `@socion/ui` Legacy-Hex Cleanup](#shr-ui-001--final-shared-socionui-legacy-hex-cleanup-monorepo-absolute-zero)
   - [PAR-WEB-001..006 — Partner Workspace & Mobile Parity (`PersonaMobileSuites.tsx`)](#par-web-001006--partner-workspace--mobile-parity-personamobilesuitestsx)
   - [ADM-WEB-021 — Admin Organizations / Tenants (+ Critical Mobile `404` Bug #9)](#adm-web-021--admin-organizations--tenants--critical-mobile-404-bug-9)
+  - [ADM-WEB-022 & ADM-WEB-017 — Billing Admin & AI Governance (Read-Only Review)](#adm-web-022--adm-web-017--billing-admin--ai-governance-read-only-review)
 
 ---
 
@@ -463,7 +464,8 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | *(Accepted)* **ADM-WEB-001** | Platform Overview (`lg:grid-cols-3` probes, **0 legacy hexes** in all 3 web portals & `mobile-core`, `PulseCard` tucked motif) | Complete (Phase 2 & 3) | Approved (Items 1–3, Option B) | Complete | `@socion/ui` **`57/57`**, `admin-portal` **`36/36`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **SHR-UI-001** | Final Shared `@socion/ui` Legacy-Hex Cleanup (`ConfirmDialog`, `EnvironmentBanner`, `StatusBadge` — **Monorepo Absolute Zero!**) | Complete | Approved (Option A) | Complete | `@socion/ui` **`57/57`**, `tsc`/ESLint/cspell Passed · All 3 portals `Healthy` · Live Playwright **4/4 passed** | **ACCEPTED** |
 | *(Accepted)* **PAR-WEB-001..006** | Partner Workspace & Mobile Parity (KYC `verification_status` DTO bug #8, weekday picker, typed Payouts card) | Complete (Phase 2 & 3) | Approved (Items 1–3) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `519c3fc` | **ACCEPTED** |
-| *(Accepted)* **ADM-WEB-021** | Admin Organizations / Tenants (Critical Mobile `/platform/organizations` `404` bug #9 + typed `AdminTenantsPanel`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed | **ACCEPTED** |
+| *(Accepted)* **ADM-WEB-021** | Admin Organizations / Tenants (Critical Mobile `/platform/organizations` `404` bug #9 + typed `AdminTenantsPanel`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `f6750f2` | **ACCEPTED** |
+| *(Accepted)* **ADM-WEB-022 / ADM-WEB-017** | Billing Admin & AI Governance (Web clean, 0 legacy hexes; key/plan mutations kept Web-only) | Complete (Phase 2 & 3) | Approved (Option A) | Complete (No code changes needed) | Existing `admin_panels_comprehensive` & `ai_governance` tests passing | **ACCEPTED** |
 
 ---
 
@@ -1510,4 +1512,29 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | :--- | :---: | :--- |
 | **1. Fix Critical Admin Mobile `404` + Typed `AdminTenantsPanel`** | **Implemented** | `packages/mobile-core/src/screens/PersonaMobileSuites.tsx` (replaced non-existent `/api/v1/platform/organizations` `<MobileEndpointCard>` with typed `AdminTenantsPanel` calling `GET /api/v1/admin/organizations` + `Alert.alert`-confirmed `POST /api/v1/organizations/{id}/{suspend\|reinstate}`) |
 
-**Automated Verification:** Zero remaining `platform/organizations` references in `apps/` or `packages/`. `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Native Android/iOS emulators were not run on Windows.
+**Automated Verification:** Zero remaining `platform/organizations` references in `apps/` or `packages/`. `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0` (`0` issues in 1 file). Committed cleanly as `f6750f2`. Native Android/iOS emulators were not run on Windows.
+
+---
+
+## `ADM-WEB-022` & `ADM-WEB-017` — Billing Admin & AI Governance (Read-Only Review)
+
+> **Status:** `ACCEPTED` (Option A approved — Web clean with zero legacy hexes; encrypted AI provider key edits and plan/coupon mutations remain Web-only for security).  
+> **Scope:** Web `apps/admin-portal/src/components/{AdminBillingPanel,AiGovernancePanel}.tsx` and optional Admin Mobile read-only summary (`PersonaMobileSuites.tsx`).
+
+### A. Verified Findings
+
+| # | Area | Status | Notes |
+| :---: | :--- | :---: | :--- |
+| 1 | **Web `AdminBillingPanel.tsx`** | **Clean** | Uses `/api/v1/admin/{plans,feature-catalogue,coupons}`, **0** legacy hexes, `admin_panels_comprehensive.test.tsx` passing |
+| 2 | **Web `AiGovernancePanel.tsx`** | **Clean** | Uses `/api/v1/ai/admin/{overview,providers/{key},providers/{key}/test,models/{id}}`, **0** legacy hexes, `ai_governance.test.tsx` passing |
+| 3 | **Admin Mobile Parity Gap** | **Optional** | No read-only AI Provider Health / Active Plans summary card on Admin Mobile (plan/coupon/key mutations properly remain Web-only for security) |
+
+### B. Phase 3 — Proposed Options
+
+| Option | Behavior | Benefit | Risk | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Option A — Mark Clean & Keep Admin Key/Plan Mutations Web-Only** | No code changes needed; accept `ADM-WEB-022` & `ADM-WEB-017` as clean | Preserves security boundary (no secret/plan mutations on mobile) | None | **Approve Option A (Recommended)** |
+| **Option B — Add Read-Only Mobile AI Overview Card** | Add `GET /api/v1/ai/admin/overview` status card inside Admin Mobile `Platform Health` | At-a-glance provider health on mobile | Low | Alternative |
+
+**Decisions Needed:**
+1. Choose **Option A** (Recommended: mark `ADM-WEB-022` & `ADM-WEB-017` clean/accepted, keeping key/plan mutations Web-only) or **Option B** (add read-only mobile AI provider health card)?
