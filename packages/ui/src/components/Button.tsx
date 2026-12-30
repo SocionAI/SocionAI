@@ -49,7 +49,8 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: "min-h-12 px-5 py-2.5 text-sm gap-2",
 };
 
-const ICON_SIZE_CLASSES = "h-4 w-4 shrink-0";
+const ICON_SIZE_CLASSES =
+  "inline-flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-full [&_svg]:w-full";
 
 /**
  * Shared action button with leading/trailing icon slots and a built-in
@@ -149,7 +150,10 @@ export function IconButton({
       {loading ? (
         <LoadingSpinner size="sm" label={loadingLabel} />
       ) : (
-        <span className="h-5 w-5" aria-hidden="true">
+        <span
+          className="inline-flex h-5 w-5 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+          aria-hidden="true"
+        >
           {icon}
         </span>
       )}

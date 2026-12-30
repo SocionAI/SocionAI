@@ -180,12 +180,12 @@ export function ConfirmDialog({
       <div
         ref={contentRef}
         tabIndex={-1}
-        className={`w-full max-w-md rounded-xl border border-[#C8BFB0] bg-white p-6 shadow-2xl dark:border-[#3E352B] dark:bg-[#1C1712] ${focusStyles}`}
+        className={`w-full max-w-md rounded-xl border border-[#CBD5E1] bg-white p-6 shadow-2xl dark:border-[#334155] dark:bg-[#111827] ${focusStyles}`}
       >
         <div className="mb-3 flex items-center gap-2">
           <span
             className={`inline-block h-2.5 w-2.5 rounded-full ${
-              destructive ? "bg-[#0F766E]" : "bg-[#F59E0B]"
+              destructive ? "bg-[#DC2626]" : "bg-[#F59E0B]"
             }`}
           />
           <h3
@@ -197,7 +197,7 @@ export function ConfirmDialog({
         </div>
         <p
           id={descriptionId}
-          className="mb-6 text-sm leading-relaxed text-[#4F473E] dark:text-[#C8BFB0]"
+          className="mb-6 text-sm leading-relaxed text-[#475569] dark:text-[#CBD5E1]"
         >
           {description}
         </p>
@@ -207,7 +207,7 @@ export function ConfirmDialog({
             disabled={busy}
             data-testid="confirm-dialog-cancel"
             onClick={onCancel}
-            className={`rounded-[6px] border border-[#C8BFB0] bg-transparent px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0F172A] hover:bg-[#F0FDFA] disabled:opacity-50 dark:border-[#3E352B] dark:text-white dark:hover:bg-[#1E293B] ${focusStyles}`}
+            className={`rounded-[6px] border border-[#CBD5E1] bg-transparent px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0F172A] hover:bg-[#F0FDFA] disabled:opacity-50 dark:border-[#334155] dark:text-white dark:hover:bg-[#1E293B] ${focusStyles}`}
           >
             {cancelLabel}
           </button>
@@ -218,8 +218,8 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={`rounded-[6px] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50 ${focusStyles} ${
               destructive
-                ? "bg-[#0F766E] hover:bg-[#B81C00]"
-                : "bg-[#0F172A] hover:bg-[#2B241C] dark:bg-[#0F766E]"
+                ? "bg-[#DC2626] hover:bg-[#B91C1C]"
+                : "bg-[#0F172A] hover:bg-[#1E293B] dark:bg-[#0F766E]"
             }`}
           >
             {busy ? "Working..." : confirmLabel}

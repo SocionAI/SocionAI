@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   Linking,
   SafeAreaView,
@@ -8,7 +8,13 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useColorScheme,
 } from "react-native";
+import {
+  getSocionTheme,
+  type MobileColorScheme,
+  type SocionThemePalette,
+} from "../theme/socionTheme";
 import {
   MobileApiError,
   configureMobileAuthRefresh,
@@ -126,6 +132,13 @@ export interface MobileTabDef {
   render: (session: MobileAuthSession) => React.ReactNode;
 }
 
+const MobileThemeContext = createContext<SocionThemePalette>(getSocionTheme("light"));
+
+/** Returns the active Light/Dark palette provided by `MobileAuthScaffold`. */
+export function useMobileTheme(): SocionThemePalette {
+  return useContext(MobileThemeContext);
+}
+
 export function MobileAuthScaffold({
   title,
   persona,
@@ -158,6 +171,14 @@ export function MobileAuthScaffold({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [activePublicPage, setActivePublicPage] = useState<PublicPageKey | null>(null);
+  const systemScheme = useColorScheme();
+  const [colorScheme, setColorScheme] = useState<MobileColorScheme>(
+    systemScheme === "dark" ? "dark" : "light",
+  );
+  const theme = getSocionTheme(colorScheme);
+  const toggleTheme = (): void => {
+    setColorScheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   const refreshCaptcha = (): void => {
     setVerifiedCaptchaToken(null);
@@ -286,13 +307,26 @@ export function MobileAuthScaffold({
 
   if (!session) {
     return (
-      <SafeAreaView style={styles.container}>
+      <MobileThemeContext.Provider value={theme}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.canvas }]}>
         <ScrollView contentContainerStyle={styles.authScroll}>
-          <View style={styles.authCard}>
-            <Text style={styles.eyebrow}>
-              SocionAI · {persona.toUpperCase()} · {platform.toUpperCase()}
-            </Text>
-            <Text style={styles.title}>{title}</Text>
+          <View style={[styles.authCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={[styles.eyebrow, { color: theme.primary }]}>
+                SocionAI · {persona.toUpperCase()} · {platform.toUpperCase()}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                onPress={toggleTheme}
+                style={[styles.signOutBtn, { borderColor: theme.border }]}
+              >
+                <Text style={[styles.signOutText, { color: theme.textPrimary }]}>
+                  {colorScheme === "dark" ? "Light" : "Dark"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
 
             <View style={styles.modeRow}>
               {(["login", "register", "reset"] as const).map((m) => (
@@ -303,29 +337,43 @@ export function MobileAuthScaffold({
                     setErrorMsg(null);
                     setInfoMsg(null);
                   }}
-                  style={[styles.modePill, authMode === m ? styles.tabPillActive : undefined]}
+                  style={[
+                    styles.modePill,
+                    { borderColor: theme.border },
+                    authMode === m
+                      ? { backgroundColor: theme.primary, borderColor: theme.primary }
+                      : undefined,
+                  ]}
                 >
-                  <Text style={[styles.tabText, authMode === m ? styles.tabTextActive : undefined]}>
+                  <Text
+                    style={[
+                      styles.tabText,
+                      { color: theme.textPrimary },
+                      authMode === m ? styles.tabTextActive : undefined,
+                    ]}
+                  >
                     {m === "reset" ? "Forgot OTP" : m === "register" ? "Register" : "Sign In"}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
-            {infoMsg ? <Text style={styles.info}>{infoMsg}</Text> : null}
+            {errorMsg ? <Text style={[styles.error, { color: theme.danger }]}>{errorMsg}</Text> : null}
+            {infoMsg ? <Text style={[styles.info, { color: theme.success }]}>{infoMsg}</Text> : null}
 
             {authMode === "register" ? (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                   placeholder="Full Name"
+                  placeholderTextColor={theme.textMuted}
                   value={fullName}
                   onChangeText={setFullName}
                 />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                   placeholder="Organization / Brand Name"
+                  placeholderTextColor={theme.textMuted}
                   value={orgName}
                   onChangeText={setOrgName}
                 />
@@ -333,8 +381,9 @@ export function MobileAuthScaffold({
             ) : null}
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
               placeholder="Email"
+              placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
@@ -342,8 +391,9 @@ export function MobileAuthScaffold({
 
             {authMode !== "reset" ? (
               <TextInput
-                style={styles.input}
+                style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                 placeholder="Password"
+                placeholderTextColor={theme.textMuted}
                 secureTextEntry
                 value={password}
                 onChangeText={setPassword}
@@ -353,14 +403,16 @@ export function MobileAuthScaffold({
             {authMode === "reset" && resetRequested ? (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                   placeholder="6-digit Email OTP"
+                  placeholderTextColor={theme.textMuted}
                   value={resetOtp}
                   onChangeText={setResetOtp}
                 />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                   placeholder="New Password"
+                  placeholderTextColor={theme.textMuted}
                   secureTextEntry
                   value={newPassword}
                   onChangeText={setNewPassword}
@@ -370,17 +422,18 @@ export function MobileAuthScaffold({
 
             {authMode === "login" && needsMfa ? (
               <TextInput
-                style={styles.input}
+                style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
                 placeholder="6-digit MFA code"
+                placeholderTextColor={theme.textMuted}
                 value={mfaCode}
                 onChangeText={setMfaCode}
               />
             ) : null}
 
             {captcha ? (
-              <View style={styles.captchaBox}>
+              <View style={[styles.captchaBox, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
                 <View style={styles.captchaHeader}>
-                  <Text style={styles.captchaLabel}>Security CAPTCHA</Text>
+                  <Text style={[styles.captchaLabel, { color: theme.textPrimary }]}>Security CAPTCHA</Text>
                   <View style={{ flexDirection: "row", gap: 12 }}>
                     <TouchableOpacity
                       onPress={() => {
@@ -393,25 +446,26 @@ export function MobileAuthScaffold({
                         }
                       }}
                     >
-                      <Text style={styles.captchaLink}>Listen (Audio)</Text>
+                      <Text style={[styles.captchaLink, { color: theme.primary }]}>Listen (Audio)</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={refreshCaptcha}>
-                      <Text style={styles.captchaLink}>Refresh</Text>
+                      <Text style={[styles.captchaLink, { color: theme.primary }]}>Refresh</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
-                <Text style={styles.captchaHint}>
+                <Text style={[styles.captchaHint, { color: theme.textSecondary }]}>
                   Challenge ID: {captcha.challenge_id}
                 </Text>
                 <View style={styles.captchaRow}>
                   <TextInput
-                    style={[styles.input, { flex: 1 }]}
+                    style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surface, color: theme.textPrimary }]}
                     placeholder="Type 6 characters"
+                    placeholderTextColor={theme.textMuted}
                     value={captchaAnswer}
                     onChangeText={setCaptchaAnswer}
                   />
                   <TouchableOpacity
-                    style={styles.verifyBtn}
+                    style={[styles.verifyBtn, { backgroundColor: theme.primary }]}
                     onPress={() => void handleVerifyCaptcha()}
                   >
                     <Text style={styles.buttonText}>
@@ -423,7 +477,7 @@ export function MobileAuthScaffold({
             ) : null}
 
             <TouchableOpacity
-              style={styles.button}
+              style={[styles.button, { backgroundColor: theme.primary }]}
               disabled={loading}
               onPress={() => void handleSubmit()}
             >
@@ -440,27 +494,37 @@ export function MobileAuthScaffold({
               </Text>
             </TouchableOpacity>
 
-            <View style={styles.publicFooter}>
-              <Text style={styles.publicFooterLabel}>Public, Legal &amp; Compliance Pages</Text>
+            <View style={[styles.publicFooter, { borderTopColor: theme.border }]}>
+              <Text style={[styles.publicFooterLabel, { color: theme.textMuted }]}>Public, Legal &amp; Compliance Pages</Text>
               <View style={styles.publicLinksWrap}>
                 {PUBLIC_PAGES.map((p) => (
                   <TouchableOpacity
                     key={p.key}
                     onPress={() => setActivePublicPage(activePublicPage === p.key ? null : p.key)}
-                    style={[styles.publicPill, activePublicPage === p.key && styles.publicPillActive]}
+                    style={[
+                      styles.publicPill,
+                      { borderColor: theme.border, backgroundColor: theme.surfaceMuted },
+                      activePublicPage === p.key && { backgroundColor: theme.primary, borderColor: theme.primary },
+                    ]}
                   >
-                    <Text style={[styles.publicPillText, activePublicPage === p.key && styles.publicPillTextActive]}>
+                    <Text
+                      style={[
+                        styles.publicPillText,
+                        { color: theme.textPrimary },
+                        activePublicPage === p.key && styles.publicPillTextActive,
+                      ]}
+                    >
                       {p.label}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
               {activePublicPage ? (
-                <View style={styles.publicPageCard}>
-                  <Text style={styles.publicPageTitle}>
+                <View style={[styles.publicPageCard, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                  <Text style={[styles.publicPageTitle, { color: theme.textPrimary }]}>
                     {getPublicPageContent(persona, activePublicPage).title}
                   </Text>
-                  <Text style={styles.publicPageBody}>
+                  <Text style={[styles.publicPageBody, { color: theme.textSecondary }]}>
                     {getPublicPageContent(persona, activePublicPage).body}
                   </Text>
                 </View>
@@ -469,46 +533,70 @@ export function MobileAuthScaffold({
           </View>
         </ScrollView>
       </SafeAreaView>
+      </MobileThemeContext.Provider>
     );
   }
 
   const currentTab = tabs.find((t) => t.id === activeTab) ?? tabs[0];
 
   return (
-    <SafeAreaView style={styles.shell}>
-      <View style={styles.header}>
+    <MobileThemeContext.Provider value={theme}>
+    <SafeAreaView style={[styles.shell, { backgroundColor: theme.canvas }]}>
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <View>
-          <Text style={styles.eyebrow}>
+          <Text style={[styles.eyebrow, { color: theme.primary }]}>
             {persona.toUpperCase()} · {platform.toUpperCase()}
           </Text>
-          <Text style={styles.headerTitle}>{session.user.full_name}</Text>
+          <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{session.user.full_name}</Text>
         </View>
-        <TouchableOpacity
-          style={styles.signOutBtn}
-          onPress={() => {
-            const activeToken = session.access_token;
-            setSession(null);
-            void clearStoredMobileSession(persona);
-            void mobileApiRequest(apiBaseUrl, "/api/v1/auth/logout", {
-              method: "POST",
-              accessToken: activeToken,
-            }).catch(() => undefined);
-          }}
-        >
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            onPress={toggleTheme}
+            style={[styles.signOutBtn, { borderColor: theme.border }]}
+          >
+            <Text style={[styles.signOutText, { color: theme.textPrimary }]}>
+              {colorScheme === "dark" ? "Light" : "Dark"}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.signOutBtn, { borderColor: theme.border }]}
+            onPress={() => {
+              const activeToken = session.access_token;
+              setSession(null);
+              void clearStoredMobileSession(persona);
+              void mobileApiRequest(apiBaseUrl, "/api/v1/auth/logout", {
+                method: "POST",
+                accessToken: activeToken,
+              }).catch(() => undefined);
+            }}
+          >
+            <Text style={[styles.signOutText, { color: theme.textPrimary }]}>Sign Out</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabBar, { backgroundColor: theme.surface }]}>
         {tabs.map((tab) => {
           const active = tab.id === currentTab?.id;
           return (
             <TouchableOpacity
               key={tab.id}
               onPress={() => setActiveTab(tab.id)}
-              style={[styles.tabPill, active ? styles.tabPillActive : undefined]}
+              style={[
+                styles.tabPill,
+                { borderColor: theme.border },
+                active ? { backgroundColor: theme.primary, borderColor: theme.primary } : undefined,
+              ]}
             >
-              <Text style={[styles.tabText, active ? styles.tabTextActive : undefined]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: theme.textPrimary },
+                  active ? styles.tabTextActive : undefined,
+                ]}
+              >
                 {tab.label}
               </Text>
             </TouchableOpacity>
@@ -520,6 +608,7 @@ export function MobileAuthScaffold({
         {currentTab ? currentTab.render(session) : null}
       </ScrollView>
     </SafeAreaView>
+    </MobileThemeContext.Provider>
   );
 }
 

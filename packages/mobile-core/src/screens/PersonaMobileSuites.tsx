@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { MobileApiError, type MobilePlatformTarget, mobileApiRequest } from "../apiClient";
-import { MobileAuthScaffold, type MobileTabDef } from "../components/MobileAuthScaffold";
+import { MobileAuthScaffold, useMobileTheme, type MobileTabDef } from "../components/MobileAuthScaffold";
+import { SocionCard } from "../components/MobileUiPrimitives";
 import { CustomerMobileShell } from "./customer/CustomerMobileShell";
 import { MobileSecurityPanel } from "../components/MobileSecurityPanel";
 
@@ -20,6 +21,7 @@ function MobileEndpointCard({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [summary, setSummary] = useState<string>("Loading...");
   const [err, setErr] = useState<string | null>(null);
 
@@ -48,16 +50,20 @@ function MobileEndpointCard({
   }, [load]);
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>{title}</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>{title}</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.meta}>{subtitle}</Text>
-      {err ? <Text style={styles.err}>{err}</Text> : <Text style={styles.stat}>{summary}</Text>}
-    </View>
+      <Text style={[styles.meta, { color: theme.textSecondary }]}>{subtitle}</Text>
+      {err ? (
+        <Text style={[styles.err, { color: theme.danger }]}>{err}</Text>
+      ) : (
+        <Text style={[styles.stat, { color: theme.success }]}>{summary}</Text>
+      )}
+    </SocionCard>
   );
 }
 
@@ -77,6 +83,7 @@ function PartnerVerificationPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [docs, setDocs] = useState<MobileVerificationDoc[]>([]);
   const [docType, setDocType] = useState("business_license");
   const [docUrl, setDocUrl] = useState("");
@@ -126,42 +133,42 @@ function PartnerVerificationPanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Partner KYC Docs ({docs.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>Partner KYC Docs ({docs.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={docType}
         onChangeText={setDocType}
         placeholder="Document type (e.g. business_license)"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={docUrl}
         onChangeText={setDocUrl}
         placeholder="https://storage.example.com/kyc.pdf"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TouchableOpacity
-        style={[styles.primaryBtn, (!docUrl.trim() || busy) && styles.btnDisabled]}
+        style={[styles.primaryBtn, { backgroundColor: theme.primary }, (!docUrl.trim() || busy) && styles.btnDisabled]}
         disabled={!docUrl.trim() || busy}
         onPress={() => void handleSubmit()}
       >
         <Text style={styles.primaryBtnText}>{busy ? "Submitting..." : "Submit KYC Doc"}</Text>
       </TouchableOpacity>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {docs.slice(0, 5).map((d) => (
-        <View key={d.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{d.doc_type}</Text>
-          <Text style={styles.itemSub}>{d.status}</Text>
+        <View key={d.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{d.doc_type}</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>{d.status}</Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -182,6 +189,7 @@ function PartnerAvailabilityPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [rules, setRules] = useState<MobileAvailabilityItem[]>([]);
   const [staffName, setStaffName] = useState("");
   const [startTime, setStartTime] = useState("09:00");
@@ -237,53 +245,53 @@ function PartnerAvailabilityPanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Staff Availability ({rules.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>Staff Availability ({rules.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={staffName}
         onChangeText={setStaffName}
         placeholder="Staff member name..."
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <View style={styles.rowGap}>
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
           value={startTime}
           onChangeText={setStartTime}
           placeholder="09:00"
-          placeholderTextColor="#8B8379"
+          placeholderTextColor={theme.textMuted}
         />
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
           value={endTime}
           onChangeText={setEndTime}
           placeholder="17:00"
-          placeholderTextColor="#8B8379"
+          placeholderTextColor={theme.textMuted}
         />
         <TouchableOpacity
-          style={[styles.primaryBtn, (!staffName.trim() || busy) && styles.btnDisabled]}
+          style={[styles.primaryBtn, { backgroundColor: theme.primary }, (!staffName.trim() || busy) && styles.btnDisabled]}
           disabled={!staffName.trim() || busy}
           onPress={() => void handleAdd()}
         >
           <Text style={styles.primaryBtnText}>{busy ? "Adding..." : "Add"}</Text>
         </TouchableOpacity>
       </View>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {rules.slice(0, 5).map((r) => (
-        <View key={r.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{r.staff_name}</Text>
-          <Text style={styles.itemSub}>
+        <View key={r.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{r.staff_name}</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>
             Day {r.day_of_week} · {r.start_time_hhmm}–{r.end_time_hhmm}
           </Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -304,6 +312,7 @@ function PartnerDirectoryPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [listings, setListings] = useState<MobileDirectoryItem[]>([]);
   const [directoryKey, setDirectoryKey] = useState("google_business");
   const [businessName, setBusinessName] = useState("");
@@ -359,51 +368,51 @@ function PartnerDirectoryPanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Directory NAP Sync ({listings.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>Directory NAP Sync ({listings.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={directoryKey}
         onChangeText={setDirectoryKey}
         placeholder="Directory key (google_business, yelp, apple_maps)"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={businessName}
         onChangeText={setBusinessName}
         placeholder="Business Name"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={phone}
         onChangeText={setPhone}
         placeholder="Phone (+1-555-0100)"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TouchableOpacity
-        style={[styles.primaryBtn, (!businessName.trim() || busy) && styles.btnDisabled]}
+        style={[styles.primaryBtn, { backgroundColor: theme.primary }, (!businessName.trim() || busy) && styles.btnDisabled]}
         disabled={!businessName.trim() || busy}
         onPress={() => void handleSync()}
       >
         <Text style={styles.primaryBtnText}>{busy ? "Syncing..." : "Sync Listing"}</Text>
       </TouchableOpacity>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {listings.slice(0, 5).map((l) => (
-        <View key={l.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>
+        <View key={l.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
             {l.directory_key}: {l.business_name}
           </Text>
-          <Text style={styles.itemSub}>{l.sync_status}</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>{l.sync_status}</Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -422,6 +431,7 @@ function AdminRoleSimulatorPanel({
   apiBaseUrl: string;
   accessToken: string;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [scope, setScope] = useState<"tenant" | "platform" | "business">("tenant");
   const [role, setRole] = useState("org_admin");
   const [result, setResult] = useState<RoleSimulatorResponse | null>(null);
@@ -451,50 +461,54 @@ function AdminRoleSimulatorPanel({
   };
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading}>RBAC Role Simulator</Text>
-      <Text style={styles.meta}>Evaluate effective permissions across scopes</Text>
+    <SocionCard theme={theme}>
+      <Text style={[styles.heading, { color: theme.textPrimary }]}>RBAC Role Simulator</Text>
+      <Text style={[styles.meta, { color: theme.textSecondary }]}>Evaluate effective permissions across scopes</Text>
       <View style={styles.rowGap}>
         {(["tenant", "platform", "business"] as const).map((s) => (
           <TouchableOpacity
             key={s}
             onPress={() => setScope(s)}
-            style={[styles.chip, scope === s && styles.chipActive]}
+            style={[
+              styles.chip,
+              { borderColor: theme.border },
+              scope === s && { borderColor: theme.primary, backgroundColor: theme.primary },
+            ]}
           >
-            <Text style={[styles.chipText, scope === s && styles.chipTextActive]}>{s}</Text>
+            <Text style={[styles.chipText, { color: theme.textSecondary }, scope === s && styles.chipTextActive]}>{s}</Text>
           </TouchableOpacity>
         ))}
       </View>
       <View style={styles.rowGap}>
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
           value={role}
           onChangeText={setRole}
           placeholder="Role (e.g. org_admin)"
-          placeholderTextColor="#8B8379"
+          placeholderTextColor={theme.textMuted}
         />
         <TouchableOpacity
-          style={[styles.primaryBtn, (!role.trim() || busy) && styles.btnDisabled]}
+          style={[styles.primaryBtn, { backgroundColor: theme.primary }, (!role.trim() || busy) && styles.btnDisabled]}
           disabled={!role.trim() || busy}
           onPress={() => void runSimulation()}
         >
           <Text style={styles.primaryBtnText}>{busy ? "Running..." : "Simulate"}</Text>
         </TouchableOpacity>
       </View>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {result ? (
-        <View style={styles.listItem}>
-          <Text style={styles.stat}>
+        <View style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.stat, { color: theme.success }]}>
             {result.role} ({result.scope}): {result.granted_count}/{result.total_evaluated} granted
           </Text>
           {result.results.slice(0, 6).map((r) => (
-            <Text key={r.permission} style={styles.itemSub}>
+            <Text key={r.permission} style={[styles.itemSub, { color: theme.textMuted }]}>
               {r.allowed ? "ALLOW" : "DENY"} · {r.permission}
             </Text>
           ))}
         </View>
       ) : null}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -601,6 +615,7 @@ function PartnerSuccessPanel({
   accessToken: string;
   organizationId?: string | null;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [plans, setPlans] = useState<Array<{ id: string; customer_email: string; plan_title: string; status: string }>>([]);
   const [email, setEmail] = useState("");
   const [title, setTitle] = useState("");
@@ -647,44 +662,44 @@ function PartnerSuccessPanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Partner Success Plans ({plans.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>Partner Success Plans ({plans.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={email}
         onChangeText={setEmail}
         placeholder="client@company.com"
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TextInput
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
         value={title}
         onChangeText={setTitle}
         placeholder="Onboarding / renewal plan..."
-        placeholderTextColor="#8B8379"
+        placeholderTextColor={theme.textMuted}
       />
       <TouchableOpacity
-        style={[styles.primaryBtn, (!email.trim() || !title.trim() || busy) && styles.btnDisabled]}
+        style={[styles.primaryBtn, { backgroundColor: theme.primary }, (!email.trim() || !title.trim() || busy) && styles.btnDisabled]}
         disabled={!email.trim() || !title.trim() || busy}
         onPress={() => void handleAdd()}
       >
         <Text style={styles.primaryBtnText}>{busy ? "Saving..." : "Save Plan"}</Text>
       </TouchableOpacity>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {plans.slice(0, 4).map((p) => (
-        <View key={p.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{p.plan_title}</Text>
-          <Text style={styles.itemSub}>
+        <View key={p.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{p.plan_title}</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>
             {p.customer_email} · {p.status}
           </Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -695,6 +710,7 @@ function AdminLicensePanel({
   apiBaseUrl: string;
   accessToken: string;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [licenses, setLicenses] = useState<Array<{ id: string; seat_limit: number; status: string }>>([]);
   const [seats, setSeats] = useState("25");
   const [busy, setBusy] = useState(false);
@@ -736,37 +752,37 @@ function AdminLicensePanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>Enterprise Licenses ({licenses.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>Enterprise Licenses ({licenses.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.rowGap}>
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surfaceMuted, color: theme.textPrimary }]}
           value={seats}
           onChangeText={setSeats}
           placeholder="Seat limit (25)"
-          placeholderTextColor="#8B8379"
+          placeholderTextColor={theme.textMuted}
         />
         <TouchableOpacity
-          style={[styles.primaryBtn, busy && styles.btnDisabled]}
+          style={[styles.primaryBtn, { backgroundColor: theme.primary }, busy && styles.btnDisabled]}
           disabled={busy}
           onPress={() => void handleIssue()}
         >
           <Text style={styles.primaryBtnText}>{busy ? "Issuing..." : "Issue"}</Text>
         </TouchableOpacity>
       </View>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {licenses.slice(0, 4).map((l) => (
-        <View key={l.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{l.seat_limit} seats</Text>
-          <Text style={styles.itemSub}>{l.status}</Text>
+        <View key={l.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{l.seat_limit} seats</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>{l.status}</Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 
@@ -777,6 +793,7 @@ function AdminComplianceExportPanel({
   apiBaseUrl: string;
   accessToken: string;
 }): React.ReactElement {
+  const theme = useMobileTheme();
   const [exportsList, setExportsList] = useState<Array<{ id: string; export_type: string; status: string }>>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -817,28 +834,28 @@ function AdminComplianceExportPanel({
   };
 
   return (
-    <View style={styles.card}>
+    <SocionCard theme={theme}>
       <View style={styles.rowBetween}>
-        <Text style={styles.heading}>GDPR Compliance Exports ({exportsList.length})</Text>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>GDPR Compliance Exports ({exportsList.length})</Text>
         <TouchableOpacity onPress={() => void load()}>
-          <Text style={styles.link}>Refresh</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
         </TouchableOpacity>
       </View>
       <TouchableOpacity
-        style={[styles.primaryBtn, busy && styles.btnDisabled]}
+        style={[styles.primaryBtn, { backgroundColor: theme.primary }, busy && styles.btnDisabled]}
         disabled={busy}
         onPress={() => void triggerExport()}
       >
         <Text style={styles.primaryBtnText}>{busy ? "Generating..." : "Trigger GDPR Export"}</Text>
       </TouchableOpacity>
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err ? <Text style={[styles.err, { color: theme.danger }]}>{err}</Text> : null}
       {exportsList.slice(0, 4).map((ex) => (
-        <View key={ex.id} style={styles.listItem}>
-          <Text style={styles.itemTitle}>{ex.export_type}</Text>
-          <Text style={styles.itemSub}>{ex.status}</Text>
+        <View key={ex.id} style={[styles.listItem, { borderTopColor: theme.border }]}>
+          <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>{ex.export_type}</Text>
+          <Text style={[styles.itemSub, { color: theme.textMuted }]}>{ex.status}</Text>
         </View>
       ))}
-    </View>
+    </SocionCard>
   );
 }
 

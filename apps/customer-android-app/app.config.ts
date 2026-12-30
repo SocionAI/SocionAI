@@ -11,7 +11,7 @@ export default {
   plugins: ["expo-notifications"],
   android: {
     package: "com.socionai.customer",
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#4F46E5" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#0F766E" },
     permissions: [
       "android.permission.CAMERA",
       "android.permission.READ_MEDIA_IMAGES",

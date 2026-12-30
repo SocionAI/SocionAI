@@ -16,20 +16,26 @@ import { useCustomerMobile } from "../../customerSession";
 
 type InboxSubTab = "inbox" | "reviews" | "crm" | "telephony";
 
+interface InboxContactSummary {
+  display_name?: string | null;
+}
+
 interface ConversationItem {
   id: string;
-  sender_name?: string;
-  channel?: string;
-  last_message?: string;
+  platform?: string;
+  interaction_type?: string;
+  subject_title?: string | null;
+  last_message_preview?: string | null;
+  star_rating?: number | null;
+  requires_reply_approval?: boolean;
+  primary_contact?: InboxContactSummary | null;
   status?: string;
 }
 
-interface ReviewItem {
-  id: string;
-  author_name?: string;
-  rating?: number;
-  comment?: string;
-  status?: string;
+interface InboxListResponse {
+  items?: ConversationItem[];
+  total?: number;
+  unread_total?: number;
 }
 
 interface LeadItem {
@@ -37,19 +43,26 @@ interface LeadItem {
   full_name?: string;
   email?: string;
   status?: string;
-  source?: string;
+  source_key?: string;
+  lead_score?: number;
+  ai_score?: number | null;
 }
 
 export function CustomerInboxCrmScreen(): React.ReactElement {
   const { apiBaseUrl, session, activeOrgId, theme, requestWithOfflineSupport } =
     useCustomerMobile();
 
+  const activeOrg =
+    session?.organizations?.find((o) => o.organization_id === activeOrgId) ??
+    session?.organizations?.[0];
+  const isViewer = activeOrg?.role === "VIEWER";
+
   const [subTab, setSubTab] = useState<InboxSubTab>("inbox");
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
 
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [reviews, setReviews] = useState<ConversationItem[]>([]);
   const [reviewReply, setReviewReply] = useState("");
 
   const [leads, setLeads] = useState<LeadItem[]>([]);
@@ -65,15 +78,19 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
     setErr(null);
     const opts = { accessToken: session.access_token, organizationId: activeOrgId };
     const [convRes, revRes, leadRes] = await Promise.allSettled([
-      mobileApiRequest<ConversationItem[]>(apiBaseUrl, "/api/v1/inbox/conversations", opts),
-      mobileApiRequest<ReviewItem[]>(apiBaseUrl, "/api/v1/inbox/conversations", opts),
+      mobileApiRequest<InboxListResponse>(apiBaseUrl, "/api/v1/inbox/conversations", opts),
+      mobileApiRequest<InboxListResponse>(
+        apiBaseUrl,
+        "/api/v1/inbox/conversations?interaction_type=REVIEW",
+        opts,
+      ),
       mobileApiRequest<LeadItem[]>(apiBaseUrl, "/api/v1/crm/leads", opts),
     ]);
-    if (convRes.status === "fulfilled" && Array.isArray(convRes.value)) {
-      setConversations(convRes.value);
+    if (convRes.status === "fulfilled" && Array.isArray(convRes.value?.items)) {
+      setConversations(convRes.value.items);
     }
-    if (revRes.status === "fulfilled" && Array.isArray(revRes.value)) {
-      setReviews(revRes.value);
+    if (revRes.status === "fulfilled" && Array.isArray(revRes.value?.items)) {
+      setReviews(revRes.value.items);
     }
     if (leadRes.status === "fulfilled" && Array.isArray(leadRes.value)) {
       setLeads(leadRes.value);
@@ -85,7 +102,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
   }, [loadAll]);
 
   const handleSendReply = async (convId: string) => {
-    if (!replyText.trim()) return;
+    if (isViewer || !replyText.trim()) return;
     setBusy(true);
     setErr(null);
     setInfo(null);
@@ -95,7 +112,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
         {
           method: "POST",
           label: "Send inbox reply",
-          body: { message: replyText.trim() },
+          body: { body_text: replyText.trim() },
         },
       );
       setReplyText("");
@@ -108,19 +125,20 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
     }
   };
 
-  const handleReplyReview = async (rev: ReviewItem) => {
-    if (!reviewReply.trim()) return;
+  const handleReplyReview = async (rev: ConversationItem) => {
+    if (isViewer || !reviewReply.trim()) return;
     setBusy(true);
     setErr(null);
     setInfo(null);
-    const requiresApproval = (rev.rating ?? 5) < 3;
+    const requiresApproval =
+      Boolean(rev.requires_reply_approval) || (rev.star_rating ?? 5) < 3;
     try {
       const res = await requestWithOfflineSupport(`/api/v1/inbox/conversations/${rev.id}/reply`, {
         method: "POST",
         label: "Reply to review",
         body: {
-          reply_text: reviewReply.trim(),
-          require_manual_approval: requiresApproval,
+          body_text: reviewReply.trim(),
+          require_approval: requiresApproval,
         },
       });
       setReviewReply("");
@@ -140,6 +158,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
   };
 
   const handleCreateLead = async () => {
+    if (isViewer) return;
     if (!leadName.trim() || !leadEmail.trim()) {
       setErr("Enter lead name and email.");
       return;
@@ -154,7 +173,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
         body: {
           full_name: leadName.trim(),
           email: leadEmail.trim(),
-          source: "MOBILE_APP",
+          source_key: "MOBILE_APP",
         },
       });
       setLeadName("");
@@ -169,6 +188,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
   };
 
   const handleUpdateLeadStage = async (leadId: string, nextStatus: string) => {
+    if (isViewer) return;
     try {
       await requestWithOfflineSupport(`/api/v1/crm/leads/${leadId}`, {
         method: "PATCH",
@@ -198,6 +218,13 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
 
       <SocionStatusBanner theme={theme} message={err} tone="error" />
       <SocionStatusBanner theme={theme} message={info} tone="success" />
+      {isViewer ? (
+        <SocionStatusBanner
+          theme={theme}
+          tone="info"
+          message="Read-only Viewer role: sending replies, responding to reviews, and editing CRM leads are disabled."
+        />
+      ) : null}
 
       {subTab === "inbox" ? (
         <SocionCard theme={theme}>
@@ -225,15 +252,15 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
                   <TouchableOpacity onPress={() => setSelectedConvId(expanded ? null : c.id)}>
                     <View style={styles.rowBetween}>
                       <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
-                        {c.sender_name || "Customer"}
+                        {c.primary_contact?.display_name || c.subject_title || "Customer"}
                       </Text>
-                      <SocionBadge theme={theme} label={(c.channel || "SOCIAL").toUpperCase()} tone="primary" />
+                      <SocionBadge theme={theme} label={(c.platform || "SOCIAL").toUpperCase()} tone="primary" />
                     </View>
                     <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
-                      {c.last_message || "No message preview"}
+                      {c.last_message_preview || "No message preview"}
                     </Text>
                   </TouchableOpacity>
-                  {expanded ? (
+                  {expanded && !isViewer ? (
                     <View style={{ gap: 8, marginTop: 6 }}>
                       <SocionInput
                         theme={theme}
@@ -244,6 +271,7 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
                       <SocionButton
                         theme={theme}
                         loading={busy}
+                        disabled={busy}
                         label="Send Reply"
                         onPress={() => void handleSendReply(c.id)}
                       />
@@ -265,12 +293,14 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
             actionLabel="Refresh"
             onAction={() => void loadAll()}
           />
-          <SocionInput
-            theme={theme}
-            value={reviewReply}
-            onChangeText={setReviewReply}
-            placeholder="Draft review response..."
-          />
+          {!isViewer ? (
+            <SocionInput
+              theme={theme}
+              value={reviewReply}
+              onChangeText={setReviewReply}
+              placeholder="Draft review response..."
+            />
+          ) : null}
           {reviews.length === 0 ? (
             <SocionEmptyState
               theme={theme}
@@ -278,31 +308,38 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
               description="Connect Google Business Profile to monitor and reply to customer reviews."
             />
           ) : (
-            reviews.slice(0, 10).map((r) => (
-              <View
-                key={r.id}
-                style={[styles.listItem, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
-              >
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
-                    {r.author_name || "Reviewer"} · {r.rating ?? 5}★
+            reviews.slice(0, 10).map((r) => {
+              const rating = r.star_rating ?? 5;
+              const requiresApproval = Boolean(r.requires_reply_approval) || rating < 3;
+              return (
+                <View
+                  key={r.id}
+                  style={[styles.listItem, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+                >
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                      {r.primary_contact?.display_name || r.subject_title || "Reviewer"} · {rating}★
+                    </Text>
+                    {requiresApproval ? (
+                      <SocionBadge theme={theme} label="Approval Required" tone="warning" />
+                    ) : null}
+                  </View>
+                  <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                    {r.last_message_preview || "No comment text"}
                   </Text>
-                  {(r.rating ?? 5) < 3 ? (
-                    <SocionBadge theme={theme} label="Approval Required" tone="warning" />
+                  {!isViewer ? (
+                    <SocionButton
+                      theme={theme}
+                      variant="outline"
+                      loading={busy}
+                      disabled={busy}
+                      label={requiresApproval ? "Submit for Approval" : "Publish Reply"}
+                      onPress={() => void handleReplyReview(r)}
+                    />
                   ) : null}
                 </View>
-                <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
-                  {r.comment || "No comment text"}
-                </Text>
-                <SocionButton
-                  theme={theme}
-                  variant="outline"
-                  loading={busy}
-                  label={(r.rating ?? 5) < 3 ? "Submit for Approval" : "Publish Reply"}
-                  onPress={() => void handleReplyReview(r)}
-                />
-              </View>
-            ))
+              );
+            })
           )}
         </SocionCard>
       ) : null}
@@ -316,27 +353,32 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
             actionLabel="Refresh"
             onAction={() => void loadAll()}
           />
-          <SocionInput
-            theme={theme}
-            label="Full Name"
-            value={leadName}
-            onChangeText={setLeadName}
-            placeholder="Jordan Taylor"
-          />
-          <SocionInput
-            theme={theme}
-            label="Email"
-            value={leadEmail}
-            onChangeText={setLeadEmail}
-            placeholder="jordan@company.com"
-            keyboardType="email-address"
-          />
-          <SocionButton
-            theme={theme}
-            loading={busy}
-            label="Add Lead"
-            onPress={() => void handleCreateLead()}
-          />
+          {!isViewer ? (
+            <>
+              <SocionInput
+                theme={theme}
+                label="Full Name"
+                value={leadName}
+                onChangeText={setLeadName}
+                placeholder="Jordan Taylor"
+              />
+              <SocionInput
+                theme={theme}
+                label="Email"
+                value={leadEmail}
+                onChangeText={setLeadEmail}
+                placeholder="jordan@company.com"
+                keyboardType="email-address"
+              />
+              <SocionButton
+                theme={theme}
+                loading={busy}
+                disabled={busy}
+                label="Add Lead"
+                onPress={() => void handleCreateLead()}
+              />
+            </>
+          ) : null}
           {leads.slice(0, 10).map((l) => (
             <View
               key={l.id}
@@ -346,24 +388,39 @@ export function CustomerInboxCrmScreen(): React.ReactElement {
                 <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
                   {l.full_name || "Lead"}
                 </Text>
-                <SocionBadge theme={theme} label={l.status || "NEW"} tone="primary" />
+                <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+                  {typeof l.lead_score === "number" ? (
+                    <SocionBadge
+                      theme={theme}
+                      label={
+                        typeof l.ai_score === "number"
+                          ? `Score ${l.lead_score} · AI ${l.ai_score}`
+                          : `Score ${l.lead_score}`
+                      }
+                      tone="neutral"
+                    />
+                  ) : null}
+                  <SocionBadge theme={theme} label={l.status || "NEW"} tone="primary" />
+                </View>
               </View>
               <Text style={[styles.itemSub, { color: theme.textMuted }]}>
-                {l.email || "No email"} · {l.source || "DIRECT"}
+                {l.email || "No email"} · {l.source_key || "MANUAL"}
               </Text>
-              <View style={styles.stageRow}>
-                {(["NEW", "QUALIFIED", "CONVERTED"] as const).map((stage) => (
-                  <TouchableOpacity
-                    key={stage}
-                    onPress={() => void handleUpdateLeadStage(l.id, stage)}
-                    style={[styles.stageBtn, { borderColor: theme.border }]}
-                  >
-                    <Text style={{ fontSize: 11, fontWeight: "700", color: theme.primary }}>
-                      {stage}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              {!isViewer ? (
+                <View style={styles.stageRow}>
+                  {(["NEW", "QUALIFIED", "CONVERTED", "LOST"] as const).map((stage) => (
+                    <TouchableOpacity
+                      key={stage}
+                      onPress={() => void handleUpdateLeadStage(l.id, stage)}
+                      style={[styles.stageBtn, { borderColor: theme.border }]}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: "700", color: theme.primary }}>
+                        {stage}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
             </View>
           ))}
         </SocionCard>

@@ -48,5 +48,6 @@ describe("NavigationFooter brand title", () => {
     expect(markup).toContain("SocionAI</span>");
     expect(markup).toContain("Social Media Marketing AI");
     expect(markup).toContain("Customer footer description");
+    expect(markup).toContain('data-testid="socion-brand-logo"');
   });
 });

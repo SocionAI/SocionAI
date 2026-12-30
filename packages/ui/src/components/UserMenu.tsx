@@ -99,7 +99,7 @@ export function UserMenu({
     statusTone === "success"
       ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200"
       : statusTone === "brand"
-        ? "bg-[#330033] text-white dark:bg-[#0F766E]"
+        ? "bg-[#0F766E] text-white dark:bg-[#0D9488]"
         : "bg-[#F0FDFA] text-[#0F172A] dark:bg-[#1E293B] dark:text-white";
 
   return (

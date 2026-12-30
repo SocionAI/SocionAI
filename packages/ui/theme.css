@@ -9,10 +9,10 @@
   --socion-text-secondary: #475569;
   --socion-border: #cbd5e1;
   --socion-border-subtle: #e2e8f0;
-  --socion-primary: #4f46e5;
-  --socion-primary-hover: #4338ca;
+  --socion-primary: #0f766e;
+  --socion-primary-hover: #115e59;
   --socion-secondary: #0d9488;
-  --socion-focus: #4f46e5;
+  --socion-focus: #0f766e;
 
   --socion-space-1: 4px;
   --socion-space-2: 8px;
@@ -46,10 +46,10 @@
   --socion-text-secondary: #94a3b8;
   --socion-border: #334155;
   --socion-border-subtle: #1e293b;
-  --socion-primary: #6366f1;
-  --socion-primary-hover: #818cf8;
+  --socion-primary: #0d9488;
+  --socion-primary-hover: #14b8a6;
   --socion-secondary: #14b8a6;
-  --socion-focus: #818cf8;
+  --socion-focus: #2dd4bf;
 }
 
 @keyframes socion-pop-in {

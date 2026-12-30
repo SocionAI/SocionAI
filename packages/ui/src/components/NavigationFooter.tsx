@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { Button } from "./Button";
 
 const MailIcon = (
@@ -98,20 +99,7 @@ export function NavigationFooter({
         }`}
       >
         <div className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <svg viewBox="0 0 40 40" className="h-9 w-9" fill="none" aria-hidden="true">
-              <rect width="40" height="40" rx="10" fill="#0F766E" />
-              <circle cx="20" cy="20" r="11" stroke="#FFFFFF" strokeWidth="2.2" strokeDasharray="24 8" />
-              <circle cx="20" cy="20" r="6" stroke="#5EEAD4" strokeWidth="2.2" />
-              <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
-            </svg>
-            <div className="flex flex-col leading-none">
-              <span className="text-base font-bold tracking-tight text-[#0F172A] dark:text-white">SocionAI</span>
-              <span className="text-[10px] font-medium tracking-wide text-[#475569] dark:text-[#94A3B8]">
-                Social Media Marketing AI
-              </span>
-            </div>
-          </div>
+          <BrandLogo size="standard" className="p-0" />
           {brandTitle !== null && (
             <p className="font-bold text-[#0F172A] dark:text-white">{brandTitle}</p>
           )}

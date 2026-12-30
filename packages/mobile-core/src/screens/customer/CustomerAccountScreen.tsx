@@ -17,10 +17,42 @@ import { useCustomerMobile } from "../../customerSession";
 
 type AccountSubTab = "profile" | "billing" | "notifications" | "security" | "support";
 
+const ACCOUNT_LEGAL_LINKS = [
+  {
+    key: "privacy",
+    label: "Privacy",
+    title: "Privacy Policy",
+    body: "OAuth tokens are encrypted with AES-256-GCM and tenant records are isolated via PostgreSQL FORCE ROW LEVEL SECURITY.",
+  },
+  {
+    key: "terms",
+    label: "Terms",
+    title: "Terms of Service",
+    body: "Use of SocionAI follows connected channel policies, including manual approval for <3-star review replies and explicit messaging opt-in.",
+  },
+  {
+    key: "status",
+    label: "Status",
+    title: "Service Status",
+    body: "API Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
+  },
+] as const;
+
 interface UsageSummary {
-  tokens_used?: number;
-  tokens_limit?: number;
-  estimated_cost_usd?: number;
+  total_tokens?: number;
+  total_requests?: number;
+  image_count?: number;
+  video_seconds?: number;
+  verified_cost_usd?: string | null;
+}
+
+interface SubscriptionSummary {
+  plan_name?: string | null;
+  plan_code?: string | null;
+  status?: string;
+  billing_cycle?: string;
+  currency?: string;
+  unit_price?: string | number;
 }
 
 interface NotificationItem {
@@ -49,7 +81,9 @@ export function CustomerAccountScreen(): React.ReactElement {
   } = useCustomerMobile();
 
   const [subTab, setSubTab] = useState<AccountSubTab>("profile");
+  const [activeLegalKey, setActiveLegalKey] = useState<"privacy" | "terms" | "status" | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionSummary | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [ticketSubject, setTicketSubject] = useState("");
@@ -60,8 +94,13 @@ export function CustomerAccountScreen(): React.ReactElement {
   const loadAccountData = useCallback(async () => {
     if (!session?.access_token) return;
     const opts = { accessToken: session.access_token, organizationId: activeOrgId };
-    const [us, nt, tk] = await Promise.allSettled([
+    const [us, sub, nt, tk] = await Promise.allSettled([
       mobileApiRequest<UsageSummary>(apiBaseUrl, "/api/v1/ai/usage", opts),
+      mobileApiRequest<SubscriptionSummary | null>(
+        apiBaseUrl,
+        "/api/v1/billing/subscriptions/current",
+        opts,
+      ),
       mobileApiRequest<{ items?: NotificationItem[] } | NotificationItem[]>(
         apiBaseUrl,
         "/api/v1/publishing/notifications",
@@ -70,6 +109,7 @@ export function CustomerAccountScreen(): React.ReactElement {
       mobileApiRequest<TicketItem[]>(apiBaseUrl, "/api/v1/engagement/tickets", opts),
     ]);
     if (us.status === "fulfilled") setUsage(us.value);
+    if (sub.status === "fulfilled") setSubscription(sub.value ?? null);
     if (nt.status === "fulfilled") {
       const val = nt.value;
       setNotifications(Array.isArray(val) ? val : val?.items ?? []);
@@ -154,6 +194,30 @@ export function CustomerAccountScreen(): React.ReactElement {
               ]}
             />
           </View>
+          <View style={[styles.legalSection, { borderTopColor: theme.border }]}>
+            <Text style={[styles.itemSub, { color: theme.textMuted }]}>Legal &amp; Status</Text>
+            <SocionChipGroup
+              theme={theme}
+              value={activeLegalKey ?? "privacy"}
+              onChange={(key) => setActiveLegalKey(activeLegalKey === key ? null : key)}
+              options={ACCOUNT_LEGAL_LINKS.map((item) => ({ value: item.key, label: item.label }))}
+            />
+            {activeLegalKey ? (
+              <View
+                style={[
+                  styles.listItem,
+                  { borderColor: theme.border, backgroundColor: theme.surfaceMuted },
+                ]}
+              >
+                <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                  {ACCOUNT_LEGAL_LINKS.find((item) => item.key === activeLegalKey)?.title}
+                </Text>
+                <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                  {ACCOUNT_LEGAL_LINKS.find((item) => item.key === activeLegalKey)?.body}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           <SocionButton theme={theme} variant="danger" label="Sign Out" onPress={() => void signOut()} />
         </SocionCard>
       ) : null}
@@ -163,29 +227,52 @@ export function CustomerAccountScreen(): React.ReactElement {
           <SocionSectionHeader
             theme={theme}
             title="Subscription & AI Token Usage"
-            subtitle="Two-phase FinOps token metering synced with Web Billing"
+            subtitle="Read-only plan & FinOps token metering synced with Web Billing"
+            actionLabel="Refresh"
+            onAction={() => void loadAccountData()}
           />
+          <View
+            style={[styles.listItem, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+          >
+            <View style={styles.rowBetween}>
+              <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                {subscription?.plan_name || subscription?.plan_code || "No active plan"}
+              </Text>
+              <SocionBadge
+                theme={theme}
+                label={subscription?.status ?? "FREE / NONE"}
+                tone={subscription?.status === "ACTIVE" ? "success" : "neutral"}
+              />
+            </View>
+            {subscription ? (
+              <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                Cycle: {subscription.billing_cycle ?? "—"} · Price:{" "}
+                {subscription.currency ?? "USD"} {String(subscription.unit_price ?? "0.00")}
+              </Text>
+            ) : (
+              <Text style={[styles.itemSub, { color: theme.textMuted }]}>
+                Manage upgrades, invoices, and payment methods in the Customer Web Portal.
+              </Text>
+            )}
+          </View>
           <View style={styles.rowGap}>
             <SocionStatCard
               theme={theme}
-              label="AI Tokens Used"
+              label="AI Tokens (30d)"
               value={
-                usage?.tokens_used !== undefined ? usage.tokens_used.toLocaleString() : "0"
+                usage?.total_tokens !== undefined ? usage.total_tokens.toLocaleString() : "0"
               }
-              hint={
-                usage?.tokens_limit !== undefined
-                  ? `of ${usage.tokens_limit.toLocaleString()}`
-                  : "Current cycle"
-              }
+              hint={`${usage?.total_requests ?? 0} requests`}
             />
             <SocionStatCard
               theme={theme}
-              label="Estimated Usage"
+              label="Verified AI Cost"
               value={
-                usage?.estimated_cost_usd !== undefined
-                  ? `$${usage.estimated_cost_usd.toFixed(2)}`
+                usage?.verified_cost_usd
+                  ? `$${Number(usage.verified_cost_usd).toFixed(2)}`
                   : "$0.00"
               }
+              hint={`${usage?.image_count ?? 0} img · ${usage?.video_seconds ?? 0}s vid`}
             />
           </View>
         </SocionCard>
@@ -282,4 +369,5 @@ const styles = StyleSheet.create({
   listItem: { borderWidth: 1, borderRadius: 10, padding: 12, gap: 4 },
   itemTitle: { fontSize: 14, fontWeight: "700", flex: 1 },
   itemSub: { fontSize: 12 },
+  legalSection: { borderTopWidth: 1, paddingTop: 10, gap: 8 },
 });

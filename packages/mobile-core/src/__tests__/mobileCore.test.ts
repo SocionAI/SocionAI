@@ -4,7 +4,9 @@ vi.mock("react-native", () => ({
   BackHandler: { addEventListener: () => ({ remove: () => {} }) },
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: { openURL: vi.fn() },
+  Modal: "Modal",
   Platform: { OS: "ios" },
+  Pressable: "Pressable",
   SafeAreaView: "SafeAreaView",
   ScrollView: "ScrollView",
   StyleSheet: { create: <T extends Record<string, unknown>>(s: T) => s },
@@ -12,13 +14,18 @@ vi.mock("react-native", () => ({
   TextInput: "TextInput",
   TouchableOpacity: "TouchableOpacity",
   View: "View",
+  useColorScheme: () => "light",
 }));
 import {
   MobileApiError,
   configureMobileAuthRefresh,
   mobileApiRequest,
 } from "../apiClient";
-import { fetchMobileCaptchaChallenge, loginMobileUser } from "../authHelpers";
+import {
+  fetchMobileCaptchaChallenge,
+  loginMobileUser,
+  requestMobilePasswordReset,
+} from "../authHelpers";
 import {
   clearOfflineQueue,
   enqueueOfflineMutation,
@@ -29,6 +36,8 @@ import {
   type MobileMutationScope,
 } from "../offlineQueue";
 import { getSocionTheme } from "../theme/socionTheme";
+import { SocionMobileTelephonyCard } from "../components/SocionMobileTelephonyCard";
+import { useMobileTheme } from "../components/MobileAuthScaffold";
 import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
 import {
   clearStoredMobileSession,
@@ -111,7 +120,7 @@ describe("@socion/mobile-core", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await mobileApiRequest("http://localhost:8000", "/api/v1/publishing/posts", {
+    await mobileApiRequest("http://localhost:8000", "/api/v1/publishing/schedules", {
       method: "POST",
       accessToken: "tok-1",
       body: { caption: "Hello" },
@@ -143,7 +152,7 @@ describe("@socion/mobile-core", () => {
 
     const res = await mobileApiRequest<{ items: string[] }>(
       "http://localhost:8000",
-      "/api/v1/publishing/posts",
+      "/api/v1/publishing/calendar?view_mode=month&timezone=UTC",
       { accessToken: "stale-token" },
     );
 
@@ -222,7 +231,7 @@ describe("@socion/mobile-core", () => {
     await clearOfflineQueue(scope);
 
     await enqueueOfflineMutation({
-      path: "/api/v1/publishing/posts",
+      path: "/api/v1/publishing/schedules",
       method: "POST",
       body: { content: "Offline draft" },
       scope,
@@ -274,5 +283,34 @@ describe("@socion/mobile-core", () => {
     await clearOfflineQueue(scope);
     expect(await loadOfflineQueue(scope)).toHaveLength(0);
     setMobileSecureStorageAdapter(null);
+  });
+
+  it("aligns mobile light/dark themes and telephony card to teal tokens (no legacy #4F46E5)", () => {
+    const light = getSocionTheme("light");
+    const dark = getSocionTheme("dark");
+    expect(light.primary).toBe("#0F766E");
+    expect(dark.primary).toBe("#14B8A6");
+    expect(dark.canvas).toBe("#090D16");
+    expect(dark.surface).toBe("#111827");
+    expect(typeof SocionMobileTelephonyCard).toBe("function");
+    expect(typeof useMobileTheme).toBe("function");
+  });
+
+  it("forwards optional captcha_token on mobile password reset request", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { message: "OTP sent" } }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await requestMobilePasswordReset("http://localhost:8000", "u@example.com", "cap-tok-123");
+    const init = (fetchMock.mock.calls[0] as unknown[] | undefined)?.[1] as {
+      body?: string;
+    };
+    expect(JSON.parse(init?.body ?? "{}")).toEqual({
+      email: "u@example.com",
+      captcha_token: "cap-tok-123",
+    });
   });
 });

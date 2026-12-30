@@ -20,6 +20,7 @@ export * from "./components/LoadingStates";
 export * from "./components/LocaleSwitcher";
 export * from "./components/ProviderBrandIcon";
 export * from "./components/NavigationFooter";
+export * from "./components/PortalProviders";
 export * from "./components/PublicComplianceLayout";
 export * from "./components/PublicHeader";
 export * from "./components/PublicSiteFrame";

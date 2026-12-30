@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "../components/AppShell";
+import { IconTile } from "../components/IconTile";
 import { PageLoader } from "../components/LoadingStates";
 import { UserMenu } from "../components/UserMenu";
 
@@ -205,5 +206,89 @@ describe("AppShell and fullscreen PageLoader", () => {
       view.querySelector<HTMLButtonElement>('[data-testid="user-menu-logout"]')?.click();
     });
     expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports sidebar collapse, mobilePrimary pinning, authenticated footer, and entity keyboard nav", async () => {
+    vi.useFakeTimers();
+    const onNavigate = vi.fn();
+    const onSelectEntity = vi.fn();
+    const onEntitySearch = vi.fn().mockResolvedValue([
+      { id: "lead-42", type: "lead", title: "Acme Lead", subtitle: "CRM", target_tab: "crm" },
+    ]);
+
+    try {
+      const view = mount(
+        <AppShell
+          navAriaLabel="Workspace Nav"
+          navTestIdPrefix="cus-nav"
+          items={[
+            { id: "a", label: "First", group: "G1" },
+            { id: "b", label: "Second", group: "G1" },
+            { id: "c", label: "Third", group: "G1" },
+            { id: "d", label: "Fourth", group: "G1" },
+            { id: "crm", label: "CRM", group: "G2", mobilePrimary: true },
+          ]}
+          activeId="a"
+          onNavigate={onNavigate}
+          onEntitySearch={onEntitySearch}
+          onSelectEntity={onSelectEntity}
+        >
+          <IconTile icon={<span>*</span>} />
+        </AppShell>,
+      );
+
+      // Soft-blue rounded-square default on IconTile
+      expect(view.innerHTML).toContain("from-[#EFF6FF]");
+
+      // Compact authenticated footer links
+      const footer = view.querySelector('[data-testid="app-shell-footer"]');
+      expect(footer?.textContent).toContain("Privacy");
+      expect(footer?.textContent).toContain("Terms");
+      expect(footer?.textContent).toContain("Status");
+
+      // mobilePrimary pinning places CRM in bottom rail
+      expect(view.querySelector('[data-testid="cus-nav-mobile-crm"]')).not.toBeNull();
+
+      // Desktop sidebar collapse toggle
+      const aside = view.querySelector("aside");
+      expect(aside?.getAttribute("data-collapsed")).toBe("false");
+      const collapseBtn = view.querySelector<HTMLButtonElement>(
+        '[data-testid="app-shell-sidebar-collapse-btn"]',
+      );
+      act(() => {
+        collapseBtn?.click();
+      });
+      expect(aside?.getAttribute("data-collapsed")).toBe("true");
+
+      // Command palette keyboard navigation into entityResults
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+      });
+      const input = view.querySelector<HTMLInputElement>('[data-testid="app-shell-command-input"]');
+      expect(input).not.toBeNull();
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+        setter?.call(input, "Acme");
+        input?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(onEntitySearch).toHaveBeenCalledWith("Acme");
+      expect(view.querySelector('[data-testid="command-entity-lead-lead-42"]')).not.toBeNull();
+
+      act(() => {
+        input?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      });
+      expect(onSelectEntity).toHaveBeenCalledWith({
+        id: "lead-42",
+        type: "lead",
+        title: "Acme Lead",
+        subtitle: "CRM",
+        target_tab: "crm",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

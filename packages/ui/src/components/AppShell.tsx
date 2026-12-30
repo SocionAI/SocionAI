@@ -12,6 +12,13 @@ export interface AppShellNavItem {
   group?: string;
   icon?: React.ReactNode;
   keywords?: string[];
+  /** Pin this item into the mobile 4-slot bottom rail ahead of non-pinned items. */
+  mobilePrimary?: boolean;
+}
+
+export interface AppShellFooterLink {
+  href: string;
+  label: string;
 }
 
 export interface AppShellEntitySearchResult {
@@ -32,13 +39,49 @@ export interface AppShellProps {
   onNavigate: (id: string) => void;
   /** Optional async entity search callback for the Ctrl+K command palette. */
   onEntitySearch?: (query: string) => Promise<AppShellEntitySearchResult[]>;
+  /** Optional callback fired with the full entity record when selected from the command palette. */
+  onSelectEntity?: (result: AppShellEntitySearchResult) => void;
   /** Prefix for per-item `data-testid`, for example `admin-nav` or `customer-nav`. */
   navTestIdPrefix: string;
   leading?: React.ReactNode;
-  trailing?: React.ReactNode;
+  trailing?: ReactNodeFallback;
   showThemeToggle?: boolean;
+  /** Enable desktop sidebar collapse toggle between full width and compact icon rail. */
+  collapsibleSidebar?: boolean;
+  /** Compact authenticated footer links (defaults to Privacy, Terms, Status). */
+  footerLinks?: AppShellFooterLink[];
   banner?: React.ReactNode;
   children: React.ReactNode;
+}
+
+type ReactNodeFallback = React.ReactNode;
+
+const DEFAULT_FOOTER_LINKS: AppShellFooterLink[] = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/status", label: "Status" },
+];
+
+function trapFocusWithin(event: KeyboardEvent, container: HTMLElement | null): void {
+  if (event.key !== "Tab" || !container) return;
+  const focusable = Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+  if (focusable.length === 0) return;
+  const first = focusable[0]!;
+  const last = focusable[focusable.length - 1]!;
+  const active = document.activeElement as HTMLElement | null;
+  if (event.shiftKey) {
+    if (!active || active === first || !container.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (!active || active === last || !container.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 interface GroupedNavSection {
@@ -105,25 +148,34 @@ export function AppShell({
   activeId,
   onNavigate,
   onEntitySearch,
+  onSelectEntity,
   navTestIdPrefix,
   leading,
   trailing,
   showThemeToggle = true,
+  collapsibleSidebar = true,
+  footerLinks = DEFAULT_FOOTER_LINKS,
   banner,
   children,
 }: AppShellProps): React.ReactElement {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [entityResults, setEntityResults] = useState<AppShellEntitySearchResult[]>([]);
   const [entitySearching, setEntitySearching] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const paletteDialogRef = useRef<HTMLDivElement | null>(null);
+  const moreSheetRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
   const groupedSections = useMemo(() => groupNavItems(items), [items]);
-  const mobilePrimaryItems = useMemo(() => items.slice(0, 4), [items]);
+  const mobilePrimaryItems = useMemo(() => {
+    const pinned = items.filter((item) => item.mobilePrimary);
+    return (pinned.length > 0 ? pinned : items).slice(0, 4);
+  }, [items]);
 
   const activeGroup = useMemo(
     () => items.find((item) => item.id === activeId)?.group ?? "General",
@@ -180,6 +232,16 @@ export function AppShell({
     [onNavigate, closePalette]
   );
 
+  const handleSelectEntity = useCallback(
+    (hit: AppShellEntitySearchResult) => {
+      if (onSelectEntity) onSelectEntity(hit);
+      else onNavigate(hit.target_tab);
+      setMoreOpen(false);
+      closePalette();
+    },
+    [onSelectEntity, onNavigate, closePalette]
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -197,6 +259,9 @@ export function AppShell({
           event.preventDefault();
           setMoreOpen(false);
         }
+      } else if (event.key === "Tab") {
+        if (paletteOpen) trapFocusWithin(event, paletteDialogRef.current);
+        else if (moreOpen) trapFocusWithin(event, moreSheetRef.current);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -210,8 +275,16 @@ export function AppShell({
   }, [paletteOpen]);
 
   useEffect(() => {
+    if (moreOpen) {
+      window.requestAnimationFrame(() => {
+        moreSheetRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      });
+    }
+  }, [moreOpen]);
+
+  useEffect(() => {
     setHighlightedIndex(0);
-  }, [query]);
+  }, [query, entityResults.length]);
 
   useEffect(() => {
     if (!paletteOpen || !onEntitySearch) {
@@ -245,18 +318,25 @@ export function AppShell({
     };
   }, [paletteOpen, query, onEntitySearch]);
 
+  const totalPaletteCount = filteredItems.length + entityResults.length;
+
   const handlePaletteKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (filteredItems.length === 0) return;
+    if (totalPaletteCount === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setHighlightedIndex((prev) => (prev + 1) % filteredItems.length);
+      setHighlightedIndex((prev) => (prev + 1) % totalPaletteCount);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlightedIndex((prev) => (prev - 1 + filteredItems.length) % filteredItems.length);
+      setHighlightedIndex((prev) => (prev - 1 + totalPaletteCount) % totalPaletteCount);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const target = filteredItems[highlightedIndex] ?? filteredItems[0];
-      if (target) handleSelectItem(target.id);
+      if (highlightedIndex < filteredItems.length) {
+        const target = filteredItems[highlightedIndex] ?? filteredItems[0];
+        if (target) handleSelectItem(target.id);
+      } else {
+        const entity = entityResults[highlightedIndex - filteredItems.length];
+        if (entity) handleSelectEntity(entity);
+      }
     }
   };
 
@@ -314,7 +394,12 @@ export function AppShell({
       </header>
 
       <div className="flex w-full flex-1 md:items-stretch">
-        <aside className="shrink-0 md:w-64 md:border-r md:border-[#0F172A]/10 md:bg-white dark:md:border-white/10 dark:md:bg-[#14100C]">
+        <aside
+          data-collapsed={sidebarCollapsed ? "true" : "false"}
+          className={`shrink-0 transition-[width] duration-200 md:sticky md:top-[62px] md:max-h-[calc(100vh-62px)] md:self-start md:overflow-y-auto md:border-r md:border-[#0F172A]/10 md:bg-white dark:md:border-white/10 dark:md:bg-[#090D16] ${
+            sidebarCollapsed ? "md:w-[72px]" : "md:w-64"
+          }`}
+        >
           <nav
             aria-label={navAriaLabel}
             data-testid="app-shell-nav"
@@ -322,7 +407,62 @@ export function AppShell({
           >
             {/* Desktop grouped expandable sidebar */}
             <div className="hidden w-full space-y-2.5 overflow-y-auto px-3 py-4 md:block">
-              {groupedSections.map((section) => {
+              {collapsibleSidebar ? (
+                <div className={`mb-1 flex ${sidebarCollapsed ? "justify-center" : "justify-end"}`}>
+                  <button
+                    type="button"
+                    data-testid="app-shell-sidebar-collapse-btn"
+                    aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-expanded={!sidebarCollapsed}
+                    title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    onClick={() => setSidebarCollapsed((prev) => !prev)}
+                    className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-[6px] border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A]/75 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white/75 dark:hover:text-[#2DD4BF]"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className={`h-4 w-4 transition-transform ${sidebarCollapsed ? "rotate-180" : ""}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                </div>
+              ) : null}
+              {sidebarCollapsed ? (
+                <div className="flex flex-col items-center gap-1.5">
+                  {items.map((item) => {
+                    const active = item.id === activeId;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        title={item.label}
+                        aria-label={item.label}
+                        data-testid={`${navTestIdPrefix}-${item.id}`}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => onNavigate(item.id)}
+                        className={`flex min-h-10 min-w-10 items-center justify-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] ${
+                          active
+                            ? "bg-[#0F766E] text-white shadow-sm"
+                            : "text-[#0F172A] hover:bg-[#F0FDFA] dark:text-white dark:hover:bg-[#1E293B]"
+                        }`}
+                      >
+                        {item.icon ?? (
+                          <span aria-hidden="true" className="text-[10px] font-extrabold opacity-75">
+                            {getCompactBadge(item.label)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                groupedSections.map((section) => {
                 const expanded = isGroupExpanded(section.group);
                 const groupIcon = groupIcons[section.group];
                 return (
@@ -393,7 +533,8 @@ export function AppShell({
                     ) : null}
                   </div>
                 );
-              })}
+                })
+              )}
             </div>
 
             {/* Mobile 5-slot bottom rail: 4 primary [Icon]+label items + More sheet */}
@@ -457,7 +598,30 @@ export function AppShell({
           </nav>
         </aside>
 
-        <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">{children}</main>
+        <div className="flex min-w-0 max-w-full flex-1 flex-col">
+          <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">{children}</main>
+          {footerLinks.length > 0 ? (
+            <footer
+              data-testid="app-shell-footer"
+              className="border-t border-[#0F172A]/10 bg-white/60 px-4 py-3 pr-20 text-[11px] text-[#475569] md:px-6 md:pr-24 lg:px-8 lg:pr-24 dark:border-white/10 dark:bg-[#090D16]/60 dark:text-[#94A3B8]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>&copy; {new Date().getFullYear()} SocionAI</span>
+                <nav aria-label="Workspace legal links" className="flex flex-wrap items-center gap-3">
+                  {footerLinks.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className="font-medium transition-colors hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:text-[#2DD4BF]"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            </footer>
+          ) : null}
+        </div>
       </div>
 
       {/* Mobile slide-up "More" workspaces sheet */}
@@ -467,6 +631,7 @@ export function AppShell({
           onClick={() => setMoreOpen(false)}
         >
           <div
+            ref={moreSheetRef}
             role="dialog"
             aria-modal="true"
             aria-label="All Workspaces"
@@ -543,6 +708,11 @@ export function AppShell({
                 );
               })}
             </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#0F172A]/10 pt-3 dark:border-white/10">
+              <TextScaleToggle />
+              <LocaleSwitcher />
+            </div>
           </div>
         </div>
       )}
@@ -553,6 +723,7 @@ export function AppShell({
           onClick={closePalette}
         >
           <div
+            ref={paletteDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Workspace Command Palette"
@@ -631,28 +802,47 @@ export function AppShell({
                       Matching Records
                     </li>
                   ) : null}
-                  {entityResults.map((hit) => (
+                  {entityResults.map((hit, entityIdx) => {
+                    const combinedIdx = filteredItems.length + entityIdx;
+                    const isHighlighted = combinedIdx === highlightedIndex;
+                    return (
                     <li key={`${hit.type}-${hit.id}`}>
                       <button
                         type="button"
                         data-testid={`command-entity-${hit.type}-${hit.id}`}
-                        onClick={() => handleSelectItem(hit.target_tab)}
-                        className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
+                        onClick={() => handleSelectEntity(hit)}
+                        onMouseEnter={() => setHighlightedIndex(combinedIdx)}
+                        className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm transition-colors ${
+                          isHighlighted
+                            ? "bg-[#0F766E] text-white"
+                            : "hover:bg-[#F0FDFA] dark:hover:bg-[#1E293B]"
+                        }`}
                       >
                         <span className="min-w-0 truncate">
                           <span className="block truncate font-semibold">{hit.title}</span>
                           {hit.subtitle ? (
-                            <span className="block truncate text-[11px] opacity-65">
+                            <span
+                              className={`block truncate text-[11px] ${
+                                isHighlighted ? "text-white/85" : "opacity-65"
+                              }`}
+                            >
                               {hit.subtitle}
                             </span>
                           ) : null}
                         </span>
-                        <span className="ml-2 shrink-0 rounded bg-[#0F766E]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#0F766E] uppercase">
+                        <span
+                          className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            isHighlighted
+                              ? "bg-white/20 text-white"
+                              : "bg-[#0F766E]/10 text-[#0F766E]"
+                          }`}
+                        >
                           {hit.type}
                         </span>
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </>
               )}
             </ul>

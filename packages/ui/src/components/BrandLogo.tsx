@@ -59,21 +59,24 @@ export function BrandLogo({
     rawAccent && (rawAccent !== "#0D9488" || brand.is_white_labeled)
       ? rawAccent
       : "#2DD4BF";
-  const shouldRender = variant !== "auto" || theme !== undefined || hydrated;
+  const shouldShowCustom = hydrated && Boolean(customSrc);
+  const autoDark = variant === "auto" && theme === undefined;
+  const markFill =
+    rawPrimary && (!isLegacyIndigo || brand.is_white_labeled)
+      ? rawPrimary
+      : "#0F766E";
 
   return (
     <div
       className={`inline-flex items-center gap-2.5 p-1 select-none ${className}`}
       data-testid="socion-brand-logo"
-      data-logo-auto={variant === "auto" && theme === undefined ? "true" : undefined}
+      data-logo-auto={autoDark ? "true" : undefined}
       data-logo-size={size === "hero" || size === "lg" ? "large" : "standard"}
       data-logo-variant={isDark ? "dark-knockout" : "light-primary"}
     >
-      {!shouldRender ? (
-        <span aria-hidden="true" className={`${heightClass} inline-block w-32`} />
-      ) : customSrc ? (
+      {shouldShowCustom ? (
         <img
-          src={customSrc}
+          src={customSrc ?? ""}
           alt={brand.product_name}
           className={`${heightClass} w-auto object-contain`}
         />
@@ -85,7 +88,18 @@ export function BrandLogo({
             fill="none"
             aria-hidden="true"
           >
-            <rect width="40" height="40" rx="10" fill={primaryColor} />
+            <rect
+              width="40"
+              height="40"
+              rx="10"
+              fill={autoDark ? undefined : primaryColor}
+              className={autoDark ? "fill-[#0F766E] dark:fill-[#0D9488]" : undefined}
+              style={
+                autoDark && rawPrimary && (!isLegacyIndigo || brand.is_white_labeled)
+                  ? { fill: markFill }
+                  : undefined
+              }
+            />
             <circle cx="20" cy="20" r="11" stroke="#FFFFFF" strokeWidth="2.2" strokeDasharray="24 8" />
             <circle cx="20" cy="20" r="6" stroke={accentColor} strokeWidth="2.2" />
             <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
@@ -95,13 +109,23 @@ export function BrandLogo({
             <span
               className={`font-bold tracking-tight ${
                 size === "hero" || size === "lg" ? "text-xl" : "text-base"
-              } ${isDark ? "text-white" : "text-slate-900"}`}
+              } ${
+                autoDark
+                  ? "text-slate-900 dark:text-white"
+                  : isDark
+                    ? "text-white"
+                    : "text-slate-900"
+              }`}
             >
               {brand.product_name}
             </span>
             <span
               className={`text-[10px] font-medium tracking-wide ${
-                isDark ? "text-slate-300" : "text-slate-500"
+                autoDark
+                  ? "text-slate-500 dark:text-slate-300"
+                  : isDark
+                    ? "text-slate-300"
+                    : "text-slate-500"
               }`}
             >
               Social Media Marketing AI

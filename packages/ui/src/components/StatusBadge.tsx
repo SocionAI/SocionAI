@@ -61,11 +61,11 @@ export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
   let palette = "bg-[#0F172A] text-[#FFFFFF] dark:bg-[#F0FDFA] dark:text-[#0F172A]";
 
   if (POSITIVE_STATUSES.has(normalized)) {
-    palette = "bg-[#330033] text-[#FFFFFF] dark:bg-[#721562] dark:text-[#FFFFFF]";
+    palette = "bg-[#0F766E] text-[#FFFFFF] dark:bg-[#0D9488] dark:text-[#FFFFFF]";
   } else if (WARNING_STATUSES.has(normalized)) {
     palette = "bg-[#F59E0B] text-[#0F172A]";
   } else if (DANGER_STATUSES.has(normalized)) {
-    palette = "bg-[#0F766E] text-[#FFFFFF]";
+    palette = "bg-[#94122C] text-[#FFFFFF]";
   }
 
   return (

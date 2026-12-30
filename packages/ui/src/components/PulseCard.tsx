@@ -64,7 +64,7 @@ export function PulseCard({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-[4px] bg-[#0F766E]"
+        className="pointer-events-none absolute top-3 right-3 h-2.5 w-2.5 rounded-[3px] bg-[#0F766E]"
       />
       {(eyebrow || title || resolvedIcon || hint || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#CBD5E1] dark:border-[#334155] px-6 py-4">

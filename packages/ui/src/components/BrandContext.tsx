@@ -23,13 +23,16 @@ export interface BrandBootstrapConfig {
   brand_version: number;
 }
 
+const DEFAULT_SUPPORT_EMAIL =
+  (typeof process !== "undefined" ? process.env.NEXT_PUBLIC_SUPPORT_EMAIL : undefined) ?? "";
+
 const DEFAULT_BRAND: BrandBootstrapConfig = {
   product_name: "SocionAI",
   short_name: "Socion",
   tagline: "Enterprise Agentic AI for Social Marketing & Revenue Growth",
   description:
     "Autonomous multi-agent social marketing, omnichannel CRM, cloud telephony, and revenue operations platform.",
-  support_email: "support@socionai.example.com",
+  support_email: DEFAULT_SUPPORT_EMAIL,
   palette_tokens: {
     primary: "#0F766E",
     primary_dark: "#0D9488",
@@ -97,8 +100,16 @@ export function BrandProvider({
     if (typeof document === "undefined") return;
     const root = document.documentElement;
     const p = brand.palette_tokens || {};
-    if (p.primary) root.style.setProperty("--socion-primary", p.primary);
-    if (p.accent) root.style.setProperty("--socion-accent", p.accent);
+    const rawPrimary = p.primary?.trim();
+    const isLegacyIndigo =
+      rawPrimary?.toUpperCase() === "#4F46E5" || rawPrimary?.toUpperCase() === "#6366F1";
+    if (rawPrimary && (!isLegacyIndigo || brand.is_white_labeled)) {
+      root.style.setProperty("--socion-primary", rawPrimary);
+    }
+    const rawAccent = p.accent?.trim();
+    if (rawAccent && (rawAccent.toUpperCase() !== "#0D9488" || brand.is_white_labeled)) {
+      root.style.setProperty("--socion-accent", rawAccent);
+    }
     if (p.secondary) root.style.setProperty("--socion-secondary", p.secondary);
   }, [brand]);
 

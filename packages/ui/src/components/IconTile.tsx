@@ -1,8 +1,12 @@
 import * as React from "react";
 
-export type IconTileTone = "brand" | "accent" | "sky" | "violet" | "amber" | "rose";
+export type IconTileTone = "blue" | "brand" | "accent" | "sky" | "violet" | "amber" | "rose";
 
 const TONE_CLASSES: Record<IconTileTone, { tile: string; icon: string }> = {
+  blue: {
+    tile: "bg-gradient-to-br from-[#EFF6FF] via-[#F0F7FF] to-[#DBEAFE] dark:from-[#1E3A8A]/70 dark:via-[#1E40AF]/60 dark:to-[#1D4ED8]/50",
+    icon: "text-[#1D4ED8] dark:text-[#93C5FD]",
+  },
   brand: {
     tile: "bg-gradient-to-br from-[#E0F2F1] via-[#F0FDFA] to-[#CCFBF1] dark:from-[#134E4A] dark:via-[#115E59] dark:to-[#0F766E]",
     icon: "text-[#0F766E] dark:text-[#5EEAD4]",
@@ -56,7 +60,7 @@ const ICON_BOX_CLASSES: Record<string, string> = {
  */
 export function IconTile({
   icon,
-  tone = "brand",
+  tone = "blue",
   size = "md",
   className = "",
 }: IconTileProps): React.ReactElement {

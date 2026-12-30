@@ -64,7 +64,7 @@ export function EnvironmentBanner({
     tone === "warning"
       ? "bg-[#F59E0B] text-[#0F172A]"
       : tone === "info"
-        ? "bg-[#330033] text-white"
+        ? "bg-[#134E4A] text-white"
         : tone === "dark"
           ? "bg-[#0F172A] text-white"
           : "bg-[#0F766E] text-white";

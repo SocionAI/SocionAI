@@ -70,10 +70,14 @@ export async function registerMobileUser(
 export async function requestMobilePasswordReset(
   baseUrl: string,
   email: string,
+  captchaToken?: string,
 ): Promise<{ message: string }> {
   return mobileApiRequest<{ message: string }>(baseUrl, "/api/v1/auth/password-reset/request", {
     method: "POST",
-    body: { email },
+    body: {
+      email,
+      ...(captchaToken ? { captcha_token: captchaToken } : {}),
+    },
   });
 }
 

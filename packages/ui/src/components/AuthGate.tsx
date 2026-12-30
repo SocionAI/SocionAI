@@ -45,6 +45,8 @@ export interface AuthGateProps {
   modeTitles?: Partial<Record<AuthGateMode, string>>;
   testIdPrefix?: string;
   headerSlot?: React.ReactNode;
+  pageHeaderSlot?: React.ReactNode;
+  pageFooterSlot?: React.ReactNode;
   cardActions?: React.ReactNode;
   footerSlot?: React.ReactNode;
   hint?: { what: string; when: string; why: string };
@@ -93,6 +95,8 @@ export function AuthGate({
   modeTitles,
   testIdPrefix = "auth",
   headerSlot,
+  pageHeaderSlot,
+  pageFooterSlot,
   cardActions,
   footerSlot,
   hint,
@@ -114,6 +118,8 @@ export function AuthGate({
   const [resetRequested, setResetRequested] = useState(false);
   const [resetOtp, setResetOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
   const [needsMfa, setNeedsMfa] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
@@ -143,11 +149,21 @@ export function AuthGate({
     setSuccessMsg(null);
 
     try {
+      const safeCaptcha =
+        captchaToken && captchaToken !== "e2e-webdriver-bypass"
+          ? captchaToken
+          : undefined;
       if (mode === "reset") {
         if (!resetRequested) {
           const res = await requestFn<{ message: string }>(
             "/api/v1/auth/password-reset/request",
-            { method: "POST", body: { email } },
+            {
+              method: "POST",
+              body: {
+                email,
+                ...(safeCaptcha ? { captcha_token: safeCaptcha } : {}),
+              },
+            },
           );
           setResetRequested(true);
           setSuccessMsg(res.data.message);
@@ -169,10 +185,6 @@ export function AuthGate({
         return;
       }
 
-      const safeCaptcha =
-        captchaToken && captchaToken !== "e2e-webdriver-bypass"
-          ? captchaToken
-          : undefined;
       const endpoint =
         mode === "login"
           ? "/api/v1/auth/login"
@@ -240,14 +252,17 @@ export function AuthGate({
     "w-full rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 dark:border-[#334155] dark:bg-[#090D16] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B]";
 
   return (
-    <main className="min-h-screen bg-[#F0FDFA] px-4 py-10 text-[#0F172A] sm:px-6 dark:bg-[#090D16] dark:text-[#F8FAFC]">
-      <div className="mx-auto max-w-xl">
-        {headerSlot ?? (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <BrandLogo size="hero" />
-            <ThemeToggle />
-          </div>
-        )}
+    <div className="flex min-h-screen flex-col bg-[#F0FDFA] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+      {pageHeaderSlot}
+      <main className="flex-1 px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-xl">
+          {!pageHeaderSlot &&
+            (headerSlot ?? (
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <BrandLogo size="hero" />
+                <ThemeToggle />
+              </div>
+            ))}
 
         <PulseCard
           variant="hero"
@@ -277,7 +292,7 @@ export function AuthGate({
                 className={`min-h-9 rounded-md px-3.5 py-2 text-xs font-bold tracking-wider uppercase transition-colors ${
                   mode === m
                     ? "bg-[#0F766E] text-white"
-                    : "bg-[#F0FDFA] text-[#0F172A] hover:bg-[#E2E8F0] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:bg-[#334155]"
+                    : "border border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#0F766E] hover:bg-[#F0FDFA] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:bg-[#334155]"
                 }`}
               >
                 {modeLabels?.[m] ?? DEFAULT_MODE_LABELS[m]}
@@ -418,20 +433,32 @@ export function AuthGate({
                 >
                   Password
                 </label>
-                <input
-                  id={`${formId}-password`}
-                  name="password"
-                  type="password"
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  aria-label={passwordAriaLabel}
-                  required
-                  minLength={8}
-                  data-testid={`${testIdPrefix}-${mode}-password`}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={inputCls}
-                />
+                <div className="relative">
+                  <input
+                    id={`${formId}-password`}
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    aria-label={passwordAriaLabel}
+                    required
+                    minLength={8}
+                    data-testid={`${testIdPrefix}-${mode}-password`}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={`${inputCls} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    data-testid={`${testIdPrefix}-password-toggle`}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-bold text-[#0F766E] hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-[#2DD4BF] dark:hover:bg-[#1E293B]"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -464,19 +491,31 @@ export function AuthGate({
                   >
                     New Password
                   </label>
-                  <input
-                    id={`${formId}-new-password`}
-                    name="new_password"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={8}
-                    data-testid="password-reset-new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className={inputCls}
-                  />
+                  <div className="relative">
+                    <input
+                      id={`${formId}-new-password`}
+                      name="new_password"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      data-testid="password-reset-new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={`${inputCls} pr-16`}
+                    />
+                    <button
+                      type="button"
+                      data-testid={`${testIdPrefix}-new-password-toggle`}
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      aria-pressed={showNewPassword}
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-bold text-[#0F766E] hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-[#2DD4BF] dark:hover:bg-[#1E293B]"
+                    >
+                      {showNewPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
@@ -517,7 +556,9 @@ export function AuthGate({
 
           {footerSlot}
         </PulseCard>
-      </div>
-    </main>
+        </div>
+      </main>
+      {pageFooterSlot}
+    </div>
   );
 }

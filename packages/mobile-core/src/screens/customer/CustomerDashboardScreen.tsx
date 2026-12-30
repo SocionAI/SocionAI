@@ -31,6 +31,42 @@ interface ReadinessData {
   next_recommended_action?: string;
 }
 
+interface AgentStatusSnapshot {
+  mode?: string;
+  status?: string;
+  last_run_at?: string | null;
+  attention_items?: Array<{ id?: string; title?: string }>;
+}
+
+interface ConsolidatedDashboardSummary {
+  connections_summary?: {
+    connected_accounts_count?: number;
+    healthy_connections_count?: number;
+  };
+  publishing?: {
+    scheduled_count?: number;
+    upcoming_schedules?: Array<{
+      id: string;
+      title: string;
+      status?: string;
+      scheduled_at_utc?: string | null;
+    }>;
+  };
+  approvals?: {
+    my_pending_tasks?: number;
+  };
+  inbox?: {
+    open_conversations?: number;
+    unread_messages?: number;
+    urgent_items?: Array<{
+      id: string;
+      subject: string;
+      platform?: string;
+      unread_count?: number;
+    }>;
+  };
+}
+
 export function CustomerDashboardScreen({
   onNavigateTab,
 }: {
@@ -48,8 +84,10 @@ export function CustomerDashboardScreen({
   } = useCustomerMobile();
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [summary, setSummary] = useState<ConsolidatedDashboardSummary | null>(null);
   const [score, setScore] = useState<MarketingScoreData | null>(null);
   const [readiness, setReadiness] = useState<ReadinessData | null>(null);
+  const [agentState, setAgentState] = useState<AgentStatusSnapshot | null>(null);
   const [pendingApprovals, setPendingApprovals] = useState<number>(0);
   const [postCount, setPostCount] = useState<number>(0);
   const [err, setErr] = useState<string | null>(null);
@@ -60,22 +98,25 @@ export function CustomerDashboardScreen({
     setErr(null);
     const opts = { accessToken: session.access_token, organizationId: activeOrgId };
     try {
-      const [ov, sc, rd, ap, ps] = await Promise.allSettled([
-        mobileApiRequest<OverviewData>(apiBaseUrl, "/api/v1/integrations/overview", opts),
-        mobileApiRequest<MarketingScoreData>(apiBaseUrl, "/api/v1/analytics/marketing-score", opts),
-        mobileApiRequest<ReadinessData>(apiBaseUrl, "/api/v1/integrations/setup-readiness", opts),
-        mobileApiRequest<unknown[]>(
+      const [sum, sc, rd, ag] = await Promise.allSettled([
+        mobileApiRequest<ConsolidatedDashboardSummary>(
           apiBaseUrl,
-          "/api/v1/approvals/tasks?category=pending_my_approval",
+          "/api/v1/platform/dashboard/customer",
           opts,
         ),
-        mobileApiRequest<unknown[]>(apiBaseUrl, "/api/v1/publishing/queue", opts),
+        mobileApiRequest<MarketingScoreData>(apiBaseUrl, "/api/v1/analytics/marketing-score", opts),
+        mobileApiRequest<ReadinessData>(apiBaseUrl, "/api/v1/integrations/setup-readiness", opts),
+        mobileApiRequest<AgentStatusSnapshot>(apiBaseUrl, "/api/v1/automations/agent/state", opts),
       ]);
-      if (ov.status === "fulfilled") setOverview(ov.value);
+      if (sum.status === "fulfilled" && sum.value) {
+        setSummary(sum.value);
+        setOverview({ summary: sum.value.connections_summary });
+        setPendingApprovals(sum.value.approvals?.my_pending_tasks ?? 0);
+        setPostCount(sum.value.publishing?.scheduled_count ?? 0);
+      }
       if (sc.status === "fulfilled") setScore(sc.value);
       if (rd.status === "fulfilled") setReadiness(rd.value);
-      if (ap.status === "fulfilled") setPendingApprovals(Array.isArray(ap.value) ? ap.value.length : 0);
-      if (ps.status === "fulfilled") setPostCount(Array.isArray(ps.value) ? ps.value.length : 0);
+      if (ag.status === "fulfilled" && ag.value) setAgentState(ag.value);
     } catch (e) {
       setErr(e instanceof MobileApiError ? e.message : "Unable to refresh dashboard.");
     }
@@ -193,7 +234,94 @@ export function CustomerDashboardScreen({
           value={`${pendingApprovals}`}
           hint="Awaiting decision"
         />
+        <SocionStatCard
+          theme={theme}
+          label="Unified Inbox"
+          value={`${summary?.inbox?.open_conversations ?? 0}`}
+          hint={`${summary?.inbox?.unread_messages ?? 0} unread`}
+        />
       </View>
+
+      <SocionCard theme={theme}>
+        <SocionSectionHeader
+          theme={theme}
+          title="Upcoming Scheduled Posts"
+          actionLabel="Studio"
+          onAction={() => onNavigateTab?.("studio")}
+        />
+        {(summary?.publishing?.upcoming_schedules ?? []).length === 0 ? (
+          <Text style={[styles.bodyText, { color: theme.textMuted }]}>
+            No scheduled posts queued right now.
+          </Text>
+        ) : (
+          (summary?.publishing?.upcoming_schedules ?? []).slice(0, 3).map((post) => (
+            <View
+              key={post.id}
+              style={[
+                styles.listRow,
+                { borderColor: theme.border, backgroundColor: theme.surfaceMuted },
+              ]}
+            >
+              <Text style={[styles.listTitle, { color: theme.textPrimary }]}>{post.title}</Text>
+              <SocionBadge theme={theme} label={post.status ?? "SCHEDULED"} tone="primary" />
+            </View>
+          ))
+        )}
+      </SocionCard>
+
+      <SocionCard theme={theme}>
+        <SocionSectionHeader
+          theme={theme}
+          title="Priority Inbox Alerts"
+          actionLabel="Inbox"
+          onAction={() => onNavigateTab?.("inbox")}
+        />
+        {(summary?.inbox?.urgent_items ?? []).length === 0 ? (
+          <Text style={[styles.bodyText, { color: theme.textMuted }]}>
+            Inbox triage clear — zero open urgent threads.
+          </Text>
+        ) : (
+          (summary?.inbox?.urgent_items ?? []).slice(0, 3).map((item) => (
+            <View
+              key={item.id}
+              style={[
+                styles.listRow,
+                { borderColor: theme.border, backgroundColor: theme.surfaceMuted },
+              ]}
+            >
+              <Text style={[styles.listTitle, { color: theme.textPrimary }]}>
+                {item.subject}
+              </Text>
+              <SocionBadge
+                theme={theme}
+                label={`${item.unread_count ?? 0} unread`}
+                tone="warning"
+              />
+            </View>
+          ))
+        )}
+      </SocionCard>
+
+      <SocionCard theme={theme}>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+            Marketing Agent Status (Read-Only)
+          </Text>
+          <SocionBadge
+            theme={theme}
+            tone={agentState?.status === "RUNNING" ? "success" : "neutral"}
+            label={agentState?.status ?? "UNAVAILABLE"}
+          />
+        </View>
+        <Text style={[styles.bodyText, { color: theme.textSecondary }]}>
+          Mode: {agentState?.mode ?? "—"} · Attention items:{" "}
+          {agentState?.attention_items?.length ?? 0}
+          {agentState?.last_run_at ? ` · Last run: ${agentState.last_run_at}` : ""}
+        </Text>
+        <Text style={[styles.bodyText, { color: theme.textMuted }]}>
+          Execution controls remain gated behind the Prompt 33 critical-finding audit.
+        </Text>
+      </SocionCard>
 
       <SocionCard theme={theme}>
         <View style={styles.rowBetween}>
@@ -241,4 +369,15 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: "700" },
   bodyText: { fontSize: 13, lineHeight: 19 },
   quickActions: { flexDirection: "row", gap: 10, marginTop: 6 },
+  listRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  listTitle: { fontSize: 13, fontWeight: "600", flex: 1 },
 });
