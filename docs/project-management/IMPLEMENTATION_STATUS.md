@@ -1172,3 +1172,216 @@ build validation. These focused checks precede the final combined checkpoint.
   - **Phase 4 (9-Language i18n, `AA` Text Scaling & App Center):** Expanded `LocaleProvider.tsx` to 9 locales (`en`, `es`, `fr`, `de`, `pt`, `ru`, `ar` RTL, `hi`, `zh-CN`), added `TextScaleToggle.tsx` (`90%`–`125%`) in `AppShell.tsx`, and built `WhatsAppAppCenter.tsx` (4 KPIs, 13 quick-launch tiles, announcements, Request a Feature).
   - **Ops Fixes:** Fixed `Dockerfile.web-customer` `turbo prune` gap (`tests/unit/browser-session-contract.ts`) and bumped Celery worker healthcheck timeout in `docker-compose.yml` (`timeout: 20s`, `retries: 5`).
 - **Verification:** `9/9` Phase 1+2 backend unit tests, `WA_ROUTES: 57`, `INBOX_ROUTES: 30`, `alembic_0049_chain`, live PostgreSQL RLS `t`/`t` across all 4 tables, `15/15` OpenAPI paths live, `tsc` + `eslint` + `cspell` clean (`0` issues), Next.js 16 production Docker build (`34/34` routes), all DEV services `Healthy`.
+
+---
+
+## Page-by-Page Ecosystem Discovery & `SHR-WEB-001` Shared Layout Chrome (2026-12-30)
+
+- **Canonical Inventory & Spec Tracker:** Created [docs/Inventory.md](../Inventory.md) cataloging all 9 application targets (Customer, Partner, Admin × Web, Android, iOS), 43 backend routers (1,130 route decorators), RBAC snapshot, parity matrix, discovery gaps, review sequence, and live status tracker.
+- **Approved `SHR-WEB-001` Changes:**
+  - Aligned `packages/ui/theme.css` and `apps/backend/app/modules/branding/schemas.py` defaults from legacy indigo (`#4F46E5`/`#6366F1`) to teal (`#0F766E`/`#0D9488`/`#2DD4BF`); replaced legacy `#14100C` in `AppShell.tsx` and `#330033` in `UserMenu.tsx`.
+  - Guarded `BrandContext.tsx` against non-white-labeled legacy indigo returned by older seeded DEV DB rows (`/api/v1/public/bootstrap`), and defaulted `support_email` via `NEXT_PUBLIC_SUPPORT_EMAIL ?? ""`.
+  - Made `BrandLogo.tsx` SSR-safe with CSS `dark:` classes, reused `<BrandLogo />` in `NavigationFooter.tsx`, and removed static `© 2026` override in `SiteFooter.tsx`.
+  - Added `AppShell` keyboard focus trap, unified `Arrow`/`Enter` navigation across nav + `entityResults` (`onSelectEntity`), `mobilePrimary` pinning, mobile `More` sheet `TextScaleToggle` & `LocaleSwitcher`, desktop sidebar collapse toggle, sticky desktop sidebar (`md:sticky`), and compact authenticated footer with `pr-20 md:pr-24` clearance for `SoftphoneDrawer`.
+  - Added soft-blue rounded-square default `"blue"` tone in `IconTile.tsx`, extracted `SocionCoreProviders` (`PortalProviders.tsx`) across all 3 portals, and added `packages/ui/src/icons3d/LICENSE.md`.
+- **Automated Tests & Live Verification:** Added unit tests in `app_shell.test.tsx`/`navigation_footer.test.tsx` and live Playwright suite `tests/e2e/playwright/shared-chrome.spec.ts`. Verified `@socion/ui` (`55/55` + `19/19` + `10/10` + `5/5`), portal suites (`7/7`, `2/2`, `3/3`), `@socion/mobile-core` (`8/8`) + `tsc=0` across all 6 mobile apps, `tsc`/`eslint`/`ruff`/`cspell` (`0` issues), backend `test_socionai_phase1_3.py` (`5/5`), rebuilt DEV Docker web portals (`web-customer`, `partner-portal`, `web-admin` `Healthy`), live Playwright `shared-chrome.spec.ts` (**`4/4 passed`**, `0 skipped`, `PW_SC=0`), and live browser inspection across `:3000`, `:3001`, `:3002`. Status: **`SHR-WEB-001` `LOCKED` (Web)**; **`SHR-MOB-001` Items 1–4 implemented (`9/9` mobile tests, `tsc=0` all 6 apps, `eslint=0`, `cspell=0`, zero legacy mobile hexes; Item 5 phased per page; native emulators blocked/pending on Windows)**.
+- **Follow-ups Logged (not yet modified):** Page-level visual glitches on `CUS-WEB-001` (`RUN NOW`/`PAUSE AGENT` icon overlap) and `ADM-WEB-001` (`D..`/`Q..`/`P..` card title truncation, protruding badge), phased mobile feature parity (`SHR-MOB-001` Item 5), and `platform_ops/router.py` `/search` boundary refactor.
+
+---
+
+## `CUS-WEB-033` / `CUS-AND-001` / `CUS-IOS-001` — Customer Auth Gate Hardening & Parity (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)).
+- **Security & Parity Changes (Items 1–4 + Option A):**
+  - Added `CAPTCHA_ENFORCED` / `captcha_enforced` property (`apps/backend/app/core/config.py`, defaulting `True` in `qa`/`staging`/`production`), `require_verified_captcha_token` (`iam_security_service.py`), `PasswordResetRequestDTO.captcha_token` (`schemas.py`), and enforcement across `/auth/register`, `/auth/login`, and `/auth/password-reset/request`.
+  - Forwarded `captcha_token` on password reset in Web `AuthGate.tsx` & Mobile `authHelpers.ts`/`CustomerAuthScreen.tsx`; added full CAPTCHA controls across `login`/`register`/`reset` on mobile (audio link, Refresh, Verify).
+  - Added accessible Show/Hide password toggles on Web `AuthGate.tsx` & Mobile `CustomerAuthScreen.tsx`; added compact legal footer links (`Privacy`, `Terms`, `Security`, `Data Deletion`, `Status`) to `CustomerAuthGate.tsx` and `Data Deletion` + `Status` to mobile; removed hardcoded `support@socionai.com`.
+  - Enforced strict Three-Experience Separation (Option A): removed `AGENCY` org-type option from Customer Web & Mobile signup and added `"Partner with us"` link redirecting to Partner Portal; updated `tests/e2e/playwright/fixtures.ts` safely.
+- **Verification:** Backend `test_identity_captcha.py` (`2/2`, `ruff=0`), `@socion/ui` (`6/6`, `tsc=0`, `eslint=0`), `@socion/mobile-core` (`10/10`, `tsc=0`, `eslint=0`), all 9 app targets `tsc=0`, `customer-portal` regression suites (`21/21`), `cspell=0`.
+
+---
+
+## `CUS-WEB-001` / `CUS-AND-002` / `CUS-IOS-002` — Customer Dashboard & Global Button Icon Fix (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)).
+- **Changes:**
+  - Fixed global `<Button>` & `<IconButton>` icon overflow (`packages/ui/src/components/Button.tsx`: added `inline-flex items-center justify-center [&_svg]:h-full [&_svg]:w-full`) and sized `<Play />`, `<Pause />`, `<RotateCcw />` explicitly in `AgentOrchestratorSection.tsx` (resolves live-caught `RUN NOW`/`PAUSE AGENT` text overlap).
+  - Added `canControl={!isViewer}` RBAC gating on `AgentOrchestratorSection` (`Mode`, `Run now`, `Pause agent`).
+  - Added soft-blue rounded-square `IconTile size="sm"` icons to the 4 Web Dashboard KPI cards (`CustomerDashboardPanel.tsx`).
+  - Wired consolidated `GET /api/v1/platform/dashboard/customer` into Mobile `CustomerDashboardScreen.tsx`, adding Unified Inbox KPI, top 3 Upcoming Scheduled Posts, and top 3 Priority Inbox Alerts (keeping Marketing Score & Setup Readiness).
+- **Verification:** `@socion/ui` (`57/57`, `tsc=0`, `eslint=0`), `@socion/mobile-core` (`10/10`, `tsc=0`, `eslint=0`), `customer-portal` `dashboards_and_hub` + `agent_orchestrator` (`7/7`), `cspell=0`. Rebuilt DEV Docker (`backend`, `web-customer`, `partner-portal`, `web-admin` `Healthy`), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_SC=0`)**, live browser verified Customer Auth Gate (`Show`/`Hide` password, legal footer, `"Partner with us"`, no `"Marketing Agency"` dropdown, zero console errors) & Partner entry; logged newly discovered `ADM-WEB-024` `max-w-xl` header/footer collision bug in [docs/Inventory.md](../Inventory.md).
+
+---
+
+## `CUS-WEB-002` Connected Accounts Hub + Mobile `channels` 404 Fix + `ADM-WEB-024` Fix (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)).
+- **Changes:**
+  - Fixed critical mobile OAuth `404` bug (`CustomerGrowthOpsScreen.tsx`: `/api/v1/integrations/providers/${providerKey}/authorize`), added summary KPI strip, Category filter chips, Health Check, Disconnect confirmation (`Alert.alert`), and `OWNER`/`ADMIN` role gating.
+  - Fixed TikTok dead `"Open Tool"` loop (`ConnectedAccountsHubPanel.tsx`: `PROVIDERS_WITH_WORKSPACE` + `"Managed via Publishing"` badge), gated Web `Health` probe by `canManageIntegrations`, added soft-blue KPI `IconTile size="sm"` icons, and added dedicated `/integrations` route + `session-destination.ts` allowlist entry.
+  - Fixed `ADM-WEB-024` header/footer overlap bug (`AuthGate.tsx`: added full-width `pageHeaderSlot` / `pageFooterSlot` + crisp Light-mode inactive tab contrast; updated `AdminAuthGate.tsx`).
+- **Verification:** `@socion/ui` (`6/6`, `tsc=0`, `eslint=0`), `@socion/mobile-core` (`10/10`, `tsc=0`, `eslint=0`), `customer-portal` (`13/13`, `tsc=0`, `eslint=0`), `admin-portal` (`3/3`, `tsc=0`, `eslint=0`), `cspell=0`. Live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_SC=0`, 16.1s)**; `http://127.0.0.1:3000/integrations` returned **`307`** and settled at `http://localhost:3000/?auth=required&next=%2Fintegrations` (final screenshot inspected); live browser verified `ADM-WEB-024` on `http://localhost:3002/` (`1280×800`, full-width header/footer, zero overlap, crisp Light-mode `BOOTSTRAP ADMIN` tab contrast, Dark mode toggle, zero console errors). Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-006` AI Creative Studio + Mobile `ai_studio` (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `ADM-WEB-024` header/footer fix marked **`ACCEPTED`**.
+- **Changes:**
+  - Replaced legacy `bg-[#330033]` raw `"Submit for Approval"` button (`AiCreativeStudioPanel.tsx:1590`) with shared `@socion/ui` `<Button variant="primary" size="sm" loading={busy} disabled={busy}>`.
+  - Fixed critical pre-existing mobile HTTP `422` contract bug in `CustomerStudioPublishingScreen.tsx`: `/api/v1/ai/generate/copy` previously sent `{ prompt, provider, content_type: "social_post" }` (rejected by `extra="forbid"`) and read `res.content`; now loads `/api/v1/businesses`, sends `{ business_id, topic, provider_key, content_type: "SOCIAL_POST", category: "SOCIAL_POST", platform, save_to_library: true }` with `Idempotency-Key`, and reads `res.items[0].{id, body_text}`.
+  - Added Mobile `Copy Draft` / `Image Prompt` mode toggle (`/api/v1/ai/generate/image-prompt`), `Submit for Approval` button (`/api/v1/approvals/instances/submit`), `VIEWER` role gating + info banner across mutating studio/composer actions, and replaced hardcoded `"2026-12-28T10:00:00Z"` placeholder with `"YYYY-MM-DDTHH:mm:ssZ (UTC)"`.
+  - Option A approved: deferred splitting 2,231-line `AiCreativeStudioPanel.tsx` to a dedicated refactor milestone.
+- **Verification:** `packages/mobile-core` `10/10` (`tsc=0`), `customer-portal` `ai_studio.test.tsx` `2/2` (`tsc=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 10.4s)**, and HTTP `http://127.0.0.1:3000/creative-studio` → **`307`**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-013` Content Calendar / Publishing + Mobile `compose`/`calendar` (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-006` marked **`ACCEPTED`**.
+- **Changes:**
+  - Fixed critical mobile `404` bug (`CustomerStudioPublishingScreen.tsx`): replaced non-existent `GET/POST /api/v1/publishing/posts` with `GET /api/v1/publishing/calendar?view_mode=month&timezone=UTC` and `POST /api/v1/publishing/schedules`, loaded destinations from `GET /api/v1/publishing/destinations`, fixed `media/presign` DTO + added `POST /api/v1/publishing/media/{id}/complete`, and added `Pause`/`Resume`/`Cancel` queue actions gated by `!isViewer` (updated mock sample paths in `mobileCore.test.ts`).
+  - Gated Web `+ Compose / Schedule Post` in `ContentCalendarPanel.tsx` when `isViewer` is true.
+  - Replaced legacy `#B81C00`, `#330033`, `#520052`, and warm-brown surface/border hex tokens with semantic teal/slate tokens across `ContentCalendarPanel.tsx`, `PublishingComposerModal.tsx`, `PublishingEventDrawer.tsx`, and `PublishingNotificationsBar.tsx`.
+- **Verification:** `packages/mobile-core` `10/10` (`tsc=0`), `customer-portal` `6/6` (`publishing_calendar`, `youtube_calendar`, `pinterest`, `tsc=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 11.3s)**, and HTTP `http://127.0.0.1:3000/publishing` → **`307`**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-014` Content Approvals + Mobile `approvals` (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-013` marked **`ACCEPTED`**.
+- **Changes:**
+  - Gated Mobile `Growth -> Approvals` (`CustomerGrowthOpsScreen.tsx`) when `isViewer` is true (read-only banner + disabled/hidden decisions & reviewer comment input).
+  - Added verified category filter chips (`pending_my_approval`, `revision_requests`, `completed`, `rejected`), `REQUEST_REVISION` (`Revise`) action button, and `target_platforms` display on Mobile `approvals`.
+  - Replaced all legacy warm-brown/plum/red hex tokens (`HEX_EXIT=1`) across `ApprovalsPanel.tsx`, `ContentReviewDrawer.tsx`, `PublishingQueueView.tsx`, and `PublishingHistoryView.tsx`.
+- **Verification:** `packages/mobile-core` `10/10` (`tsc=0`), `customer-portal` `6/6` (`approvals`, `publishing_and_approvals_full`, `publishing_calendar`, `tsc=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 11.5s)**, and HTTP `http://127.0.0.1:3000/approvals` → **`307`**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-015` Unified Inbox + Mobile `inbox`/`reviews` (2026-12-30)
+
+- **Status:** Implemented & mobile unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-014` marked **`ACCEPTED`**.
+- **Changes:**
+  - Fixed critical policy/contract bugs in `CustomerInboxCrmScreen.tsx`: replaced `{ message }` and `{ reply_text, require_manual_approval }` with `InboxReplyRequestDTO` fields **`{ body_text }`** and **`{ body_text, require_approval }`** (restoring mandatory `<3`-star manual approval routing on mobile!).
+  - Fixed `InboxConversationListResponseDTO` unwrapping (`.items` instead of `Array.isArray`, which previously kept mobile Inbox & Reviews permanently empty!) and mapped exact summary fields (`primary_contact.display_name`, `subject_title`, `platform`, `last_message_preview`, `star_rating`, `requires_reply_approval`).
+  - Added `?interaction_type=REVIEW` filter on Reviews fetch and `isViewer` read-only banner + disabled/hidden reply, review reply, and CRM lead controls.
+  - Web `inbox/` already contained zero legacy hexes (no Web Docker rebuild required).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-008` Campaigns + Mobile `campaigns` (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-015` marked **`ACCEPTED`**.
+- **Changes:**
+  - Fixed Mobile `CampaignSummaryDTO` mapping (`CustomerGrowthOpsScreen.tsx`): replaced non-existent `budget_cents` with `planned_budget_cents`, `actual_spend_cents`, `currency`, and `objective`.
+  - Added `!isViewer` quick lifecycle actions (`Pause` / `Resume` via `POST /api/v1/campaigns/{id}/transition`, `Submit Approval` via `POST /api/v1/campaigns/{id}/submit-approval`).
+  - Gated Web `+ Create Campaign` in `CampaignsWorkspacePanel.tsx` when `isViewer` is true.
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `customer-portal` `5/5` (`campaigns_and_otp`, `campaigns_wizard_and_detail`, `CP_TSC=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 13.7s)**, and HTTP `http://127.0.0.1:3000/campaigns` → **`307`**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-009` CRM & Leads + Mobile `crm` (2026-12-30)
+
+- **Status:** Implemented & mobile unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-008` marked **`ACCEPTED`**.
+- **Changes:**
+  - Fixed Mobile `CrmLeadCreateDTO` / `CrmLeadDTO` mismatch (`CustomerInboxCrmScreen.tsx`): replaced `source` with `source_key: "MOBILE_APP"` and `l.source_key`.
+  - Added `lead_score` / `ai_score` badge and `LOST` pipeline stage option (already `!isViewer`-gated).
+  - Web `crm/` already contained zero legacy hexes (no Web Docker rebuild required).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-012` Marketing Automation (Gated + Read-Only Mobile Card) (2026-12-30)
+
+- **Status:** **`DOCUMENTED (GATED)`** in [docs/Inventory.md](../Inventory.md). `CUS-WEB-009` marked **`ACCEPTED`**.
+- **Changes:**
+  - **Option A:** Kept Web Marketing Automation untouched behind the Prompt 33 critical-finding audit gate.
+  - **Option B:** Added a strictly read-only `GET /api/v1/automations/agent/state` status card to Mobile `CustomerDashboardScreen.tsx` (zero `mode`/`control` mutation calls; explicit Prompt 33 gate note displayed).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-025` SEO & SMO + Mobile SEO Snapshot (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)).
+- **Changes:**
+  - Added read-only **SEO Snapshot (Last 30 Days)** card to Mobile `Growth -> Analytics` (`CustomerGrowthOpsScreen.tsx`) consuming `GET /api/v1/seo/dashboard?preset=last_30d` (`avg_site_health_score`, `websites_monitored`, `critical_issues`, `keywords_tracked`).
+  - Updated generic `PulseCard` `hint.formula` in `SeoWorkspacePanel.tsx:215` to explain Heuristic Site Health scoring & disclaimers.
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `customer-portal` `seo_workspace.test.tsx` `1/1` (`CP_TEST=0`, `CP_TSC=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 13.2s)**, and HTTP `http://127.0.0.1:3000/seo` → **`307`**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-023` Analytics & BI + Mobile AI Insights (2026-12-30)
+
+- **Status:** Implemented & mobile unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-025` marked **`ACCEPTED`**.
+- **Changes:**
+  - Added read-only **Recent AI Insights** list (`GET /api/v1/analytics/insights?limit=3`) to Mobile `Growth -> Analytics` (`CustomerGrowthOpsScreen.tsx`) mapping exact `AiInsightDTO` fields (`provider_key`, `ai_provider_key`, `period_start`, `period_end`, `summary_text`).
+  - Option A approved: deferred splitting 70.8 KB `AnalyticsWorkspacePanel.tsx` to a dedicated refactor milestone.
+  - Web `analytics/` already contained zero legacy hexes (no Web Docker rebuild required).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-028` Subscription & Billing + Mobile DTO Mismatch #7 (2026-12-30)
+
+- **Status:** Implemented & mobile unit/type/lint/cspell verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-023` marked **`ACCEPTED`**.
+- **Changes:**
+  - Fixed Mobile `AiUsageSummaryResponseDTO` mapping (`CustomerAccountScreen.tsx`): replaced non-existent `tokens_used`/`tokens_limit`/`estimated_cost_usd` with `total_tokens`, `total_requests`, `image_count`, `video_seconds`, `verified_cost_usd`.
+  - Added read-only **Current Subscription** card (`GET /api/v1/billing/subscriptions/current` displaying `plan_name`/`plan_code`, `status`, `billing_cycle`, `currency`, `unit_price`).
+  - Web `BillingUsagePanel.tsx` already contained zero legacy hexes (no Web Docker rebuild required).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `CUS-WEB-003` Setup & Settings / Security & MFA — **Wave 2 Complete** (2026-12-30)
+
+- **Status:** Implemented (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-028` marked **`ACCEPTED`**. All 13 Wave 2 P0 Customer workflows are now reviewed and implemented!
+- **Changes:**
+  - Updated shared `packages/mobile-core/src/components/MobileSecurityPanel.tsx` (all 6 mobile apps: Customer, Partner, Admin × Android/iOS) with per-session **`Revoke`** (`DELETE /api/v1/auth/sessions/{id}`) and `Alert.alert`-confirmed **`Disable MFA`** (`POST /api/v1/auth/mfa/disable`), matching Web `AccountSecuritySettingsSection.tsx`.
+  - Web `SetupSettingsHubPanel.tsx` and `AccountSecuritySettingsSection.tsx` already contained zero legacy hexes (no Web Docker rebuild required).
+- **Verification:** `packages/mobile-core` `10/10` (`MC_TEST=0`, `MC_TSC=0`), **all 6 native apps `tsc=0` (`APP_FAIL=0`)**, `eslint=0`, `cspell=0`. Native mobile emulators were not executed on Windows.
+
+---
+
+## `W3-CUS-001` Wave 3 Customer Hygiene — Zero Legacy Hexes in Customer & Partner (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `CUS-WEB-003` marked **`ACCEPTED`** (completing **Wave 2: 13/13**).
+- **Changes:**
+  - Added `["/whatsapp", "whatsapp"]` to `workspaceRoutes` in `apps/customer-portal/src/utils/session-destination.ts` + regression test in `session_destination.test.ts`.
+  - Cleaned all 48 remaining legacy-hex lines across the final 6 files (`BusinessesPanel.tsx`, `ContentCalendarPanel.tsx`, `approvals/{DelegationsView,WorkflowBuilderView}.tsx`, `publishing/{PublishingComposerModal,PublishingEventDrawer}.tsx`). Repo-wide scan: **Customer = `0`**, **Partner = `0`**, **Admin = 2 files** (`AdminOrganizationsPanel.tsx`, `AdminSupportDrConfigPanel.tsx`).
+  - Kept orphan `AgencyDashboardPanel.tsx` dormant per Option A non-destructive default.
+- **Verification:** `customer-portal` **`14/14`** (`session_destination` `8/8`, `publishing_and_approvals_full` `2/2`, `approvals` `2/2`, `publishing_calendar` `2/2`, `CP_TSC=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_web_customer` (`Healthy`, `DOCKER_EXIT=0`, 36 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 13.1s)**, and HTTP `http://127.0.0.1:3000/whatsapp` → **`307`**.
+
+---
+
+## `PAR-WEB-007` Partner Auth Gate — Wave 4 Entry (2026-12-30)
+
+- **Status:** Implemented & unit/type/lint/cspell/Docker/Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `W3-CUS-001` marked **`ACCEPTED`**.
+- **Changes:**
+  - Added full-width shared `<NavigationFooter />` via `pageFooterSlot` to `apps/partner-portal/src/components/PartnerAuthGate.tsx` (`Platform`, `Trust & Security`, `Legal` groups).
+  - Verified all 4 Partner mobile endpoints in `PersonaMobileSuites.tsx` exist in `apps/backend/app/modules/engagement/router.py`.
+- **Verification:** `apps/partner-portal` `2/2` (`PP_TEST=0`, `PP_TSC=0`), `eslint=0`, `cspell=0`. Rebuilt `socionai_dev_partner_portal` (`Healthy`, `DOCKER_EXIT=0`, 23 routes), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 17.1s)**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `ADM-WEB-001` Platform Overview + Zero Legacy Hexes Across All 3 Portals + `PulseCard` Fix (2026-12-30)
+
+- **Status:** Implemented & full `@socion/ui` + `admin-portal` suites + 3-portal Docker rebuild + live Playwright verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `PAR-WEB-007` marked **`ACCEPTED`**.
+- **Changes:**
+  - Widened `System Health Probes` grid in `AdminOverviewPanel.tsx:158` (`lg:grid-cols-5` → `sm:grid-cols-2 lg:grid-cols-3`).
+  - Cleaned the final 2 legacy-hex lines in `apps/admin-portal/src/` (`AdminOrganizationsPanel.tsx:246`, `AdminSupportDrConfigPanel.tsx:465`). **All 3 web portals & `packages/mobile-core` now have `0` legacy hex tokens!** *(3 shared `@socion/ui` files remain: `ConfirmDialog.tsx`, `EnvironmentBanner.tsx:67`, `StatusBadge.tsx:64`.)*
+  - Tucked `PulseCard.tsx:67` corner square inside the card border (`top-3 right-3 h-2.5 w-2.5 rounded-[3px]`).
+- **Verification:** `@socion/ui` **`57/57` (`UI_TSC=0`)**, `apps/admin-portal` **`36/36` (`AD_TSC=0`)**, `eslint=0`, `cspell=0`. Rebuilt all 3 DEV web portals (`web-customer`, `partner-portal`, `web-admin` all **`Healthy`**, `DOCKER_EXIT=0`), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 18.1s)**. Native mobile emulators were not executed on Windows.
+
+---
+
+## `SHR-UI-001` Final Shared `@socion/ui` Legacy-Hex Cleanup — Monorepo Absolute Zero (2026-12-30)
+
+- **Status:** Implemented & `@socion/ui` verified (**`Ready for Review`** in [docs/Inventory.md](../Inventory.md)). `ADM-WEB-001` marked **`ACCEPTED`**.
+- **Changes:**
+  - `packages/ui/src/components/ConfirmDialog.tsx`: replaced warm-brown dialog tokens with semantic slate and destructive confirm dot/button with crimson `#DC2626` / `#B91C1C`.
+  - `packages/ui/src/components/EnvironmentBanner.tsx`: `info` tone `#330033` → deep teal `#134E4A`.
+  - `packages/ui/src/components/StatusBadge.tsx`: `POSITIVE` statuses `#330033`/`#721562` → teal `#0F766E`/`#0D9488`; `DANGER` statuses `#0F766E` → crimson `#94122C`.
+  - **Result:** Absolute **`0`** legacy hex styling tokens across `customer-portal`, `partner-portal`, `admin-portal`, `packages/mobile-core`, and `packages/ui/src/components/`!
+- **Verification:** `@socion/ui` **`57/57` (`UI_TSC=0`)**, `eslint=0`, `cspell=0`. Rebuilt all 3 DEV web portals (`web-customer`, `partner-portal`, `web-admin` all **`Healthy`**, `DOCKER_EXIT=0`), live Playwright `shared-chrome.spec.ts` **`4/4 passed` (`PW_EXIT=0`, 12.7s)**. Native mobile emulators were not executed on Windows.

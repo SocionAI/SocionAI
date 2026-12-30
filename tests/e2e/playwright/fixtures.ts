@@ -130,7 +130,14 @@ export async function registerCustomerPortalAccount(
   await page.fill('[data-testid="customer-register-fullname"]', fullName);
   await page.fill('[data-testid="customer-register-org"]', orgName);
   if (opts.orgType) {
-    await page.selectOption('[data-testid="customer-register-orgtype"]', opts.orgType);
+    const orgTypeSelect = page.locator('[data-testid="customer-register-orgtype"]');
+    if (await orgTypeSelect.isVisible().catch(() => false)) {
+      await orgTypeSelect.selectOption(opts.orgType);
+    } else if (opts.orgType !== "STANDARD") {
+      throw new Error(
+        `Customer signup now creates STANDARD workspaces only (requested orgType=${opts.orgType}). Use the Partner Portal for AGENCY accounts.`,
+      );
+    }
   }
   await page.fill('[data-testid="customer-register-email"]', opts.email);
   await fillCredentialInput(page, '[data-testid="customer-register-password"]', password);
