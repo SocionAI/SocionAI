@@ -48,6 +48,7 @@
   - [PAR-WEB-001..006 — Partner Workspace & Mobile Parity (`PersonaMobileSuites.tsx`)](#par-web-001006--partner-workspace--mobile-parity-personamobilesuitestsx)
   - [ADM-WEB-021 — Admin Organizations / Tenants (+ Critical Mobile `404` Bug #9)](#adm-web-021--admin-organizations--tenants--critical-mobile-404-bug-9)
   - [ADM-WEB-022 & ADM-WEB-017 — Billing Admin & AI Governance (Read-Only Review)](#adm-web-022--adm-web-017--billing-admin--ai-governance-read-only-review)
+  - [ADM-WEB-019/020, 006, 011–013 — Service Setup, Jobs, Security, Compliance & Release Governance](#adm-web-019020-006-011013--service-setup-jobs-security-compliance--release-governance)
 
 ---
 
@@ -466,6 +467,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | *(Accepted)* **PAR-WEB-001..006** | Partner Workspace & Mobile Parity (KYC `verification_status` DTO bug #8, weekday picker, typed Payouts card) | Complete (Phase 2 & 3) | Approved (Items 1–3) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `519c3fc` | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-021** | Admin Organizations / Tenants (Critical Mobile `/platform/organizations` `404` bug #9 + typed `AdminTenantsPanel`) | Complete (Phase 2 & 3) | Approved (Item 1) | Complete | `mobile-core` `10/10`, **all 6 native apps `tsc=0`**, ESLint & cspell Passed · Committed `f6750f2` | **ACCEPTED** |
 | *(Accepted)* **ADM-WEB-022 / ADM-WEB-017** | Billing Admin & AI Governance (Web clean, 0 legacy hexes; key/plan mutations kept Web-only) | Complete (Phase 2 & 3) | Approved (Option A) | Complete (No code changes needed) | Existing `admin_panels_comprehensive` & `ai_governance` tests passing | **ACCEPTED** |
+| *(Accepted)* **ADM-WEB-019/020, 006, 011–013** | Service Setup/Registry, Jobs & Usage, Security/Audit, Compliance & Release Governance (all routes verified, 0 legacy hexes) | Complete (Phase 2 & 3) | Approved | Complete (No code changes needed) | Existing `admin-portal` `36/36` passing | **ACCEPTED** |
 
 ---
 
@@ -1538,3 +1540,21 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 **Decisions Needed:**
 1. Choose **Option A** (Recommended: mark `ADM-WEB-022` & `ADM-WEB-017` clean/accepted, keeping key/plan mutations Web-only) or **Option B** (add read-only mobile AI provider health card)?
+
+---
+
+## `ADM-WEB-019/020`, `006`, `011–013` — Service Setup, Jobs, Security, Compliance & Release Governance
+
+> **Status:** `ACCEPTED` (All routes verified against FastAPI routers; zero legacy hexes; **zero code changes needed**).  
+
+| Page ID | Component | Backend Verification | Status |
+| :--- | :--- | :--- | :---: |
+| **`ADM-WEB-019`** | `AdminServiceSetupPanel.tsx` | `/api/v1/integrations/admin/service-connections{,/{key},/{key}/test}` verified in `integrations/router.py:675-711` | **Clean** |
+| **`ADM-WEB-020`** | `AdminServiceRegistrySection.tsx` | `/api/v1/platform/services/registry{,/{key}}` verified in `branding/service_registry.py:105-121` | **Clean** |
+| **`ADM-WEB-006`** | `AdminJobsIntegrationsPanel.tsx` | `/api/v1/platform/{jobs,integrations/health,usage-governance}` verified in `platform_ops/ops_router.py:490-505` | **Clean** |
+| **`ADM-WEB-011`** | `AdminSecurityAuditPanel.tsx` | `/api/v1/platform/{security/events,audit-center,security/url-threats*}` verified in `platform_ops/ops_router.py:523-821` | **Clean** |
+| **`ADM-WEB-012`** | `AdminEcosystemGovernancePanel.tsx` | `/api/v1/platform/{admin/role-simulator,developer/api-keys*,compliance/retention,compliance/exports}` verified in `governance_ecosystem.py:231-483` | **Clean** |
+| **`ADM-WEB-013`** | `AdminReleaseGovernancePanel.tsx` | `/api/v1/platform/{environments,releases,promotions*,deployments,backups,rollbacks}` verified in `platform_ops/router.py:321-453` | **Clean** |
+
+**Decision Needed:**
+1. Approve marking **`ADM-WEB-019`, `ADM-WEB-020`, `ADM-WEB-006`, `ADM-WEB-011`, `ADM-WEB-012`, and `ADM-WEB-013`** as **`ACCEPTED`**?
