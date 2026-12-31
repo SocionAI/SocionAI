@@ -290,7 +290,19 @@ export function AdminPortalShell({
       onNavigate={navigateTab}
       banner={<EnvironmentBanner />}
       footer={<PortalFooter portalScope="admin" />}
-      leading={<BrandLogo size="standard" />}
+      leading={
+        <a
+          href="/"
+          aria-label="SocionAI Admin home"
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTab("overview");
+          }}
+          className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+        >
+          <BrandLogo size="standard" />
+        </a>
+      }
       trailing={
         <UserMenu
           email={user.email}

@@ -193,7 +193,16 @@ export function PublicHeader({
       >
         <div className="flex min-h-[68px] w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            {brandNode ?? <BrandLogo size={logoSize} />}
+            {brandNode ?? (
+              <a
+                href="/"
+                aria-label="Home"
+                data-testid="public-header-brand-link"
+                className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+              >
+                <BrandLogo size={logoSize} />
+              </a>
+            )}
             {eyebrow || title ? (
               <div className="hidden min-w-0 border-l border-[#0F172A]/15 pl-3 sm:block dark:border-white/15">
                 {eyebrow ? (

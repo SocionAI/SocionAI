@@ -74,4 +74,11 @@ describe("NavigationFooter link icons", () => {
     );
     expect(resolvePublicNavigationIcon("document", "Custom guide")).toBe("doc");
   });
+
+  it("wraps the footer BrandLogo in a home link targeting '/'", () => {
+    const markup = renderToStaticMarkup(<NavigationFooter groups={groups} />);
+
+    expect(markup).toContain('data-testid="footer-brand-link"');
+    expect(markup).toContain('href="/"');
+  });
 });

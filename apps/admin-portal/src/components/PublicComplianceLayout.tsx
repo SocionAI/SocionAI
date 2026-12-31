@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  BrandLogo,
   PublicComplianceLayout as SharedPublicComplianceLayout,
   type ComplianceNavLink,
 } from "@socion/ui";
 import Link from "next/link";
 import React from "react";
+import { AdminPublicHeader } from "@/components/AdminPublicHeader";
 
 const ADMIN_HEADER_LINKS: ComplianceNavLink[] = [
   { href: "/pricing", label: "Plans" },
@@ -47,7 +49,17 @@ export function PublicComplianceLayout({
       eyebrow={eyebrow}
       lastUpdated={lastUpdated}
       brandTitle="SocionAI Administration"
+      brandNode={
+        <Link
+          href="/"
+          aria-label="SocionAI Admin home"
+          className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+        >
+          <BrandLogo size="standard" />
+        </Link>
+      }
       signInLabel="Admin Sign In"
+      header={<AdminPublicHeader />}
       footerDescription="SocionAI Platform Administration — Multi-Tenant Governance & Compliance"
       headerLinks={ADMIN_HEADER_LINKS}
       footerLinks={ADMIN_FOOTER_LINKS}

@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  BrandLogo,
   PublicComplianceLayout as SharedPublicComplianceLayout,
   type ComplianceNavLink,
 } from "@socion/ui";
 import Link from "next/link";
 import React from "react";
+import { PartnerPublicHeader } from "@/components/PartnerPublicHeader";
 
 const PARTNER_HEADER_LINKS: ComplianceNavLink[] = [
   { href: "/pricing", label: "Partner Tiers" },
@@ -47,7 +49,17 @@ export function PublicComplianceLayout({
       eyebrow={eyebrow}
       lastUpdated={lastUpdated}
       brandTitle="SocionAI for Partners"
+      brandNode={
+        <Link
+          href="/"
+          aria-label="SocionAI for Partners home"
+          className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+        >
+          <BrandLogo size="standard" />
+        </Link>
+      }
       signInLabel="Partner Sign In"
+      header={<PartnerPublicHeader />}
       footerDescription="SocionAI for Partners Network — Enterprise Business Growth Platform"
       headerLinks={PARTNER_HEADER_LINKS}
       footerLinks={PARTNER_FOOTER_LINKS}

@@ -1179,4 +1179,35 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
     await page.getByRole("button", { name: "Unsubscribe" }).click();
     await expect(page.locator("main [role='alert']")).toContainText("expired");
   });
+
+  test("clicking brand logo in header and footer returns to home/landing page across all portals", async ({
+    page,
+  }) => {
+    for (const [label, portalUrl] of [
+      ["customer", CUSTOMER_URL],
+      ["partner", PARTNER_URL],
+      ["admin", ADMIN_URL],
+    ] as const) {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`${portalUrl}/about`, { waitUntil: "domcontentloaded" });
+      await settlePortalPage(page);
+
+      const headerLogo = page.locator("header").first().getByTestId("socion-brand-logo");
+      await expect(headerLogo, `${label} header brand logo visible`).toBeVisible();
+      await headerLogo.click();
+      await expect(page, `${label} header brand logo navigates home`).toHaveURL(
+        new RegExp(`^${new URL(portalUrl).origin}/?$`),
+      );
+
+      await page.goto(`${portalUrl}/about`, { waitUntil: "domcontentloaded" });
+      await settlePortalPage(page);
+
+      const footerLogo = page.locator("footer").first().getByTestId("socion-brand-logo");
+      await footerLogo.scrollIntoViewIfNeeded();
+      await footerLogo.click();
+      await expect(page, `${label} footer brand logo navigates home`).toHaveURL(
+        new RegExp(`^${new URL(portalUrl).origin}/?$`),
+      );
+    }
+  });
 });

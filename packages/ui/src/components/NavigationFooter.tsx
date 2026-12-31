@@ -188,7 +188,14 @@ export function NavigationFooter({
         }`}
       >
         <div className="space-y-2">
-          <BrandLogo size="standard" className="p-0" />
+          <a
+            href="/"
+            aria-label="Home"
+            data-testid="footer-brand-link"
+            className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+          >
+            <BrandLogo size="standard" className="p-0" />
+          </a>
           {brandTitle !== null && (
             <p className="font-bold text-[#0F172A] dark:text-white">
               {brandTitle}

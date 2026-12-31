@@ -398,7 +398,22 @@ export function PartnerPortalShell({
         }
       }}
       footer={<PortalFooter portalScope="partner" />}
-      leading={<BrandLogo size="standard" />}
+      leading={
+        <a
+          href="/"
+          aria-label="SocionAI for Partners home"
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("overview");
+            if (typeof window !== "undefined" && window.location.pathname !== "/") {
+              window.history.pushState(null, "", "/");
+            }
+          }}
+          className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+        >
+          <BrandLogo size="standard" />
+        </a>
+      }
       trailing={
         <UserMenu
           email={session.user.email}

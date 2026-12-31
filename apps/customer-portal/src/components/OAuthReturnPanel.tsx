@@ -122,7 +122,13 @@ export function OAuthReturnPanel(): React.ReactElement {
     <main className="flex min-h-screen items-center justify-center bg-[var(--socion-surface-secondary)] p-6 text-[var(--socion-text-primary)]">
       <div className="w-full max-w-lg space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <BrandLogo />
+          <a
+            href="/"
+            aria-label="Workspace home"
+            className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+          >
+            <BrandLogo />
+          </a>
           <ThemeToggle />
         </header>
         <section

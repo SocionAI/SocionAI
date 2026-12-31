@@ -262,7 +262,21 @@ export function AuthGate({
           {!pageHeaderSlot &&
             (headerSlot ?? (
               <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <BrandLogo size="hero" />
+                <a
+                  href="/"
+                  aria-label="Home"
+                  onClick={
+                    onBackToHome
+                      ? (e) => {
+                          e.preventDefault();
+                          onBackToHome();
+                        }
+                      : undefined
+                  }
+                  className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                >
+                  <BrandLogo size="hero" />
+                </a>
                 <ThemeToggle />
               </div>
             ))}
