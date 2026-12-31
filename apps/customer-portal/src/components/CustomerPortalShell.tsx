@@ -229,8 +229,15 @@ export function CustomerPortalShell({
     setLocation(readCustomerLocation(window.location, initialTab));
   }, [initialTab]);
   useEffect(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+    if (requestedMode === "register" || requestedMode === "login") {
+      setAuthMode(requestedMode);
+    }
+  }, []);
+  useEffect(() => {
     const handlePopState = (): void => {
-      setAuthMode(null);
+      const requestedMode = new URLSearchParams(window.location.search).get("mode");
+      setAuthMode(requestedMode === "register" || requestedMode === "login" ? requestedMode : null);
       syncLocation();
     };
     syncLocation();

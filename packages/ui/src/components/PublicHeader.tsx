@@ -36,6 +36,37 @@ export const LogoutIcon = (
   </svg>
 );
 
+export const RegisterIcon = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <line x1="19" x2="19" y1="8" y2="14" />
+    <line x1="22" x2="16" y1="11" y2="11" />
+  </svg>
+);
+
+export const KeyIcon = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="7.5" cy="15.5" r="5.5" />
+    <path d="m21 2-9.6 9.6" />
+    <path d="m15.5 7.5 3 3L22 7l-3-3" />
+  </svg>
+);
+
 export interface PublicNavLinkItem {
   href: string;
   label: string;
@@ -349,11 +380,13 @@ export function PublicHeader({
 
             {secondaryAction ? (
               secondaryAction.href ? (
-                renderNavLink(
-                  { href: secondaryAction.href, label: secondaryAction.label },
-                  "hidden sm:inline-flex min-h-11 items-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
-                  { icon: secondaryAction.icon ?? LoginIcon },
-                )
+                <div className="hidden sm:inline-flex" data-testid={secondaryAction.testId}>
+                  {renderNavLink(
+                    { href: secondaryAction.href, label: secondaryAction.label },
+                    "inline-flex min-h-11 items-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
+                    { icon: secondaryAction.icon ?? LoginIcon },
+                  )}
+                </div>
               ) : (
                 <button
                   type="button"
@@ -383,11 +416,13 @@ export function PublicHeader({
 
             {primaryAction ? (
               primaryAction.href ? (
-                renderNavLink(
-                  { href: primaryAction.href, label: primaryAction.label },
-                  "inline-flex min-h-11 items-center rounded-[6px] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
-                  { icon: primaryAction.icon ?? LoginIcon },
-                )
+                <div className="inline-flex" data-testid={primaryAction.testId}>
+                  {renderNavLink(
+                    { href: primaryAction.href, label: primaryAction.label },
+                    "inline-flex min-h-11 items-center rounded-[6px] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
+                    { icon: primaryAction.icon ?? LoginIcon },
+                  )}
+                </div>
               ) : (
                 <button
                   type="button"
@@ -494,6 +529,18 @@ export function PublicHeader({
                   </React.Fragment>
                 );
               })}
+              {secondaryAction && secondaryAction.href ? (
+                <div className="mt-2 border-t border-[#CBD5E1] pt-2 sm:hidden dark:border-[#334155]">
+                  {renderNavLink(
+                    { href: secondaryAction.href, label: secondaryAction.label },
+                    "flex min-h-11 w-full items-center justify-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
+                    {
+                      icon: secondaryAction.icon ?? LoginIcon,
+                      onClick: () => setMobileMenuOpen(false),
+                    },
+                  )}
+                </div>
+              ) : null}
             </div>
           </nav>
         ) : null}

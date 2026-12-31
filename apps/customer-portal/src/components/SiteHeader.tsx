@@ -5,6 +5,7 @@ import {
   LoginIcon,
   LogoutIcon,
   PublicHeader,
+  RegisterIcon,
   type PublicNavItem,
 } from "@socion/ui";
 import Link from "next/link";
@@ -38,7 +39,9 @@ export const SITE_NAV_ITEMS: PublicNavItem[] = [
 export interface SiteHeaderProps {
   banner?: React.ReactNode;
   onLogin?: () => void;
+  onRegister?: () => void;
   loginHref?: string;
+  registerHref?: string;
   onLogout?: () => void;
   logoutLoading?: boolean;
   isAuthenticated?: boolean;
@@ -53,7 +56,9 @@ export interface SiteHeaderProps {
 export function SiteHeader({
   banner,
   onLogin,
-  loginHref = "/",
+  onRegister,
+  loginHref = "/?mode=login",
+  registerHref = "/?mode=register",
   onLogout,
   logoutLoading = false,
   isAuthenticated = false,
@@ -76,7 +81,21 @@ export function SiteHeader({
               loading: logoutLoading,
               loadingLabel: "Signing out",
             }
-          : undefined
+          : !isAuthenticated
+            ? onRegister
+              ? {
+                  label: "Register",
+                  testId: "public-header-register-btn",
+                  onClick: onRegister,
+                  icon: RegisterIcon,
+                }
+              : {
+                  label: "Register",
+                  href: registerHref,
+                  testId: "public-header-register-btn",
+                  icon: RegisterIcon,
+                }
+            : undefined
       }
       primaryAction={
         isAuthenticated

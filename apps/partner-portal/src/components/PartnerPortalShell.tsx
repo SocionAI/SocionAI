@@ -150,6 +150,14 @@ export function PartnerPortalShell({
   };
 
   useEffect(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+    if (requestedMode === "register" || requestedMode === "login") {
+      setAuthMode(requestedMode);
+      setShowAuthGate(true);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     void (async () => {
       try {

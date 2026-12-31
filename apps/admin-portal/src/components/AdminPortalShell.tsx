@@ -179,9 +179,14 @@ export function AdminPortalShell({
 
   useEffect(() => {
     const syncFromUrl = (): void => {
-      const tabParam = new URL(window.location.href).searchParams.get("tab");
+      const params = new URL(window.location.href).searchParams;
+      const tabParam = params.get("tab");
       if (tabParam) {
         setActiveTab(tabParam as AdminTab);
+      }
+      const modeParam = params.get("mode");
+      if (modeParam === "bootstrap" || modeParam === "login") {
+        setAuthMode(modeParam);
       }
     };
     syncFromUrl();

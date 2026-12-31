@@ -23,6 +23,7 @@ import {
   Gauge,
   Layers,
   Lock,
+  LogIn,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -324,6 +325,7 @@ export function PublicMarketingLanding({
       <SiteHeader
         banner={banner}
         onLogin={() => onOpenAuth({ mode: "login" })}
+        onRegister={() => onOpenAuth({ mode: "register" })}
       />
 
       <main className="w-full space-y-12 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
@@ -362,6 +364,7 @@ export function PublicMarketingLanding({
                   onClick={() => onOpenAuth({ mode: "login" })}
                   className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
                 >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
                   Sign In to Workspace
                 </button>
               </div>
@@ -420,10 +423,10 @@ export function PublicMarketingLanding({
               >
                 {(
                   [
-                    { id: "overview", label: "Overview" },
-                    { id: "creative", label: "AI Studio" },
-                    { id: "approvals", label: "Approvals" },
-                    { id: "inbox", label: "Inbox & CRM" },
+                    { id: "overview", label: "Overview", icon: "chart" },
+                    { id: "creative", label: "AI Studio", icon: "sparkles" },
+                    { id: "approvals", label: "Approvals", icon: "check" },
+                    { id: "inbox", label: "Inbox & CRM", icon: "inbox" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -432,12 +435,13 @@ export function PublicMarketingLanding({
                     role="tab"
                     aria-selected={previewTab === t.id}
                     onClick={() => setPreviewTab(t.id)}
-                    className={`min-h-11 rounded-md px-3 py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${
                       previewTab === t.id
                         ? "bg-[var(--brand-primary)] text-white"
                         : "bg-white text-[var(--brand-ink)]/80 hover:bg-[#F0FDFA] dark:bg-[#1E293B] dark:text-white/85"
                     }`}
                   >
+                    <Icon3D name={t.icon} size="h-4 w-4" />
                     {t.label}
                   </button>
                 ))}
@@ -1097,13 +1101,13 @@ export function PublicMarketingLanding({
                 >
                   {(
                     [
-                      ["home", "Home"],
-                      ["studio", "Studio"],
-                      ["inbox", "Inbox"],
-                      ["growth", "Growth"],
-                      ["account", "Account"],
+                      ["home", "Home", "compass"],
+                      ["studio", "Studio", "sparkles"],
+                      ["inbox", "Inbox", "inbox"],
+                      ["growth", "Growth", "chart"],
+                      ["account", "Account", "gear"],
                     ] as const
-                  ).map(([id, label]) => (
+                  ).map(([id, label, icon]) => (
                     <button
                       key={id}
                       type="button"
@@ -1141,13 +1145,14 @@ export function PublicMarketingLanding({
                             ?.focus();
                         });
                       }}
-                      className={`min-h-11 rounded px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
+                      className={`inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
                         mobilePreviewTab === id
                           ? "bg-[var(--brand-primary)] text-white"
                           : "bg-white hover:bg-[#F0FDFA] dark:bg-[#1E293B] dark:hover:bg-white/10"
                       }`}
                     >
-                      {label}
+                      <Icon3D name={icon} size="h-4 w-4" />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>

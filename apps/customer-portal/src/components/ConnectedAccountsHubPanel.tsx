@@ -12,6 +12,7 @@ import {
   ErrorState,
   IconTile,
   PulseCard,
+  SearchableMultiSelect,
   SkeletonLoader,
   StatusBadge,
   apiRequest,
@@ -144,7 +145,7 @@ export function ConnectedAccountsHubPanel({
       window.removeEventListener("storage", refreshCompletedConnection);
   }, [activeOrgId, queryClient, user?.id]);
 
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string>("");
   const [disconnectTarget, setDisconnectTarget] = useState<{
     id: string;
@@ -402,12 +403,17 @@ export function ConnectedAccountsHubPanel({
   };
 
   const overview = overviewQuery.data;
-  const categories = overview
-    ? ["ALL", ...Array.from(new Set(overview.providers.map((p) => p.category)))]
-    : ["ALL"];
+  const categoryOptions = overview
+    ? Array.from(new Set(overview.providers.map((p) => p.category))).map((c) => ({
+        value: c,
+        label: c,
+      }))
+    : [];
   const visibleProviders = overview
     ? overview.providers.filter(
-        (p) => categoryFilter === "ALL" || p.category === categoryFilter,
+        (p) =>
+          selectedCategories.length === 0 ||
+          selectedCategories.includes(p.category),
       )
     : [];
 
@@ -432,18 +438,17 @@ export function ConnectedAccountsHubPanel({
                 </option>
               ))}
             </select>
-            <select
-              aria-label="Filter by Provider Category"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="min-h-11 rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F0FDFA] px-3 py-2 text-xs font-bold text-[var(--brand-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B] dark:text-white dark:focus-visible:ring-[#2DD4BF]"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="min-w-[200px]">
+              <SearchableMultiSelect
+                label="Provider Category"
+                options={categoryOptions}
+                selectedValues={selectedCategories}
+                onChange={setSelectedCategories}
+                placeholder="All Categories"
+                searchPlaceholder="Search categories..."
+                testId="connected-accounts-category-multiselect"
+              />
+            </div>
           </div>
         }
       

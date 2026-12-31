@@ -1,7 +1,7 @@
 "use client";
 
-import { Icon3D, PortalFooter, PulseCard } from "@socion/ui";
-import { ArrowRight, CheckCircle2, Smartphone } from "lucide-react";
+import { Icon3D, PortalFooter, PulseCard, type Icon3DName } from "@socion/ui";
+import { ArrowRight, CheckCircle2, LogIn, Smartphone, UserPlus } from "lucide-react";
 import React, { useState } from "react";
 import { PartnerPublicHeader } from "./PartnerPublicHeader";
 
@@ -10,6 +10,7 @@ type PartnerMobilePreviewTab = "overview" | "bookings" | "directories" | "securi
 const PARTNER_MOBILE_TABS: ReadonlyArray<{
   id: PartnerMobilePreviewTab;
   label: string;
+  icon: Icon3DName;
   title: string;
   description: string;
   highlights: readonly string[];
@@ -17,6 +18,7 @@ const PARTNER_MOBILE_TABS: ReadonlyArray<{
   {
     id: "overview",
     label: "Overview",
+    icon: "chart",
     title: "Sample partner KPI & payout overview",
     description: "Track KYC status, payout settlements, and active partner accounts on Android and iOS.",
     highlights: ["KYC submission & approval tracking", "Multi-period payout ledger", "Offline-safe status sync"],
@@ -24,6 +26,7 @@ const PARTNER_MOBILE_TABS: ReadonlyArray<{
   {
     id: "bookings",
     label: "Bookings",
+    icon: "calendar",
     title: "Sample staff & availability schedule",
     description: "Configure weekday schedules, time windows, and service coverage directly from mobile.",
     highlights: ["Weekday chip selector", "Staff slot conflict guards", "Instant booking confirmations"],
@@ -31,6 +34,7 @@ const PARTNER_MOBILE_TABS: ReadonlyArray<{
   {
     id: "directories",
     label: "Directories",
+    icon: "pin",
     title: "Sample directory sync manager",
     description: "Queue NAP updates across supported local directories and monitor listing health.",
     highlights: ["Apple Maps & directory queue", "Consistency validation", "Partner success tracking"],
@@ -38,6 +42,7 @@ const PARTNER_MOBILE_TABS: ReadonlyArray<{
   {
     id: "security",
     label: "Security",
+    icon: "shield",
     title: "Sample MFA & session protection",
     description: "Manage TOTP two-factor authentication, active devices, and secure sign-out everywhere.",
     highlights: ["Expo SecureStore session vault", "TOTP MFA enrollment", "Cross-portal session isolation"],
@@ -103,6 +108,7 @@ export function PartnerPublicLanding({
               onClick={() => onOpenAuth("register")}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
             >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
               Register Partner / Vendor
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -112,6 +118,7 @@ export function PartnerPublicLanding({
               onClick={() => onOpenAuth("login")}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold text-[#0F172A] transition-colors hover:border-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-[#2DD4BF]"
             >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
               Sign In to SocionAI for Partners
             </button>
           </div>
@@ -185,12 +192,13 @@ export function PartnerPublicLanding({
                     tabIndex={selected ? 0 : -1}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-10 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F766E] ${
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F766E] ${
                       selected
                         ? "bg-[#0F766E] text-white"
                         : "border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] hover:border-[#0F766E] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC]"
                     }`}
                   >
+                    <Icon3D name={tab.icon} size="h-4 w-4" />
                     {tab.label}
                   </button>
                 );

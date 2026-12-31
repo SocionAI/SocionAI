@@ -2,6 +2,7 @@
 
 import {
   EnvironmentBanner,
+  KeyIcon,
   LoginIcon,
   LogoutIcon,
   PublicHeader,
@@ -40,6 +41,7 @@ export interface AdminPublicHeaderProps {
   onSignIn?: () => void;
   onBootstrap?: () => void;
   signInHref?: string;
+  bootstrapHref?: string;
   isAuthenticated?: boolean;
   onLogout?: () => void;
   logoutLoading?: boolean;
@@ -54,7 +56,8 @@ export function AdminPublicHeader({
   activeHref,
   onSignIn,
   onBootstrap,
-  signInHref = "/",
+  signInHref = "/?mode=login",
+  bootstrapHref = "/?mode=bootstrap",
   isAuthenticated = false,
   onLogout,
   logoutLoading = false,
@@ -77,12 +80,20 @@ export function AdminPublicHeader({
               loading: logoutLoading,
               loadingLabel: "Signing out",
             }
-          : onBootstrap
-            ? {
-                label: "Bootstrap",
-                testId: "admin-public-header-bootstrap-btn",
-                onClick: onBootstrap,
-              }
+          : !isAuthenticated
+            ? onBootstrap
+              ? {
+                  label: "Bootstrap",
+                  testId: "admin-public-header-bootstrap-btn",
+                  onClick: onBootstrap,
+                  icon: KeyIcon,
+                }
+              : {
+                  label: "Bootstrap",
+                  href: bootstrapHref,
+                  testId: "admin-public-header-bootstrap-btn",
+                  icon: KeyIcon,
+                }
             : undefined
       }
       primaryAction={

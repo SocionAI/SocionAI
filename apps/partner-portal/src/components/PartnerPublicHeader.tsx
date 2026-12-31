@@ -5,6 +5,7 @@ import {
   LoginIcon,
   LogoutIcon,
   PublicHeader,
+  RegisterIcon,
   type PublicNavItem,
 } from "@socion/ui";
 import Link from "next/link";
@@ -44,6 +45,7 @@ export interface PartnerPublicHeaderProps {
   onLogin?: () => void;
   onRegister?: () => void;
   loginHref?: string;
+  registerHref?: string;
   isAuthenticated?: boolean;
   onLogout?: () => void;
   logoutLoading?: boolean;
@@ -59,7 +61,8 @@ export function PartnerPublicHeader({
   activeHref,
   onLogin,
   onRegister,
-  loginHref = "/",
+  loginHref = "/?mode=login",
+  registerHref = "/?mode=register",
   isAuthenticated = false,
   onLogout,
   logoutLoading = false,
@@ -82,12 +85,20 @@ export function PartnerPublicHeader({
               loading: logoutLoading,
               loadingLabel: "Signing out",
             }
-          : onRegister
-            ? {
-                label: "Register",
-                testId: "partner-public-header-register-btn",
-                onClick: onRegister,
-              }
+          : !isAuthenticated
+            ? onRegister
+              ? {
+                  label: "Register",
+                  testId: "partner-public-header-register-btn",
+                  onClick: onRegister,
+                  icon: RegisterIcon,
+                }
+              : {
+                  label: "Register",
+                  href: registerHref,
+                  testId: "partner-public-header-register-btn",
+                  icon: RegisterIcon,
+                }
             : undefined
       }
       primaryAction={

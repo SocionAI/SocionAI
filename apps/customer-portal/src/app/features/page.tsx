@@ -4,12 +4,13 @@ import {
   ArrowRight,
   CheckCircle2,
   CreditCard,
+  Link2,
   Search,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
-import { Icon3D } from "@socion/ui";
+import { Icon3D, SearchableMultiSelect, type Icon3DName } from "@socion/ui";
 import { CustomerProviderLogo } from "@/components/CustomerProviderLogo";
 import { PublicComplianceLayout } from "@/components/PublicComplianceLayout";
 
@@ -42,13 +43,6 @@ const CATEGORIES: FeatureCategory[] = [
   "CRM & Automation",
   "Analytics & SEO",
   "Security & Mobile",
-];
-
-const STATUS_FILTERS: Array<"All Statuses" | AvailabilityStatus> = [
-  "All Statuses",
-  "Available",
-  "Requires OAuth",
-  "Sandbox / Limited",
 ];
 
 const FEATURES: FeatureItem[] = [
@@ -245,16 +239,31 @@ function statusBadgeClass(status: AvailabilityStatus): string {
   return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
 }
 
+const CATEGORY_ICONS: Record<FeatureCategory, Icon3DName> = {
+  All: "sparkles",
+  "Content & AI": "magic",
+  "Publishing & Inbox": "megaphone",
+  "CRM & Automation": "users",
+  "Analytics & SEO": "chart",
+  "Security & Mobile": "shield",
+};
+
+const STATUS_MULTI_OPTIONS = [
+  { value: "Available", label: "Available" },
+  { value: "Requires OAuth", label: "Requires OAuth" },
+  { value: "Sandbox / Limited", label: "Sandbox / Limited" },
+];
+
 export default function FeaturesPage(): React.ReactElement {
   const [selectedCategory, setSelectedCategory] = useState<FeatureCategory>("All");
-  const [selectedStatus, setSelectedStatus] = useState<"All Statuses" | AvailabilityStatus>("All Statuses");
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredFeatures = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return FEATURES.filter((item) => {
       if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
-      if (selectedStatus !== "All Statuses" && item.status !== selectedStatus) return false;
+      if (selectedStatuses.length > 0 && !selectedStatuses.includes(item.status)) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -263,11 +272,11 @@ export default function FeaturesPage(): React.ReactElement {
         item.highlights.some((h) => h.toLowerCase().includes(q))
       );
     });
-  }, [selectedCategory, selectedStatus, searchQuery]);
+  }, [selectedCategory, selectedStatuses, searchQuery]);
 
   const resetFilters = (): void => {
     setSelectedCategory("All");
-    setSelectedStatus("All Statuses");
+    setSelectedStatuses([]);
     setSearchQuery("");
   };
 
@@ -300,6 +309,7 @@ export default function FeaturesPage(): React.ReactElement {
               href="#integrations"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] px-4 py-2 text-xs font-bold transition-colors hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:hover:bg-[#1E293B]"
             >
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               Connected Accounts
             </a>
           </div>
@@ -321,12 +331,13 @@ export default function FeaturesPage(): React.ReactElement {
               aria-controls="features-capabilities-grid"
               data-testid={`feature-cat-${cat}`}
               onClick={() => setSelectedCategory(cat)}
-              className={`min-h-11 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${
                 selectedCategory === cat
                   ? "bg-[var(--brand-primary)] text-white"
                   : "border border-[#CBD5E1] bg-[#F8FAFC] text-[#334155] hover:border-[var(--brand-primary)] dark:border-[#334155] dark:bg-[#090D16] dark:text-slate-300"
               }`}
             >
+              <Icon3D name={CATEGORY_ICONS[cat]} size="h-4 w-4" />
               {cat}
             </button>
           ))}
@@ -359,19 +370,15 @@ export default function FeaturesPage(): React.ReactElement {
             ) : null}
           </div>
           <div className="sm:col-span-4">
-            <select
-              aria-label="Filter by availability status"
-              data-testid="feature-status-select"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as "All Statuses" | AvailabilityStatus)}
-              className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-semibold text-[var(--brand-ink)] focus:border-[var(--brand-primary)] focus:outline-none dark:border-[#334155] dark:bg-[#090D16] dark:text-white"
-            >
-              {STATUS_FILTERS.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+            <SearchableMultiSelect
+              label="Availability Status"
+              options={STATUS_MULTI_OPTIONS}
+              selectedValues={selectedStatuses}
+              onChange={setSelectedStatuses}
+              placeholder="All Statuses"
+              searchPlaceholder="Search status..."
+              testId="feature-status-multiselect"
+            />
           </div>
         </div>
         <p
