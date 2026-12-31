@@ -9,7 +9,16 @@ import {
   useBrand,
 } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, History, Palette, RotateCcw, Save, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Eye,
+  History,
+  Loader2,
+  Palette,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 
@@ -44,10 +53,16 @@ export function AdminBrandStudioPanel(): React.ReactElement {
   const { refreshBrand } = useBrand();
 
   const [activeSubTab, setActiveSubTab] = useState<
-    "identity" | "appearance" | "navigation" | "versions" | "licenses"
+    | "identity"
+    | "appearance"
+    | "navigation"
+    | "footer"
+    | "versions"
+    | "licenses"
   >("identity");
   const [form, setForm] = useState<Partial<BrandVersionDTO>>({});
   const [navJson, setNavJson] = useState("{}");
+  const [footerJson, setFooterJson] = useState("{}");
   const [previewMode, setPreviewMode] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -57,21 +72,39 @@ export function AdminBrandStudioPanel(): React.ReactElement {
     queryKey: ["admin-brand-draft", user?.id],
     enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
-      (await apiRequest<BrandVersionDTO>("/api/v1/platform/branding/draft", { accessToken })).data,
+      (
+        await apiRequest<BrandVersionDTO>("/api/v1/platform/branding/draft", {
+          accessToken,
+        })
+      ).data,
   });
 
   const versionsQuery = useQuery({
     queryKey: ["admin-brand-versions", user?.id],
     enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
-      (await apiRequest<BrandVersionDTO[]>("/api/v1/platform/branding/versions", { accessToken }))
-        .data,
+      (
+        await apiRequest<BrandVersionDTO[]>(
+          "/api/v1/platform/branding/versions",
+          { accessToken },
+        )
+      ).data,
   });
 
   useEffect(() => {
     if (draftQuery.data) {
       setForm(draftQuery.data);
-      setNavJson(JSON.stringify(draftQuery.data.navigation_schema ?? {}, null, 2));
+      setNavJson(
+        JSON.stringify(draftQuery.data.navigation_schema ?? {}, null, 2),
+      );
+      const navigation = draftQuery.data.navigation_schema ?? {};
+      setFooterJson(
+        JSON.stringify(
+          (navigation as Record<string, unknown>).footer ?? {},
+          null,
+          2,
+        ),
+      );
     }
   }, [draftQuery.data]);
 
@@ -83,6 +116,13 @@ export function AdminBrandStudioPanel(): React.ReactElement {
       } catch {
         throw new Error("Navigation JSON is invalid.");
       }
+      let footerConfig: Record<string, unknown> = {};
+      try {
+        footerConfig = JSON.parse(footerJson || "{}");
+      } catch {
+        throw new Error("Footer JSON is invalid.");
+      }
+      parsedNav = { ...parsedNav, footer: footerConfig };
       return (
         await apiRequest<BrandVersionDTO>("/api/v1/platform/branding/draft", {
           method: "PUT",
@@ -116,7 +156,11 @@ export function AdminBrandStudioPanel(): React.ReactElement {
     },
     onError: (err) => {
       setFeedback(null);
-      setErrorMsg(err instanceof ApiClientError || err instanceof Error ? err.message : "Save failed.");
+      setErrorMsg(
+        err instanceof ApiClientError || err instanceof Error
+          ? err.message
+          : "Save failed.",
+      );
     },
   });
 
@@ -134,33 +178,44 @@ export function AdminBrandStudioPanel(): React.ReactElement {
       setFeedback(`Published Brand v${data.version} live across all portals.`);
       await refreshBrand();
       await queryClient.invalidateQueries({ queryKey: ["admin-brand-draft"] });
-      await queryClient.invalidateQueries({ queryKey: ["admin-brand-versions"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-brand-versions"],
+      });
     },
     onError: (err) => {
       setFeedback(null);
-      setErrorMsg(err instanceof ApiClientError ? err.message : "Publish failed.");
+      setErrorMsg(
+        err instanceof ApiClientError ? err.message : "Publish failed.",
+      );
     },
   });
 
   const rollbackMutation = useMutation({
     mutationFn: async (version: number) =>
       (
-        await apiRequest<BrandVersionDTO>(`/api/v1/platform/branding/rollback/${version}`, {
-          method: "POST",
-          accessToken,
-          includeIdempotencyKey: true,
-        })
+        await apiRequest<BrandVersionDTO>(
+          `/api/v1/platform/branding/rollback/${version}`,
+          {
+            method: "POST",
+            accessToken,
+            includeIdempotencyKey: true,
+          },
+        )
       ).data,
     onSuccess: async (data) => {
       setRollbackTarget(null);
       setErrorMsg(null);
       setFeedback(`Rolled back and published as v${data.version}.`);
       await refreshBrand();
-      await queryClient.invalidateQueries({ queryKey: ["admin-brand-versions"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-brand-versions"],
+      });
     },
     onError: (err) => {
       setRollbackTarget(null);
-      setErrorMsg(err instanceof ApiClientError ? err.message : "Rollback failed.");
+      setErrorMsg(
+        err instanceof ApiClientError ? err.message : "Rollback failed.",
+      );
     },
   });
 
@@ -176,7 +231,8 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Brand, Appearance & Navigation Studio
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Zero-redeploy control over product identity, logos, theme tokens, sidebar navigation, and IP compliance.
+            Zero-redeploy control over product identity, logos, theme tokens,
+            sidebar navigation, and IP compliance.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -192,18 +248,28 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
+            aria-busy={saveMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-700"
           >
-            <Save className="h-4 w-4" />
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
             Save Draft
           </button>
           <button
             type="button"
             onClick={() => publishMutation.mutate()}
             disabled={publishMutation.isPending}
+            aria-busy={publishMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
           >
-            <Sparkles className="h-4 w-4" />
+            {publishMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
             Publish Live
           </button>
         </div>
@@ -230,10 +296,16 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             }}
           >
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: palette.accent || "#0D9488" }}>
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: palette.accent || "#0D9488" }}
+              >
                 {form.short_name || "Socion"}
               </div>
-              <div className="text-2xl font-bold" style={{ color: palette.secondary || "#0F172A" }}>
+              <div
+                className="text-2xl font-bold"
+                style={{ color: palette.secondary || "#0F172A" }}
+              >
                 {form.product_name || "SocionAI"}
               </div>
               <p className="text-sm text-slate-600 mt-1">{form.tagline}</p>
@@ -255,6 +327,7 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             ["identity", "Brand Identity & Logos"],
             ["appearance", "Colors, Typography & CSS"],
             ["navigation", "Navigation Schema"],
+            ["footer", "Footer & Social Links"],
             ["versions", "Version History & Rollback"],
             ["licenses", "IP & Third-Party Licenses"],
           ] as const
@@ -280,7 +353,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Product Name
             <input
               value={form.product_name || ""}
-              onChange={(e) => setForm({ ...form, product_name: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, product_name: e.target.value })
+              }
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
           </label>
@@ -304,7 +379,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Light-Mode Logo URL
             <input
               value={form.logo_light_url || ""}
-              onChange={(e) => setForm({ ...form, logo_light_url: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, logo_light_url: e.target.value })
+              }
               placeholder="https://.../logo-light.svg"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
@@ -313,7 +390,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Dark-Mode Logo URL
             <input
               value={form.logo_dark_url || ""}
-              onChange={(e) => setForm({ ...form, logo_dark_url: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, logo_dark_url: e.target.value })
+              }
               placeholder="https://.../logo-dark.svg"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
@@ -322,7 +401,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Favicon URL
             <input
               value={form.favicon_url || ""}
-              onChange={(e) => setForm({ ...form, favicon_url: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, favicon_url: e.target.value })
+              }
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
           </label>
@@ -330,7 +411,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
             Support Email
             <input
               value={form.support_email || ""}
-              onChange={(e) => setForm({ ...form, support_email: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, support_email: e.target.value })
+              }
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
           </label>
@@ -339,36 +422,52 @@ export function AdminBrandStudioPanel(): React.ReactElement {
 
       {activeSubTab === "appearance" && (
         <div className="grid gap-4 md:grid-cols-3">
-          {(["primary", "primary_dark", "secondary", "accent", "canvas_light", "canvas_dark"] as const).map(
-            (tokenKey) => (
-              <label key={tokenKey} className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Color: {tokenKey}
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={palette[tokenKey] || "#0F766E"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        palette_tokens: { ...palette, [tokenKey]: e.target.value },
-                      })
-                    }
-                    className="h-9 w-11 rounded border border-slate-300"
-                  />
-                  <input
-                    value={palette[tokenKey] || ""}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        palette_tokens: { ...palette, [tokenKey]: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                  />
-                </div>
-              </label>
-            ),
-          )}
+          {(
+            [
+              "primary",
+              "primary_dark",
+              "secondary",
+              "accent",
+              "canvas_light",
+              "canvas_dark",
+            ] as const
+          ).map((tokenKey) => (
+            <label
+              key={tokenKey}
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Color: {tokenKey}
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  type="color"
+                  value={palette[tokenKey] || "#0F766E"}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      palette_tokens: {
+                        ...palette,
+                        [tokenKey]: e.target.value,
+                      },
+                    })
+                  }
+                  className="h-9 w-11 rounded border border-slate-300"
+                />
+                <input
+                  value={palette[tokenKey] || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      palette_tokens: {
+                        ...palette,
+                        [tokenKey]: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                />
+              </div>
+            </label>
+          ))}
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
             Heading Font
             <input
@@ -376,7 +475,10 @@ export function AdminBrandStudioPanel(): React.ReactElement {
               onChange={(e) =>
                 setForm({
                   ...form,
-                  typography_tokens: { ...typography, heading_font: e.target.value },
+                  typography_tokens: {
+                    ...typography,
+                    heading_font: e.target.value,
+                  },
                 })
               }
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
@@ -389,7 +491,10 @@ export function AdminBrandStudioPanel(): React.ReactElement {
               onChange={(e) =>
                 setForm({
                   ...form,
-                  typography_tokens: { ...typography, body_font: e.target.value },
+                  typography_tokens: {
+                    ...typography,
+                    body_font: e.target.value,
+                  },
                 })
               }
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
@@ -411,12 +516,36 @@ export function AdminBrandStudioPanel(): React.ReactElement {
       {activeSubTab === "navigation" && (
         <div className="space-y-2">
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Configure sidebar menu labels, icon keys, grouping, ordering, nested items, and role visibility (JSON schema).
+            Configure sidebar menu labels, icon keys, grouping, ordering, nested
+            items, and role visibility (JSON schema).
           </p>
           <textarea
             rows={12}
             value={navJson}
             onChange={(e) => setNavJson(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+        </div>
+      )}
+
+      {activeSubTab === "footer" && (
+        <div className="space-y-2">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Configure portal-scoped footer sections, links, labels, contact
+            details, newsletter settings, and ordered social media entries as
+            JSON. Every social entry supports label, URL, icon key, enabled, and
+            order fields. Footer link icon keys include home, sparkles, info,
+            shield, document, mail, phone, globe, and pricing. Use portal keys
+            customer, partner, and admin; contact supports email, phone, and
+            address.
+          </p>
+          <textarea
+            rows={14}
+            value={footerJson}
+            onChange={(e) => setFooterJson(e.target.value)}
+            placeholder={
+              '{\n  "customer": {\n    "groups": [{"title":"Product","links":[{"label":"Features","href":"/features"}]}],\n    "contact": {"email":"support@example.com","phone":"+1 555 0100","address":"Public business address"},\n    "social_links": [{"label":"LinkedIn","href":"https://www.linkedin.com/company/example","icon":"linkedin","enabled":true,"order":1}],\n    "newsletter": {"enabled":true,"title":"Subscribe","description":"Product updates","consent_label":"I agree to receive emails"}\n  }\n}'
+            }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
           />
         </div>
@@ -435,7 +564,9 @@ export function AdminBrandStudioPanel(): React.ReactElement {
                   <div className="text-sm font-semibold">
                     v{v.version} — {v.product_name}
                   </div>
-                  <div className="text-xs text-slate-500">{v.change_summary || "Configuration update"}</div>
+                  <div className="text-xs text-slate-500">
+                    {v.change_summary || "Configuration update"}
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -464,8 +595,13 @@ export function AdminBrandStudioPanel(): React.ReactElement {
           </div>
           <div className="grid gap-2 md:grid-cols-2">
             {(form.third_party_licenses || []).map((lic, idx) => (
-              <div key={idx} className="rounded-lg border border-slate-200 p-3 text-xs dark:border-slate-800">
-                <div className="font-bold text-slate-900 dark:text-white">{lic.name}</div>
+              <div
+                key={idx}
+                className="rounded-lg border border-slate-200 p-3 text-xs dark:border-slate-800"
+              >
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {lic.name}
+                </div>
                 <div className="text-slate-600 dark:text-slate-400">
                   License: {lic.license} · Owner: {lic.owner}
                 </div>

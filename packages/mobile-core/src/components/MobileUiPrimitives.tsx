@@ -8,7 +8,11 @@ import {
   View,
   type KeyboardTypeOptions,
 } from "react-native";
-import { SOCION_RADII, SOCION_SPACING, type SocionThemePalette } from "../theme/socionTheme";
+import {
+  SOCION_RADII,
+  SOCION_SPACING,
+  type SocionThemePalette,
+} from "../theme/socionTheme";
 
 export function SocionCard({
   theme,
@@ -51,11 +55,16 @@ export function SocionSectionHeader({
   return (
     <View style={styles.rowBetween}>
       <View style={{ flex: 1, paddingRight: 8 }}>
-        <Text style={[styles.heading, { color: theme.textPrimary }]} accessibilityRole="header">
+        <Text
+          style={[styles.heading, { color: theme.textPrimary }]}
+          accessibilityRole="header"
+        >
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>{subtitle}</Text>
+          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+            {subtitle}
+          </Text>
         ) : null}
       </View>
       {actionLabel && onAction ? (
@@ -65,7 +74,9 @@ export function SocionSectionHeader({
           accessibilityLabel={actionLabel}
           style={styles.touchTarget}
         >
-          <Text style={[styles.link, { color: theme.primary }]}>{actionLabel}</Text>
+          <Text style={[styles.link, { color: theme.primary }]}>
+            {actionLabel}
+          </Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -116,6 +127,7 @@ export function SocionButton({
   variant = "primary",
   disabled = false,
   loading = false,
+  icon,
   accessibilityLabel,
   testID,
 }: {
@@ -125,6 +137,7 @@ export function SocionButton({
   variant?: "primary" | "secondary" | "danger" | "outline";
   disabled?: boolean;
   loading?: boolean;
+  icon?: React.ReactNode;
   accessibilityLabel?: string;
   testID?: string;
 }): React.ReactElement {
@@ -157,16 +170,25 @@ export function SocionButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={isOutline ? theme.primary : theme.white} />
+        <ActivityIndicator
+          size="small"
+          color={isOutline ? theme.primary : theme.white}
+        />
       ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            { color: isOutline ? theme.textPrimary : theme.white },
-          ]}
-        >
-          {label}
-        </Text>
+        <>
+          {icon}
+          <Text
+            style={[
+              styles.buttonText,
+              {
+                color: isOutline ? theme.textPrimary : theme.white,
+                marginLeft: icon ? 6 : 0,
+              },
+            ]}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </TouchableOpacity>
   );
@@ -198,7 +220,9 @@ export function SocionInput({
   return (
     <View style={styles.inputGroup}>
       {label ? (
-        <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>{label}</Text>
+        <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
+          {label}
+        </Text>
       ) : null}
       <TextInput
         testID={testID}
@@ -335,8 +359,12 @@ export function SocionEmptyState({
         { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
       ]}
     >
-      <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>{title}</Text>
-      <Text style={[styles.emptyDesc, { color: theme.textMuted }]}>{description}</Text>
+      <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+        {title}
+      </Text>
+      <Text style={[styles.emptyDesc, { color: theme.textMuted }]}>
+        {description}
+      </Text>
       {actionLabel && onAction ? (
         <View style={{ marginTop: 12 }}>
           <SocionButton theme={theme} label={actionLabel} onPress={onAction} />
@@ -364,10 +392,16 @@ export function SocionStatCard({
         { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
       ]}
     >
-      <Text style={[styles.statLabel, { color: theme.textMuted }]}>{label}</Text>
-      <Text style={[styles.statValue, { color: theme.textPrimary }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: theme.textMuted }]}>
+        {label}
+      </Text>
+      <Text style={[styles.statValue, { color: theme.textPrimary }]}>
+        {value}
+      </Text>
       {hint ? (
-        <Text style={[styles.statHint, { color: theme.textSecondary }]}>{hint}</Text>
+        <Text style={[styles.statHint, { color: theme.textSecondary }]}>
+          {hint}
+        </Text>
       ) : null}
     </View>
   );

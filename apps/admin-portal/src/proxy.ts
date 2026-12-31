@@ -15,6 +15,7 @@ const PUBLIC_PATHS = new Set([
   "/status",
   "/terms",
   "/integrations/callback",
+  "/newsletter/unsubscribe",
 ]);
 
 function isPublicRoute(pathname: string): boolean {
@@ -33,7 +34,7 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-export function middleware(request: NextRequest): NextResponse {
+export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   if (isPublicRoute(pathname)) {
     return NextResponse.next();

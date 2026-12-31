@@ -448,6 +448,11 @@ export function CustomerAuthScreen({
             <SocionButton
               theme={theme}
               loading={busy}
+              icon={
+                <Text accessible={false} style={{ color: theme.white, fontSize: 16, fontWeight: "700" }}>
+                  {mode === "login" ? "↪" : mode === "register" ? "+" : "↻"}
+                </Text>
+              }
               label={
                 mode === "login"
                   ? needsMfa

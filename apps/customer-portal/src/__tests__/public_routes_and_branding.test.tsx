@@ -90,6 +90,23 @@ describe("Customer Portal public /features and /solutions routes", () => {
                 limits_payload: { max_users: 25 },
               },
               {
+                id: "plan-quarterly",
+                code: "SCALE_QUARTERLY",
+                name: "Scale Quarterly",
+                price: "39.99",
+                billing_cycle: "QUARTERLY",
+                trial_days: 0,
+                currency: "USD",
+              },
+              {
+                id: "plan-yearly",
+                code: "SCALE_YEARLY",
+                name: "Scale Annual",
+                price: "899.99",
+                billing_cycle: "YEARLY",
+                currency: "USD",
+              },
+              {
                 id: "plan-e2e",
                 code: "E2E_PLAN_1798235489750",
                 name: "E2E Growth 1798235489750",
@@ -109,17 +126,52 @@ describe("Customer Portal public /features and /solutions routes", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const el = renderPage(<PublicMarketingLanding onOpenAuth={() => undefined} />);
+    const authRequests = vi.fn(
+      (options?: {
+        mode?: "login" | "register";
+        postLoginTab?: string;
+        planCode?: string;
+        billingCycle?: string;
+      }) => options,
+    );
+    const el = renderPage(<PublicMarketingLanding onOpenAuth={authRequests} />);
     await act(async () => {
       await vi.waitFor(() => expect(el.textContent).toContain("Growth Starter"));
     });
 
     expect(el.textContent).toContain("Growth Starter");
+    expect(el.textContent).toContain("Scale Quarterly");
+    expect(el.textContent).toContain("Scale Annual");
     expect(el.textContent).not.toContain("E2E Growth 1798235489750");
+    expect(el.querySelectorAll('[data-testid^="subscribe-plan-"]')).toHaveLength(3);
     expect(el.textContent).toContain("Social Publishing");
     expect(el.textContent).toContain("Analytics & Reporting");
     expect(el.textContent).toContain("Simulate Approve & Queue");
     expect(el.textContent).not.toContain("SOC2-Ready Audit Trail");
+
+    const annualPlanButton = el.querySelector<HTMLButtonElement>(
+      '[data-testid="subscribe-plan-SCALE_YEARLY"]',
+    );
+    expect(annualPlanButton?.textContent).toBe("Choose plan");
+    expect(annualPlanButton?.parentElement?.textContent).not.toContain("free trial");
+    await act(async () => {
+      annualPlanButton?.click();
+    });
+    expect(authRequests).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        planCode: "SCALE_YEARLY",
+        billingCycle: "YEARLY",
+      }),
+    );
+
+    const projectionButton = el.querySelector<HTMLButtonElement>(
+      '[data-testid="billing-cycle-yearly"]',
+    );
+    await act(async () => {
+      projectionButton?.click();
+    });
+    expect(el.textContent).toContain("12-month cost projection: $159.96/yr");
+    expect(el.textContent).toContain("12-month cost projection: $899.99/yr");
 
     const brandColumn = el.querySelector("footer > div > div");
     expect(brandColumn).not.toBeNull();

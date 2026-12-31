@@ -2,16 +2,35 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { LoadingSpinner } from "./LoadingStates";
+import { PublicNavigationIcon } from "./PublicNavigationIcon";
 import { ThemeToggle } from "./ThemeToggle";
+
+const LoginIcon = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+    <polyline points="10 17 15 12 10 7" />
+    <line x1="15" x2="3" y1="12" y2="12" />
+  </svg>
+);
 
 export interface PublicNavLinkItem {
   href: string;
   label: string;
+  icon?: React.ReactNode;
 }
 
 export interface PublicNavDropdownItem {
   id: string;
   label: string;
+  icon?: React.ReactNode;
   items: PublicNavLinkItem[];
 }
 
@@ -22,6 +41,9 @@ export interface PublicHeaderAction {
   href?: string;
   onClick?: () => void;
   testId?: string;
+  icon?: React.ReactNode;
+  loading?: boolean;
+  loadingLabel?: string;
 }
 
 export interface PublicHeaderProps {
@@ -37,6 +59,7 @@ export interface PublicHeaderProps {
     className?: string;
     onClick?: () => void;
     role?: string;
+    icon?: React.ReactNode;
     "aria-current"?: "page";
   }) => React.ReactNode;
   trailing?: React.ReactNode;
@@ -100,10 +123,14 @@ export function PublicHeader({
   const renderNavLink = (
     item: PublicNavLinkItem,
     className: string,
-    extra?: { role?: string; onClick?: () => void },
+    extra?: { role?: string; onClick?: () => void; icon?: React.ReactNode },
   ): React.ReactNode => {
     const isActive = Boolean(activeHref && item.href === activeHref);
     const mergedClass = `${className} ${isActive ? "text-[#0F766E] font-bold dark:text-[#2DD4BF]" : ""}`;
+    const icon =
+      extra?.icon ??
+      item.icon ??
+      <PublicNavigationIcon label={item.label} href={item.href} />;
     if (renderLink) {
       return renderLink({
         href: item.href,
@@ -111,6 +138,7 @@ export function PublicHeader({
         className: mergedClass,
         onClick: extra?.onClick,
         role: extra?.role,
+        icon,
         "aria-current": isActive ? "page" : undefined,
       });
     }
@@ -123,6 +151,14 @@ export function PublicHeader({
         onClick={extra?.onClick}
         className={mergedClass}
       >
+        {icon ? (
+          <span
+            className="mr-1.5 inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+            aria-hidden="true"
+          >
+            {icon}
+          </span>
+        ) : null}
         {item.label}
       </a>
     );
@@ -136,7 +172,7 @@ export function PublicHeader({
       <header
         ref={headerRef}
         data-testid="public-site-header"
-        className="border-b-2 border-[#0F766E] bg-white/95 shadow-xs backdrop-blur-md dark:bg-[#090D16]/95"
+        className="relative z-40 border-b-2 border-[#0F766E] bg-white/95 shadow-xs backdrop-blur-md dark:bg-[#090D16]/95"
       >
         <div className="flex min-h-[68px] w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
@@ -149,7 +185,9 @@ export function PublicHeader({
                   </p>
                 ) : null}
                 {title ? (
-                  <h1 className="truncate text-base font-bold sm:text-lg">{title}</h1>
+                  <h1 className="truncate text-base font-bold sm:text-lg">
+                    {title}
+                  </h1>
                 ) : null}
               </div>
             ) : null}
@@ -161,18 +199,37 @@ export function PublicHeader({
                 aria-label={navAriaLabel}
                 className="hidden items-center gap-1 text-xs font-semibold lg:flex"
               >
-                {navItems!.map((item) => {
+                {navItems!.map((item, navIndex) => {
                   if (isDropdownItem(item)) {
                     const isOpen = openDropdown === item.id;
+                    const dropdownId = `public-header-dropdown-${item.id.replace(/[^a-z0-9_-]/gi, "-")}`;
+                    const alignmentClass =
+                      navIndex >= navItems!.length - 2 ? "right-0" : "left-0";
                     return (
-                      <div key={item.id} className="relative">
+                      <div
+                        key={item.id}
+                        className={`relative ${isOpen ? "z-50" : ""}`}
+                      >
                         <button
                           type="button"
                           aria-expanded={isOpen}
-                          aria-haspopup="menu"
-                          onClick={() => setOpenDropdown((cur) => (cur === item.id ? null : item.id))}
+                          aria-controls={dropdownId}
+                          data-testid={`public-header-dropdown-trigger-${item.id}`}
+                          onClick={() =>
+                            setOpenDropdown((cur) =>
+                              cur === item.id ? null : item.id,
+                            )
+                          }
                           className="inline-flex min-h-10 items-center gap-1 rounded-md px-2.5 py-1.5 transition-colors hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:text-[#2DD4BF]"
                         >
+                          <span
+                            className="inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+                            aria-hidden="true"
+                          >
+                            {item.icon ?? (
+                              <PublicNavigationIcon label={item.label} />
+                            )}
+                          </span>
                           <span>{item.label}</span>
                           <svg
                             aria-hidden="true"
@@ -187,22 +244,22 @@ export function PublicHeader({
                             <path d="m6 9 6 6 6-6" />
                           </svg>
                         </button>
-                        {isOpen ? (
-                          <div
-                            role="menu"
-                            className="absolute left-0 top-full z-50 mt-2 w-60 rounded-xl border border-[#CBD5E1] bg-white p-2 shadow-xl dark:border-[#334155] dark:bg-[#111827]"
-                          >
-                            {item.items.map((sub) => (
-                              <React.Fragment key={sub.href}>
-                                {renderNavLink(
-                                  sub,
-                                  "block rounded-lg px-3 py-2 text-xs font-medium hover:bg-[#F0FDFA] hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:bg-white/10 dark:hover:text-[#2DD4BF]",
-                                  { role: "menuitem", onClick: () => setOpenDropdown(null) },
-                                )}
-                              </React.Fragment>
-                            ))}
-                          </div>
-                        ) : null}
+                        <div
+                          id={dropdownId}
+                          hidden={!isOpen}
+                          data-testid={`public-header-dropdown-panel-${item.id}`}
+                          className={`absolute ${alignmentClass} top-full z-50 mt-2 max-h-[min(70vh,24rem)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-[#CBD5E1] bg-white p-2 shadow-xl dark:border-[#334155] dark:bg-[#111827]`}
+                        >
+                          {item.items.map((sub) => (
+                            <React.Fragment key={sub.href}>
+                              {renderNavLink(
+                                sub,
+                                "flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-medium hover:bg-[#F0FDFA] hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:bg-white/10 dark:hover:text-[#2DD4BF]",
+                                { onClick: () => setOpenDropdown(null) },
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </div>
                       </div>
                     );
                   }
@@ -232,12 +289,30 @@ export function PublicHeader({
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A] transition-colors hover:border-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] lg:hidden dark:border-white/15 dark:bg-[#1E293B] dark:text-white"
               >
                 {mobileMenuOpen ? (
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M18 6 6 18" />
                     <path d="m6 6 12 12" />
                   </svg>
                 ) : (
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <line x1="4" x2="20" y1="12" y2="12" />
                     <line x1="4" x2="20" y1="6" y2="6" />
                     <line x1="4" x2="20" y1="18" y2="18" />
@@ -251,14 +326,30 @@ export function PublicHeader({
                 renderNavLink(
                   { href: primaryAction.href, label: primaryAction.label },
                   "inline-flex min-h-11 items-center rounded-[6px] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]",
+                  { icon: primaryAction.icon ?? LoginIcon },
                 )
               ) : (
                 <button
                   type="button"
                   data-testid={primaryAction.testId}
                   onClick={primaryAction.onClick}
+                  disabled={primaryAction.loading}
+                  aria-busy={primaryAction.loading || undefined}
                   className="inline-flex min-h-11 items-center rounded-[6px] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
                 >
+                  {primaryAction.loading ? (
+                    <LoadingSpinner
+                      size="sm"
+                      label={primaryAction.loadingLabel ?? "Working"}
+                    />
+                  ) : primaryAction.icon ? (
+                    <span
+                      className="mr-1.5 inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+                      aria-hidden="true"
+                    >
+                      {primaryAction.icon}
+                    </span>
+                  ) : null}
                   {primaryAction.label}
                 </button>
               )
@@ -277,12 +368,49 @@ export function PublicHeader({
             <div className="flex flex-col gap-1">
               {navItems!.map((item) => {
                 if (isDropdownItem(item)) {
+                  const isOpen = openDropdown === item.id;
+                  const dropdownId = `public-header-mobile-dropdown-${item.id.replace(/[^a-z0-9_-]/gi, "-")}`;
                   return (
                     <div key={item.id} className="py-1">
-                      <p className="px-3 py-1 text-[10px] font-bold tracking-wider uppercase text-[#0F766E] dark:text-[#2DD4BF]">
-                        {item.label}
-                      </p>
-                      <div className="flex flex-col gap-0.5 pl-2">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={dropdownId}
+                        data-testid={`public-header-mobile-dropdown-trigger-${item.id}`}
+                        onClick={() =>
+                          setOpenDropdown((current) =>
+                            current === item.id ? null : item.id,
+                          )
+                        }
+                        className="flex min-h-11 w-full items-center justify-between rounded-md px-3 py-2 text-left font-bold text-[#0F172A] hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:text-white dark:hover:bg-white/10"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                            {item.icon ?? (
+                              <PublicNavigationIcon label={item.label} />
+                            )}
+                          </span>
+                          {item.label}
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </button>
+                      <div
+                        id={dropdownId}
+                        hidden={!isOpen}
+                        data-testid={`public-header-mobile-dropdown-panel-${item.id}`}
+                        className="flex flex-col gap-0.5 pl-3"
+                      >
                         {item.items.map((sub) => (
                           <React.Fragment key={sub.href}>
                             {renderNavLink(

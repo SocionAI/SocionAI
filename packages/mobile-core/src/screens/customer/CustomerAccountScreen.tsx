@@ -88,6 +88,7 @@ export function CustomerAccountScreen(): React.ReactElement {
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [ticketSubject, setTicketSubject] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signOutBusy, setSignOutBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -218,7 +219,17 @@ export function CustomerAccountScreen(): React.ReactElement {
               </View>
             ) : null}
           </View>
-          <SocionButton theme={theme} variant="danger" label="Sign Out" onPress={() => void signOut()} />
+          <SocionButton
+            theme={theme}
+            variant="danger"
+            label="Sign Out"
+            icon={<Text accessible={false} style={{ color: theme.white, fontSize: 16, fontWeight: "700" }}>⇥</Text>}
+            loading={signOutBusy}
+            onPress={() => {
+              setSignOutBusy(true);
+              void signOut().finally(() => setSignOutBusy(false));
+            }}
+          />
         </SocionCard>
       ) : null}
 

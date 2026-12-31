@@ -79,6 +79,23 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
                 ],
                 limits_payload: { max_users: 25 },
               },
+              {
+                id: "p-quarterly",
+                code: "SCALE_QUARTERLY",
+                name: "Scale Quarterly",
+                price: "39.99",
+                billing_cycle: "QUARTERLY",
+                trial_days: 0,
+                currency: "USD",
+              },
+              {
+                id: "p-yearly",
+                code: "SCALE_YEARLY",
+                name: "Scale Annual",
+                price: "899.99",
+                billing_cycle: "YEARLY",
+                currency: "USD",
+              },
             ],
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
@@ -105,6 +122,9 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
 
     expect(container!.textContent).toContain("Growth Starter");
     expect(container!.textContent).toContain("Business Growth Pro");
+    expect(container!.textContent).toContain("Scale Quarterly");
+    expect(container!.textContent).toContain("Scale Annual");
+    expect(container!.querySelectorAll('[data-testid^="pricing-subscribe-"]')).toHaveLength(4);
     expect(container!.textContent).toContain("Advanced multi-location business, marketing and team growth tier.");
     expect(container!.textContent).not.toContain("Partner Agency");
     expect(container!.textContent).not.toContain("Multi-client agency");
@@ -128,14 +148,58 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
     expect(starterLink?.getAttribute("href")).toBe("/?tab=billing&plan=STARTER_MONTHLY&cycle=MONTHLY");
     const proLink = container!.querySelector('[data-testid="pricing-subscribe-AGENCY_MONTHLY"]');
     expect(proLink?.getAttribute("href")).toBe("/?tab=billing&plan=AGENCY_MONTHLY&cycle=MONTHLY");
+    expect(
+      container!.querySelector('[data-testid="pricing-subscribe-SCALE_QUARTERLY"]')?.getAttribute("href"),
+    ).toBe("/?tab=billing&plan=SCALE_QUARTERLY&cycle=QUARTERLY");
+    expect(
+      container!.querySelector('[data-testid="pricing-subscribe-SCALE_YEARLY"]')?.getAttribute("href"),
+    ).toBe("/?tab=billing&plan=SCALE_YEARLY&cycle=YEARLY");
 
     const yearlyBtn = container!.querySelector<HTMLButtonElement>('[data-testid="pricing-cycle-yearly"]');
     act(() => {
       yearlyBtn?.click();
     });
-    expect(container!.textContent).toContain("12-month cost projection: $948/yr (billed monthly)");
-    expect(container!.textContent).toContain("12-month cost projection: $2,988/yr (billed monthly)");
+    expect(container!.textContent).toContain("12-month cost projection: $948/yr");
+    expect(container!.textContent).toContain("12-month cost projection: $2,988/yr");
+    expect(container!.textContent).toContain("12-month cost projection: $159.96/yr");
+    expect(container!.textContent).toContain("12-month cost projection: $899.99/yr");
     expect(starterLink?.getAttribute("href")).toBe("/?tab=billing&plan=STARTER_MONTHLY&cycle=MONTHLY");
+  });
+
+  it("keeps an empty public catalog honest without invented subscription plans", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: true, data: [], meta: { total: 0 } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() => {
+      root = createRoot(container!);
+      root.render(
+        <QueryClientProvider client={client}>
+          <PricingPage />
+        </QueryClientProvider>,
+      );
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container!.textContent).toContain("No public plans published"),
+      );
+    });
+
+    expect(container!.querySelectorAll('[data-testid^="pricing-subscribe-"]')).toHaveLength(0);
+    expect(container!.querySelector('[data-testid="pricing-comparison-table"]')).toBeNull();
+    expect(container!.querySelector('[data-testid="pricing-enterprise-contact"]')).not.toBeNull();
+    expect(container!.textContent).not.toContain("Starter");
+    expect(container!.textContent).not.toContain("14-day free trial");
   });
 
   it("preselects ?plan= in BillingUsagePanel and submits exact MONTHLY checkout payload with window.location.origin redirects", async () => {

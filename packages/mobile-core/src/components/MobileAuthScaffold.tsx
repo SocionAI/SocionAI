@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Linking,
   SafeAreaView,
   ScrollView,
@@ -124,6 +125,20 @@ function getPublicPageContent(persona: MobilePersona, key: PublicPageKey): { tit
         body: "All SocionAI portals, FastAPI Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
       };
   }
+}
+
+function mobileTabIcon(id: string, label: string): string {
+  const key = `${id} ${label}`.toLowerCase();
+  if (key.includes("home") || key.includes("overview") || key.includes("dashboard")) return "⌂";
+  if (key.includes("studio") || key.includes("content")) return "✎";
+  if (key.includes("inbox") || key.includes("message")) return "✉";
+  if (key.includes("growth") || key.includes("analytics")) return "↗";
+  if (key.includes("security") || key.includes("audit")) return "◇";
+  if (key.includes("account") || key.includes("profile")) return "●";
+  if (key.includes("tenant")) return "▦";
+  if (key.includes("booking") || key.includes("availability")) return "◷";
+  if (key.includes("directory")) return "☷";
+  return "•";
 }
 
 export interface MobileTabDef {
@@ -321,6 +336,9 @@ export function MobileAuthScaffold({
                 onPress={toggleTheme}
                 style={[styles.signOutBtn, { borderColor: theme.border }]}
               >
+                <Text accessible={false} style={[styles.signOutText, { color: theme.textPrimary }]}>
+                  {colorScheme === "dark" ? "☼" : "☾"}
+                </Text>
                 <Text style={[styles.signOutText, { color: theme.textPrimary }]}>
                   {colorScheme === "dark" ? "Light" : "Dark"}
                 </Text>
@@ -345,6 +363,15 @@ export function MobileAuthScaffold({
                       : undefined,
                   ]}
                 >
+                  <Text
+                    accessible={false}
+                    style={[
+                      styles.tabText,
+                      { color: authMode === m ? theme.white : theme.primary },
+                    ]}
+                  >
+                    {m === "reset" ? "↻" : m === "register" ? "+" : "↪"}
+                  </Text>
                   <Text
                     style={[
                       styles.tabText,
@@ -479,9 +506,19 @@ export function MobileAuthScaffold({
             <TouchableOpacity
               style={[styles.button, { backgroundColor: theme.primary }]}
               disabled={loading}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: loading, busy: loading }}
               onPress={() => void handleSubmit()}
             >
-              <Text style={styles.buttonText}>
+              <View style={styles.buttonContent}>
+                {loading ? (
+                  <ActivityIndicator size="small" color={theme.white} />
+                ) : (
+                  <Text accessible={false} style={styles.buttonText}>
+                    {authMode === "login" ? "↪" : authMode === "register" ? "+" : "↻"}
+                  </Text>
+                )}
+                <Text style={styles.buttonText}>
                 {loading
                   ? "Please wait..."
                   : authMode === "login"
@@ -491,7 +528,8 @@ export function MobileAuthScaffold({
                       : resetRequested
                         ? "Confirm OTP & Reset"
                         : "Send Reset OTP"}
-              </Text>
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <View style={[styles.publicFooter, { borderTopColor: theme.border }]}>
@@ -572,6 +610,7 @@ export function MobileAuthScaffold({
               }).catch(() => undefined);
             }}
           >
+            <Text accessible={false} style={[styles.signOutText, { color: theme.textPrimary }]}>⇥</Text>
             <Text style={[styles.signOutText, { color: theme.textPrimary }]}>Sign Out</Text>
           </TouchableOpacity>
         </View>
@@ -589,7 +628,16 @@ export function MobileAuthScaffold({
                 { borderColor: theme.border },
                 active ? { backgroundColor: theme.primary, borderColor: theme.primary } : undefined,
               ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${tab.label} tab`}
             >
+              <Text
+                accessible={false}
+                style={[styles.tabText, { color: active ? theme.white : theme.textMuted }]}
+              >
+                {mobileTabIcon(tab.id, tab.label)}
+              </Text>
               <Text
                 style={[
                   styles.tabText,
@@ -678,6 +726,7 @@ const styles = StyleSheet.create({
   info: { fontSize: 12, color: "#166534", fontWeight: "600" },
   input: { borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 8, padding: 10, fontSize: 14, backgroundColor: "#FFFFFF" },
   button: { backgroundColor: "#0F766E", borderRadius: 8, padding: 12, alignItems: "center" },
+  buttonContent: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
   publicFooter: {
     marginTop: 8,

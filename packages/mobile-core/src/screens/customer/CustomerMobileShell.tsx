@@ -32,6 +32,14 @@ const TABS: Array<{ key: CustomerMobileTabKey; label: string }> = [
   { key: "account", label: "Account" },
 ];
 
+const TAB_ICONS: Record<CustomerMobileTabKey, string> = {
+  dashboard: "⌂",
+  studio: "✎",
+  inbox: "✉",
+  growth: "↗",
+  account: "●",
+};
+
 function CustomerMobileShellInner({
   initialTab = "dashboard",
   onPickMedia,
@@ -134,6 +142,12 @@ function CustomerMobileShellInner({
               onPress={() => setActiveTab(tab.key)}
               style={styles.tabBtn}
             >
+              <Text
+                accessible={false}
+                style={{ color: active ? theme.primary : theme.textMuted, fontSize: 15, fontWeight: "700" }}
+              >
+                {TAB_ICONS[tab.key]}
+              </Text>
               <Text
                 style={[
                   styles.tabLabel,
