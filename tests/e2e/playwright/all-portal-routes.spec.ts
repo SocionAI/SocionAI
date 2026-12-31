@@ -88,10 +88,11 @@ for (const portal of PORTAL_ROUTE_CHECKS) {
 
       for (const route of portal.routes) {
         const res = await page.goto(`${portal.baseUrl}${route}`, {
-          waitUntil: "domcontentloaded",
+          waitUntil: "networkidle",
         });
         expect(res?.status(), `HTTP status for ${portal.baseUrl}${route}`).toBe(200);
 
+        await page.locator("h1").first().waitFor({ state: "visible", timeout: 10000 });
         const h1Text = (await page.locator("h1").first().innerText()).trim();
         expect(h1Text.length, `Missing H1 on ${route}`).toBeGreaterThan(3);
         expect(

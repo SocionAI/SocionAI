@@ -146,7 +146,7 @@ export function LandingPageCroView({
               type="text"
               value={conversionGoal}
               onChange={(e) => setConversionGoal(e.target.value)}
-              placeholder="e.g., Book a demo or start 14-day trial"
+              placeholder="e.g., Book a demo or start 15-day trial"
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>

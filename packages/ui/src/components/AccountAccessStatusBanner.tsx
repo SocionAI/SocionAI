@@ -33,7 +33,7 @@ export function AccountAccessStatusBanner({
     <section
       aria-label="Account Access Status"
       data-testid="account-access-status-banner"
-      className={`rounded-xl border p-4 text-xs ${
+      className={`mb-4 rounded-xl border p-4 text-xs ${
         isRestricted
           ? "border-[#F59E0B] bg-[#FFFBEB] text-[#78350F] dark:bg-[#451A03]/40 dark:text-[#FDE68A]"
           : "border-[#0F766E]/40 bg-[#F0FDFA] text-[#134E4A] dark:bg-[#134E4A]/30 dark:text-[#CCFBF1]"

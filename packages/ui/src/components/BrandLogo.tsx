@@ -81,7 +81,7 @@ export function BrandLogo({
 
   return (
     <div
-      className={`inline-flex items-center gap-2.5 p-1 select-none ${className}`}
+      className={`inline-flex min-w-0 max-w-full items-center gap-2.5 p-1 select-none ${className}`}
       data-testid="socion-brand-logo"
       data-logo-auto={autoDark ? "true" : undefined}
       data-logo-size={size === "hero" || size === "lg" ? "large" : "standard"}
@@ -118,7 +118,7 @@ export function BrandLogo({
             <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
             <circle cx="30" cy="11" r="2.2" fill={accentColor} />
           </svg>
-          <div className="flex min-w-0 flex-col leading-none">
+          <div className="flex min-w-0 flex-col pr-0.5 leading-none">
             <span
               className={`truncate font-bold tracking-tight ${
                 size === "hero" || size === "lg" ? "text-xl" : "text-base"

@@ -71,16 +71,71 @@ export async function fillCredentialInput(page: Page, selector: string, value: s
   }
 }
 
+/** Complete mandatory login OTP challenge using local DEV Mailpit capture (:8025). */
+export async function completeEmailOtpChallengeIfPrompted(
+  page: Page,
+  targetEmail: string,
+  portal: "admin" | "customer" | "partner",
+): Promise<void> {
+  const otpInput = page.getByTestId(`${portal}-email-otp-digit-0`);
+  const visible = await otpInput.waitFor({ state: "visible", timeout: 4000 }).then(() => true).catch(() => false);
+  if (!visible) return;
+  const mailInboxUrl = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
+  let code = "";
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const resp = await page.request.get(`${mailInboxUrl}/api/v1/messages`).catch(() => null);
+    if (resp && resp.ok()) {
+      const payload = (await resp.json()) as {
+        messages?: Array<{
+          ID?: string;
+          Subject?: string;
+          To?: Array<{ Address?: string }>;
+          Snippet?: string;
+        }>;
+      };
+      const matchMsg = (payload.messages ?? []).find((m) =>
+        (m.To ?? []).some((t) => t.Address?.toLowerCase() === targetEmail.toLowerCase()),
+      );
+      if (matchMsg?.ID) {
+        const detailResp = await page.request.get(`${mailInboxUrl}/api/v1/message/${matchMsg.ID}`).catch(() => null);
+        const body = detailResp && detailResp.ok()
+          ? ((await detailResp.json()) as { Text?: string }).Text ?? ""
+          : matchMsg.Snippet ?? "";
+        const m = body.match(/\b(\d{6})\b/);
+        if (m) {
+          code = m[1]!;
+          break;
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  if (!code) throw new Error("DEV Mailpit login OTP code did not arrive.");
+  for (let i = 0; i < 6; i += 1) {
+    await page.getByTestId(`${portal}-email-otp-digit-${i}`).fill(code[i]!);
+  }
+  await page.getByTestId(`${portal}-modal-submit`).click();
+}
+
 /** Navigate to Admin Portal and sign in as Platform Administrator. */
 export async function adminLogin(page: Page, creds = BOOTSTRAP_ADMIN): Promise<void> {
   await settlePortalPage(page);
   await page.goto(ADMIN_URL);
+  const adminSignInBtn = page.getByTestId("admin-landing-signin-btn");
+  await Promise.race([
+    page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 }).catch(() => null),
+    adminSignInBtn.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+  ]);
+  if (await adminSignInBtn.isVisible().catch(() => false)) {
+    await adminSignInBtn.click();
+  }
   await page.waitForSelector('[data-testid="admin-tab-login"]', { timeout: 20_000 });
   await page.click('[data-testid="admin-tab-login"]');
-  await fillCredentialInput(page, '[data-testid="admin-login-email"]', creds.email);
-  await fillCredentialInput(page, '[data-testid="admin-login-password"]', creds.password);
+  await fillCredentialInput(page, '[data-testid="admin-modal-identifier"]', creds.email);
+  await fillCredentialInput(page, '[data-testid="admin-modal-password"]', creds.password);
   await completePortalCaptcha(page);
-  await page.click('[data-testid="admin-login-submit"]');
+  await page.click('[data-testid="admin-modal-submit"]');
+  await completeEmailOtpChallengeIfPrompted(page, creds.email, "admin");
   await page.waitForSelector('[data-testid="admin-user-menu-trigger"]', { timeout: 20_000 });
 }
 
@@ -92,20 +147,28 @@ export async function signOutPortal(page: Page, portal: "admin" | "customer"): P
     // Customer sign-out returns to the public homepage, so the workspace gate is reopened.
     await openCustomerAuthGate(page);
     await page.getByTestId("customer-tab-login").click();
+  } else {
+    const adminSignIn = page.getByTestId("admin-landing-signin-btn");
+    if (await adminSignIn.isVisible().catch(() => false)) {
+      await adminSignIn.click();
+    }
   }
-  await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId(`${portal}-modal-submit`)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("socion-brand-logo")).toBeVisible();
 }
 
 /** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */
 export async function openCustomerAuthGate(page: Page): Promise<void> {
-  const signInBtn = page.getByRole("button", { name: "Sign In to Workspace" });
   const authTab = page.getByTestId("customer-tab-register");
+  const signInBtn = page
+    .getByTestId("public-header-login-btn")
+    .or(page.getByRole("button", { name: "Sign In to Workspace" }))
+    .first();
   await Promise.race([
     authTab.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
     signInBtn.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
   ]);
-  if (await signInBtn.isVisible().catch(() => false)) {
+  if (!(await authTab.isVisible().catch(() => false)) && (await signInBtn.isVisible().catch(() => false))) {
     await signInBtn.click();
   }
 }
@@ -129,22 +192,27 @@ export async function registerCustomerPortalAccount(
   await openCustomerAuthGate(page);
   await page.waitForSelector('[data-testid="customer-tab-register"]', { timeout: 20_000 });
   await page.click('[data-testid="customer-tab-register"]');
-  await page.fill('[data-testid="customer-register-fullname"]', fullName);
-  await page.fill('[data-testid="customer-register-org"]', orgName);
-  if (opts.orgType) {
-    const orgTypeSelect = page.locator('[data-testid="customer-register-orgtype"]');
-    if (await orgTypeSelect.isVisible().catch(() => false)) {
-      await orgTypeSelect.selectOption(opts.orgType);
-    } else if (opts.orgType !== "STANDARD") {
-      throw new Error(
-        `Customer signup now creates STANDARD workspaces only (requested orgType=${opts.orgType}). Use the Partner Portal for AGENCY accounts.`,
-      );
+  await page.fill('[data-testid="customer-modal-fullname"]', fullName);
+  const orgInput = page.locator('[data-testid="customer-auth-modal"] input[placeholder="Acme Growth Labs"]');
+  if (await orgInput.isVisible().catch(() => false)) {
+    await orgInput.fill(orgName);
+  }
+  if (opts.orgType && opts.orgType !== "STANDARD") {
+    throw new Error(
+      `Customer signup now creates STANDARD workspaces only (requested orgType=${opts.orgType}). Use the Partner Portal for AGENCY accounts.`,
+    );
+  }
+  await page.fill('[data-testid="customer-modal-email"]', opts.email);
+  await fillCredentialInput(page, '[data-testid="customer-modal-password"]', password);
+  const checkboxes = page.locator('[data-testid="customer-auth-modal"] input[type="checkbox"]');
+  const cbCount = await checkboxes.count();
+  for (let i = 0; i < cbCount; i += 1) {
+    if (!(await checkboxes.nth(i).isChecked())) {
+      await checkboxes.nth(i).check();
     }
   }
-  await page.fill('[data-testid="customer-register-email"]', opts.email);
-  await fillCredentialInput(page, '[data-testid="customer-register-password"]', password);
   await completePortalCaptcha(page);
-  await page.click('[data-testid="customer-register-submit"]');
+  await page.click('[data-testid="customer-modal-submit"]');
   await page.waitForSelector('[data-testid="customer-user-menu-trigger"]', { timeout: 20_000 });
 }
 

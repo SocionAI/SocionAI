@@ -50,8 +50,11 @@ export default function TermsOfServicePage(): React.ReactElement {
             3. Subscriptions, Renewals, Grace Period &amp; Token Caps
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-            Eligible plans may include a{" "}
-            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">14-day free trial</strong>. Paid
+            Eligible first-time subscriptions of at least 1 month may include a{" "}
+            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">
+              15-day trial embedded inside Month 1 (with 80% first-month discount)
+            </strong>
+            , activated only after registration, OTP verification, and verified checkout; Month 2+ bills at the full published price. Paid
             subscriptions operate on a monthly renewal cycle and renew automatically at the end of
             each billing period unless cancelled prior to the renewal date. A{" "}
             <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">

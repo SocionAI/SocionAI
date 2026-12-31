@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("Customer Portal /refund-policy page", () => {
-  it("aligns with monthly billing, 14-day trial, and qualified refund timelines without annual-refund claims", () => {
+  it("aligns with monthly billing, 15-day embedded trial, and qualified refund timelines without annual-refund claims", () => {
     const host = mount(<RefundPolicyPage />);
     const main = host.querySelector("main");
     const text = main?.textContent || "";
@@ -63,7 +63,7 @@ describe("Customer Portal /refund-policy page", () => {
     expect(text).not.toContain("New annual subscriptions");
     expect(text).not.toContain("5–7 business days");
 
-    expect(text).toContain("14-day free trial");
+    expect(text).toContain("15-day trial embedded inside Month 1");
     expect(text).toContain("monthly subscription");
     expect(text).toContain("unused partial months are not automatically refundable");
     expect(text).toContain("payment-provider");

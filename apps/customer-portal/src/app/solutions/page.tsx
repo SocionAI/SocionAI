@@ -50,7 +50,7 @@ const SOLUTIONS: SolutionItem[] = [
     highlights: [
       "AI Creative Studio with Brand Kit voice & color guardrails",
       "Content calendar across social channels & Google Business",
-      "Unified inbox & CRM lead capture with 14-day free trial",
+      "Unified inbox & CRM lead capture with 15-day trial in Month 1",
     ],
     recommendedPlan: "Growth Starter ($79/mo)",
     href: "/creative-studio",

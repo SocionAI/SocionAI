@@ -91,14 +91,15 @@ const PARTNER_NAV: Array<{
   id: PartnerSection;
   href: string;
   label: string;
+  shortLabel?: string;
   icon: React.ReactNode;
 }> = [
-  { id: "overview", href: "/", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
-  { id: "customers", href: "/customers", label: "Clients & Directories", icon: <Store className="h-4 w-4" /> },
-  { id: "whitelabel", href: "/whitelabel", label: "Verification & White-Label", icon: <Building2 className="h-4 w-4" /> },
-  { id: "bookings", href: "/bookings", label: "Bookings & Availability", icon: <CalendarClock className="h-4 w-4" /> },
-  { id: "payouts", href: "/payouts", label: "Payouts", icon: <Wallet className="h-4 w-4" /> },
-  { id: "security", href: "/settings/security", label: "Security & MFA", icon: <ShieldCheck className="h-4 w-4" /> },
+  { id: "overview", href: "/", label: "Overview", shortLabel: "Home", icon: <LayoutDashboard className="h-4 w-4" /> },
+  { id: "customers", href: "/customers", label: "Clients & Directories", shortLabel: "Clients", icon: <Store className="h-4 w-4" /> },
+  { id: "whitelabel", href: "/whitelabel", label: "Verification & White-Label", shortLabel: "KYC", icon: <Building2 className="h-4 w-4" /> },
+  { id: "bookings", href: "/bookings", label: "Bookings & Availability", shortLabel: "Bookings", icon: <CalendarClock className="h-4 w-4" /> },
+  { id: "payouts", href: "/payouts", label: "Payouts", shortLabel: "Payouts", icon: <Wallet className="h-4 w-4" /> },
+  { id: "security", href: "/settings/security", label: "Security & MFA", shortLabel: "Security", icon: <ShieldCheck className="h-4 w-4" /> },
 ];
 
 export function PartnerPortalShell({
@@ -449,6 +450,7 @@ export function PartnerPortalShell({
       items={PARTNER_NAV.map((n) => ({
         id: n.id,
         label: n.label,
+        shortLabel: n.shortLabel,
         group: "Partner Workspace",
         icon: n.icon,
       }))}
@@ -473,7 +475,7 @@ export function PartnerPortalShell({
               window.history.pushState(null, "", "/");
             }
           }}
-          className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+          className="inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
         >
           <BrandLogo size="standard" />
         </a>

@@ -9,11 +9,11 @@ const groups: FooterGroup[] = [
 ];
 
 describe("NavigationFooter copyright", () => {
-  it("preserves the shared default copyright", () => {
+  it("preserves the shared default copyright deterministically for SSR", () => {
     const markup = renderToStaticMarkup(<NavigationFooter groups={groups} />);
 
     expect(markup).toContain(
-      `© ${new Date().getFullYear()} SocionAI. All rights reserved.`,
+      `© ${new Date().getUTCFullYear()} SocionAI. All rights reserved.`,
     );
   });
 

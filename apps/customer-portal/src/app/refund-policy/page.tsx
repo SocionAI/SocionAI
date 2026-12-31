@@ -16,9 +16,12 @@ export default function RefundPolicyPage(): React.ReactElement {
             1. Monthly Subscription Cancellations
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-            Eligible plans may begin with a{" "}
-            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">14-day free trial</strong>{" "}
-            before paid monthly billing starts. You may cancel your monthly subscription at any
+            Eligible new subscriptions of at least 1 month may include a{" "}
+            <strong className="text-[var(--brand-ink)] dark:text-[#F8FAFC]">
+              15-day trial embedded inside Month 1
+            </strong>{" "}
+            alongside our introductory 80% first-month offer once verified checkout completes;
+            Month 2+ renews at the regular published monthly price. You may cancel your monthly subscription at any
             time from Billing &amp; Usage in your Workspace (sign-in required). Standard
             period-end cancellations stop future renewals while preserving workspace access through
             the end of the current paid billing period.

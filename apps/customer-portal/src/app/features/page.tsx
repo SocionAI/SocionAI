@@ -303,15 +303,15 @@ export default function FeaturesPage(): React.ReactElement {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#134E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
             >
               <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-              View Plans &amp; 14-Day Trial
+              View Plans &amp; 15-Day Trial
             </Link>
-            <a
-              href="#integrations"
+            <Link
+              href="/integrations-overview"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] px-4 py-2 text-xs font-bold transition-colors hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] dark:border-[#334155] dark:hover:bg-[#1E293B]"
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               Connected Accounts
-            </a>
+            </Link>
           </div>
         </div>
       </section>

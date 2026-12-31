@@ -355,7 +355,7 @@ export function PublicMarketingLanding({
                   }
                   className="inline-flex min-h-11 items-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#134E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
                 >
-                  Start Free 14-Day Trial
+                  Start 15-Day Trial (80% Off)
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
@@ -389,10 +389,10 @@ export function PublicMarketingLanding({
               </div>
               <div>
                 <p className="text-xl font-black text-[var(--brand-primary)]">
-                  14-Day
+                  15-Day
                 </p>
                 <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
-                  Free Trial
+                  Embedded Trial + 80% Off
                 </p>
               </div>
               <div>

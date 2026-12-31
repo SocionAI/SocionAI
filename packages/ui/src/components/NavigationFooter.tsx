@@ -1,6 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
+
+const emptySubscribe = (): (() => void) => () => {};
+const getClientHydrated = (): boolean => true;
+const getServerHydrated = (): boolean => false;
 import { BrandLogo } from "./BrandLogo";
 import { Button } from "./Button";
 import { PublicNavigationIcon } from "./PublicNavigationIcon";
@@ -85,7 +89,7 @@ export interface NavigationFooterProps {
 export function NavigationFooter({
   brandTitle = "SocionAI",
   description = "SocionAI — Enterprise Business Growth & Marketing Automation Platform",
-  copyrightText = `© ${new Date().getFullYear()} SocionAI. All rights reserved.`,
+  copyrightText,
   groups,
   fullWidth = true,
   renderLink,
@@ -95,6 +99,14 @@ export function NavigationFooter({
   newsletter,
   className = "",
 }: NavigationFooterProps): React.ReactElement {
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientHydrated,
+    getServerHydrated,
+  );
+  const resolvedCopyrightText =
+    copyrightText ??
+    `© ${hydrated ? new Date().getFullYear() : new Date().getUTCFullYear()} SocionAI. All rights reserved.`;
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -385,7 +397,7 @@ export function NavigationFooter({
         <div className="col-span-full space-y-2 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p>{copyrightText}</p>
+              <p suppressHydrationWarning>{resolvedCopyrightText}</p>
               {legalLinks.length > 0 ? (
                 <nav
                   aria-label="Legal links"

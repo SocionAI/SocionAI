@@ -9,6 +9,7 @@ import type {
 } from "../../../packages/ts-types/src";
 import {
   clickPortalNav,
+  completeEmailOtpChallengeIfPrompted,
   expect,
   fillCredentialInput,
   openCustomerAuthGate,
@@ -159,8 +160,13 @@ export async function loginSeed(
   );
   if (portal === "customer") {
     await openCustomerAuthGate(page);
+  } else {
+    const adminSignIn = page.getByTestId("admin-landing-signin-btn");
+    if (await adminSignIn.isVisible().catch(() => false)) {
+      await adminSignIn.click();
+    }
   }
-  await expect(page.getByTestId(`${portal}-login-submit`)).toBeVisible();
+  await expect(page.getByTestId(`${portal}-modal-submit`)).toBeVisible();
   await runtime.idle();
   runtime.assertHealthy();
   runtime.setPhase("authenticated");
@@ -175,16 +181,16 @@ export async function loginSeed(
   try {
     await fillCredentialInput(
       page,
-      `[data-testid="${portal}-login-email"]`,
+      `[data-testid="${portal}-modal-identifier"]`,
       account.email,
     );
     await fillCredentialInput(
       page,
-      `[data-testid="${portal}-login-password"]`,
+      `[data-testid="${portal}-modal-password"]`,
       account.password,
     );
     await completePortalCaptcha(page);
-    await page.getByTestId(`${portal}-login-submit`).click();
+    await page.getByTestId(`${portal}-modal-submit`).click();
   } catch {
     throw new Error(
       "Seeded browser sign-in failed; credential details were removed.",
@@ -192,7 +198,7 @@ export async function loginSeed(
   } finally {
     await fillCredentialInput(
       page,
-      `[data-testid="${portal}-login-password"]`,
+      `[data-testid="${portal}-modal-password"]`,
       "",
     ).catch(() => undefined);
   }
@@ -200,6 +206,7 @@ export async function loginSeed(
     (await login)?.status() ?? 0,
     "Seeded sign-in must reach the actual API",
   ).toBe(200);
+  await completeEmailOtpChallengeIfPrompted(page, account.email, portal);
   await expect(page.getByTestId(`${portal}-user-menu-trigger`)).toBeVisible({
     timeout: 30000,
   });

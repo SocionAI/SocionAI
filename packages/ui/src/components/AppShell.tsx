@@ -6,7 +6,12 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+
+const emptySubscribe = (): (() => void) => () => {};
+const getClientHydrated = (): boolean => true;
+const getServerHydrated = (): boolean => false;
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { TextScaleToggle } from "./TextScaleToggle";
@@ -187,6 +192,11 @@ export function AppShell({
   const moreSheetRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientHydrated,
+    getServerHydrated,
+  );
   const groupedSections = useMemo(() => groupNavItems(items), [items]);
   const mobilePrimaryItems = useMemo(() => {
     const pinned = items.filter((item) => item.mobilePrimary);
@@ -661,7 +671,11 @@ export function AppShell({
               className="border-t border-[#0F172A]/10 bg-white/60 px-4 py-3 pb-20 text-[11px] text-[#475569] md:px-6 md:pb-3 md:pr-24 lg:px-8 lg:pr-24 dark:border-white/10 dark:bg-[#090D16]/60 dark:text-[#94A3B8]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>&copy; {new Date().getFullYear()} SocionAI</span>
+                <span suppressHydrationWarning>
+                  &copy;{" "}
+                  {hydrated ? new Date().getFullYear() : new Date().getUTCFullYear()}{" "}
+                  SocionAI
+                </span>
                 <nav
                   aria-label="Workspace legal links"
                   className="flex flex-wrap items-center gap-3"

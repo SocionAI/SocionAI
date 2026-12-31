@@ -222,14 +222,14 @@ export function PublicHeader({
         data-testid="public-site-header"
         className="relative z-40 border-b-2 border-[#0F766E] bg-white/95 shadow-xs backdrop-blur-md dark:bg-[#090D16]/95"
       >
-        <div className="flex min-h-[68px] w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="flex min-h-[68px] w-full items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-4 lg:flex-initial">
             {brandNode ?? (
               <a
                 href="/"
                 aria-label="Home"
                 data-testid="public-header-brand-link"
-                className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                className="inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
               >
                 <BrandLogo size={logoSize} />
               </a>
@@ -394,7 +394,7 @@ export function PublicHeader({
                   onClick={secondaryAction.onClick}
                   disabled={secondaryAction.loading}
                   aria-busy={secondaryAction.loading || undefined}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-[#0F766E]/40 px-3 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:opacity-60 dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
+                  className="hidden min-h-11 items-center gap-1.5 rounded-[6px] border border-[#0F766E]/40 px-3 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:opacity-60 sm:inline-flex dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
                 >
                   {secondaryAction.loading ? (
                     <LoadingSpinner

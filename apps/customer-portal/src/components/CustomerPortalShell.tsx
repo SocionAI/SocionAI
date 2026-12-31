@@ -540,7 +540,7 @@ export function CustomerPortalShell({
           <Link
             href="/"
             aria-label="Workspace home"
-            className="inline-flex items-center rounded-sm focus-visible:outline-2 focus-visible:outline-[#0F766E]"
+            className="inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-[#0F766E]"
           >
             <BrandLogo size="standard" />
           </Link>

@@ -237,7 +237,7 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
     await themeToggle.click();
     expect(errors).toEqual([]);
     await loginAction.click();
-    await expect(page.getByTestId("customer-login-submit")).toBeVisible();
+    await expect(page.getByTestId("customer-modal-submit")).toBeVisible();
   });
 
   test("partner and admin public entry pages load cleanly with shared header, ThemeToggle, and BrandLogo", async ({

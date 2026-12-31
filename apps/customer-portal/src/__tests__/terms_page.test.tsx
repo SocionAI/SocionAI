@@ -66,7 +66,7 @@ describe("Customer Portal /terms page", () => {
     expect(text).not.toContain("Partner & Vendor Obligations");
 
     expect(text).toContain("TikTok");
-    expect(text).toContain("14-day free trial");
+    expect(text).toContain("15-day trial embedded inside Month 1");
     expect(text).toContain("7-day read-only grace period");
     expect(text).toContain("hard monthly token caps");
     expect(text).toContain("no automatic AI token overage charges");
