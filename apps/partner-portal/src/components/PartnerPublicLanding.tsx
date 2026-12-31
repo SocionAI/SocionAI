@@ -128,7 +128,7 @@ export function PartnerPublicLanding({
           <div className="grid gap-6 md:grid-cols-3">
             <PulseCard title="Multi-Client & White-Label" eyebrow="Agency & Reseller">
               <div className="mb-3">
-                <Icon3D name="users" size={32} />
+                <Icon3D name="users" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Onboard client organizations with custom domains, partner branding, and PostgreSQL
@@ -137,7 +137,7 @@ export function PartnerPublicLanding({
             </PulseCard>
             <PulseCard title="Bookings, Staff & Directories" eyebrow="Restaurants & Vendors">
               <div className="mb-3">
-                <Icon3D name="calendar" size={32} />
+                <Icon3D name="calendar" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Configure staff availability rules, appointment slots, consent-gated IVR queues, and
@@ -146,7 +146,7 @@ export function PartnerPublicLanding({
             </PulseCard>
             <PulseCard title="KYC Verification & Payouts" eyebrow="Enterprise FinOps">
               <div className="mb-3">
-                <Icon3D name="money" size={32} />
+                <Icon3D name="money" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Submit business verification documents, track settlement ledgers, and manage Partner

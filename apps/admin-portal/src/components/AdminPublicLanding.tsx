@@ -80,7 +80,7 @@ export function AdminPublicLanding({
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <PulseCard title="Multi-Tenant Governance" eyebrow="RBAC & RLS">
               <div className="mb-3">
-                <Icon3D name="shield" size={32} />
+                <Icon3D name="shield" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Manage organization lifecycle, entitlements, and policy enforcement with
@@ -89,7 +89,7 @@ export function AdminPublicLanding({
             </PulseCard>
             <PulseCard title="Brand & Footer CMS" eyebrow="Configuration">
               <div className="mb-3">
-                <Icon3D name="palette" size={32} />
+                <Icon3D name="palette" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Draft, preview, publish, and roll back portal branding, footers, social
@@ -98,7 +98,7 @@ export function AdminPublicLanding({
             </PulseCard>
             <PulseCard title="AI & Provider Policies" eyebrow="FinOps & Safety">
               <div className="mb-3">
-                <Icon3D name="robot" size={32} />
+                <Icon3D name="robot" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Govern AI routing, quotas, fallback policies, and third-party channel
@@ -107,7 +107,7 @@ export function AdminPublicLanding({
             </PulseCard>
             <PulseCard title="Release & Audit Oversight" eyebrow="Compliance">
               <div className="mb-3">
-                <Icon3D name="rocket" size={32} />
+                <Icon3D name="rocket" size="h-9 w-9" />
               </div>
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Track deployments, incidents, SLA posture, and immutable security audit

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -24,11 +25,17 @@ async def test_public_bootstrap_sets_no_cache_and_brand_version_headers(
         short_name="Socion",
         tagline="Tagline",
         description="Desc",
+        logo_light_url=None,
+        logo_dark_url=None,
+        favicon_url=None,
+        app_icon_url=None,
+        login_banner_url=None,
         support_email="support@example.com",
         palette_tokens={},
         typography_tokens={},
         component_styles={},
         navigation_schema={"footer": {"partner": {"newsletter_enabled": False}}},
+        custom_css=None,
         is_white_labeled=False,
         brand_version=7,
     )
@@ -79,6 +86,8 @@ async def test_branding_publish_and_rollback_emit_audit_events(
         third_party_licenses=[],
         custom_css=None,
         published_at=None,
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
         change_summary="Published footer",
     )
     monkeypatch.setattr(
