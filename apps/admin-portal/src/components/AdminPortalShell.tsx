@@ -42,6 +42,10 @@ const TabLoader = (): React.ReactElement => (
   <PageLoader title="Loading module..." subtitle="Preparing governance workspace" />
 );
 
+const AdminApprovalsRbacPanel = dynamic(
+  () => import("@/components/AdminApprovalsRbacPanel").then((m) => m.AdminApprovalsRbacPanel),
+  { loading: TabLoader },
+);
 const AdminAutomationMonitorPanel = dynamic(
   () => import("@/components/AdminAutomationMonitorPanel").then((m) => m.AdminAutomationMonitorPanel),
   { loading: TabLoader },
@@ -145,6 +149,7 @@ export type AdminTab =
   | "incidents_alerts"
   | "jobs_integrations"
   | "security_audit"
+  | "approvals_rbac"
   | "ecosystem_governance"
   | "support_dr"
   | "releases"
@@ -169,7 +174,7 @@ export function AdminPortalShell({
     useAdminSessionStore();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
-  const [authMode, setAuthMode] = useState<"login" | "bootstrap" | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -185,8 +190,8 @@ export function AdminPortalShell({
         setActiveTab(tabParam as AdminTab);
       }
       const modeParam = params.get("mode");
-      if (modeParam === "bootstrap" || modeParam === "login") {
-        setAuthMode(modeParam);
+      if (modeParam === "login") {
+        setAuthMode("login");
       }
     };
     syncFromUrl();
@@ -220,22 +225,26 @@ export function AdminPortalShell({
   }
 
   if (!user?.is_platform_admin) {
-    if (authMode) {
-      return (
-        <>
-          <EnvironmentBanner />
-          <AdminAuthGate
-            initialMode={authMode}
-            onBackToHome={() => setAuthMode(null)}
-          />
-        </>
-      );
-    }
+    const nextDestination =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
+    const authRequired =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("auth") === "required";
     return (
-      <AdminPublicLanding
-        banner={<EnvironmentBanner />}
-        onOpenAuth={(mode) => setAuthMode(mode)}
-      />
+      <>
+        <AdminPublicLanding
+          banner={<EnvironmentBanner />}
+          onOpenAuth={(mode) => setAuthMode(mode)}
+        />
+        <AdminAuthGate
+          open={Boolean(authMode || authRequired)}
+          initialMode={authMode ?? "login"}
+          nextUrl={nextDestination}
+          onBackToHome={() => setAuthMode(null)}
+        />
+      </>
     );
   }
 
@@ -259,6 +268,7 @@ export function AdminPortalShell({
     { id: "automations", label: "Automation Monitoring", group: "Operations", icon: <Bot className="h-4 w-4" /> },
     { id: "ops", label: "Monitoring, Tests & Users", group: "Operations", icon: <Gauge className="h-4 w-4" /> },
     { id: "security_audit", label: "Security & Audit", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: "approvals_rbac", label: "Approvals, RBAC & Billing Policy", shortLabel: "Approvals", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
     { id: "ecosystem_governance", label: "White-Label, APIs & Compliance", shortLabel: "Compliance", group: "Governance", icon: <ShieldCheck className="h-4 w-4" /> },
     { id: "releases", label: "Releases, Approvals & Deploy", group: "Governance", icon: <Rocket className="h-4 w-4" /> },
     { id: "support_dr", label: "Support, SLA, DR & Config", group: "Governance", icon: <LifeBuoy className="h-4 w-4" /> },
@@ -353,6 +363,7 @@ export function AdminPortalShell({
         {activeTab === "incidents_alerts" && <AdminIncidentsAlertsPanel />}
         {activeTab === "jobs_integrations" && <AdminJobsIntegrationsPanel />}
         {activeTab === "security_audit" && <AdminSecurityAuditPanel />}
+        {activeTab === "approvals_rbac" && <AdminApprovalsRbacPanel />}
         {activeTab === "ecosystem_governance" && <AdminEcosystemGovernancePanel />}
         {activeTab === "support_dr" && <AdminSupportDrConfigPanel />}
         {activeTab === "releases" && <AdminReleaseGovernancePanel />}

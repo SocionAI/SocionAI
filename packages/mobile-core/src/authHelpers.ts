@@ -47,11 +47,35 @@ export interface MobileCaptchaChallenge {
   expires_in_seconds: number;
 }
 
+export interface MobileAuthChallenge {
+  otp_required: true;
+  challenge_token: string;
+  challenge_purpose: "LOGIN" | "REGISTER";
+  required_channels: Array<"email" | "mobile">;
+  email_verified: boolean;
+  mobile_verified: boolean;
+  masked_email: string;
+  masked_phone?: string | null;
+  expires_in_seconds: number;
+  cooldown_seconds: number;
+  delivery_status: string;
+  account_status?: string;
+}
+
+export function isMobileAuthChallenge(value: unknown): value is MobileAuthChallenge {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { otp_required?: unknown }).otp_required === true &&
+    typeof (value as { challenge_token?: unknown }).challenge_token === "string"
+  );
+}
+
 export async function loginMobileUser(
   baseUrl: string,
   payload: MobileLoginPayload,
-): Promise<MobileAuthSession> {
-  return mobileApiRequest<MobileAuthSession>(baseUrl, "/api/v1/auth/login", {
+): Promise<MobileAuthSession | MobileAuthChallenge> {
+  return mobileApiRequest<MobileAuthSession | MobileAuthChallenge>(baseUrl, "/api/v1/auth/login", {
     method: "POST",
     body: payload,
   });
@@ -60,11 +84,47 @@ export async function loginMobileUser(
 export async function registerMobileUser(
   baseUrl: string,
   payload: MobileRegisterPayload,
-): Promise<MobileAuthSession> {
-  return mobileApiRequest<MobileAuthSession>(baseUrl, "/api/v1/auth/register", {
+): Promise<MobileAuthSession | MobileAuthChallenge> {
+  return mobileApiRequest<MobileAuthSession | MobileAuthChallenge>(baseUrl, "/api/v1/auth/register", {
     method: "POST",
     body: payload,
   });
+}
+
+export async function sendMobileChallengeOtp(
+  baseUrl: string,
+  challengeToken: string,
+  channel: "email" | "mobile",
+  phoneE164?: string,
+): Promise<MobileAuthChallenge> {
+  return mobileApiRequest<MobileAuthChallenge>(baseUrl, "/api/v1/auth/challenge/send-otp", {
+    method: "POST",
+    body: {
+      challenge_token: challengeToken,
+      channel,
+      ...(phoneE164 ? { phone_e164: phoneE164 } : {}),
+    },
+  });
+}
+
+export async function verifyMobileChallengeOtp(
+  baseUrl: string,
+  challengeToken: string,
+  channel: "email" | "mobile",
+  otpCode: string,
+): Promise<MobileAuthSession | MobileAuthChallenge> {
+  return mobileApiRequest<MobileAuthSession | MobileAuthChallenge>(
+    baseUrl,
+    "/api/v1/auth/challenge/verify-otp",
+    {
+      method: "POST",
+      body: {
+        challenge_token: challengeToken,
+        channel,
+        otp_code: otpCode,
+      },
+    },
+  );
 }
 
 export async function requestMobilePasswordReset(
@@ -95,9 +155,11 @@ export async function confirmMobilePasswordReset(
 
 export async function fetchMobileCaptchaChallenge(
   baseUrl: string,
+  previousToken?: string,
 ): Promise<MobileCaptchaChallenge> {
   return mobileApiRequest<MobileCaptchaChallenge>(baseUrl, "/api/v1/auth/captcha/challenge", {
     method: "POST",
+    ...(previousToken ? { body: { previous_token: previousToken } } : {}),
   });
 }
 

@@ -20,10 +20,28 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "users"
 
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    phone_e164: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    phone_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    account_status: Mapped[str] = mapped_column(
+        String(40), default="REGISTERED", index=True, nullable=False
+    )
+    requested_persona: Mapped[str] = mapped_column(String(24), default="CUSTOMER", nullable=False)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    privacy_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    consent_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     is_platform_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     platform_role: Mapped[str | None] = mapped_column(String(48), nullable=True)
     token_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
@@ -51,4 +69,15 @@ from app.modules.identity.security_models import (  # noqa: E402, F401
     PasswordPolicyConfig,
     UserExternalIdentity,
     UserSession,
+)
+from app.modules.identity.verification_models import (  # noqa: E402, F401
+    AccountApprovalRequest,
+    AccountLifecycleStatus,
+    ApprovalStatus,
+    MobileOtpChallenge,
+    MobileOtpPurpose,
+    RoleAssignmentAudit,
+    SmsDeliveryLog,
+    UserConsent,
+    VerificationPolicyConfig,
 )

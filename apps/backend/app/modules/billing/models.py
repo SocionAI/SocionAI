@@ -189,6 +189,33 @@ class CustomerSubscription(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDelete
 
     trial_start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     trial_end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_months: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    trial_eligible: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    trial_activation_status: Mapped[str] = mapped_column(
+        String(40), default="NOT_STARTED", nullable=False
+    )
+    promo_eligible: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    promo_code_applied: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    first_month_discount_percent: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), default=Decimal("0.00"), nullable=False
+    )
+    first_month_discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), default=Decimal("0.00"), nullable=False
+    )
+    recurring_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), default=Decimal("0.00"), nullable=False
+    )
+    next_billing_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    renewal_mode: Mapped[str] = mapped_column(String(24), default="MANUAL", nullable=False)
+    active_mandate_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("payment_mandates.id", ondelete="SET NULL"), nullable=True
+    )
+    payment_authorization_status: Mapped[str] = mapped_column(
+        String(40), default="NONE", nullable=False
+    )
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     current_period_start: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -429,6 +456,12 @@ class PaymentWebhookEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     is_processed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provider_event_created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    signature_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    http_status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
 # ── Coupons & Promotional Discounts ───────────────────────────────────────────
@@ -550,3 +583,21 @@ class UsageReservation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     metadata_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+
+
+from app.modules.billing.extended_models import (  # noqa: E402, F401
+    BillingCycleStatus,
+    BillingPolicyConfig,
+    InstallmentPlanStatus,
+    MandateMethodType,
+    MandateStatus,
+    PaymentInstallmentPlan,
+    PaymentMandate,
+    PaymentMandateEvent,
+    PaymentRetryAttempt,
+    PromotionRedemption,
+    RenewalMode,
+    SubscriptionBillingCycle,
+    TrialActivationStatus,
+    TrialEligibilityLedger,
+)

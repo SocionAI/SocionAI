@@ -19,6 +19,7 @@ from app.common.models import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 class EmailOtpPurpose(str, enum.Enum):
     EMAIL_VERIFICATION = "EMAIL_VERIFICATION"
+    LOGIN_VERIFICATION = "LOGIN_VERIFICATION"
     PASSWORD_RESET = "PASSWORD_RESET"
 
 

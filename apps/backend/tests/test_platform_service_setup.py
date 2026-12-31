@@ -123,6 +123,18 @@ async def test_platform_service_setup_rbac_and_customer_readiness_routes() -> No
                 "smtp_email",
                 "stripe_billing",
                 "google_calendar",
+                "twilio_sms",
+                "msg91_sms",
+                "gemini_ai",
+                "openai_ai",
+                "anthropic_ai",
+                "stability_ai",
+                "replicate_ai",
+                "apple_signin",
+                "s3_storage",
+                "twilio_voice",
+                "exotel_voice",
+                "plivo_voice",
             } <= keys
 
             test_resp = await client.post(

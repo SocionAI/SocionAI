@@ -96,6 +96,25 @@ class Settings(BaseSettings):
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
     OTP_MAX_ATTEMPTS: int = 5
 
+    # ── SMS Transport & Mobile OTP Verification ───────────────────────────────
+    SMS_PROVIDER: Literal["sandbox_capture", "twilio", "msg91"] = "sandbox_capture"
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    TWILIO_FROM_NUMBER: str = ""
+    MSG91_AUTH_KEY: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
+    MSG91_SENDER_ID: str = ""
+    MSG91_OTP_TEMPLATE_ID: str = ""
+
+    # ── Identity Fingerprinting, Trial & Introductory Promo Defaults ──────────
+    IDENTITY_FINGERPRINT_SECRET: SecretStr = Field(
+        default=SecretStr("dev_identity_fingerprint_secret_change_in_prod_32bytes"),
+        repr=False,
+        exclude=True,
+    )
+    DEFAULT_TRIAL_DAYS: int = 15
+    DEFAULT_INTRO_DISCOUNT_PERCENT: int = 80
+    DEFAULT_INTRO_PROMO_CODE: str = "FIRST_MONTH_80"
+
     # Payment configuration alone does not enable unfinished live adapters.
     DEFAULT_PAYMENT_PROVIDER: Literal["mock", "stripe", "razorpay"] = "mock"
     STRIPE_SECRET_KEY: SecretStr = Field(default=SecretStr(""), repr=False, exclude=True)
@@ -394,6 +413,14 @@ class Settings(BaseSettings):
             ):
                 raise ValueError(
                     "Production email configuration must not use local capture or localhost SMTP"
+                )
+            if self.SMS_PROVIDER == "sandbox_capture":
+                raise ValueError(
+                    "Production SMS configuration must not use sandbox_capture adapter"
+                )
+            if self.DEFAULT_PAYMENT_PROVIDER == "mock":
+                raise ValueError(
+                    "Production payment configuration must not use mock payment provider"
                 )
         elif self.ENVIRONMENT in ("qa", "staging"):
             if self.DEBUG:

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, PortalFooter, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, resolveApiBaseUrl, useRealtimeStream, type AppShellEntitySearchResult } from "@socion/ui";
+import { AccountAccessStatusBanner, AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, PortalFooter, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, resolveApiBaseUrl, useRealtimeStream, type AppShellEntitySearchResult } from "@socion/ui";
 import {
   BarChart3,
   Bot,
@@ -359,53 +359,54 @@ export function CustomerPortalShell({
         onRetry={() => void hydrateFromStorage()}
       />
     ) : null;
-    if (authMode || location.needsSignIn) {
-      if (restoreError) {
-        return (
-          <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
-            <SiteHeader />
-            <main className="flex w-full flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-10">
-              <div className="w-full max-w-xl">
-                <h1 className="sr-only">Session temporarily unavailable</h1>
-                {restoreError}
-              </div>
-            </main>
-            <SiteFooter
-              groups={customerFooterGroups()}
-              brandTitle="SocionAI"
-              description="SocionAI — Enterprise Business Growth & Marketing Automation Platform"
-            />
-          </div>
-        );
-      }
+    if ((authMode || location.needsSignIn) && restoreError) {
       return (
-        <>
-          <EnvironmentBanner />
-          <CustomerAuthGate
-            initialMode={authMode ?? "login"}
-            onBackToHome={returnHome}
+        <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+          <SiteHeader />
+          <main className="flex w-full flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-10">
+            <div className="w-full max-w-xl">
+              <h1 className="sr-only">Session temporarily unavailable</h1>
+              {restoreError}
+            </div>
+          </main>
+          <SiteFooter
+            groups={customerFooterGroups()}
+            brandTitle="SocionAI"
+            description="SocionAI — Enterprise Business Growth & Marketing Automation Platform"
           />
-        </>
+        </div>
       );
     }
+    const nextDestination =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
     return (
-      <PublicMarketingLanding
-        banner={<><EnvironmentBanner />{restoreError}</>}
-        onOpenAuth={(options) => {
-          const tab = readCustomerTab(options?.postLoginTab ?? null) ?? (options?.planCode ? "billing" : null);
-          if (tab) {
-            const params = new URLSearchParams({ tab });
-            if (options?.planCode) {
-              params.set("plan", options.planCode);
-              params.set("cycle", options.billingCycle ?? "MONTHLY");
+      <>
+        <PublicMarketingLanding
+          banner={<><EnvironmentBanner />{restoreError}</>}
+          onOpenAuth={(options) => {
+            const tab = readCustomerTab(options?.postLoginTab ?? null) ?? (options?.planCode ? "billing" : null);
+            if (tab) {
+              const params = new URLSearchParams({ tab });
+              if (options?.planCode) {
+                params.set("plan", options.planCode);
+                params.set("cycle", options.billingCycle ?? "MONTHLY");
+              }
+              const destination = readCustomerDestination(`/?${params}`);
+              if (destination) window.history.replaceState(null, "", destination.href);
+              syncLocation();
             }
-            const destination = readCustomerDestination(`/?${params}`);
-            if (destination) window.history.replaceState(null, "", destination.href);
-            syncLocation();
-          }
-          setAuthMode(options?.mode ?? "login");
-        }}
-      />
+            setAuthMode(options?.mode ?? "login");
+          }}
+        />
+        <CustomerAuthGate
+          open={Boolean(authMode || location.needsSignIn)}
+          initialMode={authMode ?? "login"}
+          nextUrl={nextDestination}
+          onBackToHome={returnHome}
+        />
+      </>
     );
   }
 

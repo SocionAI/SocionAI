@@ -24,6 +24,7 @@ from app.modules.identity.models import User
 from app.modules.identity.schemas import (
     AppleSignInDTO,
     AuthSessionResponseDTO,
+    CaptchaChallengeRequestDTO,
     CaptchaChallengeResponseDTO,
     CaptchaVerifyDTO,
     CaptchaVerifyResponseDTO,
@@ -204,24 +205,28 @@ async def revoke_all_sessions_endpoint(
 @router.post(
     "/captcha/challenge",
     response_model=StandardResponseEnvelope[CaptchaChallengeResponseDTO],
-    summary="Issue Signed CAPTCHA Challenge",
+    summary="Issue Opaque Server-Side CAPTCHA Challenge",
 )
-async def captcha_challenge_endpoint() -> StandardResponseEnvelope[CaptchaChallengeResponseDTO]:
-    return StandardResponseEnvelope(data=iam_sec.create_captcha_challenge())
+async def captcha_challenge_endpoint(
+    dto: CaptchaChallengeRequestDTO | None = None,
+) -> StandardResponseEnvelope[CaptchaChallengeResponseDTO]:
+    previous_token = dto.previous_token if dto else None
+    challenge = await iam_sec.create_captcha_challenge_async(previous_token=previous_token)
+    return StandardResponseEnvelope(data=challenge)
 
 
 @router.post(
     "/captcha/verify",
     response_model=StandardResponseEnvelope[CaptchaVerifyResponseDTO],
-    summary="Verify Signed CAPTCHA Challenge",
+    summary="Verify Opaque CAPTCHA Challenge (Case-Sensitive, Single-Use)",
 )
 async def captcha_verify_endpoint(
     dto: CaptchaVerifyDTO,
 ) -> StandardResponseEnvelope[CaptchaVerifyResponseDTO]:
-    valid, verified_token = iam_sec.verify_captcha_challenge(dto.token, dto.answer)
+    valid, verified_token = await iam_sec.verify_captcha_challenge_async(dto.token, dto.answer)
     if not valid:
         raise BasePlatformException(
-            message="CAPTCHA verification failed.",
+            message="CAPTCHA verification failed. Check exact letter case and try again.",
             code="CAPTCHA_INVALID",
             status_code=400,
         )
@@ -232,11 +237,19 @@ async def captcha_verify_endpoint(
 
 @router.get(
     "/captcha/audio/{token}",
-    summary="Get Spoken Formant WAV Audio for CAPTCHA Token",
+    summary="Get Spoken WAV Audio for Active Opaque CAPTCHA Token",
 )
 async def captcha_audio_endpoint(token: str) -> Response:
-    wav_bytes = iam_sec.get_captcha_audio_wav(token)
-    return Response(content=wav_bytes, media_type="audio/wav")
+    wav_bytes = await iam_sec.get_captcha_audio_wav_async(token)
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post(

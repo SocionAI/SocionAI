@@ -1123,8 +1123,64 @@ function AdminServiceConnectionsPanel({
   const theme = useMobileTheme();
   const [services, setServices] = useState<MobileServiceConnection[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [editingSvc, setEditingSvc] = useState<MobileServiceConnection | null>(null);
+  const [modeDraft, setModeDraft] = useState<"SANDBOX" | "LIVE">("SANDBOX");
+  const [enabledDraft, setEnabledDraft] = useState(true);
+  const [cfgDraft, setCfgDraft] = useState<Record<string, string>>({});
+  const [primarySecret, setPrimarySecret] = useState("");
+  const [secondarySecret, setSecondarySecret] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+
+  const openEditor = (svc: MobileServiceConnection) => {
+    setEditingSvc(svc);
+    setModeDraft(svc.mode === "LIVE" ? "LIVE" : "SANDBOX");
+    setEnabledDraft(Boolean(svc.is_enabled));
+    const initial: Record<string, string> = {};
+    const srcCfg = (svc as unknown as { config_json?: Record<string, unknown> }).config_json ?? {};
+    const fields = (svc as unknown as { fields?: Array<{ key: string }> }).fields ?? [];
+    for (const f of fields) {
+      initial[f.key] = srcCfg[f.key] != null ? String(srcCfg[f.key]) : "";
+    }
+    setCfgDraft(initial);
+    setPrimarySecret("");
+    setSecondarySecret("");
+    setErr(null);
+    setFeedback(null);
+  };
+
+  const handleSave = async () => {
+    if (!editingSvc) return;
+    setBusyKey(editingSvc.service_key);
+    setErr(null);
+    setFeedback(null);
+    try {
+      await mobileApiRequest(
+        apiBaseUrl,
+        `/api/v1/integrations/admin/service-connections/${encodeURIComponent(editingSvc.service_key)}`,
+        {
+          method: "PUT",
+          accessToken,
+          body: {
+            mode: modeDraft,
+            is_enabled: enabledDraft,
+            config_json: cfgDraft,
+            primary_secret: primarySecret.trim() || null,
+            secondary_secret: secondarySecret.trim() || null,
+          },
+        },
+      );
+      setFeedback(`Saved AES-256-GCM config for ${editingSvc.display_name}.`);
+      setEditingSvc(null);
+      setPrimarySecret("");
+      setSecondarySecret("");
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : `Failed to save ${editingSvc.service_key}.`);
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setErr(null);
@@ -1169,15 +1225,100 @@ function AdminServiceConnectionsPanel({
         <Text style={[styles.heading, { color: theme.textPrimary }]}>
           Service Connections ({services.length})
         </Text>
-        <TouchableOpacity onPress={() => void load()}>
-          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Refresh service connections"
+          onPress={() => void load()}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: theme.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={[styles.link, { color: theme.primary, fontSize: 15 }]}>↻</Text>
         </TouchableOpacity>
       </View>
       <Text style={[styles.meta, { color: theme.textSecondary }]}>
-        Stripe, Razorpay, OAuth, SMTP, Security, CI/CD, and Expo EAS readiness. Enter raw secret keys in Admin Web (AES-256-GCM vault).
+        Manage OAuth, SMTP, Twilio/MSG91 SMS OTP, AI API keys, Apple SSO, S3 Storage, Telephony, Stripe/Razorpay, Security, CI/CD, and Expo EAS in the AES-256-GCM vault (write-only secrets).
       </Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {feedback ? <Text style={[styles.stat, { color: theme.primary }]}>{feedback}</Text> : null}
+      {editingSvc ? (
+        <View style={[styles.listItem, { borderTopColor: theme.border, gap: 8 }]}>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+              Configure {editingSvc.display_name}
+            </Text>
+            <TouchableOpacity onPress={() => setEditingSvc(null)}>
+              <Text style={[styles.link, { color: theme.textMuted }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <TouchableOpacity onPress={() => setModeDraft(modeDraft === "LIVE" ? "SANDBOX" : "LIVE")}>
+              <Text style={[styles.link, { color: theme.primary }]}>
+                Mode: {modeDraft} (tap to toggle)
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setEnabledDraft((v) => !v)}>
+              <Text style={[styles.link, { color: theme.primary }]}>
+                {enabledDraft ? "Enabled" : "Disabled"} (tap to toggle)
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {((editingSvc as unknown as { fields?: Array<{ key: string; label: string; placeholder?: string }> }).fields ?? []).map((f) => (
+            <TextInput
+              key={f.key}
+              value={cfgDraft[f.key] ?? ""}
+              onChangeText={(val) => setCfgDraft((prev) => ({ ...prev, [f.key]: val }))}
+              placeholder={f.placeholder || f.label}
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+              style={[styles.input, { color: theme.textPrimary, borderColor: theme.border }]}
+            />
+          ))}
+          {(editingSvc as unknown as { primary_secret_label?: string | null }).primary_secret_label ? (
+            <TextInput
+              value={primarySecret}
+              onChangeText={setPrimarySecret}
+              placeholder={`${(editingSvc as unknown as { primary_secret_label?: string }).primary_secret_label} (write-only)`}
+              placeholderTextColor={theme.textMuted}
+              secureTextEntry
+              autoCapitalize="none"
+              style={[styles.input, { color: theme.textPrimary, borderColor: theme.border }]}
+            />
+          ) : null}
+          {(editingSvc as unknown as { secondary_secret_label?: string | null }).secondary_secret_label ? (
+            <TextInput
+              value={secondarySecret}
+              onChangeText={setSecondarySecret}
+              placeholder={`${(editingSvc as unknown as { secondary_secret_label?: string }).secondary_secret_label} (write-only)`}
+              placeholderTextColor={theme.textMuted}
+              secureTextEntry
+              autoCapitalize="none"
+              style={[styles.input, { color: theme.textPrimary, borderColor: theme.border }]}
+            />
+          ) : null}
+          <TouchableOpacity
+            disabled={busyKey === editingSvc.service_key}
+            onPress={() => void handleSave()}
+            style={{
+              backgroundColor: theme.primary,
+              borderRadius: 10,
+              paddingVertical: 11,
+              alignItems: "center",
+              opacity: busyKey === editingSvc.service_key ? 0.6 : 1,
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>
+              {busyKey === editingSvc.service_key ? "Saving..." : "Save to Encrypted Vault"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {services.map((svc) => (
         <View
           key={svc.service_key}
@@ -1187,14 +1328,19 @@ function AdminServiceConnectionsPanel({
             <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
               {svc.display_name}
             </Text>
-            <TouchableOpacity
-              disabled={busyKey === svc.service_key}
-              onPress={() => void handleTest(svc.service_key)}
-            >
-              <Text style={[styles.link, { color: theme.primary }]}>
-                {busyKey === svc.service_key ? "Testing..." : "Test"}
-              </Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <TouchableOpacity onPress={() => openEditor(svc)}>
+                <Text style={[styles.link, { color: theme.primary }]}>Configure</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                disabled={busyKey === svc.service_key}
+                onPress={() => void handleTest(svc.service_key)}
+              >
+                <Text style={[styles.link, { color: theme.primary }]}>
+                  {busyKey === svc.service_key ? "Testing..." : "Test"}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
             {svc.category} · {svc.mode} · {svc.is_enabled ? "Enabled" : "Disabled"}

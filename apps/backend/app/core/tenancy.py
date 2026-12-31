@@ -247,6 +247,17 @@ async def resolve_tenant_context_for_user(
         OrganizationMembership.status == "ACTIVE",
     )
     direct_res = await db.execute(direct_stmt)
+    # Enforce strict lifecycle gating: pending/suspended/rejected/deactivated users
+    # never obtain active tenant permissions even if a stale membership row exists.
+    acct_status = str(getattr(user, "account_status", None) or "ACTIVE").upper()
+    if acct_status in {"APPROVAL_PENDING", "REJECTED", "SUSPENDED", "DEACTIVATED"}:
+        raise BasePlatformException(
+            message=f"Account access is restricted ({acct_status}). Only authorized read-only onboarding actions are permitted.",
+            code="ACCOUNT_ACCESS_RESTRICTED",
+            status_code=status.HTTP_403_FORBIDDEN,
+            details={"account_status": acct_status},
+        )
+
     membership = direct_res.scalar_one_or_none()
 
     if membership:
@@ -301,6 +312,34 @@ async def resolve_tenant_context_for_user(
         code="CROSS_TENANT_ACCESS_DENIED",
         status_code=status.HTTP_403_FORBIDDEN,
     )
+
+
+def require_verified_account(*, require_email: bool = True, require_mobile: bool = False):
+    """Dependency enforcing verified email/mobile and non-restricted account lifecycle."""
+
+    async def _guard(user: User = Depends(get_current_user)) -> User:
+        acct_status = str(getattr(user, "account_status", None) or "ACTIVE").upper()
+        if acct_status in {"APPROVAL_PENDING", "REJECTED", "SUSPENDED", "DEACTIVATED"}:
+            raise BasePlatformException(
+                message=f"Account is not eligible for this action ({acct_status}).",
+                code="ACCOUNT_ACCESS_RESTRICTED",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        if require_email and not (user.is_verified or getattr(user, "email_verified_at", None)):
+            raise BasePlatformException(
+                message="Email verification is required before completing this action.",
+                code="EMAIL_VERIFICATION_REQUIRED",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        if require_mobile and not getattr(user, "phone_verified_at", None):
+            raise BasePlatformException(
+                message="Mobile number verification is required before completing this action.",
+                code="MOBILE_VERIFICATION_REQUIRED",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        return user
+
+    return _guard
 
 
 def require_permission(permission: str):

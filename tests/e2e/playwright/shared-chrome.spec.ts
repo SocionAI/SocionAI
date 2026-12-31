@@ -1132,11 +1132,14 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
 
     await expect(page.getByTestId("admin-public-landing")).toBeVisible();
     await expect(page.getByTestId("admin-landing-signin-btn")).toBeVisible();
-    await expect(page.getByTestId("admin-landing-bootstrap-btn")).toBeVisible();
+    await expect(page.getByTestId("admin-landing-bootstrap-btn")).toHaveCount(0);
+    await expect(page.getByTestId("admin-public-header-bootstrap-btn")).toHaveCount(0);
     await expect(page.locator("footer").first()).toBeVisible();
     await page.getByTestId("admin-landing-signin-btn").click();
-    await expect(page.getByTestId("admin-login-submit")).toBeVisible();
-    await page.getByRole("button", { name: /Back to Admin Landing/i }).click();
+    await expect(page.getByTestId("admin-auth-modal")).toBeVisible();
+    await expect(page.getByTestId("admin-modal-password")).toBeVisible();
+    await expect(page.getByTestId("admin-tab-bootstrap")).toHaveCount(0);
+    await page.getByTestId("admin-auth-modal-close").click();
     await expect(page.getByTestId("admin-public-landing")).toBeVisible();
     expect(adminErrors).toEqual([]);
 

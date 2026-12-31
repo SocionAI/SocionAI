@@ -57,7 +57,20 @@ _PHONETIC_PROFILES: dict[str, tuple[int, int, int, int]] = {
     "9": (140, 730, 1250, 2600),
 }
 
-_INK_COLORS = ("#100D08", "#94122C", "#E32200", "#330033", "#1E3A8A", "#0F5132")
+_INK_COLORS = ("#0F172A", "#0F766E", "#9A3412", "#1E3A8A", "#6B21A8", "#991B1B")
+
+_DIGIT_WORDS: dict[str, str] = {
+    "0": "zero",
+    "1": "one",
+    "2": "two",
+    "3": "three",
+    "4": "four",
+    "5": "five",
+    "6": "six",
+    "7": "seven",
+    "8": "eight",
+    "9": "nine",
+}
 
 
 def generate_captcha_text(length: int = 6) -> str:
@@ -99,24 +112,50 @@ def render_captcha_svg(text: str) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="Security CAPTCHA image">'
-        f'<rect width="100%" height="100%" rx="8" fill="#FBEEDB" />'
+        f'<rect width="100%" height="100%" rx="8" fill="#F0FDFA" />'
         f"{''.join(lines)}{''.join(dots)}{''.join(chars)}</svg>"
     )
 
 
+def spoken_captcha_phrase(text: str) -> str:
+    """
+    Formats exact spoken reading for a CAPTCHA string preserving character order and case.
+
+    Examples:
+      - "Ad4gP" -> "Capital A, d, four, g, capital P."
+      - "aB7xK" -> "a, capital B, seven, x, capital K."
+      - "M9pQr" -> "Capital M, nine, p, capital Q, r."
+      - "zT4N2" -> "z, capital T, four, capital N, two."
+    """
+    parts: list[str] = []
+    for ch in text.strip():
+        if ch in _DIGIT_WORDS:
+            parts.append(_DIGIT_WORDS[ch])
+        elif ch.isupper():
+            parts.append(f"capital {ch}")
+        elif ch.islower():
+            parts.append(ch)
+        else:
+            parts.append(ch)
+    if not parts:
+        return ""
+    if parts[0].startswith("capital "):
+        parts[0] = "Capital " + parts[0][len("capital ") :]
+    return ", ".join(parts) + "."
+
+
 def _spoken_captcha_phrase(text: str) -> str:
-    parts = [f"digit {ch}" if ch.isdigit() else ch.upper() for ch in text.strip()]
-    return "Security code. " + ". ".join(parts) + "."
+    return spoken_captcha_phrase(text)
 
 
 def generate_captcha_wav(text: str) -> bytes:
     """Synthesizes spoken English WAV audio (espeak-ng / Windows SAPI) with PCM fallback."""
-    phrase = _spoken_captcha_phrase(text)
+    phrase = spoken_captcha_phrase(text)
     espeak = shutil.which("espeak-ng") or shutil.which("espeak")
     if espeak:
         try:
             proc = subprocess.run(
-                [espeak, "--stdout", "-s", "110", "-p", "45", phrase],
+                [espeak, "--stdout", "-s", "105", "-p", "45", "-g", "12", phrase],
                 capture_output=True,
                 timeout=5,
                 check=True,
@@ -198,13 +237,48 @@ def generate_captcha_wav(text: str) -> bytes:
     return bytes(header) + bytes(pcm)
 
 
+def sign_opaque_captcha_handle(
+    secret_key: str,
+    challenge_id: str,
+    ttl_seconds: int = 300,
+    purpose: str = "challenge",
+) -> str:
+    """Signs an opaque handle containing NO plaintext CAPTCHA answer."""
+    exp = int(time.time()) + ttl_seconds
+    payload = f"{purpose}:{challenge_id}:{exp}".encode("utf-8")
+    sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    raw = f"{purpose}:{challenge_id}:{exp}:{sig}".encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def decode_opaque_captcha_handle(
+    secret_key: str,
+    token: str,
+    expected_purpose: str = "challenge",
+) -> tuple[bool, str]:
+    """Verifies an opaque handle signature & expiry and returns (valid, challenge_id)."""
+    try:
+        decoded = base64.urlsafe_b64decode(token.encode("ascii")).decode("utf-8")
+        purpose, challenge_id, exp_str, sig = decoded.split(":", 3)
+        exp = int(exp_str)
+    except Exception:
+        return False, ""
+    if purpose != expected_purpose or exp < int(time.time()) or not challenge_id:
+        return False, ""
+    payload = f"{purpose}:{challenge_id}:{exp}".encode("utf-8")
+    expected_sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_sig, sig):
+        return False, ""
+    return True, challenge_id
+
+
 def sign_captcha_token(secret_key: str, text: str, ttl_seconds: int = 300) -> tuple[str, str]:
     challenge_id = str(uuid.uuid4())
     exp = int(time.time()) + ttl_seconds
-    normalized = text.strip().upper()
-    payload = f"{challenge_id}:{exp}:{normalized}".encode("utf-8")
+    exact_text = text.strip()
+    payload = f"{challenge_id}:{exp}:{exact_text}".encode("utf-8")
     sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
-    raw = f"{challenge_id}:{exp}:{normalized}:{sig}".encode("utf-8")
+    raw = f"{challenge_id}:{exp}:{exact_text}:{sig}".encode("utf-8")
     return challenge_id, base64.urlsafe_b64encode(raw).decode("ascii")
 
 
@@ -223,6 +297,6 @@ def decode_and_verify_captcha_token(
     expected_sig = hmac.new(secret_key.encode("utf-8"), payload, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected_sig, sig):
         return False, ""
-    if answer is not None and not hmac.compare_digest(expected_text, answer.strip().upper()):
+    if answer is not None and not hmac.compare_digest(expected_text, answer.strip()):
         return False, expected_text
     return True, expected_text

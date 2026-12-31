@@ -69,8 +69,25 @@ async def register_user(
     db: AsyncSession,
     dto: UserRegisterDTO,
     is_platform_admin: bool = False,
+    *,
+    client_ip: str | None = None,
+    user_agent: str | None = None,
 ) -> tuple[User, list[UserOrganizationSummaryDTO]]:
-    """Registers a new user account and optionally provisions an initial organization."""
+    """Registers a new user account, records consents, and applies persona approval policy."""
+    from datetime import datetime, timezone
+
+    from app.common.sms import normalize_e164
+    from app.modules.identity.verification_models import (
+        AccountApprovalRequest,
+        AccountLifecycleStatus,
+        ApprovalStatus,
+        UserConsent,
+    )
+
+    requested_persona = (dto.requested_persona or "CUSTOMER").strip().upper()
+    if not is_platform_admin and requested_persona not in {"CUSTOMER", "PARTNER"}:
+        raise PermissionDeniedException("identity:self_assign_privileged_role")
+
     normalized_email = dto.email.strip().lower()
     existing_stmt = select(User).where(
         func.lower(User.email) == normalized_email,
@@ -79,30 +96,94 @@ async def register_user(
     if (await db.execute(existing_stmt)).scalar_one_or_none():
         raise ConflictException(f"An account with email '{normalized_email}' already exists.")
 
+    normalized_phone: str | None = None
+    if dto.phone_e164 and dto.phone_e164.strip():
+        normalized_phone = normalize_e164(dto.phone_e164)
+        phone_exists = (
+            await db.execute(
+                select(User).where(
+                    User.phone_e164 == normalized_phone,
+                    User.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if phone_exists is not None:
+            raise ConflictException("An account with this mobile number already exists.")
+
+    now = datetime.now(timezone.utc)
+    initial_status = (
+        AccountLifecycleStatus.ACTIVE.value
+        if is_platform_admin
+        else AccountLifecycleStatus.EMAIL_VERIFICATION_PENDING.value
+    )
     user = User(
         id=uuid.uuid4(),
         email=normalized_email,
+        phone_e164=normalized_phone,
         password_hash=await to_thread(hash_password, dto.password),
         full_name=dto.full_name.strip(),
         is_active=True,
         is_verified=False,
+        account_status=initial_status,
+        requested_persona="ADMIN" if is_platform_admin else requested_persona,
+        terms_accepted_at=now if dto.terms_accepted else None,
+        privacy_accepted_at=now if dto.privacy_accepted else None,
+        consent_version=dto.consent_version,
         is_platform_admin=is_platform_admin,
         platform_role=PlatformAdminRole.SUPER_ADMIN.value if is_platform_admin else None,
     )
     db.add(user)
-    # Keep the account, initial organization, membership and audit in one transaction.
     await db.flush()
     from app.modules.identity.iam_security_service import record_password_history
 
     await record_password_history(db, user.id, user.password_hash)
 
+    # Record auditable Terms & Privacy consents when supplied.
+    for consent_type, accepted in (
+        ("TERMS", bool(dto.terms_accepted)),
+        ("PRIVACY", bool(dto.privacy_accepted)),
+    ):
+        if accepted:
+            db.add(
+                UserConsent(
+                    id=uuid.uuid4(),
+                    user_id=user.id,
+                    organization_id=None,
+                    consent_type=consent_type,
+                    document_version=dto.consent_version,
+                    accepted=True,
+                    accepted_at=now,
+                    ip_address=client_ip,
+                    user_agent=(user_agent or "")[:512] or None,
+                    source_app=dto.source_app,
+                )
+            )
+
+    created_org_id: uuid.UUID | None = None
     if dto.organization_name:
+        target_org_type = "AGENCY" if requested_persona == "PARTNER" else dto.org_type
         org_dto = OrganizationCreateDTO(
             name=dto.organization_name.strip(),
-            org_type=dto.org_type,
+            org_type=target_org_type,
             primary_email=normalized_email,
         )
-        await tenancy_services.create_organization(db, org_dto, user, commit=False)
+        org = await tenancy_services.create_organization(db, org_dto, user, commit=False)
+        created_org_id = getattr(org, "id", None)
+
+    # Partner accounts require admin approval before role activation (no active privileges yet).
+    if not is_platform_admin and requested_persona == "PARTNER":
+        db.add(
+            AccountApprovalRequest(
+                id=uuid.uuid4(),
+                user_id=user.id,
+                organization_id=created_org_id,
+                requested_persona="PARTNER",
+                requested_role="OWNER",
+                status=ApprovalStatus.PENDING.value,
+                submitted_at=now,
+                metadata_json={"source_app": dto.source_app or "partner_portal"},
+            )
+        )
 
     orgs = await list_user_organization_summaries(db, user.id)
     await db.commit()
@@ -154,11 +235,34 @@ async def authenticate_user(
     """Authenticate credentials, enforce account lockouts, and upgrade legacy hashes."""
     from datetime import datetime, timedelta, timezone
 
-    normalized_email = dto.email.strip().lower()
-    stmt = select(User).where(
-        func.lower(User.email) == normalized_email,
-        User.is_deleted.is_(False),
-    )
+    raw_identifier = (dto.identifier or (str(dto.email) if dto.email else "")).strip()
+    if not raw_identifier:
+        raise BasePlatformException(
+            message="Email or mobile number is required.",
+            code="UNAUTHORIZED",
+            status_code=401,
+        )
+    if "@" in raw_identifier:
+        stmt = select(User).where(
+            func.lower(User.email) == raw_identifier.lower(),
+            User.is_deleted.is_(False),
+        )
+    else:
+        from app.common.sms import normalize_e164
+
+        try:
+            normalized_phone = normalize_e164(raw_identifier)
+        except Exception as err:
+            raise BasePlatformException(
+                message="Invalid email or mobile number.",
+                code="UNAUTHORIZED",
+                status_code=401,
+            ) from err
+        stmt = select(User).where(
+            User.phone_e164 == normalized_phone,
+            User.phone_verified_at.is_not(None),
+            User.is_deleted.is_(False),
+        )
     user = (await db.execute(stmt)).scalar_one_or_none()
     now = datetime.now(timezone.utc)
     if user and getattr(user, "locked_until", None) is not None:
@@ -379,3 +483,16 @@ async def update_platform_user_role(
     )
     await db.flush()
     return user
+
+
+async def get_user_by_id(db: AsyncSession, user_id: uuid.UUID) -> User | None:
+    """Returns an active, non-deleted user by UUID or None if absent."""
+    return (
+        await db.execute(
+            select(User).where(
+                User.id == user_id,
+                User.is_deleted.is_(False),
+                User.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()

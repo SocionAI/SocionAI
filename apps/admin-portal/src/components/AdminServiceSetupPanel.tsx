@@ -6,6 +6,7 @@ import type {
 } from "@socion/ts-types";
 import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 import React, { useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 
@@ -14,6 +15,11 @@ const CATEGORIES: Array<{ id: string; label: string }> = [
   { id: "OAUTH_APP", label: "Social, Ads & Analytics OAuth" },
   { id: "CALENDAR", label: "Calendar" },
   { id: "EMAIL", label: "Email / SMTP" },
+  { id: "SMS", label: "SMS & Mobile OTP" },
+  { id: "AI", label: "AI Providers" },
+  { id: "SSO", label: "SSO / Auth" },
+  { id: "STORAGE", label: "Object Storage" },
+  { id: "TELEPHONY", label: "Cloud Telephony" },
   { id: "BILLING", label: "Billing & Payments" },
   { id: "WEBHOOK", label: "Webhooks" },
   { id: "SECURITY", label: "Security & Antivirus" },
@@ -155,15 +161,31 @@ export function AdminServiceSetupPanel({
         eyebrow="PLATFORM SETUP & CREDENTIAL VAULT"
         title="Platform Service Connections (OAuth Apps, SMTP, Billing, Calendar & Webhooks)"
         actions={
-          onNavigateAiGovernance ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onNavigateAiGovernance}
-              className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#134E4A]"
+              data-testid="admin-setup-refresh-btn"
+              onClick={() => void servicesQuery.refetch()}
+              disabled={servicesQuery.isFetching}
+              aria-label="Refresh service connections"
+              title="Refresh service connections"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#CBD5E1] bg-white text-[var(--brand-ink)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] disabled:opacity-50 dark:border-[#334155] dark:bg-[#1E293B] dark:text-white"
             >
-              Configure AI Providers
+              <RefreshCw
+                className={`h-4 w-4 ${servicesQuery.isFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
             </button>
-          ) : undefined
+            {onNavigateAiGovernance ? (
+              <button
+                type="button"
+                onClick={onNavigateAiGovernance}
+                className="rounded-[6px] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#134E4A]"
+              >
+                AI Model Policies
+              </button>
+            ) : null}
+          </div>
         }
       
         hint={{
@@ -174,9 +196,11 @@ export function AdminServiceSetupPanel({
         }}
       >
         <p className="mb-3 text-xs opacity-75">
-          Configure platform-wide OAuth Client IDs/Secrets, SMTP gateway settings, Stripe/Razorpay keys,
-          and Meta/Google tier flags. Secrets are encrypted with AES-256-GCM (unique IV + AAD) and
-          never returned in plaintext. Environment variables take precedence when present.
+          Configure platform-wide OAuth Client IDs/Secrets, SMTP gateway settings, Twilio/MSG91 SMS OTP,
+          AI provider API keys, Sign in with Apple SSO, S3/R2 object storage, cloud telephony,
+          Stripe/Razorpay keys, webhooks, security scanners, CI/CD, and Expo EAS directly in the
+          AES-256-GCM vault (unique IV + AAD). Secrets are write-only and never returned in plaintext;
+          environment variables take precedence when explicitly set.
         </p>
 
         <div className="flex flex-wrap gap-1.5">

@@ -206,6 +206,48 @@ async def _issue_otp_challenge(
     return challenge, send_result.status
 
 
+async def send_login_email_otp(
+    db: AsyncSession,
+    *,
+    user: User,
+    organization_id: uuid.UUID | None = None,
+    enforce_cooldown: bool = True,
+) -> dict[str, object]:
+    """Dispatches a mandatory single-use 6-digit login OTP challenge."""
+    settings = get_settings()
+    await _enforce_rate_limit(f"otp_send:{user.id}:login", limit=10, window_seconds=900)
+    challenge, delivery_status = await _issue_otp_challenge(
+        db,
+        user=user,
+        purpose=EmailOtpPurpose.LOGIN_VERIFICATION,
+        organization_id=organization_id,
+        enforce_cooldown=enforce_cooldown,
+    )
+    return {
+        "challenge_id": challenge.id,
+        "expires_in_seconds": settings.OTP_EXPIRY_MINUTES * 60,
+        "cooldown_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
+        "delivery_status": delivery_status,
+        "masked_email": mask_email(user.email),
+    }
+
+
+async def confirm_login_email_otp(
+    db: AsyncSession,
+    *,
+    user: User,
+    otp_code: str,
+) -> None:
+    """Validates and consumes a single-use 6-digit login OTP challenge."""
+    await _validate_and_consume_otp(
+        db,
+        user=user,
+        purpose=EmailOtpPurpose.LOGIN_VERIFICATION,
+        otp_code=otp_code,
+    )
+    await db.commit()
+
+
 async def send_email_verification_otp(
     db: AsyncSession,
     *,
@@ -340,6 +382,10 @@ async def confirm_email_verification_otp(
         otp_code=otp_code,
     )
     user.is_verified = True
+    user.email_verified_at = datetime.now(timezone.utc)
+    from app.modules.identity.mobile_otp_service import advance_user_lifecycle_after_verification
+
+    await advance_user_lifecycle_after_verification(db, user)
     await db.flush()
 
     if send_welcome:
@@ -431,6 +477,10 @@ async def confirm_password_reset_otp(
     )
     user.password_hash = await to_thread(hash_password, new_password)
     user.is_verified = True
+    user.email_verified_at = datetime.now(timezone.utc)
+    from app.modules.identity.mobile_otp_service import advance_user_lifecycle_after_verification
+
+    await advance_user_lifecycle_after_verification(db, user)
     await db.flush()
 
     subject, text_body, html_body = render_notification_email(

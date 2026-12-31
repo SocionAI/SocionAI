@@ -341,7 +341,7 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
         "service_key": "razorpay_billing",
         "display_name": "Razorpay Billing Gateway",
         "category": "BILLING",
-        "description": "Optional regional payment gateway for subscription invoices and payment links.",
+        "description": "Optional regional payment gateway for subscription invoices, UPI AutoPay, e-Mandates, and EMI.",
         "env_id_key": "RAZORPAY_KEY_ID",
         "env_secret_key": "RAZORPAY_KEY_SECRET",
         "primary_secret_label": "Razorpay Key Secret",
@@ -351,7 +351,57 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
             {
                 "key": "key_id",
                 "label": "Razorpay Key ID",
-                "placeholder": "rzp_test_...",
+                "placeholder": "rzp_test_... / rzp_live_...",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "twilio_sms",
+        "display_name": "Twilio SMS & Mobile OTP",
+        "category": "SMS",
+        "description": "Global SMS OTP delivery for mobile verification and account security via Twilio REST API.",
+        "env_id_key": "TWILIO_ACCOUNT_SID",
+        "env_secret_key": "TWILIO_AUTH_TOKEN",
+        "primary_secret_label": "Twilio Auth Token",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "account_sid",
+                "label": "Twilio Account SID",
+                "placeholder": "AC... (34-char Account SID)",
+                "kind": "text",
+            },
+            {
+                "key": "from_number",
+                "label": "Twilio From Number (E.164)",
+                "placeholder": "+14155550100",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "msg91_sms",
+        "display_name": "MSG91 SMS & OTP (India DLT)",
+        "category": "SMS",
+        "description": "India DLT-compliant OTP and transactional SMS delivery via MSG91 Flow API.",
+        "env_id_key": "MSG91_SENDER_ID",
+        "env_secret_key": "MSG91_AUTH_KEY",
+        "primary_secret_label": "MSG91 Auth Key",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "sender_id",
+                "label": "DLT Sender ID (6 chars)",
+                "placeholder": "SOCION",
+                "kind": "text",
+            },
+            {
+                "key": "otp_template_id",
+                "label": "DLT OTP Template ID",
+                "placeholder": "65f1a2b3c4d5e6f7a8b9c0d1",
                 "kind": "text",
             },
         ],
@@ -446,6 +496,250 @@ PLATFORM_SERVICE_CATALOGUE: list[dict[str, Any]] = [
                 "key": "default_profile",
                 "label": "Default EAS Profile (development / qa / production)",
                 "placeholder": "qa",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "gemini_ai",
+        "display_name": "Google Gemini AI API",
+        "category": "AI",
+        "description": "Primary LLM provider for copywriting, analytics summaries, and AI Studio workflows.",
+        "env_id_key": "GEMINI_DEFAULT_MODEL",
+        "env_secret_key": "GEMINI_API_KEY",
+        "primary_secret_label": "Gemini API Key",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "default_model",
+                "label": "Default Model",
+                "placeholder": "gemini-2.5-flash",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "openai_ai",
+        "display_name": "OpenAI GPT API",
+        "category": "AI",
+        "description": "Fallback LLM and image generation provider managed with encrypted credentials.",
+        "env_id_key": "OPENAI_DEFAULT_MODEL",
+        "env_secret_key": "OPENAI_API_KEY",
+        "primary_secret_label": "OpenAI API Key (sk-...)",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "default_model",
+                "label": "Default Model",
+                "placeholder": "gpt-4o",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "anthropic_ai",
+        "display_name": "Anthropic Claude API",
+        "category": "AI",
+        "description": "Fallback LLM provider for long-form content and safety-reviewed drafts.",
+        "env_id_key": "ANTHROPIC_DEFAULT_MODEL",
+        "env_secret_key": "ANTHROPIC_API_KEY",
+        "primary_secret_label": "Anthropic API Key (sk-ant-...)",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "default_model",
+                "label": "Default Model",
+                "placeholder": "claude-sonnet-4",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "stability_ai",
+        "display_name": "Stability AI Image Generation",
+        "category": "AI",
+        "description": "External image generation provider for Creative Studio campaigns.",
+        "env_id_key": None,
+        "env_secret_key": "STABILITY_API_KEY",
+        "primary_secret_label": "Stability API Key",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "api_base_url",
+                "label": "API Base URL",
+                "placeholder": "https://api.stability.ai",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "replicate_ai",
+        "display_name": "Replicate Multi-Modal AI",
+        "category": "AI",
+        "description": "External video and specialty model inference provider.",
+        "env_id_key": None,
+        "env_secret_key": "REPLICATE_API_TOKEN",
+        "primary_secret_label": "Replicate API Token",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "default_model",
+                "label": "Default Model Slug",
+                "placeholder": "owner/model-name",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "apple_signin",
+        "display_name": "Sign in with Apple (SSO)",
+        "category": "SSO",
+        "description": "Apple Services ID, Team ID, Key ID, and private key for iOS/Web Sign in with Apple.",
+        "env_id_key": "APPLE_CLIENT_ID",
+        "env_secret_key": "APPLE_PRIVATE_KEY",
+        "primary_secret_label": "Apple Private Key (.p8 PEM)",
+        "secondary_secret_label": None,
+        "callback_suffix": "/integrations/callback/apple",
+        "fields": [
+            {
+                "key": "client_id",
+                "label": "Apple Services / Client ID",
+                "placeholder": "com.socionai.app.service",
+                "kind": "text",
+            },
+            {
+                "key": "team_id",
+                "label": "Apple Team ID",
+                "placeholder": "ABCDE12345",
+                "kind": "text",
+            },
+            {
+                "key": "key_id",
+                "label": "Apple Key ID",
+                "placeholder": "12345ABCDE",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "s3_storage",
+        "display_name": "Object Storage (S3 / R2 / MinIO)",
+        "category": "STORAGE",
+        "description": "S3-compatible object storage for media assets, brand kits, and pre-signed uploads.",
+        "env_id_key": "S3_BUCKET_NAME",
+        "env_secret_key": "S3_SECRET_ACCESS_KEY",
+        "primary_secret_label": "S3 Secret Access Key",
+        "secondary_secret_label": None,
+        "callback_suffix": None,
+        "fields": [
+            {
+                "key": "endpoint_url",
+                "label": "Endpoint URL",
+                "placeholder": "http://minio:9000 or https://s3.amazonaws.com",
+                "kind": "text",
+            },
+            {
+                "key": "bucket_name",
+                "label": "Bucket Name",
+                "placeholder": "socionai-media",
+                "kind": "text",
+            },
+            {
+                "key": "region",
+                "label": "Region",
+                "placeholder": "us-east-1",
+                "kind": "text",
+            },
+            {
+                "key": "access_key_id",
+                "label": "Access Key ID",
+                "placeholder": "AKIA...",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "twilio_voice",
+        "display_name": "Twilio Voice & WebRTC Telephony",
+        "category": "TELEPHONY",
+        "description": "Cloud voice calling, outbound softphone, and call recording webhooks via Twilio.",
+        "env_id_key": "TWILIO_ACCOUNT_SID",
+        "env_secret_key": "TWILIO_AUTH_TOKEN",
+        "primary_secret_label": "Twilio Auth Token",
+        "secondary_secret_label": "TwiML App / API Key Secret",
+        "callback_suffix": "/telephony/webhooks/twilio",
+        "fields": [
+            {
+                "key": "account_sid",
+                "label": "Account SID",
+                "placeholder": "AC...",
+                "kind": "text",
+            },
+            {
+                "key": "from_number",
+                "label": "Caller ID / Voice Number (E.164)",
+                "placeholder": "+15551234567",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "exotel_voice",
+        "display_name": "Exotel Cloud Telephony (India)",
+        "category": "TELEPHONY",
+        "description": "Regional cloud telephony and IVR routing provider for India workspaces.",
+        "env_id_key": "EXOTEL_ACCOUNT_SID",
+        "env_secret_key": "EXOTEL_API_TOKEN",
+        "primary_secret_label": "Exotel API Token",
+        "secondary_secret_label": None,
+        "callback_suffix": "/telephony/webhooks/exotel",
+        "fields": [
+            {
+                "key": "account_sid",
+                "label": "Exotel SID",
+                "placeholder": "exotel_sid",
+                "kind": "text",
+            },
+            {
+                "key": "api_key",
+                "label": "Exotel API Key",
+                "placeholder": "api_key",
+                "kind": "text",
+            },
+            {
+                "key": "subdomain",
+                "label": "Exotel Subdomain",
+                "placeholder": "api.exotel.com",
+                "kind": "text",
+            },
+        ],
+    },
+    {
+        "service_key": "plivo_voice",
+        "display_name": "Plivo Voice API",
+        "category": "TELEPHONY",
+        "description": "Programmable voice and SIP trunking provider for global calling.",
+        "env_id_key": "PLIVO_AUTH_ID",
+        "env_secret_key": "PLIVO_AUTH_TOKEN",
+        "primary_secret_label": "Plivo Auth Token",
+        "secondary_secret_label": None,
+        "callback_suffix": "/telephony/webhooks/plivo",
+        "fields": [
+            {
+                "key": "auth_id",
+                "label": "Plivo Auth ID",
+                "placeholder": "MA...",
+                "kind": "text",
+            },
+            {
+                "key": "from_number",
+                "label": "Caller ID (E.164)",
+                "placeholder": "+15551234567",
                 "kind": "text",
             },
         ],
@@ -553,6 +847,16 @@ def _default_config_for_spec(spec: dict[str, Any]) -> dict[str, Any]:
         return {"publishable_key": _read_env_or_setting("STRIPE_PUBLISHABLE_KEY")}
     if service_key == "razorpay_billing":
         return {"key_id": _read_env_or_setting("RAZORPAY_KEY_ID")}
+    if service_key == "twilio_sms":
+        return {
+            "account_sid": _read_env_or_setting("TWILIO_ACCOUNT_SID"),
+            "from_number": _read_env_or_setting("TWILIO_FROM_NUMBER"),
+        }
+    if service_key == "msg91_sms":
+        return {
+            "sender_id": _read_env_or_setting("MSG91_SENDER_ID"),
+            "otp_template_id": _read_env_or_setting("MSG91_OTP_TEMPLATE_ID"),
+        }
     if service_key == "webhook_security":
         return {"replay_window_seconds": settings.WEBHOOK_REPLAY_WINDOW_SECONDS}
     if service_key == "clamav_scanner":
@@ -889,6 +1193,74 @@ async def test_platform_service_connection(
         else:
             test_status = "FAILED"
             message = "Billing API secret is missing."
+    elif service_key in {"twilio_sms", "msg91_sms"}:
+        cfg = serialized["config_json"]
+        has_ids = (
+            bool(str(cfg.get("account_sid") or _read_env_or_setting("TWILIO_ACCOUNT_SID") or "").strip())
+            and bool(str(cfg.get("from_number") or _read_env_or_setting("TWILIO_FROM_NUMBER") or "").strip())
+            if service_key == "twilio_sms"
+            else bool(str(cfg.get("sender_id") or _read_env_or_setting("MSG91_SENDER_ID") or "").strip())
+            and bool(str(cfg.get("otp_template_id") or _read_env_or_setting("MSG91_OTP_TEMPLATE_ID") or "").strip())
+        )
+        if has_ids and serialized["has_primary_secret"]:
+            test_status = "PASSED"
+            message = f"SMS OTP credentials verified in {serialized['effective_source']} store; live SMS activates when mode=LIVE in non-sandbox env."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Sandbox SMS capture active; save provider credentials in AES-256-GCM vault to activate live OTP delivery."
+        else:
+            test_status = "FAILED"
+            message = "SMS provider identifier, template/sender, or secret key is missing."
+    elif service_key in {"gemini_ai", "openai_ai", "anthropic_ai", "stability_ai", "replicate_ai"}:
+        if serialized["has_primary_secret"]:
+            test_status = "PASSED"
+            message = f"AI provider key stored securely ({serialized['effective_source']}); ready for live routing when enabled."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Sandbox AI mode active; add API key in AES-256-GCM vault to activate live generation."
+        else:
+            test_status = "FAILED"
+            message = "AI provider API key is missing."
+    elif service_key == "apple_signin":
+        cfg = serialized["config_json"]
+        has_ids = bool(str(cfg.get("client_id") or "").strip()) and bool(
+            str(cfg.get("team_id") or "").strip()
+        )
+        if has_ids and serialized["has_primary_secret"]:
+            test_status = "PASSED"
+            message = f"Apple Sign-In credentials verified in {serialized['effective_source']} store."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Sandbox Apple Sign-In active; add Services ID, Team ID, Key ID, and .p8 key for live SSO."
+        else:
+            test_status = "FAILED"
+            message = "Apple Client ID, Team ID, or private key is missing."
+    elif service_key == "s3_storage":
+        cfg = serialized["config_json"]
+        has_cfg = bool(str(cfg.get("bucket_name") or "").strip()) and bool(
+            str(cfg.get("endpoint_url") or "").strip()
+        )
+        if has_cfg and serialized["has_primary_secret"]:
+            test_status = "PASSED"
+            message = f"Object storage configuration verified ({serialized['effective_source']})."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Local MinIO storage active; configure S3/R2 bucket and keys here for cloud deployments."
+        else:
+            test_status = "FAILED"
+            message = "Storage endpoint, bucket name, or secret key is missing."
+    elif service_key in {"twilio_voice", "exotel_voice", "plivo_voice"}:
+        cfg = serialized["config_json"]
+        has_id = bool(str(cfg.get("account_sid") or cfg.get("auth_id") or "").strip())
+        if has_id and serialized["has_primary_secret"]:
+            test_status = "PASSED"
+            message = f"Telephony credentials verified in {serialized['effective_source']} store."
+        elif settings.ENABLE_SANDBOX_MODE:
+            test_status = "SANDBOX_READY"
+            message = "Sandbox WebRTC dialer active; configure provider credentials to activate live calling."
+        else:
+            test_status = "FAILED"
+            message = "Telephony account ID or auth token is missing."
     else:
         cid = str(
             serialized["config_json"].get("client_id")
@@ -1265,3 +1637,49 @@ async def get_billing_service_credentials(db: AsyncSession, provider: str) -> di
         "key_secret": primary_secret.strip(),
         "webhook_secret": secondary_secret.strip(),
     }
+
+
+async def get_sms_service_credentials(db: AsyncSession, provider: str | None = None) -> tuple[str, dict[str, str]]:
+    """
+    Returns (provider_key, decrypted_credentials) from the Admin AES-256-GCM vault for any
+    enabled LIVE SMS provider (`twilio_sms` or `msg91_sms`). Returns ("", {}) otherwise.
+    """
+    candidates = (
+        [("twilio", "twilio_sms")]
+        if provider == "twilio"
+        else ([("msg91", "msg91_sms")] if provider == "msg91" else [("msg91", "msg91_sms"), ("twilio", "twilio_sms")])
+    )
+    vault = TokenVaultService()
+    for prov_name, service_key in candidates:
+        row = (
+            await db.execute(
+                select(PlatformServiceConnectionConfig).where(
+                    PlatformServiceConnectionConfig.service_key == service_key
+                )
+            )
+        ).scalar_one_or_none()
+        if row is None or not row.is_enabled or str(row.mode).upper() != "LIVE":
+            continue
+        if not row.primary_secret_encrypted:
+            continue
+        primary_secret, _ = vault.decrypt_secret(
+            row.primary_secret_encrypted, aad=_build_aad(service_key, "primary")
+        )
+        cfg = row.config_json or {}
+        if prov_name == "twilio":
+            creds = {
+                "account_sid": str(cfg.get("account_sid") or "").strip(),
+                "auth_token": primary_secret.strip(),
+                "from_number": str(cfg.get("from_number") or "").strip(),
+            }
+            if all(creds.values()):
+                return prov_name, creds
+        else:
+            creds = {
+                "auth_key": primary_secret.strip(),
+                "sender_id": str(cfg.get("sender_id") or "").strip(),
+                "template_id": str(cfg.get("otp_template_id") or "").strip(),
+            }
+            if all(creds.values()):
+                return prov_name, creds
+    return "", {}

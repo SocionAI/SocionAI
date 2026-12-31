@@ -1,8 +1,7 @@
 "use client";
 
-import { AuthGate, PortalFooter, type AuthGateSessionPayload } from "@socion/ui";
+import { AuthModal, type AuthModalSessionPayload } from "@socion/ui";
 import React from "react";
-import { PartnerPublicHeader } from "@/components/PartnerPublicHeader";
 import {
   PARTNER_ACCESS_DENIED_MESSAGE,
   partnerOrganizations,
@@ -10,59 +9,47 @@ import {
 } from "@/lib/partner-access";
 
 /**
- * Partner sign-in / registration gate.
- *
- * Validation runs against the server's answer (the login response carries each
- * organization's `org_type`), so a customer or administrator credential is refused
- * here with an explanation instead of reaching the Partner workspace.
+ * Partner authentication & onboarding modal overlay.
+ * Enforces agency org validation and supports Email + Mobile OTP + Pending Approval state.
  */
 export function PartnerAuthGate({
+  open = true,
   initialMode,
+  nextUrl,
   onAuthenticated,
   onBackToHome,
 }: {
+  open?: boolean;
   initialMode: "login" | "register" | "reset";
-  onAuthenticated: (payload: AuthGateSessionPayload) => void;
+  nextUrl?: string | null;
+  onAuthenticated: (payload: AuthModalSessionPayload) => void;
   onBackToHome: () => void;
 }): React.ReactElement {
   return (
-    <AuthGate
-      eyebrow="VENDORS, AGENCIES & SERVICE PROVIDERS"
+    <AuthModal
+      open={open}
+      onClose={onBackToHome}
+      eyebrow="PARTNER & AGENCY SUITE"
+      persona="PARTNER"
       modes={["login", "register", "reset"]}
       initialMode={initialMode}
       defaultOrgType="AGENCY"
-      orgPlaceholder="Partner / Agency / Vendor name"
-      emailPlaceholder="partner@company.com"
-      emailAriaLabel="Partner email"
-      passwordAriaLabel="Password"
+      nextUrl={nextUrl}
       testIdPrefix="partner"
-      modeTitles={{
-        login: "SocionAI for Partners",
-        register: "Create Partner & Agency Account",
-        reset: "Reset Partner Password via Email OTP",
-      }}
-      modeLabels={{ reset: "Forgot OTP" }}
-      submitLabels={{
-        login: "Sign In to SocionAI for Partners",
-        register: "Create Partner Account",
-      }}
-      validateSession={(data: AuthGateSessionPayload) =>
-        partnerOrganizations(
+      validateSession={(data: AuthModalSessionPayload) => {
+        if (data.user.account_status === "APPROVAL_PENDING") return null;
+        return partnerOrganizations(
           (data as unknown as { organizations?: SessionOrganization[] }).organizations,
         ).length > 0
           ? null
-          : PARTNER_ACCESS_DENIED_MESSAGE
-      }
-      onBackToHome={onBackToHome}
-      backToHomeLabel="Back to Landing"
-      onAuthenticated={onAuthenticated}
-      pageHeaderSlot={<PartnerPublicHeader onLogin={undefined} onRegister={undefined} />}
-      pageFooterSlot={
-        <PortalFooter
-          portalScope="partner"
-          brandTitle="SocionAI for Partners"
-        />
-      }
+          : PARTNER_ACCESS_DENIED_MESSAGE;
+      }}
+      onAuthenticated={(payload, safeNext) => {
+        onAuthenticated(payload);
+        if (safeNext && typeof window !== "undefined") {
+          window.history.replaceState(null, "", safeNext);
+        }
+      }}
     />
   );
 }

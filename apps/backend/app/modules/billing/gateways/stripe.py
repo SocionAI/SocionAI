@@ -14,10 +14,13 @@ import httpx
 from fastapi import status
 
 from app.core.exceptions import BasePlatformException
+from datetime import datetime, timezone
 from app.modules.billing.gateways.base import (
     CheckoutSessionResult,
     CustomerCreationResult,
+    MandateCreationResult,
     PaymentGatewayPort,
+    PaymentMethodCapability,
     RefundResult,
     WebhookProcessingResult,
 )
@@ -217,11 +220,101 @@ class StripePaymentGatewayAdapter(PaymentGatewayPort):
             is_valid=True,
             status="SUCCESS",
             invoice_id=data_obj.get("id"),
-            gateway_subscription_id=data_obj.get("subscription"),
+            gateway_subscription_id=data_obj.get("subscription") or data_obj.get("metadata", {}).get("subscription_id"),
+            provider_mandate_ref=data_obj.get("id")
+            if event_type.startswith("setup_intent.")
+            else data_obj.get("payment_method"),
+            mandate_status="ACTIVE"
+            if event_type == "setup_intent.succeeded"
+            else (
+                "FAILED"
+                if event_type == "setup_intent.setup_failed"
+                else ("REVOKED" if event_type == "payment_method.detached" else None)
+            ),
             amount_paid=amount_dec,
             currency=(data_obj.get("currency") or "usd").upper(),
+            event_created_at=datetime.fromtimestamp(int(data["created"]), tz=timezone.utc)
+            if data.get("created")
+            else None,
             raw_payload=data,
         )
+
+    async def list_supported_payment_methods(
+        self,
+        currency: str,
+        amount: Decimal,
+        recurring: bool = True,
+    ) -> list[PaymentMethodCapability]:
+        return [
+            PaymentMethodCapability(
+                method_code="CARD",
+                label="Debit / Credit Card",
+                available=True,
+                supports_recurring=True,
+            ),
+            PaymentMethodCapability(
+                method_code="UPI_AUTOPAY",
+                label="UPI AutoPay",
+                available=False,
+                supports_recurring=False,
+                reason="UPI AutoPay is not supported via Stripe; select Razorpay for INR UPI AutoPay.",
+            ),
+            PaymentMethodCapability(
+                method_code="EMANDATE",
+                label="Bank e-Mandate / NACH",
+                available=False,
+                supports_recurring=False,
+                reason="Indian e-Mandate is supported via Razorpay only.",
+            ),
+            PaymentMethodCapability(
+                method_code="EMI",
+                label="EMI / Installments",
+                available=False,
+                supports_recurring=False,
+                reason="No provider-confirmed EMI offers available on Stripe for this subscription.",
+            ),
+        ]
+
+    async def create_mandate_session(
+        self,
+        customer_id: str,
+        method_type: str,
+        max_amount: Decimal,
+        currency: str,
+        frequency: str,
+        success_url: str,
+        cancel_url: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> MandateCreationResult:
+        form_data = {
+            "mode": "setup",
+            "customer": customer_id,
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+            "currency": currency.lower(),
+            "payment_method_types[0]": "card",
+        }
+        for key, value in (metadata or {}).items():
+            form_data[f"metadata[{key}]"] = str(value)
+        payload = await self._post_form("/checkout/sessions", form_data)
+        return MandateCreationResult(
+            provider_mandate_ref=str(payload.get("setup_intent") or payload["id"]),
+            auth_url=str(payload["url"]),
+            status="PENDING",
+            method_type="CARD",
+            metadata={"session_id": str(payload["id"])},
+        )
+
+    async def cancel_subscription(
+        self,
+        gateway_subscription_id: str,
+        immediate: bool = False,
+    ) -> bool:
+        await self._post_form(
+            f"/subscriptions/{gateway_subscription_id}",
+            {"cancel_at_period_end": "false" if immediate else "true"},
+        )
+        return True
 
     async def initiate_refund(
         self,

@@ -13,10 +13,13 @@ import httpx
 from fastapi import status
 
 from app.core.exceptions import BasePlatformException
+from datetime import datetime, timezone
 from app.modules.billing.gateways.base import (
     CheckoutSessionResult,
     CustomerCreationResult,
+    MandateCreationResult,
     PaymentGatewayPort,
+    PaymentMethodCapability,
     RefundResult,
     WebhookProcessingResult,
 )
@@ -190,10 +193,126 @@ class RazorpayPaymentGatewayAdapter(PaymentGatewayPort):
             status="SUCCESS",
             invoice_id=payload_entity.get("invoice_id") or payload_entity.get("order_id"),
             gateway_subscription_id=payload_entity.get("subscription_id"),
+            provider_mandate_ref=data.get("payload", {}).get("token", {}).get("entity", {}).get("id")
+            or payload_entity.get("token_id"),
+            mandate_status="ACTIVE"
+            if event_type in {"token.confirmed", "subscription.authenticated"}
+            else (
+                "REVOKED"
+                if event_type in {"token.cancelled", "token.rejected", "subscription.cancelled"}
+                else ("FAILED" if event_type in {"token.paused", "payment.failed"} else None)
+            ),
             amount_paid=amount_dec,
             currency=(payload_entity.get("currency") or "INR").upper(),
+            event_created_at=datetime.fromtimestamp(int(data["created_at"]), tz=timezone.utc)
+            if data.get("created_at")
+            else None,
             raw_payload=data,
         )
+
+    async def list_supported_payment_methods(
+        self,
+        currency: str,
+        amount: Decimal,
+        recurring: bool = True,
+    ) -> list[PaymentMethodCapability]:
+        is_inr = currency.upper() == "INR"
+        return [
+            PaymentMethodCapability(
+                method_code="CARD",
+                label="Debit / Credit Card",
+                available=True,
+                supports_recurring=True,
+            ),
+            PaymentMethodCapability(
+                method_code="UPI",
+                label="UPI One-Time",
+                available=is_inr,
+                supports_recurring=False,
+                reason=None if is_inr else "INR only",
+            ),
+            PaymentMethodCapability(
+                method_code="UPI_AUTOPAY",
+                label="UPI AutoPay",
+                available=is_inr and recurring,
+                supports_recurring=True,
+                reason=None if is_inr else "INR only",
+            ),
+            PaymentMethodCapability(
+                method_code="EMANDATE",
+                label="Bank e-Mandate / NACH",
+                available=is_inr and recurring,
+                supports_recurring=True,
+                reason=None if is_inr else "INR only",
+            ),
+            PaymentMethodCapability(
+                method_code="NETBANKING",
+                label="Net Banking",
+                available=is_inr,
+                supports_recurring=False,
+                reason=None if is_inr else "INR only",
+            ),
+            PaymentMethodCapability(
+                method_code="EMI",
+                label="Credit / Debit Card EMI",
+                available=is_inr and amount >= Decimal("3000.00"),
+                supports_recurring=False,
+                reason="Provider EMI eligibility verified live during checkout for amounts >= ₹3,000.",
+            ),
+        ]
+
+    async def create_mandate_session(
+        self,
+        customer_id: str,
+        method_type: str,
+        max_amount: Decimal,
+        currency: str,
+        frequency: str,
+        success_url: str,
+        cancel_url: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> MandateCreationResult:
+        max_subunits = int((max_amount * Decimal("100")).quantize(Decimal("1")))
+        rzp_method = "upi" if method_type.upper() == "UPI_AUTOPAY" else (
+            "emandate" if method_type.upper() == "EMANDATE" else "card"
+        )
+        payload = await self._post_json(
+            "/orders",
+            {
+                "amount": 0,
+                "currency": currency.upper(),
+                "customer_id": customer_id,
+                "method": rzp_method,
+                "token": {
+                    "max_amount": max_subunits,
+                    "frequency": frequency.lower(),
+                },
+                "notes": {"method_type": method_type.upper(), **(metadata or {})},
+            },
+        )
+        order_id = str(payload["id"])
+        return MandateCreationResult(
+            provider_mandate_ref=order_id,
+            auth_url=f"https://api.razorpay.com/v1/checkout/hosted?order_id={order_id}",
+            status="PENDING",
+            method_type=method_type.upper(),
+            metadata={"order_id": order_id, "method": rzp_method},
+        )
+
+    async def revoke_mandate(self, provider_mandate_ref: str) -> bool:
+        await self._post_json(f"/tokens/{provider_mandate_ref}/cancel", {})
+        return True
+
+    async def cancel_subscription(
+        self,
+        gateway_subscription_id: str,
+        immediate: bool = False,
+    ) -> bool:
+        await self._post_json(
+            f"/subscriptions/{gateway_subscription_id}/cancel",
+            {"cancel_at_cycle_end": 0 if immediate else 1},
+        )
+        return True
 
     async def initiate_refund(
         self,

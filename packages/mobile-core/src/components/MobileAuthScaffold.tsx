@@ -29,16 +29,23 @@ import {
   saveStoredMobileSession,
 } from "../secureSession";
 import {
+  type MobileAuthChallenge,
   type MobileAuthSession,
   type MobileCaptchaChallenge,
   confirmMobilePasswordReset,
   fetchMobileCaptchaChallenge,
+  isMobileAuthChallenge,
   loginMobileUser,
   registerMobileUser,
   requestMobilePasswordReset,
+  sendMobileChallengeOtp,
   verifyMobileCaptchaChallenge,
+  verifyMobileChallengeOtp,
 } from "../authHelpers";
+import { MobileCaptcha } from "./MobileCaptcha";
+import { MobileOtpInput } from "./MobileOtpInput";
 import { useMobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
+import { MobileAuthModal } from "./MobileAuthModal";
 import { MobileFooterSection } from "./MobileFooterSection";
 import { MobilePersonaLanding } from "./MobilePersonaLanding";
 
@@ -181,6 +188,8 @@ export function MobileAuthScaffold({
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [challengeState, setChallengeState] = useState<MobileAuthChallenge | null>(null);
+  const [challengeOtp, setChallengeOtp] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [needsMfa, setNeedsMfa] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
@@ -313,6 +322,15 @@ export function MobileAuthScaffold({
               ...(verifiedCaptchaToken ? { captcha_token: verifiedCaptchaToken } : {}),
             });
 
+      if (isMobileAuthChallenge(data)) {
+        setChallengeState(data);
+        setChallengeOtp("");
+        setInfoMsg(
+          `Enter the 6-digit OTP sent to ${data.email_verified ? (data.masked_phone ?? "your mobile") : data.masked_email}.`,
+        );
+        return;
+      }
+
       if (persona === "admin" && !data.user.is_platform_admin) {
         setErrorMsg("This account is not authorized for Platform Administration.");
         return;
@@ -342,7 +360,7 @@ export function MobileAuthScaffold({
     }
   };
 
-  if (!session && !showAuth) {
+  if (!session) {
     return (
       <MobileThemeContext.Provider value={theme}>
         <MobilePersonaLanding
@@ -365,6 +383,20 @@ export function MobileAuthScaffold({
                   setShowAuth(true);
                 }
           }
+        />
+        <MobileAuthModal
+          visible={showAuth}
+          onClose={() => setShowAuth(false)}
+          apiBaseUrl={apiBaseUrl}
+          persona={persona}
+          platform={platform}
+          theme={theme}
+          initialMode={authMode}
+          onAuthenticated={async (data) => {
+            setSession(data);
+            await saveStoredMobileSession(persona, data);
+            setShowAuth(false);
+          }}
         />
       </MobileThemeContext.Provider>
     );
@@ -515,51 +547,60 @@ export function MobileAuthScaffold({
               />
             ) : null}
 
-            {captcha ? (
-              <View style={[styles.captchaBox, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
-                <View style={styles.captchaHeader}>
-                  <Text style={[styles.captchaLabel, { color: theme.textPrimary }]}>Security CAPTCHA</Text>
-                  <View style={{ flexDirection: "row", gap: 12 }}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        const audioUrl = `${apiBaseUrl.replace(/\/$/, "")}/api/v1/auth/captcha/audio/${encodeURIComponent(captcha.token)}`;
-                        if (typeof globalThis.Audio === "function") {
-                          const player = new globalThis.Audio(audioUrl);
-                          void player.play();
-                        } else {
-                          void Linking.openURL(audioUrl);
-                        }
-                      }}
-                    >
-                      <Text style={[styles.captchaLink, { color: theme.primary }]}>Listen (Audio)</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={refreshCaptcha}>
-                      <Text style={[styles.captchaLink, { color: theme.primary }]}>Refresh</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-                <Text style={[styles.captchaHint, { color: theme.textSecondary }]}>
-                  Challenge ID: {captcha.challenge_id}
-                </Text>
-                <View style={styles.captchaRow}>
-                  <TextInput
-                    style={[styles.input, { flex: 1, borderColor: theme.border, backgroundColor: theme.surface, color: theme.textPrimary }]}
-                    placeholder="Type 6 characters"
-                    placeholderTextColor={theme.textMuted}
-                    value={captchaAnswer}
-                    onChangeText={setCaptchaAnswer}
-                  />
-                  <TouchableOpacity
-                    style={[styles.verifyBtn, { backgroundColor: theme.primary }]}
-                    onPress={() => void handleVerifyCaptcha()}
-                  >
-                    <Text style={styles.buttonText}>
-                      {verifiedCaptchaToken ? "Verified ✓" : "Verify"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : null}
+            {challengeState ? (
+              <MobileOtpInput
+                value={challengeOtp}
+                onChange={setChallengeOtp}
+                channel={challengeState.email_verified ? "mobile" : "email"}
+                maskedDestination={
+                  challengeState.email_verified
+                    ? challengeState.masked_phone
+                    : challengeState.masked_email
+                }
+                expiresInSeconds={challengeState.expires_in_seconds}
+                cooldownSeconds={challengeState.cooldown_seconds}
+                verifying={loading}
+                theme={theme}
+                testIDPrefix="scaffold-otp"
+                onResend={() => {
+                  const ch = challengeState.email_verified ? "mobile" : "email";
+                  void sendMobileChallengeOtp(apiBaseUrl, challengeState.challenge_token, ch)
+                    .then((next) => setChallengeState(next))
+                    .catch((e) => setErrorMsg(e instanceof Error ? e.message : "Resend failed."));
+                }}
+                onComplete={(code) => {
+                  const ch = challengeState.email_verified ? "mobile" : "email";
+                  setLoading(true);
+                  setErrorMsg(null);
+                  void verifyMobileChallengeOtp(apiBaseUrl, challengeState.challenge_token, ch, code)
+                    .then(async (res) => {
+                      setChallengeOtp("");
+                      if (isMobileAuthChallenge(res)) {
+                        setChallengeState(res);
+                        setInfoMsg("Step verified. Enter the next OTP code.");
+                        return;
+                      }
+                      if (persona === "admin" && !res.user.is_platform_admin) {
+                        setErrorMsg("This account is not authorized for Platform Administration.");
+                        return;
+                      }
+                      setChallengeState(null);
+                      setSession(res);
+                      await saveStoredMobileSession(persona, res);
+                      setNeedsMfa(false);
+                      setShowAuth(false);
+                    })
+                    .catch((e) => setErrorMsg(e instanceof Error ? e.message : "Invalid OTP code."))
+                    .finally(() => setLoading(false));
+                }}
+              />
+            ) : (
+              <MobileCaptcha
+                apiBaseUrl={apiBaseUrl}
+                theme={theme}
+                onValidate={(_id, tok) => setVerifiedCaptchaToken(tok)}
+              />
+            )}
 
             <TouchableOpacity
               style={[styles.button, { backgroundColor: theme.primary }]}

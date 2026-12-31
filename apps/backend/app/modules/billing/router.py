@@ -607,3 +607,8 @@ async def payment_webhook_endpoint(
     sig = stripe_signature or razorpay_signature or generic_signature or ""
     result = await services.handle_payment_webhook(db, provider, payload_bytes, sig)
     return StandardResponseEnvelope(data=result)
+
+
+from app.modules.billing.extended_router import router as billing_extended_router  # noqa: E402
+
+router.include_router(billing_extended_router)

@@ -16,11 +16,13 @@ from app.core.database import get_db_session
 from app.core.exceptions import BasePlatformException
 from app.core.security import decode_access_token
 from app.core.tenancy import get_current_user
+from app.modules.identity import auth_challenge_service as auth_ch
 from app.modules.identity import iam_security_service as iam_sec
-from app.modules.identity import services
+from app.modules.identity import mobile_otp_service, otp_service, services
 from app.modules.identity.iam_security_router import router as iam_security_router
 from app.modules.identity.models import User
 from app.modules.identity.schemas import (
+    AuthChallengeResponseDTO,
     AuthSessionCheckDTO,
     AuthSessionResponseDTO,
     RefreshTokenDTO,
@@ -77,28 +79,57 @@ def _session_envelope(
 
 @router.post(
     "/register",
-    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
+    response_model=StandardResponseEnvelope[AuthChallengeResponseDTO],
     status_code=status.HTTP_201_CREATED,
-    summary="Register New User Account",
+    summary="Register New User Account (OTP Verification Required)",
 )
 async def register_endpoint(
     dto: UserRegisterDTO,
     request: Request,
-    response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
-    """Creates a universal identity user and optionally provisions their initial organization."""
-    iam_sec.require_verified_captcha_token(dto.captcha_token)
-    user, orgs = await services.register_user(db, dto)
-    envelope = _session_envelope(response, user, orgs)
-    await iam_sec.record_user_session(
+) -> StandardResponseEnvelope[AuthChallengeResponseDTO]:
+    """Creates an unverified user and issues an opaque OTP challenge (zero JWT until Email + Mobile OTP succeed)."""
+    from app.common.sms import mask_phone_e164
+
+    await iam_sec.require_verified_captcha_token_async(dto.captcha_token)
+    user, _orgs = await services.register_user(
         db,
-        user.id,
-        envelope.data.refresh_token,
-        ip_address=request.client.host if request.client else None,
+        dto,
+        client_ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
     )
-    return envelope
+    email_res = await otp_service.send_email_verification_otp(db, user=user)
+    delivery_status = str(email_res.get("delivery_status") or "SENT")
+    if user.phone_e164:
+        try:
+            await mobile_otp_service.send_mobile_verification_otp(
+                db, user=user, phone_e164=user.phone_e164
+            )
+        except Exception:
+            pass
+    challenge_token, state = await auth_ch.create_auth_challenge(
+        user_id=user.id,
+        purpose="REGISTER",
+        required_channels=["email", "mobile"],
+        email_verified=bool(user.is_verified),
+        mobile_verified=bool(getattr(user, "phone_verified_at", None)),
+    )
+    return StandardResponseEnvelope(
+        data=AuthChallengeResponseDTO(
+            otp_required=True,
+            challenge_token=challenge_token,
+            challenge_purpose="REGISTER",
+            required_channels=list(state["required_channels"]),
+            email_verified=bool(state["email_verified"]),
+            mobile_verified=bool(state["mobile_verified"]),
+            masked_email=otp_service.mask_email(user.email),
+            masked_phone=mask_phone_e164(user.phone_e164) if user.phone_e164 else None,
+            expires_in_seconds=auth_ch.REGISTER_CHALLENGE_TTL_SECONDS,
+            cooldown_seconds=int(email_res.get("cooldown_seconds") or 60),
+            delivery_status=delivery_status,
+            account_status=str(getattr(user, "account_status", None) or "EMAIL_VERIFICATION_PENDING"),
+        )
+    )
 
 
 @router.post(
@@ -120,27 +151,42 @@ async def bootstrap_admin_endpoint(
 
 @router.post(
     "/login",
-    response_model=StandardResponseEnvelope[AuthSessionResponseDTO],
-    summary="Authenticate User Credentials",
+    response_model=StandardResponseEnvelope[AuthChallengeResponseDTO],
+    summary="Authenticate User Credentials (OTP Challenge Required)",
 )
 async def login_endpoint(
     dto: UserLoginDTO,
-    request: Request,
-    response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
-) -> StandardResponseEnvelope[AuthSessionResponseDTO]:
-    """Authenticates email/password credentials and returns signed JWT tokens."""
-    iam_sec.require_verified_captcha_token(dto.captcha_token)
-    user, orgs = await services.authenticate_user(db, dto)
-    envelope = _session_envelope(response, user, orgs)
-    await iam_sec.record_user_session(
-        db,
-        user.id,
-        envelope.data.refresh_token,
-        ip_address=request.client.host if request.client else None,
-        user_agent=request.headers.get("user-agent"),
+) -> StandardResponseEnvelope[AuthChallengeResponseDTO]:
+    """Authenticates password (+ TOTP MFA when enrolled) and dispatches mandatory login OTP (zero JWT until verified)."""
+    from app.common.sms import mask_phone_e164
+
+    await iam_sec.require_verified_captcha_token_async(dto.captcha_token)
+    user, _orgs = await services.authenticate_user(db, dto)
+    email_res = await otp_service.send_login_email_otp(db, user=user)
+    challenge_token, state = await auth_ch.create_auth_challenge(
+        user_id=user.id,
+        purpose="LOGIN",
+        required_channels=["email"],
+        email_verified=False,
+        mobile_verified=bool(getattr(user, "phone_verified_at", None)),
     )
-    return envelope
+    return StandardResponseEnvelope(
+        data=AuthChallengeResponseDTO(
+            otp_required=True,
+            challenge_token=challenge_token,
+            challenge_purpose="LOGIN",
+            required_channels=list(state["required_channels"]),
+            email_verified=False,
+            mobile_verified=bool(state["mobile_verified"]),
+            masked_email=otp_service.mask_email(user.email),
+            masked_phone=mask_phone_e164(user.phone_e164) if user.phone_e164 else None,
+            expires_in_seconds=auth_ch.LOGIN_CHALLENGE_TTL_SECONDS,
+            cooldown_seconds=int(email_res.get("cooldown_seconds") or 60),
+            delivery_status=str(email_res.get("delivery_status") or "SENT"),
+            account_status=str(getattr(user, "account_status", None) or "ACTIVE"),
+        )
+    )
 
 
 @router.post(

@@ -12,6 +12,7 @@ import {
 import { type MobilePlatformTarget } from "../../apiClient";
 import { CustomerMobileProvider, useCustomerMobile } from "../../customerSession";
 import { useMobileBrandBootstrap } from "../../hooks/useMobileBrandBootstrap";
+import { MobileAuthModal } from "../../components/MobileAuthModal";
 import { MobileFooterSection } from "../../components/MobileFooterSection";
 import { MobilePersonaLanding } from "../../components/MobilePersonaLanding";
 import { CustomerAccountScreen } from "./CustomerAccountScreen";
@@ -52,7 +53,7 @@ function CustomerMobileShellInner({
   customerWebOrigin?: string;
   onPickMedia?: () => Promise<MobilePickedMedia | null>;
 }): React.ReactElement {
-  const { session, hydrated, theme, pendingMutations, colorScheme, setColorScheme, apiBaseUrl, platform } =
+  const { session, setSession, hydrated, theme, pendingMutations, colorScheme, setColorScheme, apiBaseUrl, platform } =
     useCustomerMobile();
   const [activeTab, setActiveTab] = useState<CustomerMobileTabKey>(initialTab);
   const [showAuth, setShowAuth] = useState(false);
@@ -87,35 +88,40 @@ function CustomerMobileShellInner({
     );
   }
 
-  if (!session && !showAuth) {
-    return (
-      <MobilePersonaLanding
-        persona="customer"
-        platform={platform}
-        apiBaseUrl={apiBaseUrl}
-        brand={brand}
-        theme={theme}
-        colorScheme={colorScheme}
-        onToggleTheme={() => setColorScheme(colorScheme === "dark" ? "light" : "dark")}
-        onOpenSignIn={() => {
-          setAuthInitialMode("login");
-          setShowAuth(true);
-        }}
-        onOpenRegister={() => {
-          setAuthInitialMode("register");
-          setShowAuth(true);
-        }}
-      />
-    );
-  }
-
   if (!session) {
     return (
-      <CustomerAuthScreen
-        customerWebOrigin={customerWebOrigin}
-        initialMode={authInitialMode}
-        onBackToLanding={() => setShowAuth(false)}
-      />
+      <>
+        <MobilePersonaLanding
+          persona="customer"
+          platform={platform}
+          apiBaseUrl={apiBaseUrl}
+          brand={brand}
+          theme={theme}
+          colorScheme={colorScheme}
+          onToggleTheme={() => setColorScheme(colorScheme === "dark" ? "light" : "dark")}
+          onOpenSignIn={() => {
+            setAuthInitialMode("login");
+            setShowAuth(true);
+          }}
+          onOpenRegister={() => {
+            setAuthInitialMode("register");
+            setShowAuth(true);
+          }}
+        />
+        <MobileAuthModal
+          visible={showAuth}
+          onClose={() => setShowAuth(false)}
+          apiBaseUrl={apiBaseUrl}
+          persona="customer"
+          platform={platform}
+          theme={theme}
+          initialMode={authInitialMode}
+          onAuthenticated={async (nextSession) => {
+            await setSession(nextSession);
+            setShowAuth(false);
+          }}
+        />
+      </>
     );
   }
 

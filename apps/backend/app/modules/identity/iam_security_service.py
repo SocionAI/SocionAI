@@ -26,6 +26,7 @@ from app.core.authorization import (
 )
 from app.core.config import get_settings
 from app.core.exceptions import BasePlatformException
+from app.core.redis import get_redis_client
 from app.core.security import (
     decrypt_aes_256_gcm,
     derive_aes_256_key,
@@ -35,10 +36,12 @@ from app.core.security import (
 )
 from app.modules.identity.captcha_utils import (
     decode_and_verify_captcha_token,
+    decode_opaque_captcha_handle,
     generate_captcha_text,
     generate_captcha_wav,
     render_captcha_svg,
     sign_captcha_token,
+    sign_opaque_captcha_handle,
 )
 from app.modules.identity.models import (
     MfaSecret,
@@ -461,16 +464,254 @@ async def revoke_all_user_sessions(db: AsyncSession, user: User) -> int:
     return len(sessions)
 
 
-def create_captcha_challenge() -> CaptchaChallengeResponseDTO:
-    """Issues an HMAC-signed SVG + Audio CAPTCHA challenge (zero external network calls)."""
-    text = generate_captcha_text(6)
-    challenge_id, token = sign_captcha_token(settings.JWT_SECRET_KEY, text, ttl_seconds=300)
+_CAPTCHA_TTL_SECONDS = 300
+_CAPTCHA_MAX_ATTEMPTS = 5
+_CAPTCHA_MAX_AUDIO_PLAYS = 6
+_LOCAL_CAPTCHA_STORE: dict[str, tuple[float, dict[str, object]]] = {}
+
+
+def _is_non_prod_env() -> bool:
+    return settings.ENVIRONMENT in ("development", "testing", "sandbox")
+
+
+def _prune_local_captcha_store(now: float) -> None:
+    expired = [k for k, (exp, _) in _LOCAL_CAPTCHA_STORE.items() if exp <= now]
+    for k in expired:
+        _LOCAL_CAPTCHA_STORE.pop(k, None)
+
+
+async def _captcha_store_set(key: str, payload: dict[str, object], ttl: int = _CAPTCHA_TTL_SECONDS) -> None:
+    raw = json.dumps(payload)
+    try:
+        redis = get_redis_client()
+        await redis.set(key, raw, ex=ttl)
+        return
+    except Exception:
+        if not _is_non_prod_env():
+            raise BasePlatformException(
+                message="Security verification service unavailable.",
+                code="CAPTCHA_STORE_UNAVAILABLE",
+                status_code=503,
+            ) from None
+    now = time.time()
+    _prune_local_captcha_store(now)
+    _LOCAL_CAPTCHA_STORE[key] = (now + ttl, dict(payload))
+
+
+async def _captcha_store_get(key: str) -> dict[str, object] | None:
+    try:
+        redis = get_redis_client()
+        raw = await redis.get(key)
+        if raw is None:
+            return None
+        return json.loads(raw)
+    except Exception:
+        if not _is_non_prod_env():
+            raise BasePlatformException(
+                message="Security verification service unavailable.",
+                code="CAPTCHA_STORE_UNAVAILABLE",
+                status_code=503,
+            ) from None
+    now = time.time()
+    _prune_local_captcha_store(now)
+    entry = _LOCAL_CAPTCHA_STORE.get(key)
+    if not entry:
+        return None
+    exp, payload = entry
+    if exp <= now:
+        _LOCAL_CAPTCHA_STORE.pop(key, None)
+        return None
+    return dict(payload)
+
+
+async def _captcha_store_delete(key: str) -> None:
+    try:
+        redis = get_redis_client()
+        await redis.delete(key)
+    except Exception:
+        if not _is_non_prod_env():
+            raise BasePlatformException(
+                message="Security verification service unavailable.",
+                code="CAPTCHA_STORE_UNAVAILABLE",
+                status_code=503,
+            ) from None
+    _LOCAL_CAPTCHA_STORE.pop(key, None)
+
+
+async def invalidate_captcha_challenge(token: str | None) -> None:
+    """Immediately invalidates an opaque CAPTCHA challenge so its audio & verify stop working."""
+    if not token:
+        return
+    valid, challenge_id = decode_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, token.strip(), expected_purpose="challenge"
+    )
+    if valid and challenge_id:
+        await _captcha_store_delete(f"captcha:ch:{challenge_id}")
+
+
+async def create_captcha_challenge_async(
+    previous_token: str | None = None,
+    *,
+    deterministic_text: str | None = None,
+) -> CaptchaChallengeResponseDTO:
+    """Issues an opaque server-side CAPTCHA challenge with zero answer exposed in the token."""
+    await invalidate_captcha_challenge(previous_token)
+    if deterministic_text and _is_non_prod_env():
+        text = deterministic_text.strip()
+    else:
+        text = generate_captcha_text(6)
+    challenge_id = str(uuid.uuid4())
+    exp = int(time.time()) + _CAPTCHA_TTL_SECONDS
+    await _captcha_store_set(
+        f"captcha:ch:{challenge_id}",
+        {
+            "answer": text,
+            "exp": exp,
+            "attempts": 0,
+            "audio_plays": 0,
+            "used": False,
+        },
+        ttl=_CAPTCHA_TTL_SECONDS,
+    )
+    handle = sign_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, challenge_id, ttl_seconds=_CAPTCHA_TTL_SECONDS, purpose="challenge"
+    )
     return CaptchaChallengeResponseDTO(
         challenge_id=challenge_id,
         svg=render_captcha_svg(text),
-        prompt="Enter the 6 characters shown in the image",
+        prompt="Enter the exact characters shown (case-sensitive)",
+        token=handle,
+        expires_in_seconds=_CAPTCHA_TTL_SECONDS,
+    )
+
+
+async def verify_captcha_challenge_async(token: str, answer: str) -> tuple[bool, str]:
+    """Verifies an opaque challenge case-sensitively, enforcing attempt limits and single use."""
+    valid_handle, challenge_id = decode_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, token.strip(), expected_purpose="challenge"
+    )
+    if not valid_handle or not challenge_id:
+        return False, ""
+    key = f"captcha:ch:{challenge_id}"
+    record = await _captcha_store_get(key)
+    if not record or record.get("used"):
+        return False, ""
+    exp = int(record.get("exp") or 0)
+    if exp < int(time.time()):
+        await _captcha_store_delete(key)
+        return False, ""
+    attempts = int(record.get("attempts") or 0) + 1
+    expected = str(record.get("answer") or "")
+    if not hmac.compare_digest(expected, answer.strip()):
+        if attempts >= _CAPTCHA_MAX_ATTEMPTS:
+            await _captcha_store_delete(key)
+        else:
+            record["attempts"] = attempts
+            await _captcha_store_set(key, record, ttl=max(1, exp - int(time.time())))
+        return False, ""
+
+    # Single-use consumption: kills both repeat verification and stale audio URL immediately.
+    await _captcha_store_delete(key)
+    ver_id = str(uuid.uuid4())
+    await _captcha_store_set(
+        f"captcha:ver:{ver_id}",
+        {"verified": True, "challenge_id": challenge_id},
+        ttl=_CAPTCHA_TTL_SECONDS,
+    )
+    verified_handle = sign_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, ver_id, ttl_seconds=_CAPTCHA_TTL_SECONDS, purpose="verified"
+    )
+    return True, verified_handle
+
+
+async def require_verified_captcha_token_async(captcha_token: str | None) -> None:
+    """Consumes a single-use verified CAPTCHA handle when `settings.captcha_enforced` is enabled."""
+    if not settings.captcha_enforced:
+        return
+    if not captcha_token or not captcha_token.strip():
+        raise BasePlatformException(
+            message="Security CAPTCHA verification is required.",
+            code="CAPTCHA_REQUIRED",
+            status_code=400,
+        )
+    tok = captcha_token.strip()
+    valid_opaque, ver_id = decode_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, tok, expected_purpose="verified"
+    )
+    if valid_opaque and ver_id:
+        ver_key = f"captcha:ver:{ver_id}"
+        record = await _captcha_store_get(ver_key)
+        if not record or not record.get("verified"):
+            raise BasePlatformException(
+                message="Invalid or expired CAPTCHA verification token.",
+                code="CAPTCHA_INVALID",
+                status_code=400,
+            )
+        await _captcha_store_delete(ver_key)
+        return
+    raise BasePlatformException(
+        message="Invalid or expired CAPTCHA verification token.",
+        code="CAPTCHA_INVALID",
+        status_code=400,
+    )
+
+
+async def get_captcha_audio_wav_async(token: str) -> bytes:
+    """Generates exact case-preserving spoken WAV audio strictly from the authoritative challenge."""
+    valid_handle, challenge_id = decode_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, token.strip(), expected_purpose="challenge"
+    )
+    if not valid_handle or not challenge_id:
+        raise BasePlatformException(
+            message="Invalid or expired CAPTCHA token.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    key = f"captcha:ch:{challenge_id}"
+    record = await _captcha_store_get(key)
+    if not record or record.get("used"):
+        raise BasePlatformException(
+            message="CAPTCHA challenge expired or already used.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    exp = int(record.get("exp") or 0)
+    if exp < int(time.time()):
+        await _captcha_store_delete(key)
+        raise BasePlatformException(
+            message="CAPTCHA challenge has expired.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    plays = int(record.get("audio_plays") or 0) + 1
+    if plays > _CAPTCHA_MAX_AUDIO_PLAYS:
+        raise BasePlatformException(
+            message="Too many audio playback attempts. Please refresh the CAPTCHA.",
+            code="RATE_LIMIT_EXCEEDED",
+            status_code=429,
+        )
+    record["audio_plays"] = plays
+    await _captcha_store_set(key, record, ttl=max(1, exp - int(time.time())))
+    text = str(record.get("answer") or "")
+    if not text:
+        raise BasePlatformException(
+            message="Invalid CAPTCHA challenge.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    return await to_thread(generate_captcha_wav, text)
+
+
+def create_captcha_challenge() -> CaptchaChallengeResponseDTO:
+    """Synchronous legacy helper (unit tests); HTTP endpoints use `create_captcha_challenge_async`."""
+    text = generate_captcha_text(6)
+    challenge_id, token = sign_captcha_token(settings.JWT_SECRET_KEY, text, ttl_seconds=_CAPTCHA_TTL_SECONDS)
+    return CaptchaChallengeResponseDTO(
+        challenge_id=challenge_id,
+        svg=render_captcha_svg(text),
+        prompt="Enter the exact characters shown (case-sensitive)",
         token=token,
-        expires_in_seconds=300,
+        expires_in_seconds=_CAPTCHA_TTL_SECONDS,
     )
 
 

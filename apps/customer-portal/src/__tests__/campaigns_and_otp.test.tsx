@@ -172,25 +172,25 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
       return { success: true, data: {} };
     });
 
-    const el = mount(<CustomerAuthGate />);
-    const resetTab = el.querySelector<HTMLButtonElement>('[data-testid="customer-tab-reset"]');
+    mount(<CustomerAuthGate />);
+    const resetTab = document.body.querySelector<HTMLButtonElement>('[data-testid="customer-tab-reset"]');
     act(() => {
       resetTab!.click();
     });
 
-    const emailInput = el.querySelector<HTMLInputElement>('input[type="email"]');
+    const emailInput = document.body.querySelector<HTMLInputElement>('input[type="email"]');
     act(() => {
       setInputValue(emailInput!, "owner@socionai.example.com");
     });
 
-    const submitBtn = el.querySelector<HTMLButtonElement>('[data-testid="customer-reset-submit"]');
+    const submitBtn = document.body.querySelector<HTMLButtonElement>('[data-testid="customer-reset-submit"]');
     await act(async () => {
       submitBtn!.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await flushMicrotasks();
 
-    const otpInput = el.querySelector<HTMLInputElement>('[data-testid="password-reset-otp-input"]');
-    const newPassInput = el.querySelector<HTMLInputElement>('[data-testid="password-reset-new-password"]');
+    const otpInput = document.body.querySelector<HTMLInputElement>('[data-testid="password-reset-otp-input"]');
+    const newPassInput = document.body.querySelector<HTMLInputElement>('[data-testid="password-reset-new-password"]');
     expect(otpInput).toBeTruthy();
     expect(newPassInput).toBeTruthy();
 
@@ -199,12 +199,12 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
       setInputValue(newPassInput!, "Updated!Pass99");
     });
     await act(async () => {
-      el.querySelector<HTMLButtonElement>('[data-testid="customer-reset-submit"]')!
+      document.body.querySelector<HTMLButtonElement>('[data-testid="customer-reset-submit"]')!
         .closest("form")!
         .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await flushMicrotasks();
-    expect(el.textContent).toContain("Password updated successfully.");
+    expect(document.body.textContent).toContain("Password updated successfully.");
   });
 
   it("CampaignsWorkspacePanel loads paginated campaigns, opens 6-step Wizard, and navigates subtabs", async () => {

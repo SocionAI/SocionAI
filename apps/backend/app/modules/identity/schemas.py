@@ -14,15 +14,22 @@ class UserRegisterDTO(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=255)
+    phone_e164: str | None = Field(default=None, max_length=24)
     organization_name: str | None = Field(default=None, min_length=2, max_length=255)
     org_type: str = Field(default="STANDARD", max_length=50)
+    requested_persona: str = Field(default="CUSTOMER", max_length=24)
+    terms_accepted: bool = Field(default=False)
+    privacy_accepted: bool = Field(default=False)
+    consent_version: str = Field(default="2026-12-01", max_length=32)
+    source_app: str | None = Field(default=None, max_length=64)
     captcha_token: str | None = Field(default=None, max_length=1024)
 
 
 class UserLoginDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: EmailStr
+    email: EmailStr | None = None
+    identifier: str | None = Field(default=None, min_length=3, max_length=255)
     password: str = Field(min_length=1, max_length=128)
     mfa_code: str | None = Field(default=None, max_length=32)
     captcha_token: str | None = Field(default=None, max_length=1024)
@@ -53,6 +60,11 @@ class UserResponseDTO(BaseModel):
     is_verified: bool
     is_platform_admin: bool = False
     platform_role: str | None = None
+    phone_e164: str | None = None
+    email_verified_at: datetime | None = None
+    phone_verified_at: datetime | None = None
+    account_status: str = "REGISTERED"
+    requested_persona: str = "CUSTOMER"
     force_password_reset: bool = False
     mfa_enabled: bool = False
     locked_until: datetime | None = None
@@ -62,6 +74,15 @@ class UserResponseDTO(BaseModel):
     @classmethod
     def _coerce_bool_flags(cls, v: object) -> bool:
         return bool(v) if v is not None else False
+
+    @field_validator("phone_e164", mode="after")
+    @classmethod
+    def _mask_phone_output(cls, v: str | None) -> str | None:
+        if not v:
+            return None
+        from app.common.sms import mask_phone_e164
+
+        return mask_phone_e164(v)
 
 
 class PlatformUserRoleUpdateDTO(BaseModel):
@@ -83,6 +104,45 @@ class AuthSessionResponseDTO(BaseModel):
     user: UserResponseDTO
     organizations: list[UserOrganizationSummaryDTO] = Field(default_factory=list)
     default_organization_id: uuid.UUID | None = None
+
+
+class AuthChallengeResponseDTO(BaseModel):
+    """Returned by /login and /register before mandatory OTP verification completes (zero JWT issued)."""
+
+    otp_required: bool = True
+    challenge_token: str
+    challenge_purpose: str
+    required_channels: list[str] = Field(default_factory=list)
+    email_verified: bool = False
+    mobile_verified: bool = False
+    masked_email: str
+    masked_phone: str | None = None
+    expires_in_seconds: int = 300
+    cooldown_seconds: int = 60
+    delivery_status: str = "SENT"
+    account_status: str = "EMAIL_VERIFICATION_PENDING"
+
+
+class AuthChallengeStatusDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_token: str = Field(min_length=16, max_length=256)
+
+
+class AuthChallengeSendOtpDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_token: str = Field(min_length=16, max_length=256)
+    channel: str = Field(pattern="^(email|mobile)$")
+    phone_e164: str | None = Field(default=None, max_length=24)
+
+
+class AuthChallengeVerifyOtpDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_token: str = Field(min_length=16, max_length=256)
+    channel: str = Field(pattern="^(email|mobile)$")
+    otp_code: str = Field(min_length=6, max_length=6)
 
 
 class UserMeResponseDTO(BaseModel):
@@ -203,6 +263,12 @@ class UserSessionDTO(BaseModel):
     last_active_at: datetime
     expires_at: datetime
     created_at: datetime | None = None
+
+
+class CaptchaChallengeRequestDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    previous_token: str | None = Field(default=None, max_length=1024)
 
 
 class CaptchaChallengeResponseDTO(BaseModel):

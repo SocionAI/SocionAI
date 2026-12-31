@@ -1,13 +1,21 @@
-"""Unit tests for server-side CAPTCHA enforcement on auth endpoints."""
+"""Unit tests for server-side CAPTCHA enforcement, exact speech audio, opaque challenges, and auth challenge state."""
 
 from __future__ import annotations
+
+import base64
+import uuid
 
 import pytest
 
 from app.core.config import settings
 from app.core.exceptions import BasePlatformException
+from app.modules.identity import auth_challenge_service as auth_ch
 from app.modules.identity import iam_security_service as iam_sec
-from app.modules.identity.captcha_utils import sign_captcha_token
+from app.modules.identity.captcha_utils import (
+    generate_captcha_wav,
+    sign_captcha_token,
+    spoken_captcha_phrase,
+)
 
 
 def test_captcha_not_enforced_in_testing_env() -> None:
@@ -47,3 +55,86 @@ def test_captcha_enforced_rejects_missing_and_invalid_tokens(
     # Valid VERIFIED token succeeds
     _, verified_token = sign_captcha_token(settings.JWT_SECRET_KEY, "VERIFIED", ttl_seconds=300)
     iam_sec.require_verified_captcha_token(verified_token)
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("Ad4gP", "Capital A, d, four, g, capital P."),
+        ("aB7xK", "a, capital B, seven, x, capital K."),
+        ("M9pQr", "Capital M, nine, p, capital Q, r."),
+        ("zT4N2", "z, capital T, four, capital N, two."),
+    ],
+)
+def test_spoken_captcha_phrase_preserves_exact_order_and_case(code: str, expected: str) -> None:
+    phrase = spoken_captcha_phrase(code)
+    assert phrase == expected
+    assert "security code" not in phrase.lower()
+
+
+def test_generate_captcha_wav_returns_riff_wave_bytes() -> None:
+    wav = generate_captcha_wav("Ad4gP")
+    assert wav.startswith(b"RIFF")
+    assert b"WAVE" in wav[:16]
+    assert len(wav) > 1000
+
+
+@pytest.mark.asyncio
+async def test_opaque_captcha_lifecycle_no_answer_leak_case_sensitive_and_stale_audio_rejected() -> None:
+    first = await iam_sec.create_captcha_challenge_async(deterministic_text="Ad4gP")
+    decoded = base64.urlsafe_b64decode(first.token.encode("ascii")).decode("utf-8")
+    assert "Ad4gP" not in decoded
+    assert "ad4gp" not in decoded.lower()
+
+    # Wrong case must fail!
+    ok_wrong_case, _ = await iam_sec.verify_captcha_challenge_async(first.token, "ad4gp")
+    assert ok_wrong_case is False
+
+    # Audio works while active
+    wav_bytes = await iam_sec.get_captcha_audio_wav_async(first.token)
+    assert wav_bytes.startswith(b"RIFF")
+
+    # Refresh with previous_token must immediately invalidate old challenge & audio
+    second = await iam_sec.create_captcha_challenge_async(
+        previous_token=first.token, deterministic_text="aB7xK"
+    )
+    with pytest.raises(BasePlatformException) as stale_audio:
+        await iam_sec.get_captcha_audio_wav_async(first.token)
+    assert stale_audio.value.code == "CAPTCHA_INVALID"
+
+    # Exact case succeeds and consumes challenge (single-use)
+    ok_exact, ver_handle = await iam_sec.verify_captcha_challenge_async(second.token, "aB7xK")
+    assert ok_exact is True
+    assert ver_handle
+
+    # Replay verify and stale audio after verification must both fail
+    replay_ok, _ = await iam_sec.verify_captcha_challenge_async(second.token, "aB7xK")
+    assert replay_ok is False
+    with pytest.raises(BasePlatformException):
+        await iam_sec.get_captcha_audio_wav_async(second.token)
+
+
+@pytest.mark.asyncio
+async def test_opaque_auth_challenge_requires_all_channels_and_prevents_replay() -> None:
+    uid = uuid.uuid4()
+    token, state = await auth_ch.create_auth_challenge(
+        user_id=uid,
+        purpose="REGISTER",
+        required_channels=["email", "mobile"],
+        email_verified=False,
+        mobile_verified=False,
+    )
+    assert auth_ch.is_challenge_complete(state) is False
+
+    state["email_verified"] = True
+    await auth_ch.update_auth_challenge(token, state)
+    assert auth_ch.is_challenge_complete(await auth_ch.get_auth_challenge(token)) is False
+
+    state["mobile_verified"] = True
+    await auth_ch.update_auth_challenge(token, state)
+    assert auth_ch.is_challenge_complete(await auth_ch.get_auth_challenge(token)) is True
+
+    await auth_ch.consume_auth_challenge(token)
+    with pytest.raises(BasePlatformException) as expired_exc:
+        await auth_ch.get_auth_challenge(token)
+    assert expired_exc.value.status_code == 401

@@ -3,6 +3,7 @@
 import type {
   BillingProfile,
   Invoice,
+  PaymentMandate,
   Subscription,
   SubscriptionPlan,
   UsageSummary,
@@ -11,8 +12,10 @@ import {
   apiRequest,
   ApiClientError,
   Button,
+  CheckoutSummaryModal,
   ConfirmDialog,
   ErrorState,
+  MandateManagerCard,
   PulseCard,
   SkeletonLoader,
   StatusBadge,
@@ -42,6 +45,7 @@ export function BillingUsagePanel(): React.ReactElement {
   const [isCancelling, setIsCancelling] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [previewPlan, setPreviewPlan] = useState<SubscriptionPlan | null>(null);
   const [pricingIntent] = useState(() =>
     typeof window === "undefined" ? null : readPricingIntent(new URLSearchParams(window.location.search)),
   );
@@ -108,37 +112,23 @@ export function BillingUsagePanel(): React.ReactElement {
       ).data,
   });
 
+  const mandatesQuery = useQuery({
+    queryKey: ["customer-mandates", activeOrgId, user?.id],
+    enabled: Boolean(user && activeOrgId),
+    queryFn: async () =>
+      (
+        await apiRequest<PaymentMandate[]>("/api/v1/billing/mandates", {
+          accessToken,
+          organizationId: activeOrgId,
+        })
+      ).data,
+  });
+
   const handleCheckout = async (plan: SubscriptionPlan): Promise<void> => {
-    if (!user || !activeOrgId || !canManageBilling || busyPlanCode) return;
-    setBusyPlanCode(plan.code);
-    setFeedback(null);
-    setErrorMsg(null);
-    try {
-      const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-      await apiRequest<Record<string, unknown>>("/api/v1/subscriptions/checkout", {
-        method: "POST",
-        accessToken,
-        organizationId: activeOrgId,
-        includeIdempotencyKey: true,
-        body: {
-          plan_code: plan.code,
-          billing_cycle: plan.billing_cycle,
-          coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
-          payment_provider: selectedProvider,
-          success_url: `${origin}/dashboard?tab=billing&checkout=success`,
-          cancel_url: `${origin}/dashboard?tab=billing&checkout=cancelled`,
-        },
-      });
-      setFeedback(`Subscribed cleanly to "${plan.name}".`);
-      await queryClient.invalidateQueries({ queryKey: ["customer-subscription", activeOrgId] });
-      await queryClient.invalidateQueries({ queryKey: ["customer-usage-summary", activeOrgId] });
-      await queryClient.invalidateQueries({ queryKey: ["customer-invoices", activeOrgId] });
-      await queryClient.invalidateQueries({ queryKey: ["customer-billing-profile", activeOrgId] });
-    } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : "Checkout failed");
-    } finally {
-      setBusyPlanCode(null);
-    }
+    if (!user || !activeOrgId || !canManageBilling) return;
+    setPreviewPlan(plan);
+    void couponCode;
+    void setBusyPlanCode;
   };
 
   const handleUpdateBillingProfile = async (
@@ -494,6 +484,38 @@ export function BillingUsagePanel(): React.ReactElement {
           )}
         </PulseCard>
       </div>
+
+      <MandateManagerCard
+        mandates={Array.isArray(mandatesQuery.data) ? mandatesQuery.data : []}
+        accessToken={accessToken}
+        organizationId={activeOrgId}
+        canManage={canManageBilling}
+        onChanged={() => {
+          void queryClient.invalidateQueries({ queryKey: ["customer-mandates", activeOrgId] });
+          void queryClient.invalidateQueries({ queryKey: ["customer-subscription", activeOrgId] });
+        }}
+      />
+
+      {previewPlan && (
+        <CheckoutSummaryModal
+          open={Boolean(previewPlan)}
+          onClose={() => setPreviewPlan(null)}
+          planCode={previewPlan.code}
+          billingCycle={previewPlan.billing_cycle}
+          durationMonths={1}
+          provider={selectedProvider}
+          accessToken={accessToken}
+          organizationId={activeOrgId}
+          onCheckoutStaged={() => {
+            setFeedback(
+              `Checkout staged for "${previewPlan.name}". Your 15-day trial activates only after verified payment/mandate webhook confirmation.`,
+            );
+            void queryClient.invalidateQueries({ queryKey: ["customer-subscription", activeOrgId] });
+            void queryClient.invalidateQueries({ queryKey: ["customer-invoices", activeOrgId] });
+            void queryClient.invalidateQueries({ queryKey: ["customer-mandates", activeOrgId] });
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={showCancelConfirm}

@@ -12,14 +12,20 @@ import {
 } from "react-native";
 import { MobileApiError } from "../../apiClient";
 import {
+  type MobileAuthChallenge,
   type MobileCaptchaChallenge,
   confirmMobilePasswordReset,
   fetchMobileCaptchaChallenge,
+  isMobileAuthChallenge,
   loginMobileUser,
   registerMobileUser,
   requestMobilePasswordReset,
+  sendMobileChallengeOtp,
   verifyMobileCaptchaChallenge,
+  verifyMobileChallengeOtp,
 } from "../../authHelpers";
+import { MobileCaptcha } from "../../components/MobileCaptcha";
+import { MobileOtpInput } from "../../components/MobileOtpInput";
 import {
   SocionBadge,
   SocionButton,
@@ -104,6 +110,8 @@ export function CustomerAuthScreen({
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const [legalKey, setLegalKey] = useState<string | null>(null);
+  const [challengeState, setChallengeState] = useState<MobileAuthChallenge | null>(null);
+  const [challengeOtp, setChallengeOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -168,6 +176,12 @@ export function CustomerAuthScreen({
         mfa_code: needsMfa && mfaCode.trim() ? mfaCode.trim() : undefined,
         captcha_token: verifiedCaptcha,
       });
+      if (isMobileAuthChallenge(session)) {
+        setChallengeState(session);
+        setChallengeOtp("");
+        setInfo(`Enter the 6-digit OTP sent to ${session.masked_email}.`);
+        return;
+      }
       await setSession(session);
     } catch (err: unknown) {
       if (err instanceof MobileApiError && err.code === "MFA_REQUIRED") {
@@ -201,6 +215,12 @@ export function CustomerAuthScreen({
         org_type: "STANDARD",
         captcha_token: verifiedCaptcha,
       });
+      if (isMobileAuthChallenge(session)) {
+        setChallengeState(session);
+        setChallengeOtp("");
+        setInfo(`Enter the 6-digit OTP sent to ${session.masked_email}.`);
+        return;
+      }
       await setSession(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed.");
@@ -368,65 +388,53 @@ export function CustomerAuthScreen({
               />
             ) : null}
 
-            {captcha ? (
-              <View
-                style={[
-                  styles.captchaBox,
-                  {
-                    borderColor: theme.border,
-                    backgroundColor: theme.surfaceMuted,
-                  },
-                ]}
-              >
-                <View style={styles.captchaHeader}>
-                  <Text style={[styles.captchaPrompt, { color: theme.textPrimary }]}>
-                    Security Verification
-                  </Text>
-                  <View style={styles.captchaActions}>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel="Listen to audio CAPTCHA"
-                      onPress={() => {
-                        const audioUrl = `${apiBaseUrl.replace(/\/$/, "")}/api/v1/auth/captcha/audio/${encodeURIComponent(captcha.token)}`;
-                        void Linking.openURL(audioUrl);
-                      }}
-                    >
-                      <Text style={[styles.toggleText, { color: theme.primary }]}>Listen</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel="Refresh CAPTCHA challenge"
-                      onPress={() => void loadCaptcha()}
-                    >
-                      <Text style={[styles.toggleText, { color: theme.primary }]}>Refresh</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-                <Text style={[styles.captchaMeta, { color: theme.textSecondary }]}>
-                  {captcha.prompt || "Enter the 6 verification characters"} · ID: {captcha.challenge_id}
-                </Text>
-                <View style={styles.captchaInputRow}>
-                  <View style={{ flex: 1 }}>
-                    <SocionInput
-                      theme={theme}
-                      value={captchaAnswer}
-                      onChangeText={(next) => {
-                        setCaptchaAnswer(next);
-                        setCaptchaToken(null);
-                      }}
-                      placeholder="Enter 6 characters"
-                    />
-                  </View>
-                  <SocionButton
-                    theme={theme}
-                    variant={captchaToken ? "secondary" : "outline"}
-                    loading={captchaVerifying}
-                    label={captchaToken ? "Verified ✓" : "Verify"}
-                    onPress={() => void handleVerifyCaptcha()}
-                  />
-                </View>
-              </View>
-            ) : null}
+            {challengeState ? (
+              <MobileOtpInput
+                value={challengeOtp}
+                onChange={setChallengeOtp}
+                channel={challengeState.email_verified ? "mobile" : "email"}
+                maskedDestination={
+                  challengeState.email_verified
+                    ? challengeState.masked_phone
+                    : challengeState.masked_email
+                }
+                expiresInSeconds={challengeState.expires_in_seconds}
+                cooldownSeconds={challengeState.cooldown_seconds}
+                verifying={busy}
+                theme={theme}
+                testIDPrefix="customer-mobile-otp"
+                onResend={() => {
+                  const ch = challengeState.email_verified ? "mobile" : "email";
+                  void sendMobileChallengeOtp(apiBaseUrl, challengeState.challenge_token, ch)
+                    .then((next) => setChallengeState(next))
+                    .catch((e) => setError(e instanceof Error ? e.message : "Resend failed."));
+                }}
+                onComplete={(code) => {
+                  const ch = challengeState.email_verified ? "mobile" : "email";
+                  setBusy(true);
+                  setError(null);
+                  void verifyMobileChallengeOtp(apiBaseUrl, challengeState.challenge_token, ch, code)
+                    .then(async (res) => {
+                      setChallengeOtp("");
+                      if (isMobileAuthChallenge(res)) {
+                        setChallengeState(res);
+                        setInfo("Step verified. Enter the next OTP code.");
+                        return;
+                      }
+                      setChallengeState(null);
+                      await setSession(res);
+                    })
+                    .catch((e) => setError(e instanceof Error ? e.message : "Invalid OTP code."))
+                    .finally(() => setBusy(false));
+                }}
+              />
+            ) : (
+              <MobileCaptcha
+                apiBaseUrl={apiBaseUrl}
+                theme={theme}
+                onValidate={(_id, tok) => setCaptchaToken(tok || null)}
+              />
+            )}
 
             {mode === "reset" && resetStep === "confirm" ? (
               <>

@@ -43,6 +43,7 @@ from app.modules.crm.router import router as crm_router
 from app.modules.ecosystem.router import router as ecosystem_router
 from app.modules.engagement.router import router as engagement_router
 from app.modules.health.router import router as health_router
+from app.modules.identity.approval_router import router as approval_router
 from app.modules.identity.router import router as identity_router
 from app.modules.inbox.router import router as inbox_router
 from app.modules.integrations.gbp.router import router as gbp_router
@@ -141,6 +142,7 @@ def create_application() -> FastAPI:
     # 7. Mount API Version 1 Routers under /api/v1
     app.include_router(health_router, prefix=settings.API_V1_PREFIX)
     app.include_router(identity_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(approval_router, prefix=settings.API_V1_PREFIX)
     app.include_router(sample_jobs_router, prefix=settings.API_V1_PREFIX)
     app.include_router(tenancy_router, prefix=settings.API_V1_PREFIX)
     app.include_router(billing_router, prefix=settings.API_V1_PREFIX)

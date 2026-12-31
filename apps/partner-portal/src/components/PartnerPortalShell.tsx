@@ -2,6 +2,7 @@
 
 import type { AuthSessionData } from "@socion/ts-types";
 import {
+  AccountAccessStatusBanner,
   ApiClientError,
   AppShell,
   BrandLogo,
@@ -14,7 +15,7 @@ import {
   UserMenu,
   apiRequest,
   logoutCookieSession,
-  type AuthGateSessionPayload,
+  type AuthModalSessionPayload,
 } from "@socion/ui";
 import {
   Building2,
@@ -150,9 +151,14 @@ export function PartnerPortalShell({
   };
 
   useEffect(() => {
-    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    const authReq = params.get("auth");
     if (requestedMode === "register" || requestedMode === "login") {
       setAuthMode(requestedMode);
+      setShowAuthGate(true);
+    } else if (authReq === "required") {
+      setAuthMode("login");
       setShowAuthGate(true);
     }
   }, []);
@@ -185,7 +191,7 @@ export function PartnerPortalShell({
     };
   }, []);
 
-  const acceptPartnerSession = useCallback((payload: AuthGateSessionPayload): boolean => {
+  const acceptPartnerSession = useCallback((payload: AuthModalSessionPayload): boolean => {
     const decision = resolvePartnerAccess(
       payload as unknown as { organizations?: SessionOrganization[] },
     );
@@ -358,29 +364,72 @@ export function PartnerPortalShell({
     );
   }
 
-  if (!session && !showAuthGate) {
+  if (!session) {
+    const nextDestination =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
     return (
-      <PartnerPublicLanding
-        banner={<EnvironmentBanner />}
-        onOpenAuth={(mode) => {
-          setAuthMode(mode);
-          setShowAuthGate(true);
-        }}
-      />
+      <>
+        <PartnerPublicLanding
+          banner={<EnvironmentBanner />}
+          onOpenAuth={(mode) => {
+            setAuthMode(mode);
+            setShowAuthGate(true);
+          }}
+        />
+        <PartnerAuthGate
+          open={showAuthGate}
+          initialMode={authMode}
+          nextUrl={nextDestination}
+          onBackToHome={() => setShowAuthGate(false)}
+          onAuthenticated={(payload: AuthModalSessionPayload) => {
+            if (payload.user.account_status === "APPROVAL_PENDING") {
+              setSession(payload as unknown as PartnerSession);
+              setShowAuthGate(false);
+              return;
+            }
+            if (acceptPartnerSession(payload)) {
+              setShowAuthGate(false);
+            }
+          }}
+        />
+      </>
     );
   }
 
-  if (!session) {
+  // Strict No-Role Read-Only gate for APPROVAL_PENDING partners
+  if ((session.user as { account_status?: string }).account_status === "APPROVAL_PENDING") {
     return (
-      <PartnerAuthGate
-        initialMode={authMode}
-        onBackToHome={() => setShowAuthGate(false)}
-        onAuthenticated={(payload: AuthGateSessionPayload) => {
-          if (acceptPartnerSession(payload)) {
-            setShowAuthGate(false);
-          }
-        }}
-      />
+      <div className="min-h-screen bg-[#F8FAFC] p-6 text-[#0F172A] dark:bg-[#090D16] dark:text-white">
+        <div className="mx-auto max-w-2xl space-y-6">
+          <div className="flex items-center justify-between">
+            <BrandLogo size="standard" />
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold hover:bg-white dark:border-[#334155]"
+            >
+              Sign Out
+            </button>
+          </div>
+          <AccountAccessStatusBanner
+            accountStatus="APPROVAL_PENDING"
+            emailVerified={Boolean(session.user.is_verified)}
+            mobileVerified={Boolean((session.user as { phone_verified_at?: string | null }).phone_verified_at)}
+          />
+          <PulseCard
+            title="Partner Onboarding Review"
+            eyebrow="Permitted read-only scope: own account status and public policy pages only."
+          >
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Signed in as <strong>{session.user.email}</strong>. Client directories, bookings,
+              white-label configuration, and payout records remain locked until an administrator
+              approves your account and assigns an authorized role.
+            </p>
+          </PulseCard>
+        </div>
+      </div>
     );
   }
 

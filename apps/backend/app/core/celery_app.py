@@ -144,6 +144,7 @@ celery_app = Celery(
         "app.modules.analytics.tasks",
         "app.modules.crm.tasks",
         "app.modules.seo.tasks",
+        "app.modules.billing.tasks",
     ],
 )
 
@@ -312,6 +313,18 @@ celery_app.conf.update(
         "seo-scheduled-audits-sweep": {
             "task": "app.modules.seo.tasks.run_scheduled_seo_audits_sweep_task",
             "schedule": 300.0,
+        },
+        "billing-expire-completed-trials": {
+            "task": "billing.expire_completed_trials",
+            "schedule": 3600.0,
+        },
+        "billing-process-due-renewals": {
+            "task": "billing.process_due_renewals",
+            "schedule": 3600.0,
+        },
+        "billing-expire-stale-mandates": {
+            "task": "billing.expire_stale_mandates",
+            "schedule": 86400.0,
         },
     },
 )

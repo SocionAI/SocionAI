@@ -419,21 +419,15 @@ async def create_checkout_session(
         profile.default_payment_provider = payment_provider
 
     now = datetime.now(timezone.utc)
-    is_trial = is_sandbox and plan.trial_days > 0
-    trial_start = now if is_trial else None
-    trial_end = (now + timedelta(days=plan.trial_days)) if is_trial else None
+    # Business rule: NEVER start a trial merely from checkout initiation (even in sandbox).
+    # Trials activate strictly after verified payment/mandate webhook confirmation.
+    is_trial = False
+    trial_start = None
+    trial_end = None
 
-    period_end = (
-        trial_end
-        if is_trial
-        else (now + timedelta(days=30 if dto.billing_cycle == BillingCycle.MONTHLY.value else 365))
-    )
+    period_end = now + timedelta(days=30 if dto.billing_cycle == BillingCycle.MONTHLY.value else 365)
 
-    initial_status = (
-        SubscriptionStatus.TRIALING.value
-        if is_trial
-        else SubscriptionStatus.PENDING_ACTIVATION.value
-    )
+    initial_status = SubscriptionStatus.PENDING_ACTIVATION.value
 
     # Check for existing subscription to update or supersede
     existing_sub = await get_tenant_subscription(db, organization_id)
@@ -1161,44 +1155,100 @@ async def handle_payment_webhook(
     # State transition based on webhook event type
     transition_errors: list[str] = []
     try:
+        from app.modules.billing.mandate_service import (
+            activate_subscription_from_verified_payment,
+            apply_mandate_webhook_event,
+        )
+
+        # 1. Handle mandate lifecycle webhooks first (with out-of-order & terminal guards).
+        if result.provider_mandate_ref and result.mandate_status:
+            await apply_mandate_webhook_event(
+                db,
+                provider=provider,
+                provider_mandate_ref=result.provider_mandate_ref,
+                new_status=result.mandate_status,
+                provider_event_id=result.event_id,
+                event_created_at=result.event_created_at,
+                raw_payload=result.raw_payload,
+            )
+
+        # 2. Resolve subscription by UUID OR provider gateway_subscription_id string.
         sub_id_str = result.gateway_subscription_id or result.raw_payload.get("data", {}).get(
             "subscription_id"
         )
-        if result.event_type in ["invoice.paid", "payment.succeeded"]:
-            if sub_id_str:
-                try:
-                    sub_uuid = uuid.UUID(sub_id_str)
-                    # A paid invoice is the only authority for extending a billing
-                    # period; the customer-facing renew command stays refused.
-                    await settle_renewal_payment(
-                        db, sub_uuid, reason=f"Webhook {result.event_type} received"
+        resolved_sub: CustomerSubscription | None = None
+        if sub_id_str:
+            try:
+                sub_uuid = uuid.UUID(str(sub_id_str))
+                resolved_sub = (
+                    await db.execute(
+                        select(CustomerSubscription).where(CustomerSubscription.id == sub_uuid)
                     )
+                ).scalar_one_or_none()
+            except ValueError:
+                resolved_sub = None
+            if resolved_sub is None:
+                resolved_sub = (
+                    await db.execute(
+                        select(CustomerSubscription).where(
+                            CustomerSubscription.gateway_subscription_id == str(sub_id_str)
+                        )
+                    )
+                ).scalar_one_or_none()
+
+        if result.event_type in [
+            "invoice.paid",
+            "payment.succeeded",
+            "payment.captured",
+            "order.paid",
+            "subscription.activated",
+        ]:
+            if resolved_sub is not None:
+                try:
+                    if resolved_sub.status == SubscriptionStatus.PENDING_ACTIVATION.value:
+                        await activate_subscription_from_verified_payment(
+                            db,
+                            subscription=resolved_sub,
+                            confirmed_at=result.event_created_at or now,
+                            invoice_ref=result.invoice_id,
+                            amount_paid=result.amount_paid,
+                        )
+                    else:
+                        await settle_renewal_payment(
+                            db, resolved_sub.id, reason=f"Webhook {result.event_type} received"
+                        )
                 except Exception as ex:
-                    logger.warning(f"Could not renew subscription {sub_id_str}: {ex}")
+                    logger.warning(f"Could not process paid event for {sub_id_str}: {ex}")
                     transition_errors.append(str(ex))
+            elif sub_id_str:
+                transition_errors.append(f"Subscription not found: {sub_id_str}")
 
         elif result.event_type in ["invoice.payment_failed", "payment.failed"]:
-            if sub_id_str:
+            if resolved_sub is not None:
                 try:
-                    sub_uuid = uuid.UUID(sub_id_str)
-                    await transition_subscription_status(
-                        db,
-                        sub_uuid,
-                        SubscriptionStatus.PAST_DUE,
-                        reason="Payment failure reported by gateway (7-day grace period initiated)",
-                        payload=result.raw_payload,
-                    )
+                    if resolved_sub.status == SubscriptionStatus.PENDING_ACTIVATION.value:
+                        # Failed initial checkout NEVER activates the 15-day trial.
+                        resolved_sub.trial_activation_status = "BLOCKED"
+                        resolved_sub.payment_authorization_status = "FAILED"
+                        await db.flush()
+                    else:
+                        await transition_subscription_status(
+                            db,
+                            resolved_sub.id,
+                            SubscriptionStatus.PAST_DUE,
+                            reason="Payment failure reported by gateway (7-day grace period initiated)",
+                            payload=result.raw_payload,
+                        )
                 except Exception as ex:
                     logger.warning(f"Could not transition subscription {sub_id_str}: {ex}")
                     transition_errors.append(str(ex))
 
-        elif result.event_type in ["customer.subscription.deleted"]:
-            if sub_id_str:
+        elif result.event_type in ["customer.subscription.deleted", "subscription.cancelled"]:
+            if resolved_sub is not None:
                 try:
-                    sub_uuid = uuid.UUID(sub_id_str)
                     await transition_subscription_status(
                         db,
-                        sub_uuid,
+                        resolved_sub.id,
                         SubscriptionStatus.CANCELLED,
                         reason="Subscription cancelled externally in gateway",
                         payload=result.raw_payload,

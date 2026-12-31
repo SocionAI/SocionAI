@@ -697,6 +697,9 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CAMPAIGNS_VIEW.value,
         Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
+    # Authenticated accounts with no approved/assigned role: zero tenant data/mutation access.
+    "NO_ROLE": set(),
+    "PENDING_APPROVAL": set(),
 }
 
 
@@ -1151,6 +1154,9 @@ BUSINESS_ROLE_PERMISSIONS: dict[str, set[str]] = {
         Permission.CAMPAIGNS_VIEW.value,
         Permission.CAMPAIGNS_ANALYTICS_VIEW.value,
     },
+    # Authenticated accounts with no approved/assigned role: zero tenant data/mutation access.
+    "NO_ROLE": set(),
+    "PENDING_APPROVAL": set(),
 }
 
 
