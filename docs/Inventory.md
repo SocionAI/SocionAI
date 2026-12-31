@@ -1754,8 +1754,21 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 - **Routes checked:** 11 public/legal pages (`/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms`), `/newsletter/unsubscribe`, and `error.tsx`/`global-error.tsx`/`loading.tsx`/`not-found.tsx`.
 - **Legacy hex tokens:** `0`.
 - **Live API calls in public/error routes:** `GET /api/v1/platform/status` (`platform_ops/ops_router.py:75`) ✅.
-- **Added:** `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` (`2/2` tests covering `AdminContactPage` and `NotFound`).
-- **Verification:** `vitest` **`2/2` passed**, `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. *(Note: pre-existing `BrandLogo` async state `act(...)` stderr warning in Vitest.)*
+- **Added:** `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` (`2/2` tests covering `AdminContactPage` escalation emails & `NotFound`).
+- **Verification:** `vitest` **`2/2` passed**, `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`.
+
+---
+
+## Follow-Up Hygiene Verification (`2026-12-31`)
+
+- **`BrandLogo` `act(...)` stderr warning — FIXED:** Replaced `useState` + `useEffect` in `packages/ui/src/components/BrandLogo.tsx` with React 19 `useSyncExternalStore` (zero hydration mismatch, zero post-mount render cascade). Verified **`60/60`** across all 12 `packages/ui` test files, Customer (`8/8`), Partner (`3/3`), and Admin (`2/2`) with **zero `act(...)` warnings**; `tsc=0`, `eslint=0`, `cspell=0`.
+- **Next.js 16 `middleware.ts` → `proxy.ts` — ALREADY DONE:** Confirmed `middleware.ts` absent and `proxy.ts` present in all 3 web portals (`customer-portal`, `partner-portal`, `admin-portal`, introduced in `5bef2c3`).
+- **Live DEV DB branding row — ALREADY CLEAN:** Verified `GET http://localhost:8000/api/v1/public/bootstrap` returns `#0F766E` / `#0D9488` / `#2DD4BF` (zero legacy indigo hexes); all 10 `marketing_platform_*` DEV containers are `healthy`.
+- **Global search authorization hardening — UNIT VERIFIED (`14/14`):** Ran `apps/backend/tests/unit/test_platform_global_search.py` (`14/14` passed, `PYTEST_EXIT=0`). Page-level review acceptance remains tracked below.
+- **Confirmed External / Toolchain Gates (Cannot Be Forced):**
+  - `CUS-WEB-012` Marketing Automation remains **`DOCUMENTED (GATED)`** per `docs/project-management/PROMPT_33_AUDIT.md` (blocked by live billing provider execution, remote deployment/restore executor, and native APK/IPA toolchain).
+  - Native Android/iOS emulator runtime testing remains unavailable on this Windows host (`adb` and `emulator` not installed).
+  - `AgencyDashboardPanel.tsx` remains intentionally dormant and tested in `dashboards_and_hub.test.tsx`.
 
 ---
 

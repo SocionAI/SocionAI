@@ -1509,4 +1509,17 @@ The [DEV verification run](../../reports/test-reports/backend-services-30979382c
   - `apps/partner-portal/src/__tests__/partner_public_and_access_smoke.test.tsx` (`3/3` tests covering `PartnerAccessDenied` `PAR-WEB-008`, `PartnerContactPage`, and Partner `NotFound`).
   - `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` (`2/2` tests covering `AdminContactPage` and Admin `NotFound`).
 - **Master Table Sync:** Updated all stale `DISCOVERED` rows in `docs/Inventory.md` to reflect actual accepted status (`CUS-WEB-012` preserved as `DOCUMENTED (GATED)`; native Android/iOS rows explicitly marked `Static/Unit; emulator N/A on Windows`).
-- **Verification:** Customer (`6/6`), Partner (`3/3`), Admin (`2/2`) Vitest passed, `tsc --noEmit` **`0`** across all 3 portals, `eslint=0`, `cspell=0`. *(Pre-existing `BrandLogo` `act(...)` stderr warning noted in Partner/Admin compliance layout tests.)*
+- **Verification:** Customer (`6/6`), Partner (`3/3`), Admin (`2/2`) Vitest passed, `tsc --noEmit` **`0`** across all 3 portals, `eslint=0`, `cspell=0`.
+
+---
+
+## Hygiene Verification: `BrandLogo`, `proxy.ts`, Live DEV DB Branding & Global Search (2026-12-31)
+
+- **Status:** Completed & verified (`packages/ui/src/components/BrandLogo.tsx`, `admin_public_and_error_smoke.test.tsx`, `docs/Inventory.md`).
+- **Changes & Verification:**
+  - Replaced `useState` + `useEffect` in `packages/ui/src/components/BrandLogo.tsx` with React 19 `useSyncExternalStore`, eliminating every `BrandLogo` `act(...)` stderr warning across `packages/ui` (`60/60`, `12/12` files), Customer (`8/8`), Partner (`3/3`), and Admin (`2/2`); `tsc=0`, `eslint=0`, `cspell=0`.
+  - Updated `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` to assert the updated Admin escalation emails (`ops@socionai.com`, `security@socionai.com`, `privacy@socionai.com`).
+  - Confirmed `middleware.ts` → `proxy.ts` is already complete across all 3 portals (`5bef2c3`).
+  - Confirmed live `http://localhost:8000/api/v1/public/bootstrap` returns `#0F766E` / `#0D9488` / `#2DD4BF` (zero legacy indigo); all 10 `marketing_platform_*` DEV containers are `healthy`.
+  - Verified `apps/backend/tests/unit/test_platform_global_search.py` passed **`14/14` (`PYTEST_EXIT=0`)**.
+- **Unchanged External/Toolchain Gates:** `CUS-WEB-012` Marketing Automation remains **`DOCUMENTED (GATED)`** per `PROMPT_33_AUDIT.md`; native Android/iOS emulator tools (`adb`, `emulator`) are absent on this Windows host; `AgencyDashboardPanel.tsx` stays dormant and tested.

@@ -1,7 +1,31 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import { useBrand } from "./BrandContext";
+
+const emptySubscribe = (): (() => void) => () => {};
+const getClientHydrated = (): boolean => true;
+const getServerHydrated = (): boolean => false;
+
+function subscribeDomDark(onChange: () => void): () => void {
+  if (typeof document === "undefined" || typeof MutationObserver === "undefined") {
+    return () => {};
+  }
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+function getDomDarkSnapshot(): boolean {
+  return typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+}
+
+function getDomDarkServerSnapshot(): boolean {
+  return false;
+}
 
 export interface BrandLogoProps {
   variant?: "auto" | "light" | "dark";
@@ -22,23 +46,13 @@ export function BrandLogo({
   className = "",
 }: BrandLogoProps) {
   const { brand } = useBrand();
-  const [domDark, setDomDark] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setHydrated(true);
-    if (variant !== "auto" || theme !== undefined || typeof document === "undefined") {
-      return;
-    }
-    const root = document.documentElement;
-    const sync = (): void => {
-      setDomDark(root.classList.contains("dark"));
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ["class", "data-theme"] });
-    return () => observer.disconnect();
-  }, [variant, theme]);
+  const autoDark = variant === "auto" && theme === undefined;
+  const hydrated = useSyncExternalStore(emptySubscribe, getClientHydrated, getServerHydrated);
+  const domDark = useSyncExternalStore(
+    autoDark ? subscribeDomDark : emptySubscribe,
+    getDomDarkSnapshot,
+    getDomDarkServerSnapshot,
+  );
 
   const effectiveTheme = theme ?? (domDark ? "dark" : "light");
   const isDark = variant === "dark" || (variant === "auto" && effectiveTheme === "dark");
@@ -60,7 +74,6 @@ export function BrandLogo({
       ? rawAccent
       : "#2DD4BF";
   const shouldShowCustom = hydrated && Boolean(customSrc);
-  const autoDark = variant === "auto" && theme === undefined;
   const markFill =
     rawPrimary && (!isLegacyIndigo || brand.is_white_labeled)
       ? rawPrimary

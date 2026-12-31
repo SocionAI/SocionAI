@@ -55,10 +55,12 @@ afterEach(() => {
 });
 
 describe("Admin Portal public contact & 404 smoke tests", () => {
-  it("renders AdminContactPage with ops-security email", () => {
+  it("renders AdminContactPage with ops, security, and privacy escalation emails", () => {
     const host = mount(<AdminContactPage />);
     expect(host.textContent).toContain("Platform Operations & Security Contact");
-    expect(host.textContent).toContain("ops-security@socionai.com");
+    expect(host.textContent).toContain("ops@socionai.com");
+    expect(host.textContent).toContain("security@socionai.com");
+    expect(host.textContent).toContain("privacy@socionai.com");
   });
 
   it("renders Admin NotFound return link", () => {
