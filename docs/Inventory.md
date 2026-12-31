@@ -1769,6 +1769,11 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
   - `CUS-WEB-012` Marketing Automation remains **`DOCUMENTED (GATED)`** per `docs/project-management/PROMPT_33_AUDIT.md` (blocked by live billing provider execution, remote deployment/restore executor, and native APK/IPA toolchain).
   - Native Android/iOS emulator runtime testing remains unavailable on this Windows host (`adb` and `emulator` not installed).
   - `AgencyDashboardPanel.tsx` remains intentionally dormant and tested in `dashboards_and_hub.test.tsx`.
+- **Live DEV Stack & E2E Checkpoint (`02dda57` + `6899701` + `db6c0b1`):**
+  - Rebuilt `backend`, `web-customer`, `partner-portal`, and `web-admin` on Compose project `socionai` (`docker-compose.yml` + default `.env` matching the persistent Postgres volume — **no data loss**); all **10/10** `marketing_platform_*` containers **`healthy`** (`UP_EXIT=0`).
+  - HTTP smoke: **8/8** returned `200` (`:8000/api/v1/health/ready`, `:8000/api/v1/public/bootstrap`, `:3000/{contact,status}`, `:3001/{contact,status}`, `:3002/{contact,status}`).
+  - Unit tests: `test_cors_preflight_ratelimit.py` **`1/1` (`CORS_EXIT=0`)**, `packages/mobile-core` **`11/11` (`MOBILE_CORE_EXIT=0`)**.
+  - Live Playwright E2E (`shared-chrome.spec.ts`): **`14/14` passed (`2.3m`, `PW_EXIT=0`)** across all 3 portals (responsive overflow, mobile menus/footer accordions, pricing states, newsletter subscribe/unsubscribe lifecycle, authenticated Admin `AppShell`, and `BrandLogo` home links).
 
 ---
 
