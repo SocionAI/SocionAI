@@ -97,7 +97,24 @@ def create_application() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. Register Global CORS Middleware
+    # 1. Register Security & Trusted Host Middleware (when restricted)
+    if settings.ALLOWED_HOSTS and "*" not in settings.ALLOWED_HOSTS:
+        from fastapi.middleware.trustedhost import TrustedHostMiddleware
+
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
+
+    # 2. Register Request Size Limit Defense Middleware (10MB default)
+    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES)
+
+    # 3. Register Redis Rate Limiting Middleware (5 req/min auth, 120 req/min API)
+    if settings.RATE_LIMIT_ENABLED:
+        app.add_middleware(RateLimitMiddleware)
+
+    # 4. Register Request Correlation ID & Performance Middleware
+    app.add_middleware(CorrelationIdMiddleware)
+
+    # 5. Register Global CORS Middleware LAST so it runs OUTERMOST (Starlette LIFO)
+    # and attaches Access-Control-Allow-Origin even on 429/4xx/error responses.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -115,23 +132,7 @@ def create_application() -> FastAPI:
         ],
     )
 
-    # 2. Register Security & Trusted Host Middleware (when restricted)
-    if settings.ALLOWED_HOSTS and "*" not in settings.ALLOWED_HOSTS:
-        from fastapi.middleware.trustedhost import TrustedHostMiddleware
-
-        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
-
-    # 3. Register Request Size Limit Defense Middleware (10MB default)
-    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES)
-
-    # 3b. Register Redis Rate Limiting Middleware (5 req/min auth, 120 req/min API)
-    if settings.RATE_LIMIT_ENABLED:
-        app.add_middleware(RateLimitMiddleware)
-
-    # 4. Register Request Correlation ID & Performance Middleware
-    app.add_middleware(CorrelationIdMiddleware)
-
-    # 5. Register Centralized RFC 7807 Exception Handlers
+    # 6. Register Centralized RFC 7807 Exception Handlers
     register_exception_handlers(app)
 
     # 6. Mount System Health Probes at Root Level

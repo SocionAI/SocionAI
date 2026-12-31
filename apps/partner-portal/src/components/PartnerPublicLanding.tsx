@@ -83,7 +83,7 @@ export function PartnerPublicLanding({
         onRegister={() => onOpenAuth("register")}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-12 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+      <main className="w-full flex-1 space-y-12 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
         <section className="rounded-2xl border border-[#CBD5E1] bg-white p-8 shadow-sm sm:p-10 lg:p-12 dark:border-[#334155] dark:bg-[#111827]">
           <p className="text-xs font-extrabold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
             SocionAI &middot; Partner, Restaurant &amp; Vendor Command Center

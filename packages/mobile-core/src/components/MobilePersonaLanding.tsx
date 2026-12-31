@@ -1,6 +1,8 @@
 import React from "react";
 import {
+  KeyboardAvoidingView,
   Linking,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -165,7 +167,14 @@ export function MobilePersonaLanding({
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
         <View
           testID={`mobile-landing-${persona}`}
           style={[
@@ -248,6 +257,7 @@ export function MobilePersonaLanding({
           onRefreshConfig={brand.refresh}
         />
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

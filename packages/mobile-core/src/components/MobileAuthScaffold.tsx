@@ -374,7 +374,7 @@ export function MobileAuthScaffold({
     return (
       <MobileThemeContext.Provider value={theme}>
       <SafeAreaView style={[styles.container, { backgroundColor: theme.canvas }]}>
-        <ScrollView contentContainerStyle={styles.authScroll}>
+        <ScrollView contentContainerStyle={styles.authScroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.authCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -744,7 +744,7 @@ export function MobileAuthScaffold({
         })}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {currentTab ? currentTab.render(session) : null}
         <MobileFooterSection
           apiBaseUrl={apiBaseUrl}

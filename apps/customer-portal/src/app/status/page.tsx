@@ -242,6 +242,27 @@ export default function PublicSystemStatusPage(): React.ReactElement {
             )}
           </PulseCard>
         </div>
+
+        <section className="grid gap-4 md:grid-cols-3">
+          <PulseCard eyebrow="MONITORING SCOPE" title="Core Platform Services">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Automated probes monitor the FastAPI gateway, PostgreSQL 16 database,
+              Redis cache and rate limiter, Celery background workers, and object storage.
+            </p>
+          </PulseCard>
+          <PulseCard eyebrow="SECURITY & TENANCY" title="Isolation Checks">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Environment separation isolates DEV, QA, and PROD workloads. Row-Level
+              Security policies remain active during maintenance and failover events.
+            </p>
+          </PulseCard>
+          <PulseCard eyebrow="INCIDENT UPDATES" title="Transparent Reporting">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Status data is fetched directly from the platform health service with no
+              fabricated uptime percentages. Missing probes display as pending until verified.
+            </p>
+          </PulseCard>
+        </section>
       </div>
     </PublicComplianceLayout>
   );

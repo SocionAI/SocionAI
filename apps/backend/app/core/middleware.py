@@ -183,6 +183,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return count
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if request.method == "OPTIONS":
+            return await call_next(request)
         path = request.url.path
         if not path.startswith("/api/v1/") or path.startswith("/api/v1/health"):
             return await call_next(request)

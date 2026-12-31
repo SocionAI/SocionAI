@@ -211,9 +211,9 @@ export function PublicHeader({
                   </p>
                 ) : null}
                 {title ? (
-                  <h1 className="truncate text-base font-bold sm:text-lg">
+                  <p className="truncate text-base font-bold sm:text-lg">
                     {title}
-                  </h1>
+                  </p>
                 ) : null}
               </div>
             ) : null}

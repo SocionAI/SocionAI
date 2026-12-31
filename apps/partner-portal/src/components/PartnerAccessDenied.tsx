@@ -25,7 +25,7 @@ export function PartnerAccessDenied({
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
       <PartnerPublicHeader onLogin={onSignInAsPartner} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-10">
+      <main className="w-full flex-1 px-4 py-10 sm:px-6 lg:px-10">
         <section
           data-testid="partner-access-denied"
           role="alert"

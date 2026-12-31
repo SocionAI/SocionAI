@@ -68,6 +68,7 @@ const PORTAL_DEFAULT_GROUPS: Record<NewsletterPortalScope, FooterGroup[]> = {
         { href: "/terms", label: "Terms & Conditions" },
         { href: "/refund-policy", label: "Refund Policy" },
         { href: "/data-deletion", label: "Data Deletion" },
+        { href: "/cookies", label: "Cookie Policy" },
       ],
     },
   ],

@@ -15,10 +15,10 @@ async function BlogPosts() {
   }
 
   return (
-    <ul className="space-y-5">
+    <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {posts.map((post) => (
-        <li key={post.slug}>
-          <PulseCard>
+        <li key={post.slug} className="flex">
+          <PulseCard className="w-full">
             <time dateTime={post.published_at} className="text-sm text-[#475569] dark:text-[#CBD5E1]">
               {formatPublishedDate(post.published_at)}
             </time>

@@ -31,7 +31,7 @@ export function AdminPublicLanding({
         onBootstrap={() => onOpenAuth("bootstrap")}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-12 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+      <main className="w-full flex-1 space-y-12 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
         <section className="rounded-2xl border border-[#CBD5E1] bg-white p-8 shadow-sm sm:p-10 lg:p-12 dark:border-[#334155] dark:bg-[#111827]">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#0F766E]/25 bg-[#F0FDFA] px-3 py-1 text-xs font-bold tracking-wider text-[#0F766E] uppercase dark:border-[#2DD4BF]/30 dark:bg-[#042F2E] dark:text-[#2DD4BF]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

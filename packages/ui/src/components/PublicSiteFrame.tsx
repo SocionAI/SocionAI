@@ -153,7 +153,7 @@ export function PublicSiteFrame({
         }
         renderLink={renderLink ? (item) => renderLink({ href: item.href, label: item.label, className: item.className }) : undefined}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+      <main className="w-full flex-1 px-4 py-10 sm:px-6 lg:px-10 sm:py-14">
         {children}
       </main>
       <NavigationFooter

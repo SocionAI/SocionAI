@@ -87,7 +87,7 @@ export function NavigationFooter({
   description = "SocionAI — Enterprise Business Growth & Marketing Automation Platform",
   copyrightText = `© ${new Date().getFullYear()} SocionAI. All rights reserved.`,
   groups,
-  fullWidth = false,
+  fullWidth = true,
   renderLink,
   socialLinks = [],
   legalLinks = [],
