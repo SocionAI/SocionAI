@@ -103,6 +103,27 @@ export default function PartnerStatusPage(): React.ReactElement {
             </p>
           )}
         </PulseCard>
+
+        <section className="grid gap-4 md:grid-cols-3">
+          <PulseCard eyebrow="PARTNER SERVICES" title="Monitored Workflows">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Live probes track the API gateway, partner KYC verification storage, directory sync
+              queues, staff availability rules, and payout ledger services.
+            </p>
+          </PulseCard>
+          <PulseCard eyebrow="ISOLATION" title="Multi-Client Boundaries">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              DEV, QA, and PROD run strictly separated infrastructure. PostgreSQL Row-Level
+              Security policies remain enforced during maintenance windows and failover events.
+            </p>
+          </PulseCard>
+          <PulseCard eyebrow="TRANSPARENCY" title="Verified Telemetry Only">
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Status data comes directly from the platform health endpoint with zero fabricated
+              uptime percentages. Unchecked services appear as pending until probed.
+            </p>
+          </PulseCard>
+        </section>
       </div>
     </PublicComplianceLayout>
   );

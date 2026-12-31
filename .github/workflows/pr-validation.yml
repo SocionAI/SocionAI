@@ -22,8 +22,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-        with:
-          fetch-depth: 0
       - name: Scan for hardcoded secrets
         run: |
           if grep -rE "(AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{32,}|sk-[0-9a-zA-Z]{32,}|AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|xoxb-[0-9A-Za-z-]{24,}|whsec_[0-9A-Za-z]{24,}|rzp_live_[0-9A-Za-z]{14,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)" \
