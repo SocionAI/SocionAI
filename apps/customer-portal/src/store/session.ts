@@ -131,8 +131,12 @@ export const useCustomerSessionStore = create<CustomerSessionState>((set) => ({
       })
       .catch((error: unknown) => {
         if (revision !== sessionRevision) return;
-        const sessionUnavailable = error instanceof ApiClientError && error.status === 401;
-        if (sessionUnavailable) persistPreferredOrg(null);
+        const sessionUnavailable =
+          error instanceof ApiClientError &&
+          (error.status === 401 || error.status === 429);
+        if (error instanceof ApiClientError && error.status === 401) {
+          persistPreferredOrg(null);
+        }
         set({ ...anonymousSession, hydrated: true, restoreFailed: !sessionUnavailable });
       })
       .finally(() => {

@@ -34,6 +34,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CustomerAuthGate } from "@/components/CustomerAuthGate";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { PublicMarketingLanding } from "@/components/PublicMarketingLanding";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { customerFooterGroups } from "@/lib/site-footer";
 import { useCustomerSessionStore } from "@/store/session";
 import { readCustomerDestination, readCustomerLocation, readCustomerTab, replaceCustomerPage, type CustomerTab } from "@/utils/session-destination";
 
@@ -351,7 +354,22 @@ export function CustomerPortalShell({
     ) : null;
     if (authMode || location.needsSignIn) {
       if (restoreError) {
-        return <main className="mx-auto max-w-lg p-6"><EnvironmentBanner />{restoreError}</main>;
+        return (
+          <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+            <SiteHeader />
+            <main className="flex w-full flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-10">
+              <div className="w-full max-w-xl">
+                <h1 className="sr-only">Session temporarily unavailable</h1>
+                {restoreError}
+              </div>
+            </main>
+            <SiteFooter
+              groups={customerFooterGroups()}
+              brandTitle="SocionAI"
+              description="SocionAI — Enterprise Business Growth & Marketing Automation Platform"
+            />
+          </div>
+        );
       }
       return (
         <>

@@ -43,5 +43,6 @@ describe("AuthGate (CUS-WEB-033)", () => {
     expect(pwd?.type).toBe("text");
     expect(toggle?.getAttribute("aria-pressed")).toBe("true");
     expect(container.textContent).toContain("Privacy");
+    expect(container.querySelector("h1")?.textContent?.trim()).toBeTruthy();
   });
 });

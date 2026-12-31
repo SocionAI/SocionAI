@@ -281,6 +281,7 @@ export function AuthGate({
               </div>
             ))}
 
+        <h1 className="sr-only">{resolvedTitle}</h1>
         <PulseCard
           variant="hero"
           eyebrow={eyebrow}
