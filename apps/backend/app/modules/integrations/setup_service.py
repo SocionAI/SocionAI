@@ -1216,3 +1216,52 @@ def validate_service_key_or_400(service_key: str) -> str:
     if service_key not in CATALOGUE_BY_KEY:
         raise ValidationException(f"Unknown service_key: {service_key}")
     return service_key
+
+
+async def get_billing_service_credentials(db: AsyncSession, provider: str) -> dict[str, str]:
+    """
+    Returns decrypted billing credentials from the Admin AES-256-GCM service vault when the
+    matching service connection is enabled in LIVE mode. Returns {} otherwise.
+    """
+    service_key_map = {
+        "stripe": "stripe_billing",
+        "razorpay": "razorpay_billing",
+    }
+    service_key = service_key_map.get(provider.lower())
+    if not service_key:
+        return {}
+
+    row = (
+        await db.execute(
+            select(PlatformServiceConnectionConfig).where(
+                PlatformServiceConnectionConfig.service_key == service_key
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None or not row.is_enabled or str(row.mode).upper() != "LIVE":
+        return {}
+
+    vault = TokenVaultService()
+    cfg = row.config_json or {}
+    primary_secret = ""
+    secondary_secret = ""
+    if row.primary_secret_encrypted:
+        primary_secret, _ = vault.decrypt_secret(
+            row.primary_secret_encrypted, aad=_build_aad(service_key, "primary")
+        )
+    if row.secondary_secret_encrypted:
+        secondary_secret, _ = vault.decrypt_secret(
+            row.secondary_secret_encrypted, aad=_build_aad(service_key, "secondary")
+        )
+
+    if provider.lower() == "stripe":
+        return {
+            "secret_key": primary_secret.strip(),
+            "webhook_secret": secondary_secret.strip(),
+            "publishable_key": str(cfg.get("publishable_key") or "").strip(),
+        }
+    return {
+        "key_id": str(cfg.get("key_id") or "").strip(),
+        "key_secret": primary_secret.strip(),
+        "webhook_secret": secondary_secret.strip(),
+    }

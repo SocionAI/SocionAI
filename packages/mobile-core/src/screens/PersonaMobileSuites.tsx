@@ -1103,6 +1103,109 @@ function AdminComplianceExportPanel({
   );
 }
 
+interface MobileServiceConnection {
+  service_key: string;
+  display_name: string;
+  category: string;
+  mode: string;
+  is_enabled: boolean;
+  effective_source?: string;
+  last_test_status?: string | null;
+}
+
+function AdminServiceConnectionsPanel({
+  apiBaseUrl,
+  accessToken,
+}: {
+  apiBaseUrl: string;
+  accessToken: string;
+}): React.ReactElement {
+  const theme = useMobileTheme();
+  const [services, setServices] = useState<MobileServiceConnection[]>([]);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const data = await mobileApiRequest<MobileServiceConnection[]>(
+        apiBaseUrl,
+        "/api/v1/integrations/admin/service-connections",
+        { accessToken },
+      );
+      setServices(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : "Failed to load service connections.");
+    }
+  }, [apiBaseUrl, accessToken]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleTest = async (serviceKey: string) => {
+    setBusyKey(serviceKey);
+    setErr(null);
+    setFeedback(null);
+    try {
+      const res = await mobileApiRequest<{ last_test_status?: string; last_test_message?: string }>(
+        apiBaseUrl,
+        `/api/v1/integrations/admin/service-connections/${encodeURIComponent(serviceKey)}/test`,
+        { method: "POST", accessToken },
+      );
+      setFeedback(`${serviceKey}: ${res?.last_test_status ?? "TESTED"} — ${res?.last_test_message ?? "OK"}`);
+      await load();
+    } catch (e) {
+      setErr(e instanceof MobileApiError ? e.message : `Failed to test ${serviceKey}.`);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  return (
+    <SocionCard theme={theme}>
+      <View style={styles.rowBetween}>
+        <Text style={[styles.heading, { color: theme.textPrimary }]}>
+          Service Connections ({services.length})
+        </Text>
+        <TouchableOpacity onPress={() => void load()}>
+          <Text style={[styles.link, { color: theme.primary }]}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={[styles.meta, { color: theme.textSecondary }]}>
+        Stripe, Razorpay, OAuth, SMTP, Security, CI/CD, and Expo EAS readiness. Enter raw secret keys in Admin Web (AES-256-GCM vault).
+      </Text>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {feedback ? <Text style={[styles.stat, { color: theme.primary }]}>{feedback}</Text> : null}
+      {services.map((svc) => (
+        <View
+          key={svc.service_key}
+          style={[styles.listItem, { borderTopColor: theme.border }]}
+        >
+          <View style={styles.rowBetween}>
+            <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+              {svc.display_name}
+            </Text>
+            <TouchableOpacity
+              disabled={busyKey === svc.service_key}
+              onPress={() => void handleTest(svc.service_key)}
+            >
+              <Text style={[styles.link, { color: theme.primary }]}>
+                {busyKey === svc.service_key ? "Testing..." : "Test"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+            {svc.category} · {svc.mode} · {svc.is_enabled ? "Enabled" : "Disabled"}
+            {svc.last_test_status ? ` · ${svc.last_test_status}` : ""}
+          </Text>
+        </View>
+      ))}
+    </SocionCard>
+  );
+}
+
 export function AdminMobileApp({
   apiBaseUrl,
   platform,
@@ -1142,6 +1245,13 @@ export function AdminMobileApp({
           <AdminTenantsPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
           <AdminLicensePanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
         </View>
+      ),
+    },
+    {
+      id: "services",
+      label: "Services",
+      render: (s) => (
+        <AdminServiceConnectionsPanel apiBaseUrl={apiBaseUrl} accessToken={s.access_token} />
       ),
     },
     {

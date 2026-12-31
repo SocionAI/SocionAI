@@ -16,6 +16,9 @@ const CATEGORIES: Array<{ id: string; label: string }> = [
   { id: "EMAIL", label: "Email / SMTP" },
   { id: "BILLING", label: "Billing & Payments" },
   { id: "WEBHOOK", label: "Webhooks" },
+  { id: "SECURITY", label: "Security & Antivirus" },
+  { id: "INFRASTRUCTURE", label: "CI/CD & Deployment" },
+  { id: "MOBILE", label: "Mobile & Expo EAS" },
 ];
 
 export function AdminServiceSetupPanel({

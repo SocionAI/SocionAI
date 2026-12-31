@@ -19,7 +19,7 @@ from app.core.exceptions import (
     ResourceNotFoundException,
     ValidationException,
 )
-from app.modules.billing.gateways.factory import get_payment_gateway
+from app.modules.billing.gateways.factory import resolve_payment_gateway
 from app.modules.billing.gateways.mock import SandboxMockPaymentGatewayAdapter
 from app.modules.billing.models import (
     BillingAddress,
@@ -387,7 +387,7 @@ async def create_checkout_session(
         raise ValidationException("The selected subscription plan is currently unavailable.")
     if dto.billing_cycle != plan.billing_cycle:
         raise ValidationException("Select a plan with the requested billing interval.")
-    gateway = get_payment_gateway(dto.payment_provider)
+    gateway = await resolve_payment_gateway(db, dto.payment_provider)
     is_sandbox = isinstance(gateway, SandboxMockPaymentGatewayAdapter)
     payment_provider = "mock" if is_sandbox else dto.payment_provider.lower()
 
@@ -1118,7 +1118,7 @@ async def handle_payment_webhook(
     """
     Verifies webhook authenticity, enforces idempotency, and executes state transitions.
     """
-    gateway = get_payment_gateway(provider)
+    gateway = await resolve_payment_gateway(db, provider)
     is_valid = gateway.verify_webhook_signature(payload_bytes, signature_header)
     if not is_valid:
         raise BasePlatformException(
