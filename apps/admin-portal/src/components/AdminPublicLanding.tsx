@@ -1,14 +1,14 @@
 "use client";
 
 import { Icon3D, PortalFooter, PulseCard } from "@socion/ui";
-import { ArrowRight, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { AdminPublicHeader } from "./AdminPublicHeader";
 
 export interface AdminPublicLandingProps {
   banner?: React.ReactNode;
-  onOpenAuth: (mode: "login" | "bootstrap") => void;
+  onOpenAuth: (mode: "login") => void;
 }
 
 /**
@@ -28,7 +28,6 @@ export function AdminPublicLanding({
         banner={banner}
         activeHref="/"
         onSignIn={() => onOpenAuth("login")}
-        onBootstrap={() => onOpenAuth("bootstrap")}
       />
 
       <main className="w-full flex-1 space-y-12 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
@@ -56,15 +55,6 @@ export function AdminPublicLanding({
               <Lock className="h-4 w-4" aria-hidden="true" />
               Administrator Sign In
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              data-testid="admin-landing-bootstrap-btn"
-              onClick={() => onOpenAuth("bootstrap")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold text-[#0F172A] transition-colors hover:border-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-[#2DD4BF]"
-            >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              Initial Platform Bootstrap
             </button>
           </div>
         </section>

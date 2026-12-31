@@ -210,13 +210,8 @@ for (const portal of [
         contentType: "image/png",
       });
       if (portal.name === "Admin") {
-        await page.getByTestId("admin-tab-bootstrap").click();
-        await expect(
-          page.getByLabel("Full Name", { exact: true }),
-        ).toBeVisible();
-        await expect(
-          page.getByLabel("Organization Name", { exact: true }),
-        ).toBeVisible();
+        await expect(page.getByTestId("admin-tab-bootstrap")).toHaveCount(0);
+        await expect(page.getByTestId("admin-landing-signin-btn")).toBeVisible();
       } else {
         await openCustomerAuthGate(page);
         await page.getByTestId("customer-tab-register").click();
