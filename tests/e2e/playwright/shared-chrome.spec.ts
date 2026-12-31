@@ -1159,7 +1159,9 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
       "true",
     );
     await page.getByTestId("partner-landing-signin-btn").click();
-    await expect(page.getByTestId("partner-login-submit")).toBeVisible();
+    await expect(page.getByTestId("partner-auth-modal")).toBeVisible();
+    await expect(page.getByTestId("partner-modal-password")).toBeVisible();
+    await expect(page.getByTestId("partner-modal-submit")).toBeVisible();
     expect(partnerErrors).toEqual([]);
   });
 

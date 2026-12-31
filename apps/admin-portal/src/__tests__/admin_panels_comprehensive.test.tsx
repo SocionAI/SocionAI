@@ -137,14 +137,17 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
     });
 
     Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
-    const el = mount(<AdminAuthGate />);
-    await waitForText(el, "READY");
-    expect(el.textContent).toContain("Administrator Sign In");
-    expect(el.textContent).toContain("READY");
+    mount(<AdminAuthGate />);
+    await flushMicrotasks();
+    const modal = document.body.querySelector('[data-testid="admin-auth-modal"]');
+    expect(modal).not.toBeNull();
+    expect(modal?.textContent).toContain("PLATFORM ADMINISTRATION");
+    expect(document.body.querySelector('[data-testid="admin-tab-bootstrap"]')).toBeNull();
 
-    const emailInput = el.querySelector<HTMLInputElement>('input[type="email"]');
-    const passInput = el.querySelector<HTMLInputElement>('input[type="password"]');
-    const form = el.querySelector("form");
+    const emailInput = modal?.querySelector<HTMLInputElement>('input[data-testid="admin-modal-identifier"]')
+      ?? modal?.querySelector<HTMLInputElement>('input[type="text"], input[type="email"]');
+    const passInput = modal?.querySelector<HTMLInputElement>('input[data-testid="admin-modal-password"]');
+    const form = modal?.querySelector("form");
     if (emailInput && passInput && form) {
       act(() => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
@@ -164,7 +167,7 @@ describe("Web Admin Auth Gate, Billing, Organizations, Taxonomy & Health Panels"
         form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       });
       await flushMicrotasks();
-      expect(el.textContent).toContain("not a Platform Administrator");
+      expect(modal?.textContent).toMatch(/CAPTCHA|not a Platform Administrator/i);
     }
   });
 

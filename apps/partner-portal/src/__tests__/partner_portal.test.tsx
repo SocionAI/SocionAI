@@ -73,8 +73,9 @@ describe("PartnerPortalShell", () => {
     });
     await flush();
 
-    expect(el.querySelector('input[aria-label="Partner email"]')).not.toBeNull();
-    expect(el.querySelector('input[aria-label="Password"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="partner-auth-modal"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="partner-modal-password"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="partner-modal-submit"]')).not.toBeNull();
   });
 
   it("hydrates an existing cookie session via /api/v1/auth/me", async () => {
