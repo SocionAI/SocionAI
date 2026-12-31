@@ -56,6 +56,8 @@ export interface AppShellProps {
   collapsibleSidebar?: boolean;
   /** Compact authenticated footer links (defaults to Privacy, Terms, Status). */
   footerLinks?: AppShellFooterLink[];
+  /** Optional full portal footer rendered after login (preserves `app-shell-footer` landmark). */
+  footer?: React.ReactNode;
   banner?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -164,6 +166,7 @@ export function AppShell({
   showThemeToggle = true,
   collapsibleSidebar = true,
   footerLinks = DEFAULT_FOOTER_LINKS,
+  footer,
   banner,
   children,
 }: AppShellProps): React.ReactElement {
@@ -641,7 +644,14 @@ export function AppShell({
           <main className="min-w-0 max-w-full flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-8">
             {children}
           </main>
-          {footerLinks.length > 0 ? (
+          {footer ? (
+            <div
+              data-testid="app-shell-footer"
+              className="pr-20 md:pr-24 lg:pr-24"
+            >
+              {footer}
+            </div>
+          ) : footerLinks.length > 0 ? (
             <footer
               data-testid="app-shell-footer"
               className="border-t border-[#0F172A]/10 bg-white/60 px-4 py-3 pr-20 text-[11px] text-[#475569] md:px-6 md:pr-24 lg:px-8 lg:pr-24 dark:border-white/10 dark:bg-[#090D16]/60 dark:text-[#94A3B8]"

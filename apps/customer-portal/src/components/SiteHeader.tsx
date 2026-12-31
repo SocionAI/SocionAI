@@ -2,26 +2,13 @@
 
 import {
   EnvironmentBanner,
+  LoginIcon,
+  LogoutIcon,
   PublicHeader,
   type PublicNavItem,
 } from "@socion/ui";
 import Link from "next/link";
 import React from "react";
-
-const LoginIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-    <polyline points="10 17 15 12 10 7" />
-    <line x1="15" x2="3" y1="12" y2="12" />
-  </svg>
-);
 
 export const SITE_NAV_ITEMS: PublicNavItem[] = [
   {
@@ -52,6 +39,9 @@ export interface SiteHeaderProps {
   banner?: React.ReactNode;
   onLogin?: () => void;
   loginHref?: string;
+  onLogout?: () => void;
+  logoutLoading?: boolean;
+  isAuthenticated?: boolean;
   activeHref?: string;
 }
 
@@ -64,6 +54,9 @@ export function SiteHeader({
   banner,
   onLogin,
   loginHref = "/",
+  onLogout,
+  logoutLoading = false,
+  isAuthenticated = false,
   activeHref,
 }: SiteHeaderProps): React.ReactElement {
   return (
@@ -73,20 +66,39 @@ export function SiteHeader({
       navItems={SITE_NAV_ITEMS}
       activeHref={activeHref}
       navAriaLabel="Public Navigation"
-      primaryAction={
-        onLogin
+      secondaryAction={
+        isAuthenticated && onLogout
           ? {
-              label: "Login",
-              testId: "public-header-login-btn",
-              onClick: onLogin,
-              icon: LoginIcon,
+              label: logoutLoading ? "Signing out…" : "Logout",
+              testId: "public-header-logout-btn",
+              onClick: onLogout,
+              icon: LogoutIcon,
+              loading: logoutLoading,
+              loadingLabel: "Signing out",
             }
-          : {
-              label: "Login",
+          : undefined
+      }
+      primaryAction={
+        isAuthenticated
+          ? {
+              label: "Workspace",
               href: loginHref,
-              testId: "public-header-login-btn",
+              testId: "public-header-workspace-btn",
               icon: LoginIcon,
             }
+          : onLogin
+            ? {
+                label: "Login",
+                testId: "public-header-login-btn",
+                onClick: onLogin,
+                icon: LoginIcon,
+              }
+            : {
+                label: "Login",
+                href: loginHref,
+                testId: "public-header-login-btn",
+                icon: LoginIcon,
+              }
       }
       renderLink={(item) => (
         <Link

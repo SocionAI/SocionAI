@@ -1,6 +1,6 @@
 "use client";
 
-import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, resolveApiBaseUrl, useRealtimeStream, type AppShellEntitySearchResult } from "@socion/ui";
+import { AppShell, BrandLogo, ConfirmDialog, EnvironmentBanner, ErrorState, FormErrorBanner, PageLoader, PortalFooter, SoftphoneDrawer, UserMenu, apiRequest, logoutCookieSession, resolveApiBaseUrl, useRealtimeStream, type AppShellEntitySearchResult } from "@socion/ui";
 import {
   BarChart3,
   Bot,
@@ -462,6 +462,7 @@ export function CustomerPortalShell({
         return res.data.results ?? [];
       }}
       banner={<EnvironmentBanner />}
+      footer={<PortalFooter portalScope="customer" />}
       leading={
         <>
           <Link

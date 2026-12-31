@@ -60,7 +60,9 @@ export interface FooterNewsletterProps {
   onSubmit: (
     email: string,
     portalScope: NewsletterPortalScope,
-  ) => Promise<{ status: "accepted" | "consent_required" } | void>;
+  ) => Promise<
+    { status: "accepted" | "consent_required"; message?: string | null } | void
+  >;
   portalScope: NewsletterPortalScope;
 }
 
@@ -74,6 +76,7 @@ export interface NavigationFooterProps {
     item: FooterNavLink & { className?: string },
   ) => React.ReactNode;
   socialLinks?: FooterSocialLink[];
+  legalLinks?: FooterNavLink[];
   contactDetails?: FooterContactDetails;
   newsletter?: FooterNewsletterProps;
   className?: string;
@@ -87,6 +90,7 @@ export function NavigationFooter({
   fullWidth = false,
   renderLink,
   socialLinks = [],
+  legalLinks = [],
   contactDetails,
   newsletter,
   className = "",
@@ -104,27 +108,45 @@ export function NavigationFooter({
   };
 
   const submitNewsletter = async (): Promise<void> => {
-    if (!newsletter || !email.trim() || !consent || subscribeState === "busy")
+    if (!newsletter || subscribeState === "busy") return;
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setSubscribeState("error");
+      setSubscribeMessage("Please enter a valid email address.");
       return;
+    }
+    if (!consent) {
+      setSubscribeState("error");
+      setSubscribeMessage("Please provide consent before subscribing.");
+      return;
+    }
     setSubscribeState("busy");
     setSubscribeMessage("");
     try {
-      const result = await newsletter.onSubmit(
-        email.trim(),
-        newsletter.portalScope,
-      );
+      const result = await newsletter.onSubmit(trimmed, newsletter.portalScope);
       const resultStatus =
         result && "status" in result ? result.status : undefined;
       if (resultStatus === "consent_required") {
         setSubscribeState("error");
-        setSubscribeMessage("Please provide consent before subscribing.");
+        setSubscribeMessage(
+          (result && "message" in result && result.message) ||
+            "Please provide consent before subscribing.",
+        );
         return;
       }
       setEmail("");
       setSubscribeState("done");
-      setSubscribeMessage("Thanks — your subscription request was accepted.");
-    } catch {
+      setSubscribeMessage(
+        (result && "message" in result && result.message) ||
+          "Thanks — your subscription request was accepted. Check your inbox for confirmation and unsubscribe details.",
+      );
+    } catch (err) {
       setSubscribeState("error");
+      setSubscribeMessage(
+        err instanceof Error && err.message
+          ? err.message
+          : "Subscription failed. Try again.",
+      );
     }
   };
 
@@ -157,6 +179,7 @@ export function NavigationFooter({
 
   return (
     <footer
+      data-testid="public-site-footer"
       className={`border-t border-[#CBD5E1] bg-white py-8 text-xs dark:border-[#334155] dark:bg-[#090D16] ${className}`}
     >
       <div
@@ -280,6 +303,7 @@ export function NavigationFooter({
                   {newsletter.description}
                 </p>
                 <form
+                  noValidate
                   className="flex flex-wrap gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -295,13 +319,21 @@ export function NavigationFooter({
                     required
                     autoComplete="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      if (subscribeState === "error") {
+                        setSubscribeState("idle");
+                        setSubscribeMessage("");
+                      }
+                    }}
                     placeholder="you@company.com"
+                    aria-invalid={subscribeState === "error" || undefined}
                     className="min-h-11 w-full min-w-[10rem] flex-1 rounded-md border border-[#CBD5E1] px-3 py-2 text-xs dark:border-[#334155] dark:bg-[#111827]"
                   />
                   <Button
                     type="submit"
-                    disabled={!consent}
+                    data-testid="footer-newsletter-submit"
+                    disabled={!consent && email.trim().length === 0}
                     loading={subscribeState === "busy"}
                     loadingLabel="Subscribing"
                     icon={MailIcon}
@@ -321,6 +353,7 @@ export function NavigationFooter({
                 {subscribeState === "done" && (
                   <p
                     role="status"
+                    data-testid="footer-newsletter-status"
                     className="text-xs text-[#0F766E] dark:text-[#2DD4BF]"
                   >
                     {subscribeMessage}
@@ -329,6 +362,7 @@ export function NavigationFooter({
                 {subscribeState === "error" && (
                   <p
                     role="alert"
+                    data-testid="footer-newsletter-error"
                     className="text-xs text-red-600 dark:text-red-400"
                   >
                     {subscribeMessage || "Subscription failed. Try again."}
@@ -339,9 +373,26 @@ export function NavigationFooter({
           </div>
         )}
 
-        <div className="col-span-full space-y-1.5 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
+        <div className="col-span-full space-y-2 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p>{copyrightText}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p>{copyrightText}</p>
+              {legalLinks.length > 0 ? (
+                <nav
+                  aria-label="Legal links"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                >
+                  {legalLinks.map((item) => (
+                    <React.Fragment key={`${item.href}:${item.label}`}>
+                      {linkNode(
+                        item,
+                        "inline-flex items-center hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:hover:text-[#2DD4BF]",
+                      )}
+                    </React.Fragment>
+                  ))}
+                </nav>
+              ) : null}
+            </div>
             {socialLinks.length > 0 ? (
               <div
                 className="flex flex-wrap items-center gap-2"

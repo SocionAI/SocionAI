@@ -7,10 +7,13 @@ import {
   BrandLogo,
   DataTable,
   FormErrorBanner,
+  PortalFooter,
   PublicHeader,
   PulseCard,
   StatusBadge,
+  UserMenu,
   apiRequest,
+  logoutCookieSession,
   type AuthGateSessionPayload,
 } from "@socion/ui";
 import Link from "next/link";
@@ -116,6 +119,22 @@ export function PartnerPortalShell({
   const [totpVerifyCode, setTotpVerifyCode] = useState("");
   const [wsNotice, setWsNotice] = useState<string | null>(null);
   const [wsError, setWsError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const handleLogout = async (): Promise<void> => {
+    setLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await logoutCookieSession();
+      setSession(null);
+      setShowAuthGate(true);
+    } catch {
+      setLogoutError("We couldn't confirm sign-out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -455,27 +474,26 @@ export function PartnerPortalShell({
           window.history.pushState(null, "", match.href);
         }
       }}
+      footer={<PortalFooter portalScope="partner" />}
       leading={<BrandLogo size="standard" />}
       trailing={
-        <div className="flex items-center gap-3">
-          <StatusBadge status={session.user.is_verified ? "VERIFIED" : "PENDING"} />
-          <button
-            type="button"
-            onClick={() => {
-              void apiRequest("/api/v1/auth/logout", {
-                method: "POST",
-                accessToken: session.access_token,
-              }).catch(() => undefined);
-              setSession(null);
-            }}
-            className="rounded border px-3 py-1.5 text-xs font-semibold"
-          >
-            Sign Out
-          </button>
-        </div>
+        <UserMenu
+          email={session.user.email}
+          displayName={session.user.full_name}
+          organizationLabel="Partner Suite"
+          roleLabel="PARTNER"
+          statusLabel={session.user.is_verified ? "VERIFIED" : "PENDING"}
+          statusTone={session.user.is_verified ? "success" : "neutral"}
+          triggerTestId="partner-user-menu-trigger"
+          emailTestId="partner-user-email"
+          logoutTestId="partner-logout-btn"
+          signingOut={loggingOut}
+          onSignOut={() => void handleLogout()}
+        />
       }
     >
       <div className="w-full space-y-6">
+        <FormErrorBanner message={logoutError} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-primary)] dark:text-[#2DD4BF]">

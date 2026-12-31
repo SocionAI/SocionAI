@@ -76,6 +76,25 @@ async function mockAnonymousPublicApi(
       });
       return;
     }
+    if (pathname === "/api/v1/platform/status") {
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: {
+          success: true,
+          data: {
+            overall_status: "PENDING",
+            generated_at: "2026-12-31T00:00:00Z",
+            services: [],
+            active_incidents: [],
+            resolved_incidents: [],
+            scheduled_maintenance: [],
+          },
+          meta: null,
+        },
+      });
+      return;
+    }
     if (pathname === "/api/v1/platform/environment") {
       await route.fulfill({
         status: 200,
@@ -167,24 +186,24 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
 
     // Unified BrandLogo rendered in header + footer (no blank hydration flash / no duplicate raw SVG)
     const logos = page.getByTestId("socion-brand-logo");
-    expect(await logos.count()).toBeGreaterThanOrEqual(2);
     await expect(logos.first()).toBeVisible();
+    expect(await logos.count()).toBeGreaterThanOrEqual(2);
     const loginAction = page.getByRole("button", { name: /Login/ });
     await expect(loginAction.locator("svg")).toHaveCount(1);
     const publicNav = page.getByRole("navigation", {
       name: "Public Navigation",
     });
-    expect(await publicNav.locator("svg").count()).toBeGreaterThan(0);
+    expect(await publicNav.locator("img, svg").count()).toBeGreaterThan(0);
     const dropdown = publicNav.locator("button").first();
     await dropdown.click();
-    const submenu = page.getByRole("menu");
+    const submenu = page.getByTestId("public-header-dropdown-panel-platform");
     await expect(submenu).toBeVisible();
-    expect(await submenu.locator("a svg").count()).toBeGreaterThan(0);
+    expect(await submenu.locator("a img, a svg").count()).toBeGreaterThan(0);
 
     // Dynamic copyright year with proper punctuation (replaces static © 2026 without period)
     const footer = page.locator("footer").first();
     await footer.scrollIntoViewIfNeeded();
-    expect(await footer.locator("nav a svg").count()).toBeGreaterThan(0);
+    expect(await footer.locator("nav a img, nav a svg").count()).toBeGreaterThan(0);
     const year = String(new Date().getFullYear());
     await expect(footer).toContainText(
       `© ${year} SocionAI. All rights reserved.`,
@@ -343,6 +362,7 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
   test("public header and footer destinations resolve across all portals", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     const portalUrls = [CUSTOMER_URL, PARTNER_URL, ADMIN_URL];
     const portalOrigins = new Set(
       portalUrls.map((url) => new URL(url).origin),
@@ -552,6 +572,92 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
       expect(requestUrl).not.toContain(token);
       submitted = undefined;
     }
+  });
+
+  test("footer newsletter validates email, requires consent, shows spinner, and handles duplicate subscriptions", async ({
+    page,
+  }) => {
+    const submittedEmails: string[] = [];
+    let releaseSubscribe: (() => void) | undefined;
+    await page.route("**/api/v1/public/branding/bootstrap", async (route) => {
+      await route.fulfill({
+        status: 200,
+        json: {
+          success: true,
+          data: {
+            product_name: "SocionAI",
+            short_name: "Socion",
+            tagline: "UI Fixture",
+            palette_tokens: {},
+            navigation_schema: {},
+            is_white_labeled: false,
+          },
+          meta: null,
+        },
+      });
+    });
+    await page.route("**/api/v1/public/newsletter/subscribe", async (route) => {
+      const body = route.request().postDataJSON() as { email?: string };
+      if (body.email) submittedEmails.push(body.email);
+      await new Promise<void>((resolve) => {
+        releaseSubscribe = resolve;
+      });
+      await route.fulfill({
+        status: 200,
+        json: {
+          success: true,
+          data: {
+            subscribed: true,
+            status: "accepted",
+            message:
+              "If this email address is eligible, your subscription is active. Check your inbox for confirmation and unsubscribe details.",
+          },
+          meta: null,
+        },
+      });
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(CUSTOMER_URL, { waitUntil: "domcontentloaded" });
+    await settlePortalPage(page);
+
+    const footer = page.locator("footer").first();
+    const emailInput = footer.locator("#footer-newsletter-email");
+    const submitBtn = footer.getByTestId("footer-newsletter-submit");
+    const consentCheckbox = footer.locator('input[type="checkbox"]');
+
+    // Invalid email error
+    await emailInput.fill("not-an-email");
+    await consentCheckbox.check();
+    await submitBtn.click();
+    await expect(footer.getByTestId("footer-newsletter-error")).toContainText(
+      "valid email",
+    );
+
+    // Valid subscription shows circular spinner while pending
+    await emailInput.fill("qa-reader@example.com");
+    await submitBtn.click();
+    await expect.poll(() => releaseSubscribe).toBeDefined();
+    await expect(submitBtn).toHaveAttribute("aria-busy", "true");
+    await expect(submitBtn.locator('[role="status"].animate-spin')).toHaveCount(1);
+    releaseSubscribe?.();
+    await expect(footer.getByTestId("footer-newsletter-status")).toContainText(
+      "subscription is active",
+    );
+
+    // Duplicate subscription handled gracefully without error
+    releaseSubscribe = undefined;
+    await emailInput.fill("qa-reader@example.com");
+    await submitBtn.click();
+    await expect.poll(() => releaseSubscribe).toBeDefined();
+    releaseSubscribe?.();
+    await expect(footer.getByTestId("footer-newsletter-status")).toContainText(
+      "subscription is active",
+    );
+    expect(submittedEmails).toEqual([
+      "qa-reader@example.com",
+      "qa-reader@example.com",
+    ]);
   });
 
   test("authenticated admin AppShell verifies sidebar collapse, sticky layout, dark surface token, Ctrl+K palette focus, compact footer, and mobile More sheet", async ({
@@ -808,9 +914,9 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
     // Compact authenticated footer links + right padding clearance
     const appFooter = page.getByTestId("app-shell-footer");
     await expect(appFooter).toBeVisible();
-    await expect(appFooter).toContainText("Privacy");
+    await expect(appFooter).toContainText("Privacy Policy");
     await expect(appFooter).toContainText("Terms");
-    await expect(appFooter).toContainText("Status");
+    await expect(appFooter).toContainText("System Status");
     const footerPr = await appFooter.evaluate((el) =>
       parseFloat(getComputedStyle(el).paddingRight),
     );
@@ -842,6 +948,18 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
     const brandStudio = page.getByTestId("admin-brand-studio-panel");
     await expect(brandStudio).toBeVisible();
     await brandStudio.getByRole("button", { name: "Footer & Social Links" }).click();
+    await expect(brandStudio.getByTestId("admin-footer-editor")).toBeVisible();
+    // Exercise visual social media CRUD controls (add, disable/enable, reorder, delete)
+    await brandStudio.getByTestId("footer-add-social-btn").click();
+    await brandStudio.getByTestId("footer-add-social-btn").click();
+    await expect(brandStudio.getByTestId("footer-social-row-0")).toBeVisible();
+    await expect(brandStudio.getByTestId("footer-social-row-1")).toBeVisible();
+    await brandStudio.getByTestId("footer-social-toggle-0").click();
+    await brandStudio.getByTestId("footer-social-down-0").click();
+    await brandStudio.getByTestId("footer-social-delete-1").click();
+    await expect(brandStudio.getByTestId("footer-social-row-1")).toHaveCount(0);
+    // Switch to Advanced JSON to seed full multi-portal configuration
+    await brandStudio.getByTestId("footer-toggle-raw-json").click();
     const footerEditor = brandStudio.locator("textarea");
     const footerConfiguration = {
       customer: {

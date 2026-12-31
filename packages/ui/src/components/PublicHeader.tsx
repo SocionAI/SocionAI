@@ -6,7 +6,7 @@ import { LoadingSpinner } from "./LoadingStates";
 import { PublicNavigationIcon } from "./PublicNavigationIcon";
 import { ThemeToggle } from "./ThemeToggle";
 
-const LoginIcon = (
+export const LoginIcon = (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -18,6 +18,21 @@ const LoginIcon = (
     <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
     <polyline points="10 17 15 12 10 7" />
     <line x1="15" x2="3" y1="12" y2="12" />
+  </svg>
+);
+
+export const LogoutIcon = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" x2="9" y1="12" y2="12" />
   </svg>
 );
 
@@ -53,6 +68,7 @@ export interface PublicHeaderProps {
   navItems?: PublicNavItem[];
   activeHref?: string;
   primaryAction?: PublicHeaderAction;
+  secondaryAction?: PublicHeaderAction;
   renderLink?: (item: {
     href: string;
     label: string;
@@ -83,6 +99,7 @@ export function PublicHeader({
   navItems,
   activeHref,
   primaryAction,
+  secondaryAction,
   renderLink,
   trailing,
   banner,
@@ -319,6 +336,40 @@ export function PublicHeader({
                   </svg>
                 )}
               </button>
+            ) : null}
+
+            {secondaryAction ? (
+              secondaryAction.href ? (
+                renderNavLink(
+                  { href: secondaryAction.href, label: secondaryAction.label },
+                  "hidden sm:inline-flex min-h-11 items-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
+                  { icon: secondaryAction.icon ?? LoginIcon },
+                )
+              ) : (
+                <button
+                  type="button"
+                  data-testid={secondaryAction.testId}
+                  onClick={secondaryAction.onClick}
+                  disabled={secondaryAction.loading}
+                  aria-busy={secondaryAction.loading || undefined}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-[#0F766E]/40 px-3 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:opacity-60 dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
+                >
+                  {secondaryAction.loading ? (
+                    <LoadingSpinner
+                      size="sm"
+                      label={secondaryAction.loadingLabel ?? "Working"}
+                    />
+                  ) : secondaryAction.icon ? (
+                    <span
+                      className="inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+                      aria-hidden="true"
+                    >
+                      {secondaryAction.icon}
+                    </span>
+                  ) : null}
+                  <span>{secondaryAction.label}</span>
+                </button>
+              )
             ) : null}
 
             {primaryAction ? (

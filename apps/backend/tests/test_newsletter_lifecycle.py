@@ -183,3 +183,103 @@ async def test_newsletter_route_rolls_back_when_delivery_fails(
     assert err.value.status_code == 503
     db.rollback.assert_awaited_once()
 
+
+@pytest.mark.asyncio
+async def test_admin_unsubscribe_marks_inactive_and_clears_token() -> None:
+    subscriber = SimpleNamespace(
+        subscribed=True,
+        unsubscribed_at=None,
+        unsubscribe_token_hash="b" * 64,
+    )
+    db = SimpleNamespace(
+        execute=AsyncMock(
+            return_value=SimpleNamespace(scalar_one_or_none=lambda: subscriber)
+        ),
+        flush=AsyncMock(),
+    )
+
+    result = await newsletter_service.admin_unsubscribe_subscriber(
+        db, portal_scope="partner", email="User@Example.com"
+    )
+
+    assert result.affected is True
+    assert result.action == "unsubscribed"
+    assert result.email == "user@example.com"
+    assert subscriber.subscribed is False
+    assert subscriber.unsubscribe_token_hash is None
+    assert subscriber.unsubscribed_at is not None
+    db.flush.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_admin_delete_subscriber_returns_affected_flag() -> None:
+    db = SimpleNamespace(
+        execute=AsyncMock(return_value=SimpleNamespace(rowcount=1)),
+        flush=AsyncMock(),
+    )
+
+    result = await newsletter_service.admin_delete_subscriber(
+        db, portal_scope="customer", email="Erase@Example.com"
+    )
+
+    assert result.affected is True
+    assert result.action == "deleted"
+    assert result.email == "erase@example.com"
+    db.flush.assert_awaited_once()
+
+
+def test_csv_cell_neutralizes_formula_injection() -> None:
+    assert newsletter_service._neutralize_csv_cell("=cmd|' /C calc'!A0").startswith("'")
+    assert newsletter_service._neutralize_csv_cell("+SUM(A1)").startswith("'")
+    assert newsletter_service._neutralize_csv_cell("normal@example.com") == "normal@example.com"
+
+
+def test_branding_footer_validation_rejects_unsafe_urls() -> None:
+    from app.modules.branding.schemas import BrandConfigUpdateDTO
+
+    with pytest.raises(ValueError, match="http"):
+        BrandConfigUpdateDTO(
+            navigation_schema={
+                "footer": {
+                    "customer": {
+                        "social_links": [
+                            {"label": "Bad", "href": "javascript:alert(1)", "icon": "x"}
+                        ]
+                    }
+                }
+            }
+        )
+
+    with pytest.raises(ValueError, match="Unsupported footer portal key"):
+        BrandConfigUpdateDTO(
+            navigation_schema={"footer": {"unknown_portal": {}}}
+        )
+
+    valid = BrandConfigUpdateDTO(
+        navigation_schema={
+            "footer": {
+                "customer": {
+                    "groups": [
+                        {
+                            "title": "Product",
+                            "icon": "sparkles",
+                            "links": [{"label": "Features", "href": "/features"}],
+                        }
+                    ],
+                    "social_links": [
+                        {
+                            "label": "LinkedIn",
+                            "href": "https://www.linkedin.com/company/socionai",
+                            "icon": "linkedin",
+                            "enabled": True,
+                            "order": 1,
+                        }
+                    ],
+                    "contact": {"email": "support@socionai.example.com"},
+                    "newsletter": {"enabled": True, "title": "Updates"},
+                }
+            }
+        }
+    )
+    assert valid.navigation_schema["footer"]["customer"]["groups"][0]["title"] == "Product"
+

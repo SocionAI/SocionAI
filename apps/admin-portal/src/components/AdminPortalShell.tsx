@@ -6,6 +6,7 @@ import {
   EnvironmentBanner,
   FormErrorBanner,
   PageLoader,
+  PortalFooter,
   UserMenu,
   logoutCookieSession,
 } from "@socion/ui";
@@ -275,6 +276,7 @@ export function AdminPortalShell({
       activeId={activeTab}
       onNavigate={navigateTab}
       banner={<EnvironmentBanner />}
+      footer={<PortalFooter portalScope="admin" />}
       leading={<BrandLogo size="standard" />}
       trailing={
         <UserMenu

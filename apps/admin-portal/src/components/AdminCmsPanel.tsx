@@ -1,8 +1,24 @@
 "use client";
 
-import { ApiClientError, PulseCard, StatusBadge, apiRequest } from "@socion/ui";
+import {
+  ApiClientError,
+  LoadingSpinner,
+  PulseCard,
+  StatusBadge,
+  apiRequest,
+  resolveApiBaseUrl,
+} from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Save, Sparkles } from "lucide-react";
+import {
+  Download,
+  FileText,
+  Loader2,
+  MailX,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
 import { AdminBlogEditor } from "./AdminBlogEditor";
@@ -38,6 +54,15 @@ export function AdminCmsPanel(): React.ReactElement {
   const [newsletterScope, setNewsletterScope] = useState<
     "customer" | "partner" | "admin"
   >("customer");
+  const [newsletterStatus, setNewsletterStatus] = useState<
+    "all" | "subscribed" | "unsubscribed"
+  >("all");
+  const [newsletterSearch, setNewsletterSearch] = useState("");
+  const [newsletterPage, setNewsletterPage] = useState(1);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [activeSubscriberKey, setActiveSubscriberKey] = useState<string | null>(
+    null,
+  );
   const [title, setTitle] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDesc, setSeoDesc] = useState("");
@@ -57,16 +82,115 @@ export function AdminCmsPanel(): React.ReactElement {
   });
 
   const subscribersQuery = useQuery({
-    queryKey: ["admin-newsletter-subscribers", user?.id, newsletterScope],
+    queryKey: [
+      "admin-newsletter-subscribers",
+      user?.id,
+      newsletterScope,
+      newsletterStatus,
+      newsletterSearch,
+      newsletterPage,
+    ],
     enabled: Boolean(user?.is_platform_admin),
-    queryFn: async () =>
-      (
-        await apiRequest<NewsletterSubscriberDTO[]>(
-          `/api/v1/platform/newsletter/subscribers?portal_scope=${newsletterScope}`,
-          { accessToken },
-        )
-      ).data,
+    queryFn: async () => {
+      const qs = new URLSearchParams({
+        portal_scope: newsletterScope,
+        page: String(newsletterPage),
+        page_size: "20",
+      });
+      if (newsletterStatus !== "all") qs.set("status", newsletterStatus);
+      if (newsletterSearch.trim()) qs.set("search", newsletterSearch.trim());
+      return await apiRequest<NewsletterSubscriberDTO[]>(
+        `/api/v1/platform/newsletter/subscribers?${qs.toString()}`,
+        { accessToken },
+      );
+    },
   });
+
+  const adminUnsubscribeMutation = useMutation({
+    mutationFn: async (email: string) => {
+      setActiveSubscriberKey(`unsubscribe:${email}`);
+      return await apiRequest<{ affected: boolean }>(
+        "/api/v1/platform/newsletter/subscribers/unsubscribe",
+        {
+          method: "POST",
+          accessToken,
+          body: { portal_scope: newsletterScope, email },
+        },
+      );
+    },
+    onSuccess: async () => {
+      setErrorMsg(null);
+      setFeedback("Subscriber unsubscribed.");
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-newsletter-subscribers"],
+      });
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not unsubscribe user.",
+      );
+    },
+    onSettled: () => setActiveSubscriberKey(null),
+  });
+
+  const adminDeleteMutation = useMutation({
+    mutationFn: async (email: string) => {
+      setActiveSubscriberKey(`del:${email}`);
+      const qs = new URLSearchParams({
+        portal_scope: newsletterScope,
+        email,
+      });
+      return await apiRequest<{ affected: boolean }>(
+        `/api/v1/platform/newsletter/subscribers?${qs.toString()}`,
+        {
+          method: "DELETE",
+          accessToken,
+        },
+      );
+    },
+    onSuccess: async () => {
+      setErrorMsg(null);
+      setFeedback("Subscriber record removed.");
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-newsletter-subscribers"],
+      });
+    },
+    onError: (err) => {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not delete subscriber.",
+      );
+    },
+    onSettled: () => setActiveSubscriberKey(null),
+  });
+
+  const handleExportCsv = async (): Promise<void> => {
+    setExportingCsv(true);
+    try {
+      const qs = new URLSearchParams({ portal_scope: newsletterScope });
+      if (newsletterStatus !== "all") qs.set("status", newsletterStatus);
+      const response = await fetch(
+        `${resolveApiBaseUrl()}/api/v1/platform/newsletter/subscribers/export?${qs.toString()}`,
+        {
+          credentials: "include",
+          headers: accessToken
+            ? { Authorization: `Bearer ${accessToken}` }
+            : undefined,
+        },
+      );
+      if (!response.ok) throw new Error("CSV export failed.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `newsletter-${newsletterScope}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "CSV export failed.");
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const activePage = (pagesQuery.data || []).find(
     (p) => p.slug === selectedSlug,
@@ -141,6 +265,10 @@ export function AdminCmsPanel(): React.ReactElement {
     },
   });
 
+  const subscribers = Array.isArray(subscribersQuery.data?.data)
+    ? subscribersQuery.data.data
+    : [];
+
   return (
     <div className="space-y-6" data-testid="admin-cms-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -188,76 +316,215 @@ export function AdminCmsPanel(): React.ReactElement {
       )}
 
       <PulseCard title="Newsletter Subscribers" eyebrow="PUBLIC CMS">
-        <label className="mb-3 flex max-w-xs flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-          Subscriber list
-          <select
-            value={newsletterScope}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (
-                value === "customer" ||
-                value === "partner" ||
-                value === "admin"
-              ) {
-                setNewsletterScope(value);
-              }
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Subscriber list
+              <select
+                value={newsletterScope}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (
+                    value === "customer" ||
+                    value === "partner" ||
+                    value === "admin"
+                  ) {
+                    setNewsletterScope(value);
+                    setNewsletterPage(1);
+                  }
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="customer">Customer portal</option>
+                <option value="partner">Partner portal</option>
+                <option value="admin">Admin portal</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Status
+              <select
+                value={newsletterStatus}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (
+                    value === "all" ||
+                    value === "subscribed" ||
+                    value === "unsubscribed"
+                  ) {
+                    setNewsletterStatus(value);
+                    setNewsletterPage(1);
+                  }
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="all">All statuses</option>
+                <option value="subscribed">Subscribed</option>
+                <option value="unsubscribed">Unsubscribed</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Search
+              <span className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="search"
+                  value={newsletterSearch}
+                  onChange={(e) => {
+                    setNewsletterSearch(e.target.value);
+                    setNewsletterPage(1);
+                  }}
+                  placeholder="Filter by email..."
+                  className="rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-8 text-sm dark:border-slate-700 dark:bg-slate-900"
+                />
+              </span>
+            </label>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleExportCsv()}
+            disabled={exportingCsv}
+            aria-busy={exportingCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            <option value="customer">Customer portal</option>
-            <option value="partner">Partner portal</option>
-            <option value="admin">Admin portal</option>
-          </select>
-        </label>
+            {exportingCsv ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Export CSV
+          </button>
+        </div>
         {subscribersQuery.isLoading ? (
-          <p className="text-xs text-slate-500">Loading subscribers...</p>
+          <div className="py-4">
+            <LoadingSpinner size="sm" label="Loading subscribers" />
+          </div>
         ) : subscribersQuery.isError ? (
           <p role="alert" className="text-xs text-red-600">
             Unable to load newsletter subscribers.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                  <th className="py-2 pr-4">Email</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">Consent</th>
-                  <th className="py-2">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(subscribersQuery.data || []).map((subscriber) => (
-                  <tr
-                    key={`${newsletterScope}:${subscriber.email}`}
-                    className="border-b border-slate-100 dark:border-slate-800"
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                    <th className="py-2 pr-4">Email</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2 pr-4">Consent</th>
+                    <th className="py-2 pr-4">Source</th>
+                    <th className="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subscribers.map((subscriber) => (
+                    <tr
+                      key={`${newsletterScope}:${subscriber.email}`}
+                      className="border-b border-slate-100 dark:border-slate-800"
+                    >
+                      <td className="py-2 pr-4 font-medium">
+                        {subscriber.email}
+                      </td>
+                      <td className="py-2 pr-4">
+                        <StatusBadge
+                          status={
+                            subscriber.subscribed ? "SUBSCRIBED" : "UNSUBSCRIBED"
+                          }
+                        />
+                      </td>
+                      <td className="py-2 pr-4">
+                        {subscriber.consented ? "Recorded" : "Missing"}
+                      </td>
+                      <td className="py-2 pr-4">{subscriber.source}</td>
+                      <td className="py-2 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {subscriber.subscribed ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                adminUnsubscribeMutation.mutate(subscriber.email)
+                              }
+                              disabled={activeSubscriberKey !== null}
+                              aria-busy={
+                                activeSubscriberKey ===
+                                `unsubscribe:${subscriber.email}`
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-800 dark:text-amber-300"
+                            >
+                              {activeSubscriberKey ===
+                              `unsubscribe:${subscriber.email}` ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <MailX className="h-3 w-3" />
+                              )}
+                              Unsubscribe
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              adminDeleteMutation.mutate(subscriber.email)
+                            }
+                            disabled={activeSubscriberKey !== null}
+                            aria-busy={
+                              activeSubscriberKey === `del:${subscriber.email}`
+                            }
+                            className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400"
+                          >
+                            {activeSubscriberKey ===
+                            `del:${subscriber.email}` ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {subscribers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-4 text-slate-500">
+                        No newsletter subscribers.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+            {subscribersQuery.data?.meta ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span>
+                  Page {String(subscribersQuery.data.meta.page ?? 1)} of{" "}
+                  {Math.max(
+                    1,
+                    Number(subscribersQuery.data.meta.total_pages ?? 1),
+                  )}{" "}
+                  ({String(subscribersQuery.data.meta.total_items ?? 0)} total)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!subscribersQuery.data.meta.has_previous}
+                    onClick={() =>
+                      setNewsletterPage((p) => Math.max(1, p - 1))
+                    }
+                    className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
                   >
-                    <td className="py-2 pr-4 font-medium">
-                      {subscriber.email}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <StatusBadge
-                        status={
-                          subscriber.subscribed ? "SUBSCRIBED" : "UNSUBSCRIBED"
-                        }
-                      />
-                    </td>
-                    <td className="py-2 pr-4">
-                      {subscriber.consented ? "Recorded" : "Missing"}
-                    </td>
-                    <td className="py-2">{subscriber.source}</td>
-                  </tr>
-                ))}
-                {(subscribersQuery.data || []).length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-4 text-slate-500">
-                      No newsletter subscribers.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!subscribersQuery.data.meta.has_next}
+                    onClick={() => setNewsletterPage((p) => p + 1)}
+                    className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-40 dark:border-slate-700"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
         )}
       </PulseCard>
 

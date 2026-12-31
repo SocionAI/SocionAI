@@ -19,6 +19,7 @@ class NewsletterSubscribeInput(BaseSchema):
 class NewsletterSubscribeResult(BaseSchema):
     subscribed: bool
     status: str
+    message: str | None = None
 
 
 class NewsletterUnsubscribeInput(BaseSchema):
@@ -30,6 +31,20 @@ class NewsletterUnsubscribeInput(BaseSchema):
 
 class NewsletterUnsubscribeResult(BaseSchema):
     unsubscribed: bool
+
+
+class NewsletterAdminSubscriberTarget(BaseSchema):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    portal_scope: Literal["customer", "partner", "admin"]
+
+
+class NewsletterAdminActionResult(BaseSchema):
+    portal_scope: Literal["customer", "partner", "admin"]
+    email: str
+    affected: bool
+    action: Literal["unsubscribed", "deleted"]
 
 
 class NewsletterSubscriberDTO(BaseSchema):

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useAdminSessionStore } from "@/store/session";
+import { AdminFooterEditor } from "./AdminFooterEditor";
 
 interface BrandVersionDTO {
   id: string;
@@ -529,26 +530,7 @@ export function AdminBrandStudioPanel(): React.ReactElement {
       )}
 
       {activeSubTab === "footer" && (
-        <div className="space-y-2">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Configure portal-scoped footer sections, links, labels, contact
-            details, newsletter settings, and ordered social media entries as
-            JSON. Every social entry supports label, URL, icon key, enabled, and
-            order fields. Footer link icon keys include home, sparkles, info,
-            shield, document, mail, phone, globe, and pricing. Use portal keys
-            customer, partner, and admin; contact supports email, phone, and
-            address.
-          </p>
-          <textarea
-            rows={14}
-            value={footerJson}
-            onChange={(e) => setFooterJson(e.target.value)}
-            placeholder={
-              '{\n  "customer": {\n    "groups": [{"title":"Product","links":[{"label":"Features","href":"/features"}]}],\n    "contact": {"email":"support@example.com","phone":"+1 555 0100","address":"Public business address"},\n    "social_links": [{"label":"LinkedIn","href":"https://www.linkedin.com/company/example","icon":"linkedin","enabled":true,"order":1}],\n    "newsletter": {"enabled":true,"title":"Subscribe","description":"Product updates","consent_label":"I agree to receive emails"}\n  }\n}'
-            }
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
-          />
-        </div>
+        <AdminFooterEditor value={footerJson} onChange={setFooterJson} />
       )}
 
       {activeSubTab === "versions" && (

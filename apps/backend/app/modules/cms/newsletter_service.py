@@ -5,18 +5,31 @@ import html
 import secrets
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.email import EmailSendRequest, EmailService
+from app.common.pagination import ListQueryParams, PaginationMeta, paginate_select
 from app.core.config import get_settings
 from app.modules.cms.newsletter_models import NewsletterSubscriber
 from app.modules.cms.newsletter_schemas import (
+    NewsletterAdminActionResult,
     NewsletterSubscribeInput,
     NewsletterSubscriberDTO,
     NewsletterSubscribeResult,
     NewsletterUnsubscribeResult,
 )
+
+NEUTRAL_ACCEPTED_MESSAGE = (
+    "If this email address is eligible, your subscription is active. "
+    "Check your inbox for confirmation and unsubscribe details."
+)
+
+
+def _neutralize_csv_cell(value: str) -> str:
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
 
 
 class NewsletterDeliveryError(Exception):
@@ -32,7 +45,9 @@ async def subscribe(
 ) -> NewsletterSubscribeResult:
     if not payload.consent:
         return NewsletterSubscribeResult(
-            subscribed=False, status="consent_required"
+            subscribed=False,
+            status="consent_required",
+            message="Please provide consent before subscribing.",
         )
 
     email = str(payload.email).lower()
@@ -48,7 +63,11 @@ async def subscribe(
         and subscriber.subscribed
         and subscriber.unsubscribe_token_hash is not None
     ):
-        return NewsletterSubscribeResult(subscribed=True, status="accepted")
+        return NewsletterSubscribeResult(
+            subscribed=True,
+            status="accepted",
+            message=NEUTRAL_ACCEPTED_MESSAGE,
+        )
 
     token: str | None = None
     if subscriber is None:
@@ -109,7 +128,11 @@ async def subscribe(
             raise NewsletterDeliveryError
     else:
         await db.flush()
-    return NewsletterSubscribeResult(subscribed=True, status="accepted")
+    return NewsletterSubscribeResult(
+        subscribed=True,
+        status="accepted",
+        message=NEUTRAL_ACCEPTED_MESSAGE,
+    )
 
 
 async def unsubscribe(
@@ -145,3 +168,142 @@ async def list_subscribers(
         NewsletterSubscriberDTO.model_validate(subscriber)
         for subscriber in result.scalars().all()
     ]
+
+
+async def list_subscribers_paginated(
+    db: AsyncSession,
+    *,
+    portal_scope: str,
+    status_filter: str | None,
+    params: ListQueryParams,
+) -> tuple[list[NewsletterSubscriberDTO], PaginationMeta]:
+    stmt = select(NewsletterSubscriber).where(
+        NewsletterSubscriber.portal_scope == portal_scope
+    )
+    if status_filter == "subscribed":
+        stmt = stmt.where(NewsletterSubscriber.subscribed.is_(True))
+    elif status_filter == "unsubscribed":
+        stmt = stmt.where(NewsletterSubscriber.subscribed.is_(False))
+    if params.search:
+        like_term = f"%{params.search.lower()}%"
+        stmt = stmt.where(
+            or_(
+                NewsletterSubscriber.email.ilike(like_term),
+                NewsletterSubscriber.source.ilike(like_term),
+            )
+        )
+
+    allowed_sort = {
+        "created_at": NewsletterSubscriber.created_at,
+        "email": NewsletterSubscriber.email,
+        "consented_at": NewsletterSubscriber.consented_at,
+        "unsubscribed_at": NewsletterSubscriber.unsubscribed_at,
+        "subscribed": NewsletterSubscriber.subscribed,
+    }
+    rows, meta = await paginate_select(
+        db,
+        stmt,
+        params=params,
+        allowed_sort_columns=allowed_sort,
+        default_sort=("created_at", "desc"),
+        filters_applied={
+            "portal_scope": portal_scope,
+            "status": status_filter,
+            "search": params.search,
+        },
+    )
+    return [NewsletterSubscriberDTO.model_validate(row) for row in rows], meta
+
+
+async def admin_unsubscribe_subscriber(
+    db: AsyncSession, *, portal_scope: str, email: str
+) -> NewsletterAdminActionResult:
+    normalized = email.strip().lower()
+    result = await db.execute(
+        select(NewsletterSubscriber).where(
+            NewsletterSubscriber.portal_scope == portal_scope,
+            NewsletterSubscriber.email == normalized,
+        )
+    )
+    subscriber = result.scalar_one_or_none()
+    if subscriber is None or not subscriber.subscribed:
+        return NewsletterAdminActionResult(
+            portal_scope=portal_scope,  # type: ignore[arg-type]
+            email=normalized,
+            affected=False,
+            action="unsubscribed",
+        )
+    subscriber.subscribed = False
+    subscriber.unsubscribed_at = datetime.now(timezone.utc)
+    subscriber.unsubscribe_token_hash = None
+    await db.flush()
+    return NewsletterAdminActionResult(
+        portal_scope=portal_scope,  # type: ignore[arg-type]
+        email=normalized,
+        affected=True,
+        action="unsubscribed",
+    )
+
+
+async def admin_delete_subscriber(
+    db: AsyncSession, *, portal_scope: str, email: str
+) -> NewsletterAdminActionResult:
+    normalized = email.strip().lower()
+    result = await db.execute(
+        delete(NewsletterSubscriber).where(
+            NewsletterSubscriber.portal_scope == portal_scope,
+            NewsletterSubscriber.email == normalized,
+        )
+    )
+    await db.flush()
+    affected = bool(getattr(result, "rowcount", 0))
+    return NewsletterAdminActionResult(
+        portal_scope=portal_scope,  # type: ignore[arg-type]
+        email=normalized,
+        affected=affected,
+        action="deleted",
+    )
+
+
+async def export_subscribers_csv(
+    db: AsyncSession, *, portal_scope: str, status_filter: str | None = None
+) -> str:
+    import csv
+    import io
+
+    stmt = (
+        select(NewsletterSubscriber)
+        .where(NewsletterSubscriber.portal_scope == portal_scope)
+        .order_by(NewsletterSubscriber.created_at.desc())
+    )
+    if status_filter == "subscribed":
+        stmt = stmt.where(NewsletterSubscriber.subscribed.is_(True))
+    elif status_filter == "unsubscribed":
+        stmt = stmt.where(NewsletterSubscriber.subscribed.is_(False))
+    rows = (await db.execute(stmt)).scalars().all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "portal_scope",
+            "email",
+            "subscribed",
+            "consented",
+            "consented_at",
+            "unsubscribed_at",
+            "source",
+            "created_at",
+        ]
+    )
+    for row in rows:
+        writer.writerow([
+            _neutralize_csv_cell(row.portal_scope),
+            _neutralize_csv_cell(row.email),
+            "true" if row.subscribed else "false",
+            "true" if row.consented else "false",
+            row.consented_at.isoformat() if row.consented_at else "",
+            row.unsubscribed_at.isoformat() if row.unsubscribed_at else "",
+            _neutralize_csv_cell(row.source),
+            row.created_at.isoformat() if row.created_at else "",
+        ])
+    return buf.getvalue()

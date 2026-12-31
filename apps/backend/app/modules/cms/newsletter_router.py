@@ -3,13 +3,18 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
 from app.core.database import get_db_session
 from app.core.tenancy import require_platform_admin
 from app.modules.cms import newsletter_service
 from app.modules.cms.newsletter_schemas import (
+    NewsletterAdminActionResult,
+    NewsletterAdminSubscriberTarget,
     NewsletterSubscribeInput,
     NewsletterSubscriberDTO,
     NewsletterSubscribeResult,
@@ -58,7 +63,74 @@ async def list_newsletter_subscribers(
     _admin: Annotated[User, Depends(require_platform_admin)],
     portal_scope: Annotated[str, Query(pattern="^(customer|partner|admin)$")],
     db: Database,
+    status_filter: Annotated[
+        str | None,
+        Query(alias="status", pattern="^(subscribed|unsubscribed|all)$"),
+    ] = None,
+    params: Annotated[ListQueryParams, Depends(get_list_query_params)] = None,  # type: ignore[assignment]
 ) -> StandardResponseEnvelope[list[NewsletterSubscriberDTO]]:
+    effective_params = params or ListQueryParams()
+    normalized_status = None if status_filter in (None, "all") else status_filter
+    items, meta = await newsletter_service.list_subscribers_paginated(
+        db,
+        portal_scope=portal_scope,
+        status_filter=normalized_status,
+        params=effective_params,
+    )
+    return StandardResponseEnvelope(data=items, meta=meta.model_dump())
+
+
+@router.post(
+    "/platform/newsletter/subscribers/unsubscribe",
+    response_model=StandardResponseEnvelope[NewsletterAdminActionResult],
+)
+async def admin_unsubscribe_newsletter_subscriber(
+    _admin: Annotated[User, Depends(require_platform_admin)],
+    payload: NewsletterAdminSubscriberTarget,
+    db: Database,
+) -> StandardResponseEnvelope[NewsletterAdminActionResult]:
     return StandardResponseEnvelope(
-        data=await newsletter_service.list_subscribers(db, portal_scope)
+        data=await newsletter_service.admin_unsubscribe_subscriber(
+            db, portal_scope=payload.portal_scope, email=str(payload.email)
+        )
+    )
+
+
+@router.delete(
+    "/platform/newsletter/subscribers",
+    response_model=StandardResponseEnvelope[NewsletterAdminActionResult],
+)
+async def admin_delete_newsletter_subscriber(
+    _admin: Annotated[User, Depends(require_platform_admin)],
+    portal_scope: Annotated[str, Query(pattern="^(customer|partner|admin)$")],
+    email: Annotated[EmailStr, Query(...)],
+    db: Database,
+) -> StandardResponseEnvelope[NewsletterAdminActionResult]:
+    return StandardResponseEnvelope(
+        data=await newsletter_service.admin_delete_subscriber(
+            db, portal_scope=portal_scope, email=str(email)
+        )
+    )
+
+
+@router.get("/platform/newsletter/subscribers/export")
+async def export_newsletter_subscribers(
+    _admin: Annotated[User, Depends(require_platform_admin)],
+    portal_scope: Annotated[str, Query(pattern="^(customer|partner|admin)$")],
+    db: Database,
+    status_filter: Annotated[
+        str | None,
+        Query(alias="status", pattern="^(subscribed|unsubscribed|all)$"),
+    ] = None,
+) -> Response:
+    normalized_status = None if status_filter in (None, "all") else status_filter
+    csv_body = await newsletter_service.export_subscribers_csv(
+        db, portal_scope=portal_scope, status_filter=normalized_status
+    )
+    return Response(
+        content=csv_body,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="newsletter-{portal_scope}.csv"'
+        },
     )

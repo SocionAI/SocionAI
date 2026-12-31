@@ -185,6 +185,7 @@ export function MobileAuthScaffold({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [activePublicPage, setActivePublicPage] = useState<PublicPageKey | null>(null);
   const systemScheme = useColorScheme();
   const [colorScheme, setColorScheme] = useState<MobileColorScheme>(
@@ -594,24 +595,46 @@ export function MobileAuthScaffold({
             onPress={toggleTheme}
             style={[styles.signOutBtn, { borderColor: theme.border }]}
           >
+            <Text accessible={false} style={[styles.signOutText, { color: theme.textPrimary }]}>
+              {colorScheme === "dark" ? "☀" : "☾"}
+            </Text>
             <Text style={[styles.signOutText, { color: theme.textPrimary }]}>
               {colorScheme === "dark" ? "Light" : "Dark"}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.signOutBtn, { borderColor: theme.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Sign Out"
+            accessibilityState={{ busy: signingOut, disabled: signingOut }}
+            disabled={signingOut}
+            style={[styles.signOutBtn, { borderColor: theme.border, opacity: signingOut ? 0.65 : 1 }]}
             onPress={() => {
               const activeToken = session.access_token;
-              setSession(null);
-              void clearStoredMobileSession(persona);
-              void mobileApiRequest(apiBaseUrl, "/api/v1/auth/logout", {
-                method: "POST",
-                accessToken: activeToken,
-              }).catch(() => undefined);
+              setSigningOut(true);
+              void (async () => {
+                try {
+                  await mobileApiRequest(apiBaseUrl, "/api/v1/auth/logout", {
+                    method: "POST",
+                    accessToken: activeToken,
+                  });
+                } catch {
+                  // Always clear local session even if server revoke fails
+                } finally {
+                  await clearStoredMobileSession(persona);
+                  setSession(null);
+                  setSigningOut(false);
+                }
+              })();
             }}
           >
-            <Text accessible={false} style={[styles.signOutText, { color: theme.textPrimary }]}>⇥</Text>
-            <Text style={[styles.signOutText, { color: theme.textPrimary }]}>Sign Out</Text>
+            {signingOut ? (
+              <ActivityIndicator size="small" color={theme.primary} />
+            ) : (
+              <Text accessible={false} style={[styles.signOutText, { color: theme.textPrimary }]}>⇥</Text>
+            )}
+            <Text style={[styles.signOutText, { color: theme.textPrimary }]}>
+              {signingOut ? "Signing out…" : "Sign Out"}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

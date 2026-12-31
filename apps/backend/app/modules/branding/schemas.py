@@ -71,6 +71,113 @@ def sanitize_custom_css(css: str | None) -> str | None:
     return cleaned[:16384]
 
 
+_SAFE_INTERNAL_RE = re.compile(r"^/(?!/)[^\s]*$")
+
+
+def _is_safe_footer_href(value: str) -> bool:
+    cleaned = value.strip()
+    if not cleaned:
+        return False
+    if _SAFE_INTERNAL_RE.match(cleaned):
+        return True
+    lower = cleaned.lower()
+    if lower.startswith("https://") or lower.startswith("http://"):
+        return not any(ch.isspace() for ch in cleaned)
+    return False
+
+
+def validate_navigation_schema(value: dict[str, Any]) -> dict[str, Any]:
+    """Validate optional footer configuration embedded in navigation_schema."""
+    if not isinstance(value, dict):
+        raise ValueError("navigation_schema must be an object.")
+    footer = value.get("footer")
+    if footer is None:
+        return value
+    if not isinstance(footer, dict):
+        raise ValueError("navigation_schema.footer must be an object.")
+
+    allowed_portals = {"customer", "partner", "admin"}
+    for portal_key, portal_cfg in footer.items():
+        if portal_key not in allowed_portals:
+            raise ValueError(
+                f"Unsupported footer portal key '{portal_key}'. Allowed: customer, partner, admin."
+            )
+        if not isinstance(portal_cfg, dict):
+            raise ValueError(f"footer.{portal_key} must be an object.")
+
+        for list_key in ("social_links", "legal_links"):
+            raw_list = portal_cfg.get(list_key)
+            if raw_list is None:
+                continue
+            if not isinstance(raw_list, list) or len(raw_list) > 30:
+                raise ValueError(f"footer.{portal_key}.{list_key} must be a list of <= 30 items.")
+            for idx, item in enumerate(raw_list):
+                if not isinstance(item, dict):
+                    raise ValueError(f"footer.{portal_key}.{list_key}[{idx}] must be an object.")
+                label = item.get("label")
+                href = item.get("href")
+                if not isinstance(label, str) or not label.strip() or len(label) > 120:
+                    raise ValueError(
+                        f"footer.{portal_key}.{list_key}[{idx}].label must be 1..120 characters."
+                    )
+                if not isinstance(href, str) or not _is_safe_footer_href(href):
+                    raise ValueError(
+                        f"footer.{portal_key}.{list_key}[{idx}].href must be http(s):// or a relative /path."
+                    )
+                if list_key == "social_links" and href.strip().startswith("/"):
+                    raise ValueError(
+                        f"footer.{portal_key}.social_links[{idx}].href must use http:// or https://."
+                    )
+
+        groups = portal_cfg.get("groups")
+        if groups is not None:
+            if not isinstance(groups, list) or len(groups) > 12:
+                raise ValueError(f"footer.{portal_key}.groups must be a list of <= 12 sections.")
+            for g_idx, group in enumerate(groups):
+                if not isinstance(group, dict):
+                    raise ValueError(f"footer.{portal_key}.groups[{g_idx}] must be an object.")
+                title = group.get("title")
+                if not isinstance(title, str) or not title.strip() or len(title) > 80:
+                    raise ValueError(
+                        f"footer.{portal_key}.groups[{g_idx}].title must be 1..80 characters."
+                    )
+                links = group.get("links", [])
+                if not isinstance(links, list) or len(links) > 25:
+                    raise ValueError(
+                        f"footer.{portal_key}.groups[{g_idx}].links must be a list of <= 25 items."
+                    )
+                for l_idx, link in enumerate(links):
+                    if not isinstance(link, dict):
+                        raise ValueError(
+                            f"footer.{portal_key}.groups[{g_idx}].links[{l_idx}] must be an object."
+                        )
+                    lbl = link.get("label")
+                    href = link.get("href")
+                    if not isinstance(lbl, str) or not lbl.strip() or len(lbl) > 100:
+                        raise ValueError(
+                            f"footer.{portal_key}.groups[{g_idx}].links[{l_idx}].label is required."
+                        )
+                    if not isinstance(href, str) or not _is_safe_footer_href(href):
+                        raise ValueError(
+                            f"footer.{portal_key}.groups[{g_idx}].links[{l_idx}].href must be http(s):// or /path."
+                        )
+
+        contact = portal_cfg.get("contact")
+        if contact is not None:
+            if not isinstance(contact, dict):
+                raise ValueError(f"footer.{portal_key}.contact must be an object.")
+            email = contact.get("email")
+            if email is not None and email != "":
+                if not isinstance(email, str) or not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+                    raise ValueError(f"footer.{portal_key}.contact.email is invalid.")
+
+        newsletter = portal_cfg.get("newsletter")
+        if newsletter is not None and not isinstance(newsletter, dict):
+            raise ValueError(f"footer.{portal_key}.newsletter must be an object.")
+
+    return value
+
+
 class BrandConfigUpdateDTO(BaseModel):
     product_name: str = Field(default="SocionAI", min_length=2, max_length=120)
     short_name: str = Field(default="Socion", min_length=2, max_length=60)
@@ -101,6 +208,11 @@ class BrandConfigUpdateDTO(BaseModel):
     @classmethod
     def _validate_css(cls, v: str | None) -> str | None:
         return sanitize_custom_css(v)
+
+    @field_validator("navigation_schema")
+    @classmethod
+    def _validate_navigation(cls, v: dict[str, Any]) -> dict[str, Any]:
+        return validate_navigation_schema(v)
 
 
 class PlatformBrandConfigDTO(BaseModel):
