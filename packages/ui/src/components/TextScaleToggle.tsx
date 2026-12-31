@@ -39,6 +39,8 @@ export function TextScaleToggle({ className = "" }: { className?: string }): Rea
     }
   };
 
+  const hasDisplayClass = /\b(hidden|block|flex|grid|inline-flex)\b/.test(className);
+
   return (
     <button
       type="button"
@@ -46,7 +48,7 @@ export function TextScaleToggle({ className = "" }: { className?: string }): Rea
       onClick={cycleScale}
       title={`Adjust text size (${scale}%)`}
       aria-label={`Adjust text size, currently ${scale}%`}
-      className={`inline-flex min-h-9 items-center gap-1 rounded-[6px] border border-[#CBD5E1] bg-white px-2 text-xs font-extrabold text-[#0F172A] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B] ${className}`}
+      className={`${hasDisplayClass ? "" : "inline-flex "}min-h-9 items-center gap-1 rounded-[6px] border border-[#CBD5E1] bg-white px-2 text-xs font-extrabold text-[#0F172A] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#334155] dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B] ${className}`}
     >
       <span>AA</span>
       <span className="text-[10px] font-semibold opacity-70">{scale}%</span>

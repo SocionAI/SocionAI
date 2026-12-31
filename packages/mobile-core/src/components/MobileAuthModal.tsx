@@ -27,6 +27,18 @@ import { MobileCaptcha } from "./MobileCaptcha";
 import { MobileOtpInput } from "./MobileOtpInput";
 import type { SocionThemePalette } from "../theme/socionTheme";
 
+const RESTRICTED_ACCOUNT_STATUSES = new Set([
+  "APPROVAL_PENDING",
+  "NO_ROLE",
+  "REJECTED",
+  "SUSPENDED",
+  "DEACTIVATED",
+]);
+
+function isRestrictedAccountStatus(status?: string | null): boolean {
+  return RESTRICTED_ACCOUNT_STATUSES.has((status ?? "").toUpperCase());
+}
+
 export type MobileAuthModalMode =
   | "login"
   | "register"
@@ -127,6 +139,12 @@ export function MobileAuthModal({
           setChallengeState(result);
           setMode(result.email_verified ? "verify-mobile" : "verify-email");
           setInfoMsg(`Enter the 6-digit OTP sent to ${result.masked_email}.`);
+          return;
+        }
+        const status = (result.user as { account_status?: string | null }).account_status;
+        if (isRestrictedAccountStatus(status)) {
+          setPendingSession(result);
+          setMode("pending-approval");
           return;
         }
         await onAuthenticated(result);
@@ -257,7 +275,8 @@ export function MobileAuthModal({
             return;
           }
           setChallengeState(null);
-          if (persona === "partner") {
+          const status = (res.user as { account_status?: string | null }).account_status;
+          if (persona === "partner" || isRestrictedAccountStatus(status)) {
             setPendingSession(res);
             setMode("pending-approval");
             return;
@@ -273,7 +292,8 @@ export function MobileAuthModal({
             body: { otp_code: mobileOtp.trim() },
           });
           setMobileOtp("");
-          if (persona === "partner") {
+          const status = (pendingSession.user as { account_status?: string | null }).account_status;
+          if (persona === "partner" || isRestrictedAccountStatus(status)) {
             setMode("pending-approval");
             return;
           }

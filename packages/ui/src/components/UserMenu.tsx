@@ -113,7 +113,7 @@ export function UserMenu({
         aria-controls={open ? menuId : undefined}
         aria-label={`Account menu for ${email}`}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-10 max-w-[200px] items-center gap-2 rounded-[8px] border border-[#0F172A]/15 bg-[#F0FDFA] px-2.5 text-xs font-bold text-[#0F172A] shadow-xs transition-colors hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E]"
+        className="inline-flex min-h-10 max-w-[140px] items-center gap-1.5 rounded-[8px] border border-[#0F172A]/15 bg-[#F0FDFA] px-2 text-xs font-bold text-[#0F172A] shadow-xs transition-colors hover:border-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] sm:max-w-[200px] sm:gap-2 sm:px-2.5 dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E]"
       >
         <span
           aria-hidden="true"

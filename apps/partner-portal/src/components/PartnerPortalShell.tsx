@@ -398,11 +398,17 @@ export function PartnerPortalShell({
     );
   }
 
-  // Strict No-Role Read-Only gate for APPROVAL_PENDING partners
-  if ((session.user as { account_status?: string }).account_status === "APPROVAL_PENDING") {
+  const partnerStatus = ((session.user as { account_status?: string }).account_status ?? "").toUpperCase();
+  const isPartnerRestricted =
+    ["APPROVAL_PENDING", "NO_ROLE", "SUSPENDED", "REJECTED", "DEACTIVATED"].includes(
+      partnerStatus,
+    ) || session.organizations.length === 0;
+
+  // Strict No-Role Read-Only gate for APPROVAL_PENDING / NO_ROLE / restricted partners
+  if (isPartnerRestricted) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] p-6 text-[#0F172A] dark:bg-[#090D16] dark:text-white">
-        <div className="mx-auto max-w-2xl space-y-6">
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-white">
+        <div className="mx-auto w-full max-w-2xl flex-1 space-y-6 p-6">
           <div className="flex items-center justify-between">
             <BrandLogo size="standard" />
             <button
@@ -414,7 +420,7 @@ export function PartnerPortalShell({
             </button>
           </div>
           <AccountAccessStatusBanner
-            accountStatus="APPROVAL_PENDING"
+            accountStatus={partnerStatus || "NO_ROLE"}
             emailVerified={Boolean(session.user.is_verified)}
             mobileVerified={Boolean((session.user as { phone_verified_at?: string | null }).phone_verified_at)}
           />
@@ -429,6 +435,7 @@ export function PartnerPortalShell({
             </p>
           </PulseCard>
         </div>
+        <PortalFooter portalScope="partner" />
       </div>
     );
   }

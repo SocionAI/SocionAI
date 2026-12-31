@@ -410,6 +410,52 @@ export function CustomerPortalShell({
     );
   }
 
+  const restrictedStatus = (user.account_status ?? "").toUpperCase();
+  const isRestrictedAccount =
+    ["APPROVAL_PENDING", "NO_ROLE", "SUSPENDED", "REJECTED", "DEACTIVATED"].includes(
+      restrictedStatus,
+    ) || organizations.length === 0;
+
+  if (isRestrictedAccount) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+        <header className="border-b border-[#CBD5E1] bg-white px-4 py-4 dark:border-[#334155] dark:bg-[#111827]">
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+            <Link href="/" className="inline-flex items-center gap-2">
+              <BrandLogo size="standard" />
+            </Link>
+            <button
+              type="button"
+              data-testid="customer-readonly-logout-btn"
+              onClick={() => void handleLogout()}
+              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold hover:bg-[#F1F5F9] dark:border-[#334155] dark:hover:bg-[#1E293B]"
+            >
+              Sign Out
+            </button>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
+          <FormErrorBanner message={logoutError} />
+          <AccountAccessStatusBanner
+            accountStatus={user.account_status ?? (organizations.length === 0 ? "NO_ROLE" : "APPROVAL_PENDING")}
+            emailVerified={user.is_verified}
+            mobileVerified={Boolean((user as { phone_verified_at?: string | null }).phone_verified_at)}
+          />
+          <EmailVerificationBanner />
+          <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 text-sm dark:border-[#334155] dark:bg-[#111827]">
+            <h1 className="text-lg font-bold">Permitted Read-Only Account Status</h1>
+            <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Signed in as <strong>{user.email}</strong>. Your account currently does not have an
+              active approved workspace role assigned. Campaign publishing, CRM records, billing
+              changes, integrations, and AI Studio remain locked until an administrator assigns your role.
+            </p>
+          </section>
+        </main>
+        <PortalFooter portalScope="customer" />
+      </div>
+    );
+  }
+
   const groupIcons: Record<string, React.ReactNode> = {
     Overview: <LayoutDashboard className="h-3.5 w-3.5" />,
     Account: <Settings className="h-3.5 w-3.5" />,
@@ -553,6 +599,11 @@ export function CustomerPortalShell({
       }
     >
       <FormErrorBanner message={logoutError} />
+      <AccountAccessStatusBanner
+        accountStatus={user.account_status}
+        emailVerified={user.is_verified}
+        mobileVerified={Boolean((user as { phone_verified_at?: string | null }).phone_verified_at)}
+      />
       <EmailVerificationBanner />
       {!activeTabAllowed ? (
         <ErrorState title="Workspace access unavailable" message="Your current workspace permissions do not include this page." />

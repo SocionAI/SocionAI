@@ -367,11 +367,11 @@ export function AppShell({
     <div className="min-h-screen w-full overflow-x-clip bg-[#F0FDFA]/40 pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-[#0F172A] md:flex md:flex-col md:pb-0 dark:bg-[#0F172A] dark:text-white">
       {banner}
 
-      <header className="sticky top-0 z-30 w-full border-b-2 border-[#0F766E] bg-white/95 px-3 py-2.5 shadow-xs backdrop-blur-md md:px-6 dark:bg-[#090D16]/95">
+      <header className="sticky top-0 z-30 w-full border-b-2 border-[#0F766E] bg-white/95 px-3 py-2 shadow-xs backdrop-blur-md md:px-6 md:py-2.5 dark:bg-[#090D16]/95">
         <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
           <div
             data-testid="app-shell-context"
-            className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3"
+            className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-3 md:flex-initial md:shrink-0"
           >
             {leading}
           </div>
@@ -401,18 +401,22 @@ export function AppShell({
                   Search workspaces, channels, or settings...
                 </span>
               </span>
-              <kbd className="shrink-0 rounded border border-[#0F172A]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#0F172A]/70 dark:border-white/20 dark:bg-[#090D16] dark:text-white/70">
+              <kbd className="hidden shrink-0 rounded border border-[#0F172A]/20 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#0F172A]/70 sm:inline-block dark:border-white/20 dark:bg-[#090D16] dark:text-white/70">
                 Ctrl+K
               </kbd>
             </button>
           </div>
           <div
             data-testid="app-shell-actions"
-            className="order-2 flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 md:order-3 md:shrink-0 md:flex-nowrap md:gap-3"
+            className="order-2 flex shrink-0 items-center justify-end gap-1.5 md:order-3 md:gap-3"
           >
             {showThemeToggle ? <ThemeToggle /> : null}
-            <TextScaleToggle className="hidden sm:inline-flex" />
-            <LocaleSwitcher className="hidden sm:inline-flex" />
+            <div className="hidden md:inline-flex">
+              <TextScaleToggle />
+            </div>
+            <div className="hidden md:inline-flex">
+              <LocaleSwitcher />
+            </div>
             {trailing}
           </div>
         </div>

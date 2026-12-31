@@ -14,9 +14,11 @@ export interface LocaleSwitcherProps {
 export function LocaleSwitcher({ className = "" }: LocaleSwitcherProps): React.ReactElement {
   const { locale, setLocale, availableLocales } = useI18n();
 
+  const hasDisplayClass = /\b(hidden|block|flex|grid|inline-flex)\b/.test(className);
+
   return (
     <label
-      className={`inline-flex items-center gap-1.5 rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] px-2 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E] ${className}`}
+      className={`${hasDisplayClass ? "" : "inline-flex "}items-center gap-1.5 rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] px-2 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0F766E] dark:border-white/15 dark:bg-[#1E293B] dark:text-white dark:hover:border-[#0F766E] ${className}`}
     >
       <svg
         aria-hidden="true"

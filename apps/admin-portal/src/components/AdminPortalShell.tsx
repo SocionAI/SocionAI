@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  AccountAccessStatusBanner,
   AppShell,
   BrandLogo,
   EnvironmentBanner,
   FormErrorBanner,
   PageLoader,
   PortalFooter,
+  PulseCard,
   UserMenu,
   logoutCookieSession,
 } from "@socion/ui";
@@ -221,6 +223,48 @@ export function AdminPortalShell({
         title="Loading Platform Console..."
         subtitle="Restoring your session"
       />
+    );
+  }
+
+  if (
+    user &&
+    (!user.is_platform_admin ||
+      ["APPROVAL_PENDING", "NO_ROLE", "SUSPENDED", "REJECTED", "DEACTIVATED"].includes(
+        (user.account_status ?? "").toUpperCase(),
+      ))
+  ) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+        <div className="mx-auto w-full max-w-2xl flex-1 space-y-6 p-6">
+          <div className="flex items-center justify-between">
+            <BrandLogo size="standard" />
+            <button
+              type="button"
+              data-testid="admin-readonly-logout-btn"
+              onClick={() => void handleLogout()}
+              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold hover:bg-white dark:border-[#334155] dark:hover:bg-[#1E293B]"
+            >
+              Sign Out
+            </button>
+          </div>
+          <AccountAccessStatusBanner
+            accountStatus={user.account_status ?? (user.is_platform_admin ? "ACTIVE" : "NO_ROLE")}
+            emailVerified={Boolean(user.is_verified)}
+            mobileVerified={Boolean((user as { phone_verified_at?: string | null }).phone_verified_at)}
+          />
+          <PulseCard
+            title="Restricted Administrative Access (Read-Only)"
+            eyebrow="Zero privileged control plane exposure without approved platform role"
+          >
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Signed in as <strong>{user.email}</strong>. This account does not currently hold an
+              active Platform Administrator role assignment. All tenant lists, billing settings,
+              vault credentials, and operations remain inaccessible.
+            </p>
+          </PulseCard>
+        </div>
+        <PortalFooter portalScope="admin" />
+      </div>
     );
   }
 

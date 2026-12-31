@@ -123,6 +123,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const LEGACY_HASH_ROUTE_MAP: Record<string, string> = {
+  "/#mobile-apps": "/mobile-apps",
+  "/#integrations": "/integrations-overview",
+  "/#architecture": "/ai-architecture",
+  "/#partner-features": "/capabilities",
+  "/#partner-mobile": "/mobile-apps",
+  "/#security-posture": "/security-controls",
+  "/#operations-scope": "/operations-scope",
+};
+
+function normalizeSafeInternalHref(value: string): string {
+  return LEGACY_HASH_ROUTE_MAP[value.trim()] ?? value.trim();
+}
+
 function isSafeInternalHref(value: string): boolean {
   if (!value.startsWith("/")) return false;
   try {
@@ -190,7 +204,7 @@ export function resolvePortalFooterConfig(
                 ? [
                     {
                       label: rawLink.label,
-                      href: rawLink.href,
+                      href: normalizeSafeInternalHref(rawLink.href),
                       icon: configuredFooterLinkIcon(
                         typeof rawLink.icon === "string"
                           ? rawLink.icon

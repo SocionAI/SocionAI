@@ -624,6 +624,76 @@ export function MobileAuthScaffold({
   }
 
   const currentTab = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+  const userStatus = (
+    (session.user as { account_status?: string | null }).account_status ?? ""
+  ).toUpperCase();
+  const isRestrictedSession =
+    ["APPROVAL_PENDING", "NO_ROLE", "REJECTED", "SUSPENDED", "DEACTIVATED"].includes(userStatus) ||
+    (persona === "admin" && !session.user.is_platform_admin) ||
+    (persona !== "admin" && (!session.organizations || session.organizations.length === 0));
+
+  if (isRestrictedSession) {
+    return (
+      <MobileThemeContext.Provider value={theme}>
+        <SafeAreaView style={[styles.shell, { backgroundColor: theme.canvas }]}>
+          <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+            <View>
+              <Text style={[styles.eyebrow, { color: theme.primary }]}>
+                {persona.toUpperCase()} · {platform.toUpperCase()} · READ-ONLY
+              </Text>
+              <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{session.user.full_name}</Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Sign Out"
+              style={[styles.signOutBtn, { borderColor: theme.border }]}
+              onPress={() => {
+                void (async () => {
+                  await clearStoredMobileSession(persona);
+                  setSession(null);
+                })();
+              }}
+            >
+              <Text style={[styles.signOutText, { color: theme.textPrimary }]}>Sign Out</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={styles.content}>
+            <View
+              testID={`mobile-${persona}-readonly-status`}
+              style={[styles.authCard, { backgroundColor: theme.surface, borderColor: theme.warning }]}
+            >
+              <Text style={[styles.title, { color: theme.textPrimary }]}>
+                Account Status: {(userStatus || "NO_ROLE").replaceAll("_", " ")}
+              </Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19 }}>
+                Signed in as {session.user.email}. No active approved role is assigned to your
+                account yet. Protected workspace actions, billing, and data remain locked in
+                strict read-only status mode until administrator approval.
+              </Text>
+            </View>
+            <MobileFooterSection
+              apiBaseUrl={apiBaseUrl}
+              persona={persona}
+              footer={brand.footer}
+              theme={theme}
+              onRefreshConfig={brand.refresh}
+              onSelectLegalKey={(rawKey) => {
+                const normalized = normalizeMobilePageKey(rawKey);
+                if (normalized) setAuthFooterModalPage(normalized);
+              }}
+            />
+          </ScrollView>
+          <MobilePublicPageModal
+            visible={authFooterModalPage !== null}
+            persona={persona}
+            pageKey={authFooterModalPage}
+            theme={theme}
+            onClose={() => setAuthFooterModalPage(null)}
+          />
+        </SafeAreaView>
+      </MobileThemeContext.Provider>
+    );
+  }
 
   return (
     <MobileThemeContext.Provider value={theme}>

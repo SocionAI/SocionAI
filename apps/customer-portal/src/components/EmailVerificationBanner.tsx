@@ -113,7 +113,7 @@ export function EmailVerificationBanner(): React.ReactElement | null {
       <section
         aria-label="Email Verification"
         data-testid="email-verification-banner"
-        className="mt-4 w-full px-4 md:px-6"
+        className="mb-5 w-full"
       >
         <div className="rounded-[8px] border-2 border-[#F59E0B] bg-[#F0FDFA] p-4 text-[var(--brand-ink)] dark:border-[#F59E0B]/60 dark:bg-[#241C14] dark:text-white">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -187,7 +187,7 @@ export function EmailVerificationBanner(): React.ReactElement | null {
     <section
       aria-label="Mobile Verification"
       data-testid="mobile-verification-banner"
-      className="mt-4 w-full px-4 md:px-6"
+      className="mb-5 w-full"
     >
       <div className="rounded-[8px] border-2 border-[#0F766E]/60 bg-[#F0FDFA] p-4 text-[var(--brand-ink)] dark:border-[#2DD4BF]/50 dark:bg-[#134E4A]/25 dark:text-white">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

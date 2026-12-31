@@ -94,10 +94,10 @@ export function BrandLogo({
           className={`${heightClass} w-auto object-contain`}
         />
       ) : (
-        <div className="inline-flex items-center gap-2.5">
+        <div className="inline-flex min-w-0 items-center gap-2 sm:gap-2.5">
           <svg
             viewBox="0 0 40 40"
-            className={size === "hero" || size === "lg" ? "h-10 w-10" : "h-8 w-8"}
+            className={`shrink-0 ${size === "hero" || size === "lg" ? "h-10 w-10" : "h-8 w-8"}`}
             fill="none"
             aria-hidden="true"
           >
@@ -118,9 +118,9 @@ export function BrandLogo({
             <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
             <circle cx="30" cy="11" r="2.2" fill={accentColor} />
           </svg>
-          <div className="flex flex-col leading-none">
+          <div className="flex min-w-0 flex-col leading-none">
             <span
-              className={`font-bold tracking-tight ${
+              className={`truncate font-bold tracking-tight ${
                 size === "hero" || size === "lg" ? "text-xl" : "text-base"
               } ${
                 autoDark
@@ -133,7 +133,7 @@ export function BrandLogo({
               {brand.product_name}
             </span>
             <span
-              className={`text-[10px] font-medium tracking-wide ${
+              className={`truncate text-[10px] font-medium tracking-wide ${
                 autoDark
                   ? "text-slate-500 dark:text-slate-300"
                   : isDark

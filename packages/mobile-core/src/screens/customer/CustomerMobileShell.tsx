@@ -58,7 +58,7 @@ function CustomerMobileShellInner({
   customerWebOrigin?: string;
   onPickMedia?: () => Promise<MobilePickedMedia | null>;
 }): React.ReactElement {
-  const { session, setSession, hydrated, theme, pendingMutations, colorScheme, setColorScheme, apiBaseUrl, platform } =
+  const { session, setSession, signOut, hydrated, theme, pendingMutations, colorScheme, setColorScheme, apiBaseUrl, platform } =
     useCustomerMobile();
   const [activeTab, setActiveTab] = useState<CustomerMobileTabKey>(initialTab);
   const [showAuth, setShowAuth] = useState(false);
@@ -128,6 +128,93 @@ function CustomerMobileShellInner({
           }}
         />
       </>
+    );
+  }
+
+  const customerStatus = (
+    (session.user as { account_status?: string | null }).account_status ?? ""
+  ).toUpperCase();
+  const isRestrictedCustomer =
+    ["APPROVAL_PENDING", "NO_ROLE", "REJECTED", "SUSPENDED", "DEACTIVATED"].includes(
+      customerStatus,
+    ) ||
+    !session.organizations ||
+    session.organizations.length === 0;
+
+  if (isRestrictedCustomer) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: theme.canvas }]}>
+        <View
+          style={[
+            styles.topBar,
+            { backgroundColor: theme.surface, borderBottomColor: theme.border },
+          ]}
+        >
+          <View>
+            <Text style={[styles.brandEyebrow, { color: theme.primary }]}>
+              SOCIONAI · READ-ONLY
+            </Text>
+            <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
+              Account Status
+            </Text>
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void signOut()}
+            style={{
+              borderWidth: 1,
+              borderColor: theme.border,
+              borderRadius: 8,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+            }}
+          >
+            <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: "700" }}>
+              Sign Out
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <View style={{ flex: 1, padding: 16, gap: 12 }}>
+          <View
+            testID="mobile-customer-readonly-status"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.warning,
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 16,
+              gap: 8,
+            }}
+          >
+            <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: "800" }}>
+              Account Status: {(customerStatus || "NO_ROLE").replaceAll("_", " ")}
+            </Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19 }}>
+              Signed in as {session.user.email}. Your account currently does not have an approved
+              workspace role assigned. Campaigns, CRM, billing, and publishing tools remain locked
+              until an administrator assigns your role.
+            </Text>
+          </View>
+          <MobileFooterSection
+            apiBaseUrl={apiBaseUrl}
+            persona="customer"
+            footer={brand.footer}
+            theme={theme}
+            onRefreshConfig={brand.refresh}
+            onSelectLegalKey={(rawKey) => {
+              const normalized = normalizeMobilePageKey(rawKey);
+              if (normalized) setFooterPageKey(normalized);
+            }}
+          />
+        </View>
+        <MobilePublicPageModal
+          visible={footerPageKey !== null}
+          persona="customer"
+          pageKey={footerPageKey}
+          theme={theme}
+          onClose={() => setFooterPageKey(null)}
+        />
+      </SafeAreaView>
     );
   }
 

@@ -244,9 +244,46 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (url.includes("/api/v1/subscriptions/checkout") && init?.method === "POST") {
+      if (url.includes("/api/v1/billing/checkout/preview") && init?.method === "POST") {
         return new Response(
-          JSON.stringify({ success: true, data: { status: "TRIALING" } }),
+          JSON.stringify({
+            success: true,
+            data: {
+              plan_code: "STARTER_MONTHLY",
+              plan_name: "Growth Starter",
+              billing_cycle: "MONTHLY",
+              duration_months: 1,
+              currency: "USD",
+              original_price: "79.00",
+              promo_eligible: true,
+              promo_discount_percent: 80,
+              discount_amount: "63.20",
+              first_month_discounted_price: "15.80",
+              tax_rate_percent: "18.0",
+              tax_amount: "2.84",
+              first_month_payable_amount: "18.64",
+              subsequent_monthly_price: "79.00",
+              recurring_payment_amount: "93.22",
+              next_billing_date: "2027-02-01T00:00:00Z",
+              trial_eligible: true,
+              trial_duration_days: 15,
+              trial_rule_summary: "15-day trial starts inside Month 1 only after checkout confirmation.",
+              trial_block_reasons: [],
+              payment_methods: [
+                { method_code: "CARD", available: true },
+                { method_code: "UPI_AUTOPAY", available: false },
+                { method_code: "EMANDATE", available: false },
+              ],
+              emi_options: [],
+              renewal_terms: "Month 2+ charges full regular rate.",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/v1/billing/checkout/start") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({ success: true, data: { status: "PENDING_MANDATE", subscription_id: "sub-1" } }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
@@ -283,17 +320,48 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
 
     await act(async () => {
       await vi.waitFor(() =>
-        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/v1/subscriptions/checkout"))).toBe(true),
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/v1/billing/checkout/preview"))).toBe(true),
       );
     });
-    const checkout = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/v1/subscriptions/checkout"));
+
+    // Wait for CheckoutSummaryModal to render transparent 80% + Month 2+ disclosure
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(document.body.textContent).toContain("From Month 2 onward (full regular price)"),
+      );
+    });
+
+    const consentCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    expect(consentCheckbox).toBeTruthy();
+    act(() => {
+      consentCheckbox!.click();
+    });
+
+    const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("Proceed to Payment Authorization"),
+    );
+    expect(confirmBtn).toBeTruthy();
+    await act(async () => {
+      confirmBtn!.click();
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/v1/billing/checkout/start"))).toBe(true),
+      );
+    });
+    const checkout = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/v1/billing/checkout/start"));
     expect(checkout?.[1]?.method).toBe("POST");
     expect(JSON.parse(String(checkout?.[1]?.body))).toMatchObject({
       plan_code: "STARTER_MONTHLY",
       billing_cycle: "MONTHLY",
+      duration_months: 1,
       payment_provider: "stripe",
-      success_url: `${window.location.origin}/dashboard?tab=billing&checkout=success`,
-      cancel_url: `${window.location.origin}/dashboard?tab=billing&checkout=cancelled`,
+      renewal_mode: "AUTO_MANDATE",
+      mandate_method_type: "CARD",
+      mandate_consent_accepted: true,
+      success_url: `${window.location.origin}/billing?checkout=success`,
+      cancel_url: `${window.location.origin}/billing?checkout=cancel`,
     });
   });
 });

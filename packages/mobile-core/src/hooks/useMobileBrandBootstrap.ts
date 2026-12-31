@@ -68,13 +68,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const LEGACY_HASH_ROUTE_MAP: Record<string, string> = {
+  "/#mobile-apps": "/mobile-apps",
+  "/#integrations": "/integrations-overview",
+  "/#architecture": "/ai-architecture",
+  "/#partner-features": "/capabilities",
+  "/#partner-mobile": "/mobile-apps",
+  "/#security-posture": "/security-controls",
+  "/#operations-scope": "/operations-scope",
+};
+
 function asLinks(value: unknown): MobileFooterLink[] {
   if (!Array.isArray(value)) return [];
   const links: MobileFooterLink[] = [];
   for (const item of value) {
     if (!isRecord(item)) continue;
     const label = typeof item.label === "string" ? item.label.trim() : "";
-    const href = typeof item.href === "string" ? item.href.trim() : "";
+    const rawHref = typeof item.href === "string" ? item.href.trim() : "";
+    const href = LEGACY_HASH_ROUTE_MAP[rawHref] ?? rawHref;
     if (!label || !href) continue;
     links.push({
       label,

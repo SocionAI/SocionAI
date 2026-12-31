@@ -123,7 +123,7 @@ export function SoftphoneDrawer({
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle Cloud Softphone"
         data-testid="softphone-fab"
-        className="fixed bottom-20 right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition-transform hover:scale-105 hover:bg-teal-500 md:bottom-5 md:right-5"
+        className="fixed bottom-[5.25rem] right-3 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition-transform hover:scale-105 hover:bg-teal-500 md:bottom-5 md:right-5 md:h-12 md:w-12"
       >
         <IconPhone />
       </button>

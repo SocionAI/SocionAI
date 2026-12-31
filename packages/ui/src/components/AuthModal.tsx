@@ -78,6 +78,12 @@ export interface AuthModalSessionPayload {
   default_organization_id: string | null;
 }
 
+function isRestrictedAccountStatus(status?: string | null): boolean {
+  return ["APPROVAL_PENDING", "NO_ROLE", "REJECTED", "SUSPENDED", "DEACTIVATED"].includes(
+    (status ?? "").toUpperCase(),
+  );
+}
+
 export function validateSafeRedirectPath(rawNext: string | null | undefined): string | null {
   if (!rawNext) return null;
   const trimmed = rawNext.trim();
@@ -449,7 +455,7 @@ export function AuthModal({
             }
           }
           setChallengeState(null);
-          if (persona === "PARTNER" && res.data.user.account_status === "APPROVAL_PENDING") {
+          if (isRestrictedAccountStatus(res.data.user.account_status)) {
             setPendingSession(res.data);
             setMode("pending-approval");
             return;
@@ -475,7 +481,7 @@ export function AuthModal({
             if (draft.phoneE164) await sendMobileOtp(updated);
             return;
           }
-          if (persona === "PARTNER" && res.data.account_status === "APPROVAL_PENDING") {
+          if (isRestrictedAccountStatus(res.data.account_status)) {
             setMode("pending-approval");
             return;
           }
@@ -515,7 +521,7 @@ export function AuthModal({
             }
           }
           setChallengeState(null);
-          if (persona === "PARTNER" && res.data.user.account_status === "APPROVAL_PENDING") {
+          if (isRestrictedAccountStatus(res.data.user.account_status)) {
             setPendingSession(res.data);
             setMode("pending-approval");
             return;
@@ -536,7 +542,7 @@ export function AuthModal({
           setPendingSession(updated);
           updateField("mobileOtp", "");
           setSuccessMsg("Mobile number verified successfully.");
-          if (persona === "PARTNER" && res.data.account_status === "APPROVAL_PENDING") {
+          if (isRestrictedAccountStatus(res.data.account_status)) {
             setMode("pending-approval");
             return;
           }
@@ -614,8 +620,7 @@ export function AuthModal({
 
       if (
         mode === "login" &&
-        persona === "PARTNER" &&
-        res.data.user.account_status === "APPROVAL_PENDING"
+        isRestrictedAccountStatus(res.data.user.account_status)
       ) {
         setPendingSession(res.data);
         setMode("pending-approval");
@@ -762,12 +767,18 @@ export function AuthModal({
           <div className="mt-4 space-y-4 rounded-xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-4 text-xs text-[#78350F] dark:bg-[#451A03]/40 dark:text-[#FDE68A]">
             <div className="flex items-center gap-2 font-bold">
               <IconShield className="h-4 w-4" />
-              Account Under Review (No Role Assigned Yet)
+              {pendingSession.user.account_status === "NO_ROLE"
+                ? "No Role Assigned — Restricted Read-Only Access"
+                : pendingSession.user.account_status === "SUSPENDED" ||
+                    pendingSession.user.account_status === "REJECTED" ||
+                    pendingSession.user.account_status === "DEACTIVATED"
+                  ? `Account ${String(pendingSession.user.account_status).replaceAll("_", " ")} — Restricted Read-Only Access`
+                  : "Account Under Review (No Role Assigned Yet)"}
             </div>
             <p>
-              Your account is verified and awaiting administrator approval before privileged
-              actions are unlocked. Until approved, access is strictly read-only to your own
-              verification status and public resources.
+              Until an authorized administrator approves your account and assigns a valid role,
+              access is strictly limited to reading your own account verification status and
+              public pages. Workspace mutations, billing, and protected records remain locked.
             </p>
             <Button
               type="button"
