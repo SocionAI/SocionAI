@@ -1,9 +1,9 @@
 "use client";
 
-import { PublicHeader } from "@socion/ui";
+import { PortalFooter } from "@socion/ui";
 import Link from "next/link";
 import React from "react";
-
+import { PartnerPublicHeader } from "@/components/PartnerPublicHeader";
 import { PARTNER_ACCESS_DENIED_MESSAGE } from "@/lib/partner-access";
 
 const CUSTOMER_PORTAL_URL =
@@ -22,27 +22,26 @@ export function PartnerAccessDenied({
   onSignInAsPartner: () => void;
 }): React.ReactElement {
   return (
-    <div className="min-h-screen w-full bg-[#F8FAFC] text-[var(--brand-ink)] dark:bg-[var(--brand-ink)] dark:text-white">
-      <PublicHeader
-        eyebrow="SocionAI Partner Network"
-        title="SocionAI for Partners"
-        navItems={[{ href: CUSTOMER_PORTAL_URL, label: "SocionAI Workspace" }]}
-      />
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+      <PartnerPublicHeader onLogin={onSignInAsPartner} />
 
-      <main className="w-full px-4 py-10 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-10">
         <section
           data-testid="partner-access-denied"
           role="alert"
           aria-live="polite"
-          className="max-w-3xl rounded-[14px] border border-[var(--brand-ink)]/10 bg-white p-8 shadow-sm lg:p-12 dark:border-white/10 dark:bg-[#090D16]"
+          className="max-w-3xl rounded-2xl border border-[#CBD5E1] bg-white p-8 shadow-sm lg:p-12 dark:border-[#334155] dark:bg-[#111827]"
         >
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-primary)]">
+          <p className="text-xs font-extrabold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
             Partner access required
           </p>
           <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
             This workspace is reserved for partners.
           </h1>
-          <p data-testid="partner-access-denied-message" className="mt-4 text-sm leading-relaxed opacity-80">
+          <p
+            data-testid="partner-access-denied-message"
+            className="mt-4 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]"
+          >
             {PARTNER_ACCESS_DENIED_MESSAGE}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -50,19 +49,21 @@ export function PartnerAccessDenied({
               type="button"
               data-testid="partner-access-denied-signin"
               onClick={onSignInAsPartner}
-              className="rounded-[6px] bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#134E4A]"
+              className="min-h-11 rounded-lg bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#115E59]"
             >
               Sign in with a partner account
             </button>
             <Link
               href={CUSTOMER_PORTAL_URL}
-              className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
+              className="inline-flex min-h-11 items-center rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[#0F766E] dark:border-[#334155] dark:bg-[#1E293B]"
             >
               Go to SocionAI Workspace
             </Link>
           </div>
         </section>
       </main>
+
+      <PortalFooter portalScope="partner" brandTitle="SocionAI for Partners" />
     </div>
   );
 }

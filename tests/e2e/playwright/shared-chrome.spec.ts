@@ -1121,4 +1121,62 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("admin and partner landing pages render security-safe public experiences with dynamic footers and auth navigation", async ({
+    page,
+  }) => {
+    const adminErrors = attachRuntimeErrorGuard(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(ADMIN_URL, { waitUntil: "domcontentloaded" });
+    await settlePortalPage(page);
+
+    await expect(page.getByTestId("admin-public-landing")).toBeVisible();
+    await expect(page.getByTestId("admin-landing-signin-btn")).toBeVisible();
+    await expect(page.getByTestId("admin-landing-bootstrap-btn")).toBeVisible();
+    await expect(page.locator("footer").first()).toBeVisible();
+    await page.getByTestId("admin-landing-signin-btn").click();
+    await expect(page.getByTestId("admin-login-submit")).toBeVisible();
+    await page.getByRole("button", { name: /Back to Admin Landing/i }).click();
+    await expect(page.getByTestId("admin-public-landing")).toBeVisible();
+    expect(adminErrors).toEqual([]);
+
+    const partnerErrors = attachRuntimeErrorGuard(page);
+    await page.goto(PARTNER_URL, { waitUntil: "domcontentloaded" });
+    await settlePortalPage(page);
+
+    await expect(page.getByTestId("partner-public-landing")).toBeVisible();
+    await expect(page.locator("footer").first()).toBeVisible();
+    await expect(page.locator("footer").first().locator("#footer-newsletter-email")).toBeVisible();
+    const overviewTab = page.getByRole("tab", { name: "Overview" });
+    await expect(overviewTab).toHaveAttribute("aria-selected", "true");
+    await overviewTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: "Bookings" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await page.getByTestId("partner-landing-signin-btn").click();
+    await expect(page.getByTestId("partner-login-submit")).toBeVisible();
+    expect(partnerErrors).toEqual([]);
+  });
+
+  test("newsletter unsubscribe renders distinct expired link guidance", async ({ page }) => {
+    const token = "y".repeat(64);
+    await page.route("**/api/v1/public/newsletter/unsubscribe", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: { unsubscribed: false, reason: "expired" },
+          meta: null,
+        }),
+      });
+    });
+    await page.goto(`${ADMIN_URL}/newsletter/unsubscribe#token=${token}`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.getByRole("button", { name: "Unsubscribe" }).click();
+    await expect(page.getByRole("alert")).toContainText("expired");
+  });
 });

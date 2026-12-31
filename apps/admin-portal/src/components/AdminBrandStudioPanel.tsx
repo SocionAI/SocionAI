@@ -6,6 +6,7 @@ import {
   PulseCard,
   StatusBadge,
   apiRequest,
+  notifyBrandConfigUpdated,
   useBrand,
 } from "@socion/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -177,6 +178,7 @@ export function AdminBrandStudioPanel(): React.ReactElement {
     onSuccess: async (data) => {
       setErrorMsg(null);
       setFeedback(`Published Brand v${data.version} live across all portals.`);
+      notifyBrandConfigUpdated(data.version);
       await refreshBrand();
       await queryClient.invalidateQueries({ queryKey: ["admin-brand-draft"] });
       await queryClient.invalidateQueries({
@@ -207,6 +209,7 @@ export function AdminBrandStudioPanel(): React.ReactElement {
       setRollbackTarget(null);
       setErrorMsg(null);
       setFeedback(`Rolled back and published as v${data.version}.`);
+      notifyBrandConfigUpdated(data.version);
       await refreshBrand();
       await queryClient.invalidateQueries({
         queryKey: ["admin-brand-versions"],

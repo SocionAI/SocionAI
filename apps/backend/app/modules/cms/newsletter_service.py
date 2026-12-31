@@ -3,7 +3,7 @@
 import hashlib
 import html
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +19,8 @@ from app.modules.cms.newsletter_schemas import (
     NewsletterSubscribeResult,
     NewsletterUnsubscribeResult,
 )
+
+UNSUBSCRIBE_TOKEN_TTL_DAYS = 30
 
 NEUTRAL_ACCEPTED_MESSAGE = (
     "If this email address is eligible, your subscription is active. "
@@ -70,15 +72,18 @@ async def subscribe(
         )
 
     token: str | None = None
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(days=UNSUBSCRIBE_TOKEN_TTL_DAYS)
     if subscriber is None:
         token = secrets.token_urlsafe(32)
         subscriber = NewsletterSubscriber(
             portal_scope=payload.portal_scope,
             email=email,
             consented=True,
-            consented_at=datetime.now(timezone.utc),
+            consented_at=now,
             subscribed=True,
             unsubscribe_token_hash=_token_hash(token),
+            unsubscribe_token_expires_at=expires_at,
             source="public-footer",
         )
         db.add(subscriber)
@@ -86,10 +91,11 @@ async def subscribe(
         token = secrets.token_urlsafe(32)
         if not subscriber.subscribed:
             subscriber.consented = True
-            subscriber.consented_at = datetime.now(timezone.utc)
+            subscriber.consented_at = now
             subscriber.subscribed = True
             subscriber.unsubscribed_at = None
         subscriber.unsubscribe_token_hash = _token_hash(token)
+        subscriber.unsubscribe_token_expires_at = expires_at
 
     if token is not None:
         settings = get_settings()
@@ -148,12 +154,22 @@ async def unsubscribe(
     )
     subscriber = result.scalar_one_or_none()
     if subscriber is None:
-        return NewsletterUnsubscribeResult(unsubscribed=False)
+        return NewsletterUnsubscribeResult(unsubscribed=False, reason="invalid_or_used")
+    now = datetime.now(timezone.utc)
+    expires_at = getattr(subscriber, "unsubscribe_token_expires_at", None)
+    if expires_at is not None:
+        normalized_expiry = (
+            expires_at if expires_at.tzinfo is not None else expires_at.replace(tzinfo=timezone.utc)
+        )
+        if normalized_expiry <= now:
+            return NewsletterUnsubscribeResult(unsubscribed=False, reason="expired")
     subscriber.subscribed = False
-    subscriber.unsubscribed_at = datetime.now(timezone.utc)
+    subscriber.unsubscribed_at = now
     subscriber.unsubscribe_token_hash = None
+    if hasattr(subscriber, "unsubscribe_token_expires_at"):
+        subscriber.unsubscribe_token_expires_at = None
     await db.flush()
-    return NewsletterUnsubscribeResult(unsubscribed=True)
+    return NewsletterUnsubscribeResult(unsubscribed=True, reason="unsubscribed")
 
 
 async def list_subscribers(

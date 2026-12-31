@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import ListQueryParams, get_list_query_params
 from app.common.schemas import StandardResponseEnvelope
+from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.tenancy import require_platform_admin
 from app.modules.cms import newsletter_service
@@ -22,6 +23,7 @@ from app.modules.cms.newsletter_schemas import (
     NewsletterUnsubscribeResult,
 )
 from app.modules.identity.models import User
+from app.modules.platform_ops.security_audit_service import record_security_event
 
 router = APIRouter(tags=["Public Newsletter"])
 
@@ -85,15 +87,25 @@ async def list_newsletter_subscribers(
     response_model=StandardResponseEnvelope[NewsletterAdminActionResult],
 )
 async def admin_unsubscribe_newsletter_subscriber(
-    _admin: Annotated[User, Depends(require_platform_admin)],
+    admin: Annotated[User, Depends(require_platform_admin)],
     payload: NewsletterAdminSubscriberTarget,
     db: Database,
 ) -> StandardResponseEnvelope[NewsletterAdminActionResult]:
-    return StandardResponseEnvelope(
-        data=await newsletter_service.admin_unsubscribe_subscriber(
-            db, portal_scope=payload.portal_scope, email=str(payload.email)
-        )
+    result = await newsletter_service.admin_unsubscribe_subscriber(
+        db, portal_scope=payload.portal_scope, email=str(payload.email)
     )
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="NEWSLETTER_ADMIN_UNSUBSCRIBE",
+        severity="LOW",
+        actor_user_id=admin.id,
+        details_json={
+            "portal_scope": payload.portal_scope,
+            "affected": result.affected,
+        },
+    )
+    return StandardResponseEnvelope(data=result)
 
 
 @router.delete(
@@ -101,21 +113,31 @@ async def admin_unsubscribe_newsletter_subscriber(
     response_model=StandardResponseEnvelope[NewsletterAdminActionResult],
 )
 async def admin_delete_newsletter_subscriber(
-    _admin: Annotated[User, Depends(require_platform_admin)],
+    admin: Annotated[User, Depends(require_platform_admin)],
     portal_scope: Annotated[str, Query(pattern="^(customer|partner|admin)$")],
     email: Annotated[EmailStr, Query(...)],
     db: Database,
 ) -> StandardResponseEnvelope[NewsletterAdminActionResult]:
-    return StandardResponseEnvelope(
-        data=await newsletter_service.admin_delete_subscriber(
-            db, portal_scope=portal_scope, email=str(email)
-        )
+    result = await newsletter_service.admin_delete_subscriber(
+        db, portal_scope=portal_scope, email=str(email)
     )
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="NEWSLETTER_ADMIN_DELETE",
+        severity="MEDIUM",
+        actor_user_id=admin.id,
+        details_json={
+            "portal_scope": portal_scope,
+            "affected": result.affected,
+        },
+    )
+    return StandardResponseEnvelope(data=result)
 
 
 @router.get("/platform/newsletter/subscribers/export")
 async def export_newsletter_subscribers(
-    _admin: Annotated[User, Depends(require_platform_admin)],
+    admin: Annotated[User, Depends(require_platform_admin)],
     portal_scope: Annotated[str, Query(pattern="^(customer|partner|admin)$")],
     db: Database,
     status_filter: Annotated[
@@ -126,6 +148,17 @@ async def export_newsletter_subscribers(
     normalized_status = None if status_filter in (None, "all") else status_filter
     csv_body = await newsletter_service.export_subscribers_csv(
         db, portal_scope=portal_scope, status_filter=normalized_status
+    )
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="NEWSLETTER_ADMIN_EXPORT",
+        severity="MEDIUM",
+        actor_user_id=admin.id,
+        details_json={
+            "portal_scope": portal_scope,
+            "status_filter": normalized_status or "all",
+        },
     )
     return Response(
         content=csv_body,

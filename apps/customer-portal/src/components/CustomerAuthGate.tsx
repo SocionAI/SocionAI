@@ -4,6 +4,9 @@ import type { AuthSessionData } from "@socion/ts-types";
 import { apiRequest, AuthGate, type AuthGateSessionPayload } from "@socion/ui";
 import Link from "next/link";
 import React from "react";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { customerFooterGroups } from "@/lib/site-footer";
 import { useCustomerSessionStore } from "@/store/session";
 
 export interface CustomerAuthGateProps {
@@ -47,6 +50,14 @@ export function CustomerAuthGate({
         when: "Shown when no authenticated customer session is active.",
         why: "Protects workspace access with MFA, CAPTCHA, and strict tenant isolation.",
       }}
+      pageHeaderSlot={<SiteHeader />}
+      pageFooterSlot={
+        <SiteFooter
+          groups={customerFooterGroups()}
+          brandTitle="SocionAI"
+          description="SocionAI — Enterprise Business Growth & Marketing Automation Platform"
+        />
+      }
       footerSlot={
         <div className="mt-6 space-y-3 border-t border-[#CBD5E1] pt-4 text-center text-xs text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
           <p>

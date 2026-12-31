@@ -73,14 +73,18 @@ const LEGAL_TOPICS = [
 export function CustomerAuthScreen({
   customerWebOrigin,
   partnerPortalUrl = "https://partner.socionai.com",
+  initialMode = "login",
+  onBackToLanding,
 }: {
   customerWebOrigin?: string;
   partnerPortalUrl?: string;
+  initialMode?: "login" | "register" | "reset";
+  onBackToLanding?: () => void;
 }): React.ReactElement {
   const { apiBaseUrl, platform, theme, setSession, colorScheme, setColorScheme } =
     useCustomerMobile();
 
-  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -249,6 +253,18 @@ export function CustomerAuthScreen({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {onBackToLanding ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Back to landing"
+              onPress={onBackToLanding}
+              style={{ alignSelf: "flex-start", paddingVertical: 6, marginBottom: 6 }}
+            >
+              <Text style={{ color: theme.primary, fontSize: 13, fontWeight: "700" }}>
+                ← Back to Landing
+              </Text>
+            </TouchableOpacity>
+          ) : null}
           <View style={styles.headerRow}>
             <View>
               <Text style={[styles.eyebrow, { color: theme.primary }]}>

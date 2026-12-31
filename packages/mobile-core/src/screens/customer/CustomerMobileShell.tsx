@@ -11,6 +11,9 @@ import {
 } from "react-native";
 import { type MobilePlatformTarget } from "../../apiClient";
 import { CustomerMobileProvider, useCustomerMobile } from "../../customerSession";
+import { useMobileBrandBootstrap } from "../../hooks/useMobileBrandBootstrap";
+import { MobileFooterSection } from "../../components/MobileFooterSection";
+import { MobilePersonaLanding } from "../../components/MobilePersonaLanding";
 import { CustomerAccountScreen } from "./CustomerAccountScreen";
 import { CustomerAuthScreen } from "./CustomerAuthScreen";
 import { CustomerBlogLink } from "./CustomerBlogLink";
@@ -49,8 +52,12 @@ function CustomerMobileShellInner({
   customerWebOrigin?: string;
   onPickMedia?: () => Promise<MobilePickedMedia | null>;
 }): React.ReactElement {
-  const { session, hydrated, theme, pendingMutations, colorScheme } = useCustomerMobile();
+  const { session, hydrated, theme, pendingMutations, colorScheme, setColorScheme, apiBaseUrl, platform } =
+    useCustomerMobile();
   const [activeTab, setActiveTab] = useState<CustomerMobileTabKey>(initialTab);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<"login" | "register">("login");
+  const brand = useMobileBrandBootstrap(apiBaseUrl, "customer");
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -80,8 +87,36 @@ function CustomerMobileShellInner({
     );
   }
 
+  if (!session && !showAuth) {
+    return (
+      <MobilePersonaLanding
+        persona="customer"
+        platform={platform}
+        apiBaseUrl={apiBaseUrl}
+        brand={brand}
+        theme={theme}
+        colorScheme={colorScheme}
+        onToggleTheme={() => setColorScheme(colorScheme === "dark" ? "light" : "dark")}
+        onOpenSignIn={() => {
+          setAuthInitialMode("login");
+          setShowAuth(true);
+        }}
+        onOpenRegister={() => {
+          setAuthInitialMode("register");
+          setShowAuth(true);
+        }}
+      />
+    );
+  }
+
   if (!session) {
-    return <CustomerAuthScreen customerWebOrigin={customerWebOrigin} />;
+    return (
+      <CustomerAuthScreen
+        customerWebOrigin={customerWebOrigin}
+        initialMode={authInitialMode}
+        onBackToLanding={() => setShowAuth(false)}
+      />
+    );
   }
 
   return (
@@ -121,7 +156,20 @@ function CustomerMobileShellInner({
         )}
         {activeTab === "inbox" && <CustomerInboxCrmScreen />}
         {activeTab === "growth" && <CustomerGrowthOpsScreen />}
-        {activeTab === "account" && <CustomerAccountScreen />}
+        {activeTab === "account" && (
+          <>
+            <CustomerAccountScreen />
+            <View style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+              <MobileFooterSection
+                apiBaseUrl={apiBaseUrl}
+                persona="customer"
+                footer={brand.footer}
+                theme={theme}
+                onRefreshConfig={brand.refresh}
+              />
+            </View>
+          </>
+        )}
       </View>
 
       <View

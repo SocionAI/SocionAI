@@ -6,9 +6,9 @@ import {
   AppShell,
   BrandLogo,
   DataTable,
+  EnvironmentBanner,
   FormErrorBanner,
   PortalFooter,
-  PublicHeader,
   PulseCard,
   StatusBadge,
   UserMenu,
@@ -16,9 +16,17 @@ import {
   logoutCookieSession,
   type AuthGateSessionPayload,
 } from "@socion/ui";
-import Link from "next/link";
+import {
+  Building2,
+  CalendarClock,
+  LayoutDashboard,
+  ShieldCheck,
+  Store,
+  Wallet,
+} from "lucide-react";
 import { PartnerAccessDenied } from "./PartnerAccessDenied";
 import { PartnerAuthGate } from "./PartnerAuthGate";
+import { PartnerPublicLanding } from "./PartnerPublicLanding";
 import { PartnerWorkspaceSuite } from "./PartnerWorkspaceSuite";
 import React, { useCallback, useEffect, useId, useState } from "react";
 
@@ -78,13 +86,18 @@ interface SessionItem {
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
-const PARTNER_NAV: Array<{ id: PartnerSection; href: string; label: string }> = [
-  { id: "overview", href: "/", label: "Overview" },
-  { id: "customers", href: "/customers", label: "Clients & Directories" },
-  { id: "whitelabel", href: "/whitelabel", label: "Verification & White-Label" },
-  { id: "bookings", href: "/bookings", label: "Bookings & Availability" },
-  { id: "payouts", href: "/payouts", label: "Payouts" },
-  { id: "security", href: "/settings/security", label: "Security & MFA" },
+const PARTNER_NAV: Array<{
+  id: PartnerSection;
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { id: "overview", href: "/", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+  { id: "customers", href: "/customers", label: "Clients & Directories", icon: <Store className="h-4 w-4" /> },
+  { id: "whitelabel", href: "/whitelabel", label: "Verification & White-Label", icon: <Building2 className="h-4 w-4" /> },
+  { id: "bookings", href: "/bookings", label: "Bookings & Availability", icon: <CalendarClock className="h-4 w-4" /> },
+  { id: "payouts", href: "/payouts", label: "Payouts", icon: <Wallet className="h-4 w-4" /> },
+  { id: "security", href: "/settings/security", label: "Security & MFA", icon: <ShieldCheck className="h-4 w-4" /> },
 ];
 
 export function PartnerPortalShell({
@@ -339,104 +352,13 @@ export function PartnerPortalShell({
 
   if (!session && !showAuthGate) {
     return (
-      <div className="min-h-screen w-full bg-[#F8FAFC] text-[var(--brand-ink)] dark:bg-[var(--brand-ink)] dark:text-white">
-        <PublicHeader
-          eyebrow="SocionAI Partner Network"
-          title="SocionAI for Partners"
-          navItems={[
-            { href: "#partner-features", label: "Features" },
-            {
-              href: process.env.NEXT_PUBLIC_CUSTOMER_PORTAL_URL ?? "http://localhost:3000",
-              label: "SocionAI Workspace",
-            },
-            {
-              href: `${process.env.NEXT_PUBLIC_CUSTOMER_PORTAL_URL ?? "http://localhost:3000"}/pricing`,
-              label: "Pricing",
-            },
-          ]}
-          primaryAction={{
-            label: "Login",
-            onClick: () => {
-              setAuthMode("login");
-              setShowAuthGate(true);
-            },
-          }}
-        />
-
-        <main className="w-full space-y-12 px-4 py-10 sm:px-6 lg:px-10">
-          <section className="rounded-[14px] border border-[var(--brand-ink)]/10 bg-white p-8 shadow-sm lg:p-12 dark:border-white/10 dark:bg-[#090D16]">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-primary)]">
-              SocionAI · Partner, Restaurant &amp; Vendor Command Center
-            </p>
-            <h1 className="mt-3 max-w-4xl text-3xl font-black tracking-tight sm:text-5xl">
-              Scale Client Growth, Bookings &amp; White-Label Operations From SocionAI for Partners.
-            </h1>
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed opacity-80 sm:text-base">
-              Built for restaurants, local service vendors, marketing agencies, and enterprise
-              resellers—manage multi-client accounts, KYC verification, staff availability,
-              directory sync, and partner payouts across Web, Android, and iOS.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("register");
-                  setShowAuthGate(true);
-                }}
-                className="rounded-[6px] bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#134E4A]"
-              >
-                Register Partner / Vendor
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("login");
-                  setShowAuthGate(true);
-                }}
-                className="rounded-[6px] border border-[var(--brand-ink)]/20 bg-[#F8FAFC] px-5 py-2.5 text-sm font-bold hover:border-[var(--brand-primary)] dark:border-white/20 dark:bg-[#1E293B]"
-              >
-                Sign In to SocionAI for Partners
-              </button>
-            </div>
-          </section>
-
-          <section id="partner-features" className="grid gap-6 md:grid-cols-3">
-            <PulseCard title="Multi-Client & White-Label" eyebrow="Agency & Reseller">
-              <p className="text-xs leading-relaxed opacity-80">
-                Onboard client organizations with custom domains, partner branding, and PostgreSQL
-                RLS tenant isolation.
-              </p>
-            </PulseCard>
-            <PulseCard title="Bookings, Staff & Directories" eyebrow="Restaurants & Vendors">
-              <p className="text-xs leading-relaxed opacity-80">
-                Configure staff availability rules, appointment slots, consent-gated IVR queues, and
-                multi-directory NAP listings.
-              </p>
-            </PulseCard>
-            <PulseCard title="KYC Verification & Payouts" eyebrow="Enterprise FinOps">
-              <p className="text-xs leading-relaxed opacity-80">
-                Submit business verification documents, track settlement ledgers, and manage Partner
-                Android &amp; iOS apps.
-              </p>
-            </PulseCard>
-          </section>
-        </main>
-
-        <footer className="border-t border-[var(--brand-ink)]/10 py-6 text-xs dark:border-white/10">
-          <div className="flex w-full flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-            <div className="space-y-1">
-              <p className="opacity-70">&copy; {new Date().getFullYear()} SocionAI. All rights reserved.</p>
-            </div>
-            <nav className="flex flex-wrap gap-3 font-medium">
-              <Link href="/privacy" className="hover:text-[var(--brand-primary)]">Privacy</Link>
-              <Link href="/terms" className="hover:text-[var(--brand-primary)]">Terms</Link>
-              <Link href="/refund-policy" className="hover:text-[var(--brand-primary)]">Refund Policy</Link>
-              <Link href="/data-deletion" className="hover:text-[var(--brand-primary)]">Data Deletion</Link>
-              <Link href="/acceptable-use" className="hover:text-[var(--brand-primary)]">Acceptable Use</Link>
-            </nav>
-          </div>
-        </footer>
-      </div>
+      <PartnerPublicLanding
+        banner={<EnvironmentBanner />}
+        onOpenAuth={(mode) => {
+          setAuthMode(mode);
+          setShowAuthGate(true);
+        }}
+      />
     );
   }
 
@@ -464,6 +386,7 @@ export function PartnerPortalShell({
         id: n.id,
         label: n.label,
         group: "Partner Workspace",
+        icon: n.icon,
       }))}
       activeId={section}
       onNavigate={(id) => {

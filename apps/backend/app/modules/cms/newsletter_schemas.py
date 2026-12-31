@@ -31,6 +31,7 @@ class NewsletterUnsubscribeInput(BaseSchema):
 
 class NewsletterUnsubscribeResult(BaseSchema):
     unsubscribed: bool
+    reason: Literal["unsubscribed", "expired", "invalid_or_used"] | None = None
 
 
 class NewsletterAdminSubscriberTarget(BaseSchema):

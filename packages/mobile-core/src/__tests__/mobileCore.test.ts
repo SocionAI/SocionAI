@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator",
+  AppState: { addEventListener: () => ({ remove: () => {} }) },
   BackHandler: { addEventListener: () => ({ remove: () => {} }) },
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: { openURL: vi.fn() },
@@ -37,6 +38,7 @@ import {
 } from "../offlineQueue";
 import { getSocionTheme } from "../theme/socionTheme";
 import { SocionMobileTelephonyCard } from "../components/SocionMobileTelephonyCard";
+import { resolveMobileFooterConfig } from "../hooks/useMobileBrandBootstrap";
 import { useMobileTheme } from "../components/MobileAuthScaffold";
 import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
 import {
@@ -312,5 +314,44 @@ describe("@socion/mobile-core", () => {
       email: "u@example.com",
       captcha_token: "cap-tok-123",
     });
+  });
+
+  it("resolves portal-scoped mobile footer config with ordering, disabled filtering, and safe URLs", () => {
+    const schema = {
+      footer: {
+        partner: {
+          brand_title: "Partner Net",
+          newsletter_enabled: false,
+          groups: [
+            {
+              title: "Operations",
+              links: [{ label: "Status", href: "/status" }],
+            },
+          ],
+          social_links: [
+            { label: "YouTube", href: "https://youtube.com/@socionai", icon: "youtube", enabled: true, order: 2 },
+            { label: "LinkedIn", href: "https://linkedin.com/company/socionai", icon: "linkedin", enabled: true, order: 1 },
+            { label: "Hidden", href: "https://example.com/hidden", icon: "globe", enabled: false, order: 0 },
+            { label: "Unsafe", href: "javascript:alert(1)", icon: "x", enabled: true, order: 3 },
+          ],
+        },
+        admin: {
+          brand_title: "Admin Ops",
+          newsletter: { enabled: true, title: "Admin Alerts" },
+        },
+      },
+    };
+
+    const partnerFooter = resolveMobileFooterConfig(schema, "partner");
+    expect(partnerFooter.brandTitle).toBe("Partner Net");
+    expect(partnerFooter.newsletter.enabled).toBe(false);
+    expect(partnerFooter.socialLinks.map((s) => s.label)).toEqual(["LinkedIn", "YouTube"]);
+    expect(partnerFooter.groups[0]?.title).toBe("Operations");
+
+    const adminFooter = resolveMobileFooterConfig(schema, "admin");
+    expect(adminFooter.brandTitle).toBe("Admin Ops");
+    expect(adminFooter.newsletter.enabled).toBe(true);
+    expect(adminFooter.newsletter.title).toBe("Admin Alerts");
+    expect(adminFooter.socialLinks).toEqual([]);
   });
 });

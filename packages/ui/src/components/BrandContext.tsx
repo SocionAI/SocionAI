@@ -59,14 +59,44 @@ const DEFAULT_BRAND: BrandBootstrapConfig = {
   brand_version: 1,
 };
 
+export const BRAND_SYNC_CHANNEL = "socionai-brand-sync";
+const BRAND_SYNC_STORAGE_KEY = "socionai:brand-sync-ts";
+
+/**
+ * Broadcasts that Admin published or rolled back brand/footer configuration so
+ * other open tabs on the same origin refresh `/api/v1/public/bootstrap`.
+ */
+export function notifyBrandConfigUpdated(version?: number): void {
+  if (typeof window === "undefined") return;
+  const payload = { version: version ?? Date.now(), updatedAt: Date.now() };
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(BRAND_SYNC_CHANNEL);
+      channel.postMessage(payload);
+      channel.close();
+    }
+  } catch {
+    // BroadcastChannel unavailable in older browsers or test sandboxes
+  }
+  try {
+    window.localStorage.setItem(BRAND_SYNC_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Storage may be disabled in private contexts
+  }
+}
+
 interface BrandContextValue {
   brand: BrandBootstrapConfig;
   refreshBrand: () => Promise<void>;
+  brandLoading: boolean;
+  lastSyncedAt: string | null;
 }
 
 const BrandContext = createContext<BrandContextValue>({
   brand: DEFAULT_BRAND,
   refreshBrand: async () => {},
+  brandLoading: false,
+  lastSyncedAt: null,
 });
 
 export function BrandProvider({
@@ -80,20 +110,67 @@ export function BrandProvider({
     ...DEFAULT_BRAND,
     ...initialBrand,
   });
+  const [brandLoading, setBrandLoading] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const refreshBrand = useCallback(async () => {
+    setBrandLoading(true);
     try {
-      const res = await apiRequest<BrandBootstrapConfig>("/api/v1/public/bootstrap");
+      const res = await apiRequest<BrandBootstrapConfig>("/api/v1/public/bootstrap", {
+        cache: "no-store",
+      });
       if (res?.data?.product_name) {
         setBrand({ ...DEFAULT_BRAND, ...res.data });
+        setLastSyncedAt(new Date().toISOString());
       }
     } catch {
       // Fall back to default SocionAI tokens when backend bootstrap is unavailable
+    } finally {
+      setBrandLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void refreshBrand();
+  }, [refreshBrand]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onFocus = (): void => {
+      void refreshBrand();
+    };
+    const onVisibility = (): void => {
+      if (document.visibilityState === "visible") {
+        void refreshBrand();
+      }
+    };
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === BRAND_SYNC_STORAGE_KEY) {
+        void refreshBrand();
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel(BRAND_SYNC_CHANNEL);
+        channel.onmessage = () => {
+          void refreshBrand();
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+      channel?.close();
+    };
   }, [refreshBrand]);
 
   useEffect(() => {
@@ -114,7 +191,7 @@ export function BrandProvider({
   }, [brand]);
 
   return (
-    <BrandContext.Provider value={{ brand, refreshBrand }}>
+    <BrandContext.Provider value={{ brand, refreshBrand, brandLoading, lastSyncedAt }}>
       {children}
     </BrandContext.Provider>
   );

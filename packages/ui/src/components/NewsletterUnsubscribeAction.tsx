@@ -14,7 +14,7 @@ export function NewsletterUnsubscribeAction({
 }: NewsletterUnsubscribeActionProps): React.ReactElement {
   const [token, setToken] = useState("");
   const [status, setStatus] = useState<
-    "loading" | "idle" | "busy" | "done" | "error" | "invalid"
+    "loading" | "idle" | "busy" | "done" | "error" | "invalid" | "expired"
   >("loading");
   const tokenRead = useRef(false);
 
@@ -53,12 +53,27 @@ export function NewsletterUnsubscribeAction({
         },
       );
       const payload = (await response.json()) as {
-        data?: { unsubscribed?: boolean };
+        data?: {
+          unsubscribed?: boolean;
+          reason?: "unsubscribed" | "expired" | "invalid_or_used" | null;
+        };
       };
-      if (!response.ok || payload.data?.unsubscribed !== true) {
+      if (!response.ok) {
         throw new Error("Unsubscribe failed");
       }
-      setStatus("done");
+      if (payload.data?.unsubscribed === true) {
+        setStatus("done");
+        return;
+      }
+      if (payload.data?.reason === "expired") {
+        setStatus("expired");
+        return;
+      }
+      if (payload.data?.reason === "invalid_or_used") {
+        setStatus("invalid");
+        return;
+      }
+      throw new Error("Unsubscribe failed");
     } catch {
       setStatus("error");
     }
@@ -72,7 +87,11 @@ export function NewsletterUnsubscribeAction({
     <div className="max-w-xl rounded-xl border border-[#CBD5E1] bg-white p-5 dark:border-[#334155] dark:bg-[#111827]">
       {status === "invalid" ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          This unsubscribe link is invalid or incomplete.
+          This unsubscribe link is invalid, incomplete, or has already been used.
+        </p>
+      ) : status === "expired" ? (
+        <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
+          This unsubscribe link has expired. Please use the link from your most recent email or contact support to update your preferences.
         </p>
       ) : status === "done" ? (
         <p role="status" className="text-sm text-[#0F766E] dark:text-[#2DD4BF]">

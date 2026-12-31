@@ -283,3 +283,85 @@ def test_branding_footer_validation_rejects_unsafe_urls() -> None:
     )
     assert valid.navigation_schema["footer"]["customer"]["groups"][0]["title"] == "Product"
 
+
+@pytest.mark.asyncio
+async def test_newsletter_unsubscribe_rejects_expired_token() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    token = "e" * 64
+    subscriber = SimpleNamespace(
+        subscribed=True,
+        unsubscribed_at=None,
+        unsubscribe_token_hash=newsletter_service._token_hash(token),
+        unsubscribe_token_expires_at=datetime.now(timezone.utc) - timedelta(days=1),
+    )
+    db = SimpleNamespace(
+        execute=AsyncMock(
+            return_value=SimpleNamespace(scalar_one_or_none=lambda: subscriber)
+        ),
+        flush=AsyncMock(),
+    )
+
+    result = await newsletter_service.unsubscribe(db, token, "customer")
+
+    assert result.unsubscribed is False
+    assert result.reason == "expired"
+    assert subscriber.subscribed is True
+    db.flush.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_newsletter_unsubscribe_reports_invalid_or_used_token() -> None:
+    db = SimpleNamespace(
+        execute=AsyncMock(return_value=SimpleNamespace(scalar_one_or_none=lambda: None)),
+        flush=AsyncMock(),
+    )
+
+    result = await newsletter_service.unsubscribe(db, "z" * 64, "admin")
+
+    assert result.unsubscribed is False
+    assert result.reason == "invalid_or_used"
+    db.flush.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_newsletter_subscribe_sets_30_day_token_expiry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    db = SimpleNamespace(
+        execute=AsyncMock(return_value=SimpleNamespace(scalar_one_or_none=lambda: None)),
+        add=Mock(),
+        flush=AsyncMock(),
+    )
+    monkeypatch.setattr(
+        newsletter_service.EmailService,
+        "send_email",
+        AsyncMock(return_value=SimpleNamespace(status="SENT")),
+    )
+    monkeypatch.setattr(
+        newsletter_service,
+        "get_settings",
+        lambda: SimpleNamespace(
+            NEXT_PUBLIC_CUSTOMER_URL="https://customer.example",
+            NEXT_PUBLIC_PARTNER_URL="https://partner.example",
+            NEXT_PUBLIC_ADMIN_URL="https://admin.example",
+        ),
+    )
+
+    before = datetime.now(timezone.utc)
+    await newsletter_service.subscribe(
+        db,
+        NewsletterSubscribeInput(
+            email="ttl@example.com",
+            consent=True,
+            portal_scope="admin",
+        ),
+    )
+    subscriber = db.add.call_args.args[0]
+    assert subscriber.unsubscribe_token_expires_at is not None
+    assert subscriber.unsubscribe_token_expires_at >= before + timedelta(days=29)
+    assert subscriber.unsubscribe_token_expires_at <= before + timedelta(days=31)
+
+

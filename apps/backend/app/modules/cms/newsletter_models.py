@@ -36,4 +36,7 @@ class NewsletterSubscriber(Base):
     unsubscribe_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True
     )
+    unsubscribe_token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     source: Mapped[str] = mapped_column(String(80), default="public-footer", nullable=False)

@@ -35,6 +35,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
 import { AdminAuthGate } from "@/components/AdminAuthGate";
+import { AdminPublicLanding } from "@/components/AdminPublicLanding";
 import { useAdminSessionStore } from "@/store/session";
 
 const TabLoader = (): React.ReactElement => (
@@ -168,6 +169,7 @@ export function AdminPortalShell({
     useAdminSessionStore();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [authMode, setAuthMode] = useState<"login" | "bootstrap" | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -213,11 +215,22 @@ export function AdminPortalShell({
   }
 
   if (!user?.is_platform_admin) {
+    if (authMode) {
+      return (
+        <>
+          <EnvironmentBanner />
+          <AdminAuthGate
+            initialMode={authMode}
+            onBackToHome={() => setAuthMode(null)}
+          />
+        </>
+      );
+    }
     return (
-      <>
-        <EnvironmentBanner />
-        <AdminAuthGate />
-      </>
+      <AdminPublicLanding
+        banner={<EnvironmentBanner />}
+        onOpenAuth={(mode) => setAuthMode(mode)}
+      />
     );
   }
 

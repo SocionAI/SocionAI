@@ -1,9 +1,8 @@
 "use client";
 
-import { AuthGate, NavigationFooter, type AuthGateSessionPayload } from "@socion/ui";
-import Link from "next/link";
+import { AuthGate, PortalFooter, type AuthGateSessionPayload } from "@socion/ui";
 import React from "react";
-
+import { PartnerPublicHeader } from "@/components/PartnerPublicHeader";
 import {
   PARTNER_ACCESS_DENIED_MESSAGE,
   partnerOrganizations,
@@ -57,44 +56,11 @@ export function PartnerAuthGate({
       onBackToHome={onBackToHome}
       backToHomeLabel="Back to Landing"
       onAuthenticated={onAuthenticated}
+      pageHeaderSlot={<PartnerPublicHeader onLogin={undefined} onRegister={undefined} />}
       pageFooterSlot={
-        <NavigationFooter
-          fullWidth
+        <PortalFooter
+          portalScope="partner"
           brandTitle="SocionAI for Partners"
-          description="Partner, agency, restaurant, and vendor operations with multi-client isolation, bookings, and payouts."
-          groups={[
-            {
-              title: "Platform",
-              links: [
-                { href: "/about", label: "About" },
-                { href: "/pricing", label: "Plans" },
-                { href: "/status", label: "Status" },
-                { href: "/contact", label: "Contact" },
-              ],
-            },
-            {
-              title: "Trust & Security",
-              links: [
-                { href: "/security", label: "Security" },
-                { href: "/data-deletion", label: "Data Deletion" },
-              ],
-            },
-            {
-              title: "Legal",
-              links: [
-                { href: "/privacy", label: "Privacy" },
-                { href: "/terms", label: "Terms" },
-                { href: "/refund-policy", label: "Refund Policy" },
-                { href: "/acceptable-use", label: "Acceptable Use" },
-                { href: "/cookies", label: "Cookies" },
-              ],
-            },
-          ]}
-          renderLink={(item) => (
-            <Link href={item.href} className={item.className}>
-              {item.label}
-            </Link>
-          )}
         />
       }
     />

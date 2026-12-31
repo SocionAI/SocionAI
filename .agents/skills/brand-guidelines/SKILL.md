@@ -8,9 +8,10 @@ description: Governs official SocionAI visual identity, brand palette, typograph
 **Authority:** Canonical Brand Design Specification (`SocionAI` — *"Ensuring Your Success, Always."*)
 
 ## 1. Purpose
-Enforces the official **SocionAI** corporate design system across `apps/web-admin/`, `apps/web-customer/`, `apps/mobile/`, `packages/ui/`, and all generated reports or UI surfaces.
+Enforces the official **SocionAI** corporate design system across `apps/admin-portal/`, `apps/partner-portal/`, `apps/customer-portal/`, `apps/{customer,partner,admin}-{android,ios}-app/`, `packages/ui/`, `packages/mobile-core/`, and all generated reports or UI surfaces.
 
 > [!IMPORTANT]
+> **Active Runtime Identity (Approved):** Live SocionAI portals and mobile apps use the **SocionAI Teal Palette** (`#0F766E` / `#2DD4BF` / `#0F172A` / `#F8FAFC` / `#090D16`) and the inline SVG **"Synaptic Orbit" Brand Mark** rendered by `packages/ui/src/components/BrandLogo.tsx` (with tokens in `packages/ui/src/brandTokens.ts`). Historical `#E32200` references below are retained strictly for archive reference and superseded by the approved Teal system.
 > **Platform vs. Customer Brand Separation:** SocionAI branding applies strictly to SocionAI platform UI, administration consoles, and official reports. Customer businesses manage their own independent brand identities via `BusinessBrandProfile` and `BusinessBrandAsset`.
 
 ## 2. Official Brand Assets (Skill Directory)

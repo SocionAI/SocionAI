@@ -5,10 +5,11 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.schemas import StandardResponseEnvelope
+from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.tenancy import TenantContext, get_current_tenant_context, require_platform_admin
 from app.modules.branding import service
@@ -19,6 +20,7 @@ from app.modules.branding.schemas import (
     TenantBrandOverrideDTO,
 )
 from app.modules.identity.models import User
+from app.modules.platform_ops.security_audit_service import record_security_event
 
 router = APIRouter(tags=["Brand & White-Label"])
 
@@ -29,6 +31,7 @@ router = APIRouter(tags=["Brand & White-Label"])
     summary="Resolve active platform or white-label tenant brand configuration",
 )
 async def public_bootstrap(
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
     host: Annotated[str | None, Header(alias="host")] = None,
     x_tenant_domain: Annotated[str | None, Header(alias="x-tenant-domain")] = None,
@@ -39,6 +42,8 @@ async def public_bootstrap(
         domain=x_tenant_domain or host,
         tenant_id=tenant_id,
     )
+    response.headers["Cache-Control"] = "no-cache, max-age=0, must-revalidate"
+    response.headers["X-SocionAI-Brand-Version"] = str(data.brand_version)
     return StandardResponseEnvelope(success=True, data=data)
 
 
@@ -62,10 +67,24 @@ async def get_brand_draft(
 )
 async def update_brand_draft(
     payload: BrandConfigUpdateDTO,
-    _admin: Annotated[User, Depends(require_platform_admin)],
+    admin: Annotated[User, Depends(require_platform_admin)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PlatformBrandConfigDTO]:
     draft = await service.update_draft(db, payload)
+    footer_scopes = (
+        sorted(payload.navigation_schema.get("footer", {}).keys())
+        if isinstance(payload.navigation_schema, dict)
+        and isinstance(payload.navigation_schema.get("footer"), dict)
+        else []
+    )
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="BRANDING_DRAFT_UPDATED",
+        severity="LOW",
+        actor_user_id=admin.id,
+        details_json={"version": draft.version, "footer_scopes": footer_scopes},
+    )
     return StandardResponseEnvelope(success=True, data=PlatformBrandConfigDTO.model_validate(draft))
 
 
@@ -79,6 +98,14 @@ async def publish_brand_draft(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PlatformBrandConfigDTO]:
     published = await service.publish_draft(db, actor_id=admin.id)
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="BRANDING_PUBLISHED",
+        severity="MEDIUM",
+        actor_user_id=admin.id,
+        details_json={"version": published.version},
+    )
     return StandardResponseEnvelope(
         success=True, data=PlatformBrandConfigDTO.model_validate(published)
     )
@@ -111,6 +138,14 @@ async def rollback_brand_version(
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StandardResponseEnvelope[PlatformBrandConfigDTO]:
     restored = await service.rollback_to_version(db, version=version, actor_id=admin.id)
+    await record_security_event(
+        db,
+        environment_key=get_settings().ENVIRONMENT.upper(),
+        event_type="BRANDING_ROLLBACK",
+        severity="HIGH",
+        actor_user_id=admin.id,
+        details_json={"target_version": version, "restored_version": restored.version},
+    )
     return StandardResponseEnvelope(
         success=True, data=PlatformBrandConfigDTO.model_validate(restored)
     )

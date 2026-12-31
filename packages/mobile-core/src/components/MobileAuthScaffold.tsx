@@ -38,6 +38,9 @@ import {
   requestMobilePasswordReset,
   verifyMobileCaptchaChallenge,
 } from "../authHelpers";
+import { useMobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
+import { MobileFooterSection } from "./MobileFooterSection";
+import { MobilePersonaLanding } from "./MobilePersonaLanding";
 
 type PublicPageKey =
   | "privacy"
@@ -168,7 +171,11 @@ export function MobileAuthScaffold({
   tabs: MobileTabDef[];
 }): React.ReactElement {
   const [session, setSession] = useState<MobileAuthSession | null>(null);
+  const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register" | "reset">("login");
+  const brand = useMobileBrandBootstrap(apiBaseUrl, persona);
+  const allowedModes: ReadonlyArray<"login" | "register" | "reset"> =
+    persona === "admin" ? ["login", "reset"] : ["login", "register", "reset"];
   const [activeTab, setActiveTab] = useState<string>(tabs[0]?.id ?? "home");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -306,9 +313,23 @@ export function MobileAuthScaffold({
               ...(verifiedCaptchaToken ? { captcha_token: verifiedCaptchaToken } : {}),
             });
 
+      if (persona === "admin" && !data.user.is_platform_admin) {
+        setErrorMsg("This account is not authorized for Platform Administration.");
+        return;
+      }
+      if (persona === "partner") {
+        const hasPartnerOrg = (data.organizations ?? []).some(
+          (org) => String((org as { org_type?: string }).org_type ?? "").toUpperCase() === "AGENCY",
+        );
+        if (!hasPartnerOrg) {
+          setErrorMsg("This account does not belong to a registered Partner or Agency organization.");
+          return;
+        }
+      }
       setSession(data);
       await saveStoredMobileSession(persona, data);
       setNeedsMfa(false);
+      setShowAuth(false);
     } catch (err) {
       if (err instanceof MobileApiError && err.code === "MFA_REQUIRED") {
         setNeedsMfa(true);
@@ -321,12 +342,48 @@ export function MobileAuthScaffold({
     }
   };
 
+  if (!session && !showAuth) {
+    return (
+      <MobileThemeContext.Provider value={theme}>
+        <MobilePersonaLanding
+          persona={persona}
+          platform={platform}
+          apiBaseUrl={apiBaseUrl}
+          brand={brand}
+          theme={theme}
+          colorScheme={colorScheme}
+          onToggleTheme={toggleTheme}
+          onOpenSignIn={() => {
+            setAuthMode("login");
+            setShowAuth(true);
+          }}
+          onOpenRegister={
+            persona === "admin"
+              ? undefined
+              : () => {
+                  setAuthMode("register");
+                  setShowAuth(true);
+                }
+          }
+        />
+      </MobileThemeContext.Provider>
+    );
+  }
+
   if (!session) {
     return (
       <MobileThemeContext.Provider value={theme}>
       <SafeAreaView style={[styles.container, { backgroundColor: theme.canvas }]}>
         <ScrollView contentContainerStyle={styles.authScroll}>
           <View style={[styles.authCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Back to landing"
+              onPress={() => setShowAuth(false)}
+              style={{ alignSelf: "flex-start", paddingVertical: 4, marginBottom: 4 }}
+            >
+              <Text style={[styles.signOutText, { color: theme.primary }]}>← Back to Landing</Text>
+            </TouchableOpacity>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Text style={[styles.eyebrow, { color: theme.primary }]}>
                 SocionAI · {persona.toUpperCase()} · {platform.toUpperCase()}
@@ -348,7 +405,7 @@ export function MobileAuthScaffold({
             <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
 
             <View style={styles.modeRow}>
-              {(["login", "register", "reset"] as const).map((m) => (
+              {allowedModes.map((m) => (
                 <TouchableOpacity
                   key={m}
                   onPress={() => {
@@ -569,6 +626,18 @@ export function MobileAuthScaffold({
                 </View>
               ) : null}
             </View>
+            <MobileFooterSection
+              apiBaseUrl={apiBaseUrl}
+              persona={persona}
+              footer={brand.footer}
+              theme={theme}
+              onRefreshConfig={brand.refresh}
+              onSelectLegalKey={(key) => {
+                if (PUBLIC_PAGES.some((p) => p.key === key)) {
+                  setActivePublicPage(key as PublicPageKey);
+                }
+              }}
+            />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -677,6 +746,13 @@ export function MobileAuthScaffold({
 
       <ScrollView contentContainerStyle={styles.content}>
         {currentTab ? currentTab.render(session) : null}
+        <MobileFooterSection
+          apiBaseUrl={apiBaseUrl}
+          persona={persona}
+          footer={brand.footer}
+          theme={theme}
+          onRefreshConfig={brand.refresh}
+        />
       </ScrollView>
     </SafeAreaView>
     </MobileThemeContext.Provider>
