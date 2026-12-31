@@ -17,8 +17,8 @@ export const SITE_NAV_ITEMS: PublicNavItem[] = [
     label: "Platform",
     items: [
       { href: "/features", label: "Capabilities & AI Studio" },
-      { href: "/#integrations", label: "Channel Integrations" },
-      { href: "/#architecture", label: "AI Metering & Approval Demo" },
+      { href: "/integrations-overview", label: "Channel Integrations" },
+      { href: "/ai-architecture", label: "AI Metering & Approval Demo" },
     ],
   },
   {
@@ -26,7 +26,7 @@ export const SITE_NAV_ITEMS: PublicNavItem[] = [
     label: "Solutions",
     items: [
       { href: "/solutions", label: "For Businesses & Teams" },
-      { href: "/#mobile-apps", label: "Customer Mobile Apps" },
+      { href: "/mobile-apps", label: "Customer Mobile Apps" },
       { href: "/about", label: "About SocionAI" },
     ],
   },

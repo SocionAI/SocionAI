@@ -11,6 +11,8 @@ export * from "./components/MobileCaptcha";
 export * from "./components/MobileOtpInput";
 export * from "./components/MobileFooterSection";
 export * from "./components/MobilePersonaLanding";
+export * from "./components/mobilePublicPages";
+export * from "./components/MobilePublicPageModal";
 export * from "./components/MobileSecurityPanel";
 export * from "./components/MobileUiPrimitives";
 export * from "./components/SocionMobileTelephonyCard";

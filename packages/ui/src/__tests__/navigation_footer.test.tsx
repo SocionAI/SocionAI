@@ -81,4 +81,11 @@ describe("NavigationFooter link icons", () => {
     expect(markup).toContain('data-testid="footer-brand-link"');
     expect(markup).toContain('href="/"');
   });
+
+  it("renders footer menu groups expanded by default for mobile visibility", () => {
+    const markup = renderToStaticMarkup(<NavigationFooter groups={groups} />);
+
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('id="footer-group-product"');
+  });
 });

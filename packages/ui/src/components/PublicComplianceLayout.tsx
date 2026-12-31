@@ -344,7 +344,7 @@ const DEFAULT_FOOTER_GROUPS: ComplianceFooterGroup[] = [
       { href: "/features", label: "Features" },
       { href: "/solutions", label: "Solutions" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/#mobile-apps", label: "Mobile Apps" },
+      { href: "/mobile-apps", label: "Mobile Apps" },
     ],
   },
   {
@@ -354,7 +354,10 @@ const DEFAULT_FOOTER_GROUPS: ComplianceFooterGroup[] = [
       { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Contact" },
       { href: "/security", label: "Security Trust Center" },
-      { href: "/partners", label: "Partner with us" },
+      {
+        href: process.env.NEXT_PUBLIC_PARTNER_PORTAL_URL ?? "http://localhost:3001",
+        label: "Partner with us",
+      },
     ],
   },
   {

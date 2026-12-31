@@ -166,6 +166,9 @@ reports/e2e/evidence/
 **/reports/test-reports/
 
 # Local machine verification artifacts; keep credentials and diagnostics out of Git.
+artifacts/mobile/**/*.apk
+artifacts/mobile/**/*.aab
+artifacts/mobile/**/*.ipa
 reports/operations-runtime-alignment/
 
 # Transient test & QA deliverables

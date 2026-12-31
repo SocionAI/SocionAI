@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
@@ -14,6 +14,12 @@ import type { MobilePersona, MobilePlatformTarget } from "../apiClient";
 import type { MobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
 import type { MobileColorScheme, SocionThemePalette } from "../theme/socionTheme";
 import { MobileFooterSection } from "./MobileFooterSection";
+import { MobilePublicPageModal } from "./MobilePublicPageModal";
+import {
+  MOBILE_HEADER_MENUS,
+  normalizeMobilePageKey,
+  type MobilePublicPageKey,
+} from "./mobilePublicPages";
 
 interface PersonaLandingCopy {
   badge: string;
@@ -132,6 +138,12 @@ export function MobilePersonaLanding({
   partnerPortalUrl = "https://partner.socionai.com",
 }: MobilePersonaLandingProps): React.ReactElement {
   const copy = PERSONA_LANDING_COPY[persona];
+  const headerMenus = MOBILE_HEADER_MENUS[persona];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [expandedMenuGroup, setExpandedMenuGroup] = useState<string | null>(
+    headerMenus[0]?.id ?? null,
+  );
+  const [activePageKey, setActivePageKey] = useState<MobilePublicPageKey | null>(null);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]}>
@@ -141,7 +153,7 @@ export function MobilePersonaLanding({
           { backgroundColor: theme.surface, borderBottomColor: theme.border },
         ]}
       >
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={[styles.topEyebrow, { color: theme.primary }]}>
             {brand.productName.toUpperCase()} · {platform.toUpperCase()}
           </Text>
@@ -153,19 +165,95 @@ export function MobilePersonaLanding({
                 : "Workspace"}
           </Text>
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={
-            colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-          }
-          onPress={onToggleTheme}
-          style={[styles.themeBtn, { borderColor: theme.border }]}
-        >
-          <Text style={[styles.themeBtnText, { color: theme.textPrimary }]}>
-            {colorScheme === "dark" ? "☼ Light" : "☾ Dark"}
-          </Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <TouchableOpacity
+            testID={`mobile-landing-${persona}-menu-toggle`}
+            accessibilityRole="button"
+            accessibilityLabel={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            accessibilityState={{ expanded: menuOpen }}
+            onPress={() => setMenuOpen((prev) => !prev)}
+            style={[
+              styles.themeBtn,
+              {
+                borderColor: menuOpen ? theme.primary : theme.border,
+                backgroundColor: menuOpen ? theme.primarySoft : "transparent",
+              },
+            ]}
+          >
+            <Text style={[styles.themeBtnText, { color: theme.textPrimary }]}>
+              {menuOpen ? "✕ Menu" : "☰ Menu"}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            onPress={onToggleTheme}
+            style={[styles.themeBtn, { borderColor: theme.border }]}
+          >
+            <Text style={[styles.themeBtnText, { color: theme.textPrimary }]}>
+              {colorScheme === "dark" ? "☼ Light" : "☾ Dark"}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {menuOpen ? (
+        <View
+          testID={`mobile-landing-${persona}-menu-drawer`}
+          style={[
+            styles.menuDrawer,
+            { backgroundColor: theme.surface, borderBottomColor: theme.border },
+          ]}
+        >
+          {headerMenus.map((group) => {
+            const expanded = expandedMenuGroup === group.id;
+            return (
+              <View
+                key={group.id}
+                style={[styles.menuGroup, { borderColor: theme.border }]}
+              >
+                <TouchableOpacity
+                  testID={`mobile-menu-group-${group.id}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  onPress={() => setExpandedMenuGroup(expanded ? null : group.id)}
+                  style={styles.menuGroupHeader}
+                >
+                  <Text style={[styles.menuGroupTitle, { color: theme.textPrimary }]}>
+                    {group.label}
+                  </Text>
+                  <Text style={{ color: theme.primary, fontWeight: "800" }}>
+                    {expanded ? "−" : "+"}
+                  </Text>
+                </TouchableOpacity>
+                {expanded ? (
+                  <View style={styles.menuSubItems}>
+                    {group.items.map((item) => (
+                      <TouchableOpacity
+                        key={item.key}
+                        testID={`mobile-menu-item-${item.key}`}
+                        accessibilityRole="menuitem"
+                        onPress={() => {
+                          setMenuOpen(false);
+                          setActivePageKey(item.key);
+                        }}
+                        style={styles.menuSubItem}
+                      >
+                        <Text style={{ color: theme.primary, fontSize: 12 }}>›</Text>
+                        <Text style={[styles.menuSubItemText, { color: theme.textSecondary }]}>
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -255,9 +343,27 @@ export function MobilePersonaLanding({
           footer={brand.footer}
           theme={theme}
           onRefreshConfig={brand.refresh}
+          onSelectLegalKey={(rawKey) => {
+            const normalized = normalizeMobilePageKey(rawKey);
+            if (normalized) setActivePageKey(normalized);
+          }}
         />
       </ScrollView>
       </KeyboardAvoidingView>
+      <MobilePublicPageModal
+        visible={activePageKey !== null}
+        persona={persona}
+        pageKey={activePageKey}
+        theme={theme}
+        onClose={() => setActivePageKey(null)}
+        onOpenAuth={(mode) => {
+          if (mode === "register" && onOpenRegister) {
+            onOpenRegister();
+          } else {
+            onOpenSignIn();
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -282,6 +388,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   themeBtnText: { fontSize: 12, fontWeight: "700" },
+  menuDrawer: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  menuGroup: {
+    borderWidth: 1,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  menuGroupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  menuGroupTitle: { fontSize: 13, fontWeight: "800" },
+  menuSubItems: {
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    gap: 6,
+  },
+  menuSubItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 4,
+  },
+  menuSubItemText: { fontSize: 13, fontWeight: "600" },
   scroll: { padding: 16, paddingBottom: 32 },
   heroCard: { borderWidth: 1, borderRadius: 16, padding: 20, gap: 12 },
   badgePill: {

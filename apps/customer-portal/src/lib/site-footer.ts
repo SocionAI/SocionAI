@@ -18,7 +18,7 @@ export function customerFooterGroups(): FooterGroup[] {
         { href: "/features", label: "Features" },
         { href: "/solutions", label: "Solutions" },
         { href: "/pricing", label: "Pricing" },
-        { href: "/#mobile-apps", label: "Mobile Apps" },
+        { href: "/mobile-apps", label: "Mobile Apps" },
         { href: "/status", label: "Status" },
       ],
     },

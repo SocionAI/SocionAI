@@ -647,14 +647,14 @@ export function AppShell({
           {footer ? (
             <div
               data-testid="app-shell-footer"
-              className="pr-20 md:pr-24 lg:pr-24"
+              className="pb-20 md:pb-0 md:pr-24 lg:pr-24"
             >
               {footer}
             </div>
           ) : footerLinks.length > 0 ? (
             <footer
               data-testid="app-shell-footer"
-              className="border-t border-[#0F172A]/10 bg-white/60 px-4 py-3 pr-20 text-[11px] text-[#475569] md:px-6 md:pr-24 lg:px-8 lg:pr-24 dark:border-white/10 dark:bg-[#090D16]/60 dark:text-[#94A3B8]"
+              className="border-t border-[#0F172A]/10 bg-white/60 px-4 py-3 pb-20 text-[11px] text-[#475569] md:px-6 md:pb-3 md:pr-24 lg:px-8 lg:pr-24 dark:border-white/10 dark:bg-[#090D16]/60 dark:text-[#94A3B8]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>&copy; {new Date().getFullYear()} SocionAI</span>

@@ -95,7 +95,7 @@ export function NavigationFooter({
   newsletter,
   className = "",
 }: NavigationFooterProps): React.ReactElement {
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [subscribeState, setSubscribeState] = useState<
@@ -104,7 +104,7 @@ export function NavigationFooter({
   const [subscribeMessage, setSubscribeMessage] = useState("");
 
   const toggleGroup = (title: string): void => {
-    setOpenGroups((prev) => ({ ...prev, [title]: !prev[title] }));
+    setCollapsedGroups((prev) => ({ ...prev, [title]: !prev[title] }));
   };
 
   const submitNewsletter = async (): Promise<void> => {
@@ -239,65 +239,67 @@ export function NavigationFooter({
             </address>
           ) : null}
         </div>
-        {groups.map((group) => {
-          const isOpen = Boolean(openGroups[group.title]);
-          const panelId = `footer-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-          const groupIcon =
-            group.icon ?? configuredFooterLinkIcon(undefined, group.title);
-          return (
-            <div
-              key={group.title}
-              className="border-t border-[#CBD5E1]/70 pt-2 md:border-t-0 md:pt-0 dark:border-[#334155]/70"
-            >
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                onClick={() => toggleGroup(group.title)}
-                className="flex min-h-11 w-full items-center justify-between text-left font-bold tracking-wider uppercase text-[#0F172A]/80 focus-visible:outline-2 focus-visible:outline-[#0F766E] md:hidden dark:text-white/80"
+        <div className="col-span-full grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:contents">
+          {groups.map((group) => {
+            const isOpen = !collapsedGroups[group.title];
+            const panelId = `footer-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+            const groupIcon =
+              group.icon ?? configuredFooterLinkIcon(undefined, group.title);
+            return (
+              <div
+                key={group.title}
+                className="border-t border-[#CBD5E1]/70 pt-3 lg:border-t-0 lg:pt-0 dark:border-[#334155]/70"
               >
-                <span className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleGroup(group.title)}
+                  className="mb-1.5 flex min-h-9 w-full items-center justify-between text-left font-bold tracking-wider uppercase text-[#0F172A]/85 focus-visible:outline-2 focus-visible:outline-[#0F766E] md:hidden dark:text-white/85"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                      {groupIcon}
+                    </span>
+                    {group.title}
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <p className="hidden items-center gap-2 font-bold tracking-wider uppercase text-[#0F172A]/65 md:mb-2 md:flex dark:text-white/65">
                   <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
                     {groupIcon}
                   </span>
                   {group.title}
-                </span>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                </p>
+                <nav
+                  id={panelId}
+                  aria-label={`${group.title} links`}
+                  className={`${isOpen ? "flex" : "hidden"} flex-col gap-1.5 pb-1 md:flex md:pb-0`}
                 >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              <p className="hidden items-center gap-2 font-bold tracking-wider uppercase text-[#0F172A]/65 md:mb-2 md:flex dark:text-white/65">
-                <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
-                  {groupIcon}
-                </span>
-                {group.title}
-              </p>
-              <nav
-                id={panelId}
-                aria-label={`${group.title} links`}
-                className={`${isOpen ? "flex" : "hidden"} flex-col gap-1.5 pb-2 md:flex md:pb-0`}
-              >
-                {group.links.map((item) => (
-                  <React.Fragment key={item.href}>
-                    {linkNode(
-                      item,
-                      "inline-flex min-h-9 items-center hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] md:min-h-0 dark:hover:text-[#2DD4BF]",
-                    )}
-                  </React.Fragment>
-                ))}
-              </nav>
-            </div>
-          );
-        })}
+                  {group.links.map((item) => (
+                    <React.Fragment key={item.href}>
+                      {linkNode(
+                        item,
+                        "inline-flex min-h-9 items-center hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] md:min-h-0 dark:hover:text-[#2DD4BF]",
+                      )}
+                    </React.Fragment>
+                  ))}
+                </nav>
+              </div>
+            );
+          })}
+        </div>
 
         {(socialLinks.length > 0 || newsletter) && (
           <div className="flex flex-col gap-4">

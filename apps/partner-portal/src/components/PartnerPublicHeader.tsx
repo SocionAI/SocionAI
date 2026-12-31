@@ -19,8 +19,8 @@ export const PARTNER_PUBLIC_NAV_ITEMS: PublicNavItem[] = [
     id: "network",
     label: "Partner Hub",
     items: [
-      { href: "/#partner-features", label: "Partner Capabilities" },
-      { href: "/#partner-mobile", label: "Partner Mobile Apps" },
+      { href: "/capabilities", label: "Partner Capabilities" },
+      { href: "/mobile-apps", label: "Partner Mobile Apps" },
       { href: "/about", label: "About Partner Network" },
     ],
   },

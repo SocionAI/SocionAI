@@ -73,10 +73,16 @@ def test_spoken_captcha_phrase_preserves_exact_order_and_case(code: str, expecte
 
 
 def test_generate_captcha_wav_returns_riff_wave_bytes() -> None:
+    import io
+    import wave
+
     wav = generate_captcha_wav("Ad4gP")
     assert wav.startswith(b"RIFF")
     assert b"WAVE" in wav[:16]
     assert len(wav) > 1000
+    with wave.open(io.BytesIO(wav), "rb") as reader:
+        duration_sec = reader.getnframes() / float(reader.getframerate() or 16000)
+    assert 0.5 <= duration_sec <= 5.5
 
 
 @pytest.mark.asyncio

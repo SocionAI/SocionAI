@@ -15,8 +15,8 @@ export const ADMIN_PUBLIC_NAV_ITEMS: PublicNavItem[] = [
     id: "governance",
     label: "Governance",
     items: [
-      { href: "/#security-posture", label: "Security & Access Controls" },
-      { href: "/#operations-scope", label: "Platform Operations Scope" },
+      { href: "/security-controls", label: "Security & Access Controls" },
+      { href: "/operations-scope", label: "Platform Operations Scope" },
       { href: "/pricing", label: "Commercial Plans" },
     ],
   },

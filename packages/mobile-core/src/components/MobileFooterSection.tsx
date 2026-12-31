@@ -42,7 +42,7 @@ export function MobileFooterSection({
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const openExternal = (url: string): void => {
     if (/^https?:\/\//i.test(url)) {
@@ -131,7 +131,7 @@ export function MobileFooterSection({
             onPress={() => void onRefreshConfig()}
             style={[styles.refreshBtn, { borderColor: theme.border }]}
           >
-            <Text style={[styles.refreshText, { color: theme.primary }]}>Sync</Text>
+            <Text style={[styles.refreshText, { color: theme.primary }]}>↻</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -139,13 +139,18 @@ export function MobileFooterSection({
       {footer.groups.length > 0 ? (
         <View style={styles.groupsWrap}>
           {footer.groups.map((group) => {
-            const expanded = expandedGroup === group.title;
+            const expanded = !collapsedGroups[group.title];
             return (
               <View key={group.title} style={[styles.groupBox, { borderColor: theme.border }]}>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}
-                  onPress={() => setExpandedGroup(expanded ? null : group.title)}
+                  onPress={() =>
+                    setCollapsedGroups((prev) => ({
+                      ...prev,
+                      [group.title]: !prev[group.title],
+                    }))
+                  }
                   style={styles.groupToggle}
                 >
                   <Text style={[styles.groupTitle, { color: theme.textPrimary }]}>

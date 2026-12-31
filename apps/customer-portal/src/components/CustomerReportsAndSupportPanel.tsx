@@ -6,6 +6,7 @@ import {
   Pagination,
   PulseCard,
   SearchInput,
+  SearchableMultiSelect,
   StatusBadge,
   apiRequest,
   usePagination,
@@ -28,18 +29,19 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
   const [priority, setPriority] = useState("NORMAL");
   const [description, setDescription] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const { page, pageSize, setPage, setPageSize } = usePagination({ initialPageSize: 10 });
 
+  const singleStatusParam = selectedStatuses.length === 1 ? selectedStatuses[0] : "";
   const ticketsQuery = useQuery({
-    queryKey: ["customer-support-tickets", activeOrgId, user?.id, search, statusFilter, page, pageSize],
+    queryKey: ["customer-support-tickets", activeOrgId, user?.id, search, selectedStatuses, page, pageSize],
     enabled: Boolean(user && activeOrgId),
     queryFn: async () => {
-      if (!search && !statusFilter && page === 1 && pageSize === 10) {
+      if (!search && selectedStatuses.length === 0 && page === 1 && pageSize === 10) {
         const res = await apiRequest<SupportTicketDTO[]>("/api/v1/support/tickets", {
           accessToken,
           organizationId: activeOrgId,
@@ -57,7 +59,7 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
         page_size: String(pageSize),
       });
       if (search) qs.set("search", search);
-      if (statusFilter) qs.set("status", statusFilter);
+      if (singleStatusParam) qs.set("status", singleStatusParam);
       const res = await apiRequest<SupportTicketDTO[]>(
         `/api/v1/support/tickets/search?${qs.toString()}`,
         { accessToken, organizationId: activeOrgId },
@@ -164,7 +166,11 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
     }
   };
 
-  const items = ticketsQuery.data?.items ?? [];
+  const rawItems = ticketsQuery.data?.items ?? [];
+  const items =
+    selectedStatuses.length > 0
+      ? rawItems.filter((t) => selectedStatuses.includes(t.status))
+      : rawItems;
 
   return (
     <div className="space-y-6" data-testid="customer-support-panel">
@@ -274,24 +280,23 @@ export function CustomerReportsAndSupportPanel(): React.ReactElement {
               placeholder="Search tickets by subject or number..."
             />
           </div>
-          <select
-            aria-label="Filter support ticket status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="rounded border bg-white px-2.5 py-2 text-xs dark:bg-[var(--brand-ink)]"
-          >
-            <option value="">All Statuses</option>
-            {["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING_CUSTOMER", "ESCALATED", "RESOLVED", "CLOSED"].map(
-              (s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ),
-            )}
-          </select>
+          <div className="min-w-[210px]">
+            <SearchableMultiSelect
+              label="Ticket Status"
+              options={["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING_CUSTOMER", "ESCALATED", "RESOLVED", "CLOSED"].map((s) => ({
+                value: s,
+                label: s.replaceAll("_", " "),
+              }))}
+              selectedValues={selectedStatuses}
+              onChange={(vals) => {
+                setSelectedStatuses(vals);
+                setPage(1);
+              }}
+              placeholder="All Statuses"
+              searchPlaceholder="Search status..."
+              testId="support-status-multiselect"
+            />
+          </div>
         </div>
 
         <div className="mt-4 space-y-2">

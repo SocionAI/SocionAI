@@ -529,15 +529,47 @@ export function PublicHeader({
                   </React.Fragment>
                 );
               })}
-              {secondaryAction && secondaryAction.href ? (
+              {secondaryAction ? (
                 <div className="mt-2 border-t border-[#CBD5E1] pt-2 sm:hidden dark:border-[#334155]">
-                  {renderNavLink(
-                    { href: secondaryAction.href, label: secondaryAction.label },
-                    "flex min-h-11 w-full items-center justify-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
-                    {
-                      icon: secondaryAction.icon ?? LoginIcon,
-                      onClick: () => setMobileMenuOpen(false),
-                    },
+                  {secondaryAction.href ? (
+                    renderNavLink(
+                      { href: secondaryAction.href, label: secondaryAction.label },
+                      "flex min-h-11 w-full items-center justify-center rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10",
+                      {
+                        icon: secondaryAction.icon ?? LoginIcon,
+                        onClick: () => setMobileMenuOpen(false),
+                      },
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid={
+                        secondaryAction.testId
+                          ? `${secondaryAction.testId}-mobile`
+                          : undefined
+                      }
+                      disabled={secondaryAction.loading}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        secondaryAction.onClick?.();
+                      }}
+                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[6px] border border-[#0F766E]/40 px-3.5 py-2 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#F0FDFA] focus-visible:outline-2 focus-visible:outline-[#0F766E] disabled:opacity-60 dark:border-[#2DD4BF]/40 dark:text-[#2DD4BF] dark:hover:bg-white/10"
+                    >
+                      {secondaryAction.loading ? (
+                        <LoadingSpinner
+                          size="sm"
+                          label={secondaryAction.loadingLabel ?? "Working"}
+                        />
+                      ) : secondaryAction.icon ? (
+                        <span
+                          className="inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+                          aria-hidden="true"
+                        >
+                          {secondaryAction.icon}
+                        </span>
+                      ) : null}
+                      <span>{secondaryAction.label}</span>
+                    </button>
                   )}
                 </div>
               ) : null}

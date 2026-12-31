@@ -161,8 +161,63 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
   });
 
   it("CustomerAuthGate supports Forgot Password OTP request and confirmation flow", async () => {
-    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/v1/auth/captcha/challenge")) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                challenge_id: "ch-reset-1",
+                svg: "<svg></svg>",
+                prompt: "Enter exact characters",
+                token: "opaque-reset-tok-1",
+                expires_in_seconds: 300,
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.includes("/api/v1/auth/captcha/verify")) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: { valid: true, verified_token: "verified-reset-cap-1" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ success: true, data: {} }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+
     mockApiRequest.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/auth/captcha/challenge") {
+        return {
+          success: true,
+          data: {
+            challenge_id: "ch-reset-1",
+            svg: "<svg></svg>",
+            prompt: "Enter exact characters",
+            token: "opaque-reset-tok-1",
+            expires_in_seconds: 300,
+          },
+        };
+      }
+      if (path === "/api/v1/auth/captcha/verify") {
+        return {
+          success: true,
+          data: {
+            valid: true,
+            verified_token: "verified-reset-cap-1",
+          },
+        };
+      }
       if (path === "/api/v1/auth/password-reset/request") {
         return { success: true, data: { accepted: true, message: "Reset code sent to email." } };
       }
@@ -177,6 +232,20 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
     act(() => {
       resetTab!.click();
     });
+    await flushMicrotasks();
+
+    const captchaInput = document.body.querySelector<HTMLInputElement>('input[name="captcha_code"]');
+    const captchaVerifyBtn = document.body.querySelector<HTMLButtonElement>('[data-testid="captcha-verify-btn"]');
+    expect(captchaInput).toBeTruthy();
+    expect(captchaVerifyBtn).toBeTruthy();
+
+    act(() => {
+      setInputValue(captchaInput!, "Ab4K9m");
+    });
+    await act(async () => {
+      captchaVerifyBtn!.click();
+    });
+    await waitForText(document.body, "Verified");
 
     const emailInput = document.body.querySelector<HTMLInputElement>('input[type="email"]');
     act(() => {
@@ -187,7 +256,7 @@ describe("Prompt 32 Email OTP Verification, Password Reset & Campaigns Workspace
     await act(async () => {
       submitBtn!.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    await flushMicrotasks();
+    await waitForText(document.body, "Reset code sent to email.");
 
     const otpInput = document.body.querySelector<HTMLInputElement>('[data-testid="password-reset-otp-input"]');
     const newPassInput = document.body.querySelector<HTMLInputElement>('[data-testid="password-reset-new-password"]');

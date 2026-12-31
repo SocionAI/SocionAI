@@ -15,6 +15,11 @@ import { useMobileBrandBootstrap } from "../../hooks/useMobileBrandBootstrap";
 import { MobileAuthModal } from "../../components/MobileAuthModal";
 import { MobileFooterSection } from "../../components/MobileFooterSection";
 import { MobilePersonaLanding } from "../../components/MobilePersonaLanding";
+import { MobilePublicPageModal } from "../../components/MobilePublicPageModal";
+import {
+  normalizeMobilePageKey,
+  type MobilePublicPageKey,
+} from "../../components/mobilePublicPages";
 import { CustomerAccountScreen } from "./CustomerAccountScreen";
 import { CustomerAuthScreen } from "./CustomerAuthScreen";
 import { CustomerBlogLink } from "./CustomerBlogLink";
@@ -58,6 +63,7 @@ function CustomerMobileShellInner({
   const [activeTab, setActiveTab] = useState<CustomerMobileTabKey>(initialTab);
   const [showAuth, setShowAuth] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<"login" | "register">("login");
+  const [footerPageKey, setFooterPageKey] = useState<MobilePublicPageKey | null>(null);
   const brand = useMobileBrandBootstrap(apiBaseUrl, "customer");
 
   useEffect(() => {
@@ -172,11 +178,22 @@ function CustomerMobileShellInner({
                 footer={brand.footer}
                 theme={theme}
                 onRefreshConfig={brand.refresh}
+                onSelectLegalKey={(rawKey) => {
+                  const normalized = normalizeMobilePageKey(rawKey);
+                  if (normalized) setFooterPageKey(normalized);
+                }}
               />
             </View>
           </>
         )}
       </View>
+      <MobilePublicPageModal
+        visible={footerPageKey !== null}
+        persona="customer"
+        pageKey={footerPageKey}
+        theme={theme}
+        onClose={() => setFooterPageKey(null)}
+      />
 
       <View
         accessibilityRole="tablist"

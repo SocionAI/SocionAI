@@ -292,11 +292,16 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("#public-header-mobile-nav")).toBeHidden();
 
-    // Footer accordion expands on mobile
+    // Footer menus are expanded and visible immediately on mobile, and remain toggleable
     const footer = page.locator("footer").first();
     await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByRole("link", { name: "Features" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
     const productToggle = footer.getByRole("button", { name: "Product" });
     if (await productToggle.isVisible()) {
+      await expect(productToggle).toHaveAttribute("aria-expanded", "true");
+      await productToggle.click();
+      await expect(productToggle).toHaveAttribute("aria-expanded", "false");
       await productToggle.click();
       await expect(productToggle).toHaveAttribute("aria-expanded", "true");
     }

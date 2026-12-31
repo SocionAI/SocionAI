@@ -48,21 +48,14 @@ import { useMobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
 import { MobileAuthModal } from "./MobileAuthModal";
 import { MobileFooterSection } from "./MobileFooterSection";
 import { MobilePersonaLanding } from "./MobilePersonaLanding";
+import { MobilePublicPageModal } from "./MobilePublicPageModal";
+import {
+  getMobilePublicPage,
+  normalizeMobilePageKey,
+  type MobilePublicPageKey,
+} from "./mobilePublicPages";
 
-type PublicPageKey =
-  | "privacy"
-  | "terms"
-  | "refund-policy"
-  | "data-deletion"
-  | "acceptable-use"
-  | "cookies"
-  | "security"
-  | "pricing"
-  | "about"
-  | "contact"
-  | "status";
-
-const PUBLIC_PAGES: Array<{ key: PublicPageKey; label: string }> = [
+const PUBLIC_PAGES: Array<{ key: MobilePublicPageKey; label: string }> = [
   { key: "privacy", label: "Privacy" },
   { key: "terms", label: "Terms" },
   { key: "refund-policy", label: "Refunds" },
@@ -76,65 +69,9 @@ const PUBLIC_PAGES: Array<{ key: PublicPageKey; label: string }> = [
   { key: "status", label: "Status" },
 ];
 
-function getPublicPageContent(persona: MobilePersona, key: PublicPageKey): { title: string; body: string } {
-  const personaName = persona === "admin" ? "Platform Administration" : persona === "partner" ? "Partner & Vendor" : "Customer Workspace";
-  switch (key) {
-    case "privacy":
-      return {
-        title: `${personaName} Privacy Policy`,
-        body: "SocionAI adheres to the Google API Services User Data Policy (including Limited Use). OAuth tokens are encrypted with AES-256-GCM and all tenant records are isolated via PostgreSQL FORCE ROW LEVEL SECURITY.",
-      };
-    case "terms":
-      return {
-        title: `${personaName} Terms of Service`,
-        body: "Use of SocionAI requires compliance with Google Business Profile, Meta, LinkedIn, X, YouTube, and WhatsApp policies, including manual approval for <3-star review replies and explicit messaging opt-in.",
-      };
-    case "refund-policy":
-      return {
-        title: `${personaName} Billing & Refund Policy`,
-        body: "Commercial SaaS subscriptions, prepaid messaging wallets, and partner payout settlements follow documented billing cycles with full audit ledger traceability.",
-      };
-    case "data-deletion":
-      return {
-        title: "Data Deletion & GDPR Offboarding",
-        body: "You may revoke connected OAuth channels anytime or trigger deletion via POST /api/v1/integrations/meta/data-deletion and GDPR compliance export.",
-      };
-    case "acceptable-use":
-      return {
-        title: "Acceptable Use Policy",
-        body: "Automated spam, fake review generation, non-consented voice recording, and bypassing platform rate caps (e.g. Instagram 50 posts/24h) are strictly prohibited.",
-      };
-    case "cookies":
-      return {
-        title: "Cookie & Mobile Storage Policy",
-        body: "Uses strictly necessary HttpOnly/Secure/SameSite=Strict cookies on web and Expo SecureStore encrypted token storage on iOS/Android.",
-      };
-    case "security":
-      return {
-        title: `${personaName} Security Architecture`,
-        body: "Protected by Argon2id hashing, TOTP MFA with 8 hashed recovery codes, dynamic SVG + spoken audio CAPTCHA, SSRF DNS validation, and PostgreSQL RLS.",
-      };
-    case "pricing":
-      return {
-        title: `${personaName} Plans & Tiers`,
-        body: "Supports Enterprise SSO, Commercial Multi-Tenant SaaS, Partner/Agency tiers, and Sandbox evaluation with two-phase AI FinOps token accounting.",
-      };
-    case "about":
-      return {
-        title: `About SocionAI (${personaName})`,
-        body: "Enterprise omnichannel marketing, CRM, bookings, partner operations, and AI automation suite by SocionAI.",
-      };
-    case "contact":
-      return {
-        title: `${personaName} Contact & Support`,
-        body: "Reach support via the in-app Help Desk tickets or email support@socionai.com (partners@socionai.com for vendor onboarding).",
-      };
-    case "status":
-      return {
-        title: "Service & API Status",
-        body: "All SocionAI portals, FastAPI Control Plane (/api/v1/health), PostgreSQL 16 RLS, Redis, and Celery workers are monitored continuously.",
-      };
-  }
+function getPublicPageContent(persona: MobilePersona, key: MobilePublicPageKey): { title: string; body: string } {
+  const def = getMobilePublicPage(persona, key);
+  return { title: def.title, body: def.summary };
 }
 
 function mobileTabIcon(id: string, label: string): string {
@@ -202,7 +139,8 @@ export function MobileAuthScaffold({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [activePublicPage, setActivePublicPage] = useState<PublicPageKey | null>(null);
+  const [activePublicPage, setActivePublicPage] = useState<MobilePublicPageKey | null>(null);
+  const [authFooterModalPage, setAuthFooterModalPage] = useState<MobilePublicPageKey | null>(null);
   const systemScheme = useColorScheme();
   const [colorScheme, setColorScheme] = useState<MobileColorScheme>(
     systemScheme === "dark" ? "dark" : "light",
@@ -673,10 +611,9 @@ export function MobileAuthScaffold({
               footer={brand.footer}
               theme={theme}
               onRefreshConfig={brand.refresh}
-              onSelectLegalKey={(key) => {
-                if (PUBLIC_PAGES.some((p) => p.key === key)) {
-                  setActivePublicPage(key as PublicPageKey);
-                }
+              onSelectLegalKey={(rawKey) => {
+                const normalized = normalizeMobilePageKey(rawKey);
+                if (normalized) setActivePublicPage(normalized);
               }}
             />
           </View>
@@ -793,8 +730,19 @@ export function MobileAuthScaffold({
           footer={brand.footer}
           theme={theme}
           onRefreshConfig={brand.refresh}
+          onSelectLegalKey={(rawKey) => {
+            const normalized = normalizeMobilePageKey(rawKey);
+            if (normalized) setAuthFooterModalPage(normalized);
+          }}
         />
       </ScrollView>
+      <MobilePublicPageModal
+        visible={authFooterModalPage !== null}
+        persona={persona}
+        pageKey={authFooterModalPage}
+        theme={theme}
+        onClose={() => setAuthFooterModalPage(null)}
+      />
     </SafeAreaView>
     </MobileThemeContext.Provider>
   );

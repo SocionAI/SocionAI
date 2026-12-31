@@ -42,6 +42,11 @@ import { resolveMobileFooterConfig } from "../hooks/useMobileBrandBootstrap";
 import { useMobileTheme } from "../components/MobileAuthScaffold";
 import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
 import {
+  MOBILE_HEADER_MENUS,
+  getMobilePublicPage,
+  normalizeMobilePageKey,
+} from "../components/mobilePublicPages";
+import {
   clearStoredMobileSession,
   getStoredMobileSession,
   saveStoredMobileSession,
@@ -353,5 +358,29 @@ describe("@socion/mobile-core", () => {
     expect(adminFooter.newsletter.enabled).toBe(true);
     expect(adminFooter.newsletter.title).toBe("Admin Alerts");
     expect(adminFooter.socialLinks).toEqual([]);
+  });
+
+  it("provides separate dedicated mobile pages for every header menu, submenu, and footer link across Customer, Partner, and Admin Android/iOS personas", () => {
+    for (const persona of ["customer", "partner", "admin"] as const) {
+      const seenTitles = new Set<string>();
+      const groups = MOBILE_HEADER_MENUS[persona];
+      expect(groups.length).toBeGreaterThanOrEqual(3);
+      for (const group of groups) {
+        expect(group.items.length).toBeGreaterThan(0);
+        for (const item of group.items) {
+          expect(normalizeMobilePageKey(`/${item.key}`)).toBe(item.key);
+          const page = getMobilePublicPage(persona, item.key);
+          expect(page.title.trim().length).toBeGreaterThan(5);
+          expect(page.summary.trim().length).toBeGreaterThan(20);
+          expect(page.highlights.length).toBeGreaterThanOrEqual(3);
+          expect(page.sections.length).toBeGreaterThanOrEqual(1);
+          expect(seenTitles.has(page.title)).toBe(false);
+          seenTitles.add(page.title);
+        }
+      }
+      // Verify fallback footer hash/path normalization works cleanly
+      expect(normalizeMobilePageKey("/#mobile-apps")).toBe("mobile-apps");
+      expect(normalizeMobilePageKey("/refund-policy?src=footer")).toBe("refund-policy");
+    }
   });
 });

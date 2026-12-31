@@ -149,21 +149,36 @@ def _spoken_captcha_phrase(text: str) -> str:
 
 
 def generate_captcha_wav(text: str) -> bytes:
-    """Synthesizes spoken English WAV audio (espeak-ng / Windows SAPI) with PCM fallback."""
+    """
+    Synthesizes brisk, natural Indian-English cadence WAV audio using an exact
+    seekable WAV output file (espeak-ng / Windows SAPI `en-IN`) with fast PCM fallback.
+    """
     phrase = spoken_captcha_phrase(text)
     espeak = shutil.which("espeak-ng") or shutil.which("espeak")
     if espeak:
-        try:
-            proc = subprocess.run(
-                [espeak, "--stdout", "-s", "105", "-p", "45", "-g", "12", phrase],
-                capture_output=True,
-                timeout=5,
-                check=True,
-            )
-            if proc.stdout.startswith(b"RIFF") and len(proc.stdout) > 1000:
-                return proc.stdout
-        except Exception:
-            pass
+        for voice in ("en-gb-x-rp+m3", "en-gb", "en"):
+            tmp_path: str | None = None
+            try:
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+                    tmp_path = tf.name
+                subprocess.run(
+                    [espeak, "-w", tmp_path, "-v", voice, "-s", "185", "-p", "54", "-g", "1", phrase],
+                    capture_output=True,
+                    timeout=5,
+                    check=True,
+                )
+                with open(tmp_path, "rb") as f:
+                    wav_bytes = f.read()
+                if wav_bytes.startswith(b"RIFF") and len(wav_bytes) > 1000:
+                    return wav_bytes
+            except Exception:
+                pass
+            finally:
+                if tmp_path and os.path.exists(tmp_path):
+                    try:
+                        os.remove(tmp_path)
+                    except OSError:
+                        pass
 
     if os.name == "nt":
         tmp_path = None
@@ -174,7 +189,9 @@ def generate_captcha_wav(text: str) -> bytes:
             ps_cmd = (
                 "Add-Type -AssemblyName System.Speech; "
                 "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-                "$s.Rate = -2; "
+                "$inVoice = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq 'en-IN' } | Select-Object -First 1; "
+                "if ($inVoice) { $s.SelectVoice($inVoice.VoiceInfo.Name) }; "
+                "$s.Rate = 2; "
                 f"$s.SetOutputToWaveFile('{tmp_path}'); "
                 f"$s.Speak('{safe_phrase}'); "
                 "$s.Dispose()"
@@ -199,8 +216,8 @@ def generate_captcha_wav(text: str) -> bytes:
                     pass
 
     sample_rate = 16000
-    char_samples = int(sample_rate * 0.32)
-    pause_samples = int(sample_rate * 0.14)
+    char_samples = int(sample_rate * 0.16)
+    pause_samples = int(sample_rate * 0.05)
     pcm = bytearray()
 
     for ch in text.upper():
