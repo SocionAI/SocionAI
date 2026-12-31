@@ -3,21 +3,39 @@
 import React, { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
 import { Button } from "./Button";
+import { PublicNavigationIcon } from "./PublicNavigationIcon";
 
 const MailIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <rect x="2" y="4" width="20" height="16" rx="2" />
     <path d="m22 7-10 6L2 7" />
   </svg>
 );
 
+export function configuredFooterLinkIcon(
+  iconKey?: string,
+  label?: string,
+  href?: string,
+): React.ReactNode {
+  return <PublicNavigationIcon iconKey={iconKey} label={label} href={href} />;
+}
+
 export interface FooterNavLink {
   href: string;
   label: string;
+  icon?: React.ReactNode;
 }
 
 export interface FooterGroup {
   title: string;
+  icon?: React.ReactNode;
   links: FooterNavLink[];
 }
 
@@ -27,11 +45,23 @@ export interface FooterSocialLink {
   icon: React.ReactNode;
 }
 
+export interface FooterContactDetails {
+  email?: string;
+  phone?: string;
+  address?: string;
+}
+
+export type NewsletterPortalScope = "customer" | "partner" | "admin";
+
 export interface FooterNewsletterProps {
   title: string;
   description: string;
   consentLabel: string;
-  onSubmit: (email: string) => Promise<void>;
+  onSubmit: (
+    email: string,
+    portalScope: NewsletterPortalScope,
+  ) => Promise<{ status: "accepted" | "consent_required" } | void>;
+  portalScope: NewsletterPortalScope;
 }
 
 export interface NavigationFooterProps {
@@ -44,6 +74,7 @@ export interface NavigationFooterProps {
     item: FooterNavLink & { className?: string },
   ) => React.ReactNode;
   socialLinks?: FooterSocialLink[];
+  contactDetails?: FooterContactDetails;
   newsletter?: FooterNewsletterProps;
   className?: string;
 }
@@ -56,35 +87,70 @@ export function NavigationFooter({
   fullWidth = false,
   renderLink,
   socialLinks = [],
+  contactDetails,
   newsletter,
   className = "",
 }: NavigationFooterProps): React.ReactElement {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
-  const [subscribeState, setSubscribeState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [subscribeState, setSubscribeState] = useState<
+    "idle" | "busy" | "done" | "error"
+  >("idle");
+  const [subscribeMessage, setSubscribeMessage] = useState("");
 
   const toggleGroup = (title: string): void => {
     setOpenGroups((prev) => ({ ...prev, [title]: !prev[title] }));
   };
 
   const submitNewsletter = async (): Promise<void> => {
-    if (!newsletter || !email.trim() || !consent || subscribeState === "busy") return;
+    if (!newsletter || !email.trim() || !consent || subscribeState === "busy")
+      return;
     setSubscribeState("busy");
+    setSubscribeMessage("");
     try {
-      await newsletter.onSubmit(email.trim());
+      const result = await newsletter.onSubmit(
+        email.trim(),
+        newsletter.portalScope,
+      );
+      const resultStatus =
+        result && "status" in result ? result.status : undefined;
+      if (resultStatus === "consent_required") {
+        setSubscribeState("error");
+        setSubscribeMessage("Please provide consent before subscribing.");
+        return;
+      }
       setEmail("");
       setSubscribeState("done");
+      setSubscribeMessage("Thanks — your subscription request was accepted.");
     } catch {
       setSubscribeState("error");
     }
   };
 
-  const linkNode = (item: FooterNavLink, classNameStr?: string): React.ReactNode =>
+  const linkNode = (
+    item: FooterNavLink,
+    classNameStr?: string,
+  ): React.ReactNode =>
     renderLink ? (
-      renderLink({ ...item, className: classNameStr })
+      renderLink({
+        ...item,
+        icon: item.icon ?? configuredFooterLinkIcon(undefined, item.label, item.href),
+        className: classNameStr,
+      })
     ) : (
       <a key={item.href} href={item.href} className={classNameStr}>
+        {(
+          item.icon ??
+          configuredFooterLinkIcon(undefined, item.label, item.href)
+        ) ? (
+          <span
+            className="mr-1.5 inline-flex h-3.5 w-3.5 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+            aria-hidden="true"
+          >
+            {item.icon ?? configuredFooterLinkIcon(undefined, item.label, item.href)}
+          </span>
+        ) : null}
         {item.label}
       </a>
     );
@@ -101,13 +167,53 @@ export function NavigationFooter({
         <div className="space-y-2">
           <BrandLogo size="standard" className="p-0" />
           {brandTitle !== null && (
-            <p className="font-bold text-[#0F172A] dark:text-white">{brandTitle}</p>
+            <p className="font-bold text-[#0F172A] dark:text-white">
+              {brandTitle}
+            </p>
           )}
           <p className="text-[#475569] dark:text-[#94A3B8]">{description}</p>
+          {contactDetails &&
+          (contactDetails.email || contactDetails.phone || contactDetails.address) ? (
+            <address className="space-y-1 not-italic text-[#475569] dark:text-[#94A3B8]">
+              {contactDetails.email ? (
+                <p className="flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                    {configuredFooterLinkIcon("mail", "Email")}
+                  </span>
+                  <a href={`mailto:${contactDetails.email}`} className="underline">
+                    {contactDetails.email}
+                  </a>
+                </p>
+              ) : null}
+              {contactDetails.phone ? (
+                <p className="flex items-center gap-1.5">
+                  <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                    {configuredFooterLinkIcon("phone", "Phone")}
+                  </span>
+                  <a
+                    href={`tel:${contactDetails.phone.replace(/[^\d+]/g, "")}`}
+                    className="underline"
+                  >
+                    {contactDetails.phone}
+                  </a>
+                </p>
+              ) : null}
+              {contactDetails.address ? (
+                <p className="flex items-start gap-1.5">
+                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+                    {configuredFooterLinkIcon("pin", "Address")}
+                  </span>
+                  {contactDetails.address}
+                </p>
+              ) : null}
+            </address>
+          ) : null}
         </div>
         {groups.map((group) => {
           const isOpen = Boolean(openGroups[group.title]);
           const panelId = `footer-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+          const groupIcon =
+            group.icon ?? configuredFooterLinkIcon(undefined, group.title);
           return (
             <div
               key={group.title}
@@ -120,7 +226,12 @@ export function NavigationFooter({
                 onClick={() => toggleGroup(group.title)}
                 className="flex min-h-11 w-full items-center justify-between text-left font-bold tracking-wider uppercase text-[#0F172A]/80 focus-visible:outline-2 focus-visible:outline-[#0F766E] md:hidden dark:text-white/80"
               >
-                <span>{group.title}</span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                    {groupIcon}
+                  </span>
+                  {group.title}
+                </span>
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
@@ -134,7 +245,10 @@ export function NavigationFooter({
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
-              <p className="hidden font-bold tracking-wider uppercase text-[#0F172A]/65 md:mb-2 md:block dark:text-white/65">
+              <p className="hidden items-center gap-2 font-bold tracking-wider uppercase text-[#0F172A]/65 md:mb-2 md:flex dark:text-white/65">
+                <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                  {groupIcon}
+                </span>
                 {group.title}
               </p>
               <nav
@@ -159,8 +273,12 @@ export function NavigationFooter({
           <div className="flex flex-col gap-4">
             {newsletter ? (
               <div className="space-y-2.5">
-                <p className="text-sm font-bold text-[#0F172A] dark:text-white">{newsletter.title}</p>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{newsletter.description}</p>
+                <p className="text-sm font-bold text-[#0F172A] dark:text-white">
+                  {newsletter.title}
+                </p>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  {newsletter.description}
+                </p>
                 <form
                   className="flex flex-wrap gap-2"
                   onSubmit={(event) => {
@@ -168,7 +286,9 @@ export function NavigationFooter({
                     void submitNewsletter();
                   }}
                 >
-                  <label className="sr-only" htmlFor="footer-newsletter-email">Email address</label>
+                  <label className="sr-only" htmlFor="footer-newsletter-email">
+                    Email address
+                  </label>
                   <input
                     id="footer-newsletter-email"
                     type="email"
@@ -199,10 +319,20 @@ export function NavigationFooter({
                   <span>{newsletter.consentLabel}</span>
                 </label>
                 {subscribeState === "done" && (
-                  <p role="status" className="text-xs text-[#0F766E] dark:text-[#2DD4BF]">Thanks — check your inbox to confirm.</p>
+                  <p
+                    role="status"
+                    className="text-xs text-[#0F766E] dark:text-[#2DD4BF]"
+                  >
+                    {subscribeMessage}
+                  </p>
                 )}
                 {subscribeState === "error" && (
-                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">Subscription failed. Try again.</p>
+                  <p
+                    role="alert"
+                    className="text-xs text-red-600 dark:text-red-400"
+                  >
+                    {subscribeMessage || "Subscription failed. Try again."}
+                  </p>
                 )}
               </div>
             ) : null}
@@ -213,7 +343,10 @@ export function NavigationFooter({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p>{copyrightText}</p>
             {socialLinks.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2" aria-label="Social media links">
+              <div
+                className="flex flex-wrap items-center gap-2"
+                aria-label="Social media links"
+              >
                 {socialLinks.map((link) => (
                   <a
                     key={link.label}

@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NavigationFooter, type FooterGroup } from "../components/NavigationFooter";
+import { resolvePublicNavigationIcon } from "../components/PublicNavigationIcon";
 
 const groups: FooterGroup[] = [
   { title: "Product", links: [{ href: "/features", label: "Features" }] },
@@ -49,5 +50,28 @@ describe("NavigationFooter brand title", () => {
     expect(markup).toContain("Social Media Marketing AI");
     expect(markup).toContain("Customer footer description");
     expect(markup).toContain('data-testid="socion-brand-logo"');
+  });
+});
+
+describe("NavigationFooter link icons", () => {
+  it("renders a navigation icon for links without a configured icon", () => {
+    const markup = renderToStaticMarkup(<NavigationFooter groups={groups} />);
+
+    expect(markup).toContain('aria-hidden="true"');
+    expect(markup).toContain('href="/features"');
+    expect(markup).toContain("<img");
+  });
+
+  it("uses different semantic icons for unrelated links and sections", () => {
+    expect(resolvePublicNavigationIcon(undefined, "Features", "/features")).toBe(
+      "magic",
+    );
+    expect(resolvePublicNavigationIcon(undefined, "Pricing", "/pricing")).toBe(
+      "money",
+    );
+    expect(resolvePublicNavigationIcon(undefined, "Privacy", "/privacy")).toBe(
+      "shield",
+    );
+    expect(resolvePublicNavigationIcon("document", "Custom guide")).toBe("doc");
   });
 });

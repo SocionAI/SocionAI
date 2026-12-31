@@ -19,12 +19,25 @@ interface CmsPageDTO {
   sections: Array<Record<string, unknown>>;
 }
 
+interface NewsletterSubscriberDTO {
+  email: string;
+  consented: boolean;
+  subscribed: boolean;
+  consented_at: string;
+  unsubscribed_at?: string | null;
+  created_at: string;
+  source: string;
+}
+
 export function AdminCmsPanel(): React.ReactElement {
   const accessToken = useAdminSessionStore((s) => s.accessToken);
   const user = useAdminSessionStore((s) => s.user);
   const queryClient = useQueryClient();
 
   const [selectedSlug, setSelectedSlug] = useState("landing");
+  const [newsletterScope, setNewsletterScope] = useState<
+    "customer" | "partner" | "admin"
+  >("customer");
   const [title, setTitle] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDesc, setSeoDesc] = useState("");
@@ -36,10 +49,28 @@ export function AdminCmsPanel(): React.ReactElement {
     queryKey: ["admin-cms-pages", user?.id],
     enabled: Boolean(user?.is_platform_admin),
     queryFn: async () =>
-      (await apiRequest<CmsPageDTO[]>("/api/v1/platform/cms/pages", { accessToken })).data,
+      (
+        await apiRequest<CmsPageDTO[]>("/api/v1/platform/cms/pages", {
+          accessToken,
+        })
+      ).data,
   });
 
-  const activePage = (pagesQuery.data || []).find((p) => p.slug === selectedSlug);
+  const subscribersQuery = useQuery({
+    queryKey: ["admin-newsletter-subscribers", user?.id, newsletterScope],
+    enabled: Boolean(user?.is_platform_admin),
+    queryFn: async () =>
+      (
+        await apiRequest<NewsletterSubscriberDTO[]>(
+          `/api/v1/platform/newsletter/subscribers?portal_scope=${newsletterScope}`,
+          { accessToken },
+        )
+      ).data,
+  });
+
+  const activePage = (pagesQuery.data || []).find(
+    (p) => p.slug === selectedSlug,
+  );
 
   useEffect(() => {
     if (activePage) {
@@ -54,17 +85,20 @@ export function AdminCmsPanel(): React.ReactElement {
     mutationFn: async () => {
       const parsedSections = JSON.parse(sectionsJson || "[]");
       return (
-        await apiRequest<CmsPageDTO>(`/api/v1/platform/cms/pages/${selectedSlug}`, {
-          method: "PUT",
-          accessToken,
-          body: {
-            title,
-            page_type: activePage?.page_type || "MARKETING",
-            seo_title: seoTitle || null,
-            seo_description: seoDesc || null,
-            sections: parsedSections,
+        await apiRequest<CmsPageDTO>(
+          `/api/v1/platform/cms/pages/${selectedSlug}`,
+          {
+            method: "PUT",
+            accessToken,
+            body: {
+              title,
+              page_type: activePage?.page_type || "MARKETING",
+              seo_title: seoTitle || null,
+              seo_description: seoDesc || null,
+              sections: parsedSections,
+            },
           },
-        })
+        )
       ).data;
     },
     onSuccess: async () => {
@@ -74,18 +108,25 @@ export function AdminCmsPanel(): React.ReactElement {
     },
     onError: (err) => {
       setFeedback(null);
-      setErrorMsg(err instanceof ApiClientError || err instanceof Error ? err.message : "Save failed.");
+      setErrorMsg(
+        err instanceof ApiClientError || err instanceof Error
+          ? err.message
+          : "Save failed.",
+      );
     },
   });
 
   const publishMutation = useMutation({
     mutationFn: async () =>
       (
-        await apiRequest<CmsPageDTO>(`/api/v1/platform/cms/pages/${selectedSlug}/publish`, {
-          method: "POST",
-          accessToken,
-          includeIdempotencyKey: true,
-        })
+        await apiRequest<CmsPageDTO>(
+          `/api/v1/platform/cms/pages/${selectedSlug}/publish`,
+          {
+            method: "POST",
+            accessToken,
+            includeIdempotencyKey: true,
+          },
+        )
       ).data,
     onSuccess: async (data) => {
       setErrorMsg(null);
@@ -94,7 +135,9 @@ export function AdminCmsPanel(): React.ReactElement {
     },
     onError: (err) => {
       setFeedback(null);
-      setErrorMsg(err instanceof ApiClientError ? err.message : "Publish failed.");
+      setErrorMsg(
+        err instanceof ApiClientError ? err.message : "Publish failed.",
+      );
     },
   });
 
@@ -107,7 +150,8 @@ export function AdminCmsPanel(): React.ReactElement {
             Dynamic Page & Content Management (CMS)
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Configure landing, pricing, features, FAQs, legal policies, onboarding, and maintenance notices live.
+            Configure landing, pricing, features, FAQs, legal policies,
+            onboarding, and maintenance notices live.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -142,6 +186,80 @@ export function AdminCmsPanel(): React.ReactElement {
           {errorMsg}
         </div>
       )}
+
+      <PulseCard title="Newsletter Subscribers" eyebrow="PUBLIC CMS">
+        <label className="mb-3 flex max-w-xs flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Subscriber list
+          <select
+            value={newsletterScope}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (
+                value === "customer" ||
+                value === "partner" ||
+                value === "admin"
+              ) {
+                setNewsletterScope(value);
+              }
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="customer">Customer portal</option>
+            <option value="partner">Partner portal</option>
+            <option value="admin">Admin portal</option>
+          </select>
+        </label>
+        {subscribersQuery.isLoading ? (
+          <p className="text-xs text-slate-500">Loading subscribers...</p>
+        ) : subscribersQuery.isError ? (
+          <p role="alert" className="text-xs text-red-600">
+            Unable to load newsletter subscribers.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                  <th className="py-2 pr-4">Email</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4">Consent</th>
+                  <th className="py-2">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(subscribersQuery.data || []).map((subscriber) => (
+                  <tr
+                    key={`${newsletterScope}:${subscriber.email}`}
+                    className="border-b border-slate-100 dark:border-slate-800"
+                  >
+                    <td className="py-2 pr-4 font-medium">
+                      {subscriber.email}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <StatusBadge
+                        status={
+                          subscriber.subscribed ? "SUBSCRIBED" : "UNSUBSCRIBED"
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-4">
+                      {subscriber.consented ? "Recorded" : "Missing"}
+                    </td>
+                    <td className="py-2">{subscriber.source}</td>
+                  </tr>
+                ))}
+                {(subscribersQuery.data || []).length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-4 text-slate-500">
+                      No newsletter subscribers.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </PulseCard>
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">

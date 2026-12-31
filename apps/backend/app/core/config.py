@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     RELEASE_CHANNEL: Literal["dev", "qa", "prod", "sandbox"] = "dev"
     NEXT_PUBLIC_ADMIN_URL: str = "http://localhost:3002"
     NEXT_PUBLIC_CUSTOMER_URL: str = "http://localhost:3000"
+    NEXT_PUBLIC_PARTNER_URL: str = "http://localhost:3001"
     GITHUB_DISPATCH_REPO: str | None = None
     GITHUB_WORKFLOW_DISPATCH_TOKEN: str | None = None
     API_V1_PREFIX: str = "/api/v1"

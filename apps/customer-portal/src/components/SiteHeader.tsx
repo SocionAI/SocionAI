@@ -1,8 +1,27 @@
 "use client";
 
-import { EnvironmentBanner, PublicHeader, type PublicNavItem } from "@socion/ui";
+import {
+  EnvironmentBanner,
+  PublicHeader,
+  type PublicNavItem,
+} from "@socion/ui";
 import Link from "next/link";
 import React from "react";
+
+const LoginIcon = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+    <polyline points="10 17 15 12 10 7" />
+    <line x1="15" x2="3" y1="12" y2="12" />
+  </svg>
+);
 
 export const SITE_NAV_ITEMS: PublicNavItem[] = [
   {
@@ -56,8 +75,18 @@ export function SiteHeader({
       navAriaLabel="Public Navigation"
       primaryAction={
         onLogin
-          ? { label: "Login", testId: "public-header-login-btn", onClick: onLogin }
-          : { label: "Login", href: loginHref, testId: "public-header-login-btn" }
+          ? {
+              label: "Login",
+              testId: "public-header-login-btn",
+              onClick: onLogin,
+              icon: LoginIcon,
+            }
+          : {
+              label: "Login",
+              href: loginHref,
+              testId: "public-header-login-btn",
+              icon: LoginIcon,
+            }
       }
       renderLink={(item) => (
         <Link
@@ -67,6 +96,14 @@ export function SiteHeader({
           role={item.role}
           aria-current={item["aria-current"]}
         >
+          {item.icon ? (
+            <span
+              className="mr-1.5 inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+              aria-hidden="true"
+            >
+              {item.icon}
+            </span>
+          ) : null}
           {item.label}
         </Link>
       )}

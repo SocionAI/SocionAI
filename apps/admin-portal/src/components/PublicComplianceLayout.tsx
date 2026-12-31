@@ -51,8 +51,23 @@ export function PublicComplianceLayout({
       footerDescription="SocionAI Platform Administration — Multi-Tenant Governance & Compliance"
       headerLinks={ADMIN_HEADER_LINKS}
       footerLinks={ADMIN_FOOTER_LINKS}
+      newsletterScope="admin"
       renderLink={(item) => (
-        <Link href={item.href} className={item.className}>
+        <Link
+          href={item.href}
+          className={item.className}
+          onClick={item.onClick}
+          role={item.role}
+          aria-current={item["aria-current"]}
+        >
+          {item.icon ? (
+            <span
+              className="mr-1.5 inline-flex h-4 w-4 items-center justify-center [&_svg]:h-full [&_svg]:w-full"
+              aria-hidden="true"
+            >
+              {item.icon}
+            </span>
+          ) : null}
           {item.label}
         </Link>
       )}
