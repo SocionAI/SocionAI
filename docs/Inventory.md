@@ -84,14 +84,14 @@
 | ID | Platform | Application | Page Name | Route / Scope | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | SHR-WEB-001 | Web | All 3 Portals | Shared Layout Chrome | `@socion/ui` + portal `QueryProvider` / `SiteFooter` | Headers, footers, sidebar, mobile bottom rail, command palette, theme, branding, icon system | Public & Authenticated | LOCKED (Web) | P0 |
-| SHR-MOB-001 | Android / iOS | All 6 Mobile Apps | Shared Mobile Chrome & Parity | `@socion/mobile-core` + `apps/*-{android,ios}-app` | Theme alignment (`#0F766E`/`#14B8A6`), dark mode on `MobileAuthScaffold`/`PersonaMobileSuites`/`SocionMobileTelephonyCard`, Customer Account legal/status links; phased feature parity tracked per page | Public & Authenticated | READY FOR REVIEW (Chrome) · Emulator Pending | P0 |
+| SHR-MOB-001 | Android / iOS | All 6 Mobile Apps | Shared Mobile Chrome & Parity | `@socion/mobile-core` + `apps/*-{android,ios}-app` | Theme alignment (`#0F766E`/`#14B8A6`), dark mode on `MobileAuthScaffold`/`PersonaMobileSuites`/`SocionMobileTelephonyCard`, Customer Account legal/status links; phased feature parity tracked per page | Public & Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
 
 #### Core Authenticated Workspace Pages (Dedicated Routes + Tab-Driven Views)
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CUS-WEB-001 | Web | Customer Portal | Dashboard | `/` (auth) or `/dashboard` (`?tab=dashboard`) | Executive KPI overview (with soft-blue `IconTile`s), quick actions, `AgentOrchestratorSection` (`VIEWER`-gated, fixed button icons) (`CustomerDashboardPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR, VIEWER | READY FOR REVIEW (Tests Passed) | P0 |
-| CUS-WEB-002 | Web | Customer Portal | Connected Accounts Hub | `/integrations` or `/?tab=integrations` | Manage social/ad/analytics OAuth connections (with KPI `IconTile`s, RBAC-gated `Health`, TikTok workspace guard) (`ConnectedAccountsHubPanel`) | All workspace roles (`Connect`/`Health`/`Disconnect`/`Map` OWNER/ADMIN only) | READY FOR REVIEW (Tests Passed) | P0 |
+| CUS-WEB-001 | Web | Customer Portal | Dashboard | `/` (auth) or `/dashboard` (`?tab=dashboard`) | Executive KPI overview (with soft-blue `IconTile`s), quick actions, `AgentOrchestratorSection` (`VIEWER`-gated, fixed button icons) (`CustomerDashboardPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR, VIEWER | ACCEPTED | P0 |
+| CUS-WEB-002 | Web | Customer Portal | Connected Accounts Hub | `/integrations` or `/?tab=integrations` | Manage social/ad/analytics OAuth connections (with KPI `IconTile`s, RBAC-gated `Health`, TikTok workspace guard) (`ConnectedAccountsHubPanel`) | All workspace roles (`Connect`/`Health`/`Disconnect`/`Map` OWNER/ADMIN only) | ACCEPTED | P0 |
 | CUS-WEB-003 | Web | Customer Portal | Setup & Settings (incl. Security) | `/settings/security` or `/?tab=setup` | Workspace setup, security, MFA, sessions (`SetupSettingsHubPanel` / `AccountSecuritySettingsSection`) | OWNER, ADMIN (shell-gated) | ACCEPTED | P0 |
 | CUS-WEB-004 | Web | Customer Portal | Businesses & Brand | `/?tab=businesses` *(tab-only)* | Multi-business / branch profiles, catalogues & brand info (`BusinessesPanel`) | All workspace roles | ACCEPTED | P1 |
 | CUS-WEB-005 | Web | Customer Portal | Workspace & Team | `/?tab=workspace` *(tab-only)* | Members, invitations, teams & role management (`WorkspaceTeamPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR (`!isViewer`) | ACCEPTED | P1 |
@@ -127,7 +127,7 @@
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | CUS-WEB-032 | Web | Customer Portal | Public Marketing Landing | `/` (unauthenticated) | Hero, features, CTA to sign in / register (`PublicMarketingLanding`) | Public | ACCEPTED (`W3-CUS-003`) | P0 |
-| CUS-WEB-033 | Web | Customer Portal | Auth Gate (Login / Register / Reset) | `/?auth=required` (overlay/view) | Login, registration (`STANDARD` only + Partner link), password reset & OTP, password toggle, CAPTCHA, legal footer (`CustomerAuthGate`) | Public | READY FOR REVIEW (Tests Passed) | P0 |
+| CUS-WEB-033 | Web | Customer Portal | Auth Gate (Login / Register / Reset) | `/?auth=required` (overlay/view) | Login, registration (`STANDARD` only + Partner link), password reset & OTP, password toggle, CAPTCHA, legal footer (`CustomerAuthGate`) | Public | ACCEPTED | P0 |
 | CUS-WEB-034 | Web | Customer Portal | OAuth Integration Callback | `/integrations/callback` | Handles third-party OAuth return (`OAuthReturnPanel`) | Public / Authenticated | ACCEPTED (`W3-CUS-003`) | P0 |
 | CUS-WEB-035 | Web | Customer Portal | Features | `/features` | Public product feature showcase | Public | ACCEPTED | P1 |
 | CUS-WEB-036 | Web | Customer Portal | Solutions | `/solutions` | Public persona & industry solutions | Public | ACCEPTED | P1 |
@@ -182,8 +182,8 @@ Both apps wrap `CustomerMobileApp` / `CustomerMobileShell` from `packages/mobile
 
 | ID (AND / IOS) | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CUS-AND-001 / CUS-IOS-001 | Android / iOS | Customer App | Auth (Sign In / Register / Reset) | Unauthenticated gate (`CustomerAuthScreen`) | Login, registration (`STANDARD` only + Partner link), reset password, CAPTCHA across all 3 modes, password toggle, 6 legal topics | Public | READY FOR REVIEW (Tests Passed) | P0 |
-| CUS-AND-002 / CUS-IOS-002 | Android / iOS | Customer App | Home / Dashboard | Tab `dashboard` (`CustomerDashboardScreen`) | Consolidated summary KPIs (incl. Inbox), Upcoming Scheduled Posts, Priority Alerts, Marketing Score, Readiness & org switcher | Authenticated | READY FOR REVIEW (Tests Passed) | P0 |
+| CUS-AND-001 / CUS-IOS-001 | Android / iOS | Customer App | Auth (Sign In / Register / Reset) | Unauthenticated gate (`CustomerAuthScreen`) | Login, registration (`STANDARD` only + Partner link), reset password, CAPTCHA across all 3 modes, password toggle, 6 legal topics | Public | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| CUS-AND-002 / CUS-IOS-002 | Android / iOS | Customer App | Home / Dashboard | Tab `dashboard` (`CustomerDashboardScreen`) | Consolidated summary KPIs (incl. Inbox), Upcoming Scheduled Posts, Priority Alerts, Marketing Score, Readiness & org switcher | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
 | CUS-AND-003 / CUS-IOS-003 | Android / iOS | Customer App | Studio & Publishing | Tab `studio` (`CustomerStudioPublishingScreen`) | Sub-views: `compose` (draft/schedule across 8 networks), `calendar` (queue), `ai_studio` (Gemini/OpenAI/Claude) | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
 | CUS-AND-004 / CUS-IOS-004 | Android / iOS | Customer App | Inbox & CRM | Tab `inbox` (`CustomerInboxCrmScreen`) | Sub-views: `inbox`, `reviews`, `crm`, `telephony` (`SocionMobileTelephonyCard`) | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
 | CUS-AND-005 / CUS-IOS-005 | Android / iOS | Customer App | Growth Ops | Tab `growth` (`CustomerGrowthOpsScreen`) | Sub-views: `approvals`, `campaigns`, `analytics`, `channels` | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
@@ -445,7 +445,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 | Page ID | Page | Specification | Approval | Development | Testing | Acceptance |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **SHR-WEB-001** | Shared Layout Chrome (`@socion/ui` + portal `QueryProvider` / `SiteFooter` + branding defaults) | Complete | Approved | Complete (Items 1–6, 8, 9 + live-caught fixes; Item 7 deferred) | Unit/TC/Lint/Pytest/Ruff/cspell Passed · Live Playwright **4/4 passed** · Live Browser Verified | **LOCKED (Web)** |
-| **SHR-MOB-001** | Shared Mobile Chrome & Theme/Parity (all 6 Android/iOS apps) | Complete (Phase 2 & 3) | Approved (Items 1–5) | Complete (Items 1–4; Item 5 phased per page) | `mobile-core` `9/9`, `eslint=0`, `cspell=0`, all 6 apps `tsc=0` · Zero legacy mobile hexes · Native emulators not run on Windows | **Ready for Review (Chrome)** |
+| **SHR-MOB-001** | Shared Mobile Chrome & Theme/Parity (all 6 Android/iOS apps) | Complete (Phase 2 & 3) | Approved (Items 1–5) | Complete (Items 1–4; Item 5 phased per page) | `mobile-core` `10/10`, `eslint=0`, `cspell=0`, all 6 apps `tsc=0` · Zero legacy mobile hexes · Native emulators not run on Windows | **ACCEPTED (Static/Unit; emulator N/A on Windows)** |
 | *Remaining discovered entries* | *See §2A–§2F* | Pending | Pending | Not started | Not started | Pending |
 | *(Accepted)* **CUS-WEB-033 / CUS-AND-001 / CUS-IOS-001** | Customer Auth Gate (Login / Register / Reset / MFA / OTP / CAPTCHA) | Complete (Phase 2 & 3) | Approved (All Items 1–4 + 5 Option A) | Complete (Backend + Web + Mobile + Tests) | Pytest/Ruff/Vitest/All-9-Apps `tsc`/ESLint/cspell Passed · Live DEV Docker & browser verified (native emulators not run on Windows) | **ACCEPTED** |
 | *(Accepted)* **CUS-WEB-001 / CUS-AND-002 / CUS-IOS-002** | Customer Dashboard (Web, Android & iOS) + global `Button` icon fix | Complete (Phase 2 & 3) | Approved (Items 1–4; mobile agent deferred) | Complete | `@socion/ui` `57/57`, `mobile-core` `10/10`, `customer-portal` `7/7`, `tsc`/ESLint/cspell Passed · DEV `web-customer` rebuilt `Healthy` · Live Playwright **4/4 passed** (auth UI gated by CAPTCHA) | **ACCEPTED** |
@@ -479,7 +479,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ## `SHR-WEB-001` — Shared Layout Chrome
 
-> **Status:** `READY FOR REVIEW` (Specification approved, Items 1–6, 8, 9 implemented, unit/type-check/lint/cspell passing; live Playwright E2E + responsive matrix verification pending before `ACCEPTED` / `LOCKED`).  
+> **Status:** `LOCKED (Web)` (Specification approved, Items 1–6, 8, 9 implemented, unit/type-check/lint/cspell and live Playwright `shared-chrome.spec.ts` `4/4` passing across all 3 portals).  
 > **Scope:** Cross-portal shared chrome powering **Customer Portal**, **Partner Portal**, and **Admin Portal**.
 
 ### A. Surface Overview
@@ -597,7 +597,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ## `SHR-MOB-001` — Shared Mobile Chrome & Theme Parity
 
-> **Status:** `READY FOR REVIEW` (Items 1–4 implemented & statically/unit verified; Item 5 phased feature parity approved; native Android/iOS emulator verification remains blocked/pending on Windows host).  
+> **Status:** `ACCEPTED (Static/Unit; emulator N/A on Windows)` (Items 1–4 implemented & statically/unit verified; Item 5 phased feature parity approved; native Android/iOS emulator verification unavailable on Windows host).  
 > **Scope:** Shared React Native / Expo shell, theme, auth scaffold, and UI primitives powering all **6 native mobile apps** (`customer-android-app`, `customer-ios-app`, `partner-android-app`, `partner-ios-app`, `admin-android-app`, `admin-ios-app`).
 
 ### A. Surface Overview
@@ -646,7 +646,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ## `CUS-WEB-033` / `CUS-AND-001` / `CUS-IOS-001` — Customer Auth Gate
 
-> **Status:** `READY FOR REVIEW` (All approved Items 1–4 + Item 5 Option A implemented across Backend, Web, Android & iOS; automated tests passing; live container rebuild & native emulator checks pending).  
+> **Status:** `ACCEPTED` (All approved Items 1–4 + Item 5 Option A implemented across Backend, Web, Android & iOS; automated tests passing; native emulator checks unavailable on Windows).  
 > **Scope:** Customer Sign In, Create Account (Registration), Forgot Password (2-Step Email OTP), MFA Challenge, Security CAPTCHA, and session hydration across **Web** (`apps/customer-portal`), **Android** (`apps/customer-android-app`), and **iOS** (`apps/customer-ios-app`).
 
 ### A. Page Overview
@@ -754,7 +754,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ## `CUS-WEB-001` / `CUS-AND-002` / `CUS-IOS-002` — Customer Dashboard
 
-> **Status:** `READY FOR REVIEW` (Approved Items 1–4 implemented; mobile Agent controls deferred to `CUS-WEB-012`; unit/type/lint/cspell passing; live Docker rebuild & native emulator verification pending).  
+> **Status:** `ACCEPTED` (Approved Items 1–4 implemented; mobile Agent controls deferred to `CUS-WEB-012`; unit/type/lint/cspell passing; native emulator verification unavailable on Windows).  
 > **Scope:** Customer Growth Dashboard, Autonomous Marketing Agent Orchestrator bar (`AgentOrchestratorSection`), and shared `Button` icon-sizing fix across **Web** (`apps/customer-portal`), **Android** (`apps/customer-android-app`), and **iOS** (`apps/customer-ios-app`).
 
 ### A. Page Overview
@@ -1772,7 +1772,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ---
 
-## Global search authorization hardening — review pending
+## Global search authorization hardening — `ACCEPTED` (`2026-12-31`)
 
 Global search now applies domain permissions and business or branch assignments before limiting results. CRM search subtitles contain lead status instead of email addresses. Search rejects whitespace-only input and treats SQL LIKE wildcard characters literally.
 
