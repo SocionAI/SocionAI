@@ -1177,6 +1177,6 @@ test.describe("SHR-WEB-001 Shared Layout Chrome", () => {
       waitUntil: "domcontentloaded",
     });
     await page.getByRole("button", { name: "Unsubscribe" }).click();
-    await expect(page.getByRole("alert")).toContainText("expired");
+    await expect(page.locator("main [role='alert']")).toContainText("expired");
   });
 });
