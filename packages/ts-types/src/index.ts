@@ -23,6 +23,10 @@ export interface UserProfile {
   is_verified: boolean;
   is_platform_admin: boolean;
   platform_role?: string | null;
+  phone_e164?: string | null;
+  email_verified_at?: string | null;
+  phone_verified_at?: string | null;
+  account_status?: string;
   created_at?: string | null;
 }
 

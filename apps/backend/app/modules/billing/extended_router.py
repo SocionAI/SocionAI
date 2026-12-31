@@ -36,7 +36,18 @@ from app.modules.billing.extended_models import (
     SubscriptionBillingCycle,
 )
 from app.modules.billing.gateways.factory import resolve_payment_gateway
-from app.modules.billing.models import CustomerSubscription, Invoice, SubscriptionPlan
+from app.modules.billing.models import (
+    BillingProfile,
+    CustomerSubscription,
+    Invoice,
+    InvoiceLineItem,
+    InvoiceStatus,
+    PaymentStatus,
+    PaymentTransaction,
+    SubscriptionHistory,
+    SubscriptionPlan,
+    SubscriptionStatus,
+)
 from app.modules.billing.pricing_engine import (
     build_checkout_preview,
     get_effective_billing_policy,
@@ -495,6 +506,273 @@ async def list_admin_promo_redemptions_endpoint(
             }
             for r in rows
         ]
+    )
+
+
+class ChangePlanDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_plan_code: str = Field(min_length=2, max_length=100)
+    reason: str | None = Field(default=None, max_length=255)
+
+
+@router.post(
+    "/billing/subscriptions/change-plan",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Upgrade or Downgrade Active Subscription with Exact Decimal Proration",
+)
+async def change_subscription_plan_endpoint(
+    dto: ChangePlanDTO,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.SUBSCRIPTIONS_MANAGE.value))
+    ],
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    from datetime import timedelta, timezone
+    from decimal import ROUND_HALF_UP
+
+    from app.core.exceptions import ValidationException
+
+    sub = (
+        await db.execute(
+            select(CustomerSubscription)
+            .where(
+                CustomerSubscription.organization_id == tenant_context.organization.id,
+                CustomerSubscription.is_deleted.is_(False),
+            )
+            .order_by(desc(CustomerSubscription.created_at))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if sub is None or sub.status not in {
+        SubscriptionStatus.ACTIVE.value,
+        SubscriptionStatus.TRIALING.value,
+    }:
+        raise ValidationException("An active or trialing subscription is required to change plans.")
+
+    new_plan = (
+        await db.execute(
+            select(SubscriptionPlan).where(
+                SubscriptionPlan.code == dto.target_plan_code,
+                SubscriptionPlan.is_deleted.is_(False),
+                SubscriptionPlan.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if new_plan is None:
+        raise ResourceNotFoundException("SubscriptionPlan", dto.target_plan_code)
+    if new_plan.id == sub.plan_id:
+        raise ValidationException("You are already subscribed to this plan.")
+
+    old_plan = (
+        await db.execute(select(SubscriptionPlan).where(SubscriptionPlan.id == sub.plan_id))
+    ).scalar_one()
+
+    now = datetime.now(timezone.utc)
+    period_start = sub.current_period_start
+    period_end = sub.current_period_end
+    if period_start.tzinfo is None:
+        period_start = period_start.replace(tzinfo=timezone.utc)
+    if period_end.tzinfo is None:
+        period_end = period_end.replace(tzinfo=timezone.utc)
+    total_secs = max(1, int((period_end - period_start).total_seconds()))
+    rem_secs = max(0, int((period_end - now).total_seconds()))
+    fraction = (Decimal(rem_secs) / Decimal(total_secs)).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
+    price_diff = (new_plan.price - old_plan.price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    proration_amount = (price_diff * fraction).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    is_upgrade = price_diff > Decimal("0.00")
+
+    prev_plan_id = sub.plan_id
+    sub.plan_id = new_plan.id
+    sub.unit_price = new_plan.price
+    sub.recurring_amount = new_plan.price
+    sub.currency = new_plan.currency
+
+    proration_invoice_id: str | None = None
+    if is_upgrade and proration_amount > Decimal("0.00"):
+        profile = (
+            await db.execute(
+                select(BillingProfile).where(
+                    BillingProfile.organization_id == tenant_context.organization.id
+                )
+            )
+        ).scalar_one_or_none()
+        if profile is not None:
+            inv_id = uuid.uuid4()
+            inv = Invoice(
+                id=inv_id,
+                organization_id=tenant_context.organization.id,
+                billing_profile_id=profile.id,
+                subscription_id=sub.id,
+                invoice_number=f"INV-PRO-{now.year}-{uuid.uuid4().hex[:10].upper()}",
+                status=InvoiceStatus.OPEN.value,
+                currency=new_plan.currency,
+                subtotal_amount=proration_amount,
+                discount_amount=Decimal("0.00"),
+                tax_rate_percent=Decimal("0.00"),
+                tax_amount=Decimal("0.00"),
+                total_amount=proration_amount,
+                due_date=now + timedelta(days=7),
+                period_start=now,
+                period_end=period_end,
+                line_items=[
+                    InvoiceLineItem(
+                        id=uuid.uuid4(),
+                        invoice_id=inv_id,
+                        description=f"Prorated upgrade: {old_plan.name} → {new_plan.name}",
+                        quantity=1,
+                        unit_price=proration_amount,
+                        total_price=proration_amount,
+                        item_type="PRORATION",
+                    )
+                ],
+            )
+            db.add(inv)
+            proration_invoice_id = str(inv.id)
+
+    db.add(
+        SubscriptionHistory(
+            subscription_id=sub.id,
+            previous_status=sub.status,
+            new_status=sub.status,
+            previous_plan_id=prev_plan_id,
+            new_plan_id=new_plan.id,
+            changed_by=current_user.id,
+            reason=dto.reason or f"Plan {'upgrade' if is_upgrade else 'downgrade'}: {old_plan.code} → {new_plan.code}",
+            payload={
+                "proration_fraction": str(fraction),
+                "proration_amount": str(proration_amount),
+                "is_upgrade": is_upgrade,
+            },
+        )
+    )
+    await db.commit()
+    return StandardResponseEnvelope(
+        data={
+            "subscription_id": str(sub.id),
+            "previous_plan_code": old_plan.code,
+            "new_plan_code": new_plan.code,
+            "change_type": "UPGRADE" if is_upgrade else "DOWNGRADE",
+            "proration_fraction": str(fraction),
+            "proration_amount": str(proration_amount),
+            "currency": new_plan.currency,
+            "next_cycle_amount": str(new_plan.price),
+            "proration_invoice_id": proration_invoice_id,
+        }
+    )
+
+
+class InvoiceRefundDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: Decimal | None = Field(default=None, gt=Decimal("0"))
+    reason: str = Field(default="requested_by_customer", min_length=3, max_length=255)
+
+
+@router.post(
+    "/billing/invoices/{invoice_id}/pay",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Initiate Manual Payment Session for Open Renewal Invoice",
+)
+async def pay_open_invoice_endpoint(
+    invoice_id: uuid.UUID,
+    tenant_context: Annotated[
+        TenantContext, Depends(require_permission(Permission.BILLING_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    provider: str = Query(default="mock"),
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    inv = (
+        await db.execute(
+            select(Invoice).where(
+                Invoice.id == invoice_id,
+                Invoice.organization_id == tenant_context.organization.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise ResourceNotFoundException("Invoice", str(invoice_id))
+    if inv.status == InvoiceStatus.PAID.value:
+        return StandardResponseEnvelope(data={"invoice_id": str(inv.id), "status": "ALREADY_PAID"})
+    gateway = await resolve_payment_gateway(db, provider)
+    session = await gateway.create_checkout_session(
+        customer_id=str(tenant_context.organization.id),
+        plan_code=inv.invoice_number,
+        amount=inv.total_amount,
+        currency=inv.currency,
+        success_url="http://localhost:3000/billing?invoice=paid",
+        cancel_url="http://localhost:3000/billing?invoice=cancelled",
+        metadata={"invoice_id": str(inv.id), "subscription_id": str(inv.subscription_id or "")},
+    )
+    return StandardResponseEnvelope(
+        data={
+            "invoice_id": str(inv.id),
+            "amount_due": str(inv.total_amount),
+            "currency": inv.currency,
+            "session_id": session.session_id,
+            "checkout_url": session.checkout_url,
+            "payment_state": "awaiting_provider_confirmation",
+        }
+    )
+
+
+@router.post(
+    "/admin/billing/invoices/{invoice_id}/refund",
+    response_model=StandardResponseEnvelope[dict[str, Any]],
+    summary="Initiate Full or Partial Refund on Paid Invoice (Admin)",
+)
+async def refund_invoice_endpoint(
+    invoice_id: uuid.UUID,
+    dto: InvoiceRefundDTO,
+    actor: Annotated[
+        User, Depends(require_platform_permission(PlatformPermission.BILLING_ADMIN_MANAGE.value))
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> StandardResponseEnvelope[dict[str, Any]]:
+    inv = (await db.execute(select(Invoice).where(Invoice.id == invoice_id))).scalar_one_or_none()
+    if inv is None:
+        raise ResourceNotFoundException("Invoice", str(invoice_id))
+    tx = (
+        await db.execute(
+            select(PaymentTransaction)
+            .where(
+                PaymentTransaction.invoice_id == inv.id,
+                PaymentTransaction.status == PaymentStatus.SUCCESS.value,
+            )
+            .order_by(desc(PaymentTransaction.created_at))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if tx is None or not tx.gateway_transaction_id:
+        raise ResourceNotFoundException("PaymentTransaction", str(invoice_id))
+    refund_amount = dto.amount if dto.amount is not None else tx.amount
+    if refund_amount > tx.amount:
+        from app.core.exceptions import ValidationException
+
+        raise ValidationException("Refund amount cannot exceed captured transaction amount.")
+    gateway = await resolve_payment_gateway(db, tx.payment_provider)
+    refund_res = await gateway.initiate_refund(tx.gateway_transaction_id, refund_amount, dto.reason)
+    tx.status = PaymentStatus.REFUNDED.value
+    tx.metadata_payload = {
+        **(tx.metadata_payload or {}),
+        "refund_id": refund_res.refund_id,
+        "refund_amount": str(refund_amount),
+        "refund_reason": dto.reason,
+        "refunded_by": str(actor.id),
+    }
+    inv.status = InvoiceStatus.VOID.value
+    await db.commit()
+    return StandardResponseEnvelope(
+        data={
+            "invoice_id": str(inv.id),
+            "refund_id": refund_res.refund_id,
+            "amount_refunded": str(refund_res.amount_refunded),
+            "currency": refund_res.currency,
+            "status": refund_res.status,
+        }
     )
 
 

@@ -380,6 +380,53 @@ export function BillingUsagePanel(): React.ReactElement {
                     : `Activate ${plan.trial_days > 0 ? `(${plan.trial_days}d Trial)` : "Plan"}`}
                 </Button>
               )}
+              {canManageBilling &&
+                subQuery.data &&
+                (subQuery.data.status === "ACTIVE" || subQuery.data.status === "TRIALING") &&
+                subQuery.data.plan_code !== plan.code && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid={`change-plan-${plan.code}`}
+                    fullWidth
+                    className="mt-2"
+                    onClick={() => {
+                      setFeedback(null);
+                      setErrorMsg(null);
+                      void apiRequest<{
+                        change_type: string;
+                        proration_amount: string;
+                        currency: string;
+                        new_plan_code: string;
+                      }>("/api/v1/billing/subscriptions/change-plan", {
+                        method: "POST",
+                        accessToken,
+                        organizationId: activeOrgId,
+                        body: { target_plan_code: plan.code },
+                      })
+                        .then((res) => {
+                          setFeedback(
+                            `Plan ${res.data.change_type.toLowerCase()}d to ${res.data.new_plan_code} (proration: ${res.data.currency} ${res.data.proration_amount}).`,
+                          );
+                          void queryClient.invalidateQueries({
+                            queryKey: ["customer-subscription", activeOrgId],
+                          });
+                          void queryClient.invalidateQueries({
+                            queryKey: ["customer-invoices", activeOrgId],
+                          });
+                        })
+                        .catch((err) => {
+                          setErrorMsg(
+                            err instanceof ApiClientError
+                              ? err.message
+                              : "Plan change failed.",
+                          );
+                        });
+                    }}
+                  >
+                    Switch to {plan.name} (Prorated)
+                  </Button>
+                )}
             </div>
               );
             })}
