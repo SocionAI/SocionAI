@@ -1768,7 +1768,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 - **Confirmed External / Toolchain Gates (Cannot Be Forced):**
   - `CUS-WEB-012` Marketing Automation remains **`DOCUMENTED (GATED)`** per `docs/project-management/PROMPT_33_AUDIT.md` (blocked by live billing provider execution, remote deployment/restore executor, and native APK/IPA toolchain).
   - Native Android/iOS emulator runtime testing remains unavailable on this Windows host (`adb` and `emulator` not installed).
-  - `AgencyDashboardPanel.tsx` remains intentionally dormant and tested in `dashboards_and_hub.test.tsx`.
+  - `AgencyDashboardPanel.tsx` — **RETIRED (`2026-12-31`):** Removed orphan Customer-side agency portfolio component (zero production callers; enforced Three-Experience Separation) and its unused test block in `dashboards_and_hub.test.tsx` (`5/5` passed, `tsc=0`, `eslint=0`, `cspell=0`).
 - **Live DEV Stack & E2E Checkpoint (`02dda57` + `6899701` + `db6c0b1`):**
   - Rebuilt `backend`, `web-customer`, `partner-portal`, and `web-admin` on Compose project `socionai` (`docker-compose.yml` + default `.env` matching the persistent Postgres volume — **no data loss**); all **10/10** `marketing_platform_*` containers **`healthy`** (`UP_EXIT=0`).
   - HTTP smoke: **8/8** returned `200` (`:8000/api/v1/health/ready`, `:8000/api/v1/public/bootstrap`, `:3000/{contact,status}`, `:3001/{contact,status}`, `:3002/{contact,status}`).

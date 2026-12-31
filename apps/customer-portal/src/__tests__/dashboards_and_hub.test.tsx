@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgencyDashboardPanel } from "../components/AgencyDashboardPanel";
 import { ConnectedAccountsHubPanel } from "../components/ConnectedAccountsHubPanel";
 import { CustomerDashboardPanel } from "../components/CustomerDashboardPanel";
 import { CustomerReportsAndSupportPanel } from "../components/CustomerReportsAndSupportPanel";
@@ -190,47 +189,6 @@ describe("Prompt 31 Customer Dashboards, Connected Accounts Hub & Support Panels
       );
     });
     expect(onNavigate).toHaveBeenCalledWith("integrations");
-  });
-
-  it("renders AgencyDashboardPanel portfolio and switches organization context", async () => {
-    seedCustomerSession();
-    const onNavigate = vi.fn();
-
-    mockApiRequest.mockResolvedValue({
-      success: true,
-      data: {
-        is_agency_org: true,
-        organization_id: "org-agency-1",
-        organization_name: "SocionAI Digital Agency",
-        clients: [
-          {
-            relationship_id: "rel-1",
-            client_org_id: "org-client-1",
-            client_org_name: "Acme Coffee Roasters",
-            relationship_status: "ACTIVE",
-            granted_permissions: ["publishing:write", "inbox:read"],
-            restricted_business_ids: [],
-          },
-        ],
-        portfolio_totals: { total_clients: 1, active_clients: 1 },
-      },
-    });
-
-    const el = mount(<AgencyDashboardPanel onNavigate={onNavigate} />);
-    await flushMicrotasks();
-
-    expect(el.textContent).toContain("Acme Coffee Roasters");
-    const switchBtn = Array.from(el.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Switch Context")
-    );
-    expect(switchBtn).toBeTruthy();
-
-    await act(async () => {
-      switchBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-
-    expect(useCustomerSessionStore.getState().activeOrgId).toBe("org-client-1");
-    expect(onNavigate).toHaveBeenCalledWith("dashboard");
   });
 
   it("renders ConnectedAccountsHubPanel and creates a Support Diagnostic Ticket", async () => {
