@@ -1498,3 +1498,15 @@ The [DEV verification run](../../reports/test-reports/backend-services-30979382c
   - Wired `useBrand().support_email` into `apps/customer-portal/src/app/contact/page.tsx` (`0` remaining `support@socionai.com` literals).
   - Added `apps/customer-portal/src/__tests__/legal_and_not_found_smoke.test.tsx` (`4/4` tests for `/acceptable-use`, `/cookies`, `/security`, and `not-found.tsx`).
 - **Verification:** `vitest` **`2/2` files (`8/8` tests)** (`contact_page.test.tsx` + `legal_and_not_found_smoke.test.tsx`), `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. Live DEV `socionai_dev_web_customer` rebuilt (`Healthy`); confirmed `channel-viewer-notice` (`W3-CUS-002`) and `support_email` (`W3-CUS-003`) in live chunks, public routes returned `200`, and `shared-chrome.spec.ts` passed **`4/4` (`PW_EXIT=0`)**. *(Pre-existing `BrandLogo` `act(...)` stderr warning noted.)*
+
+---
+
+## `W3-CUS-004`, `W4-PAR-001`, `W5-ADM-001` — Final Audit Batches & Master Inventory Sync (2026-12-31)
+
+- **Status:** **`ACCEPTED`** in [docs/Inventory.md](../Inventory.md) (`CUS-WEB-012` remains **`DOCUMENTED (GATED)`** behind Prompt 33 critical-finding audit).
+- **Added:**
+  - `apps/customer-portal/src/__tests__/customer_secondary_panels.test.tsx` (`6/6` tests covering `AiAssistantStudioPanel`, `BusinessOpsSuitePanel`, `TelephonyOpsPanel`, `MarketingScorePanel`, `TenantWhiteLabelPanel`, and `EngagementOpsPanel`).
+  - `apps/partner-portal/src/__tests__/partner_public_and_access_smoke.test.tsx` (`3/3` tests covering `PartnerAccessDenied` `PAR-WEB-008`, `PartnerContactPage`, and Partner `NotFound`).
+  - `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` (`2/2` tests covering `AdminContactPage` and Admin `NotFound`).
+- **Master Table Sync:** Updated all stale `DISCOVERED` rows in `docs/Inventory.md` to reflect actual accepted status (`CUS-WEB-012` preserved as `DOCUMENTED (GATED)`; native Android/iOS rows explicitly marked `Static/Unit; emulator N/A on Windows`).
+- **Verification:** Customer (`6/6`), Partner (`3/3`), Admin (`2/2`) Vitest passed, `tsc --noEmit` **`0`** across all 3 portals, `eslint=0`, `cspell=0`. *(Pre-existing `BrandLogo` `act(...)` stderr warning noted in Partner/Admin compliance layout tests.)*

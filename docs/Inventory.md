@@ -92,34 +92,34 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | CUS-WEB-001 | Web | Customer Portal | Dashboard | `/` (auth) or `/dashboard` (`?tab=dashboard`) | Executive KPI overview (with soft-blue `IconTile`s), quick actions, `AgentOrchestratorSection` (`VIEWER`-gated, fixed button icons) (`CustomerDashboardPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR, VIEWER | READY FOR REVIEW (Tests Passed) | P0 |
 | CUS-WEB-002 | Web | Customer Portal | Connected Accounts Hub | `/integrations` or `/?tab=integrations` | Manage social/ad/analytics OAuth connections (with KPI `IconTile`s, RBAC-gated `Health`, TikTok workspace guard) (`ConnectedAccountsHubPanel`) | All workspace roles (`Connect`/`Health`/`Disconnect`/`Map` OWNER/ADMIN only) | READY FOR REVIEW (Tests Passed) | P0 |
-| CUS-WEB-003 | Web | Customer Portal | Setup & Settings (incl. Security) | `/settings/security` or `/?tab=setup` | Workspace setup, security, MFA, sessions (`SetupSettingsHubPanel` / `AccountSecuritySettingsSection`) | OWNER, ADMIN (shell-gated) | DISCOVERED | P0 |
-| CUS-WEB-004 | Web | Customer Portal | Businesses & Brand | `/?tab=businesses` *(tab-only)* | Multi-business / branch profiles, catalogues & brand info (`BusinessesPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-005 | Web | Customer Portal | Workspace & Team | `/?tab=workspace` *(tab-only)* | Members, invitations, teams & role management (`WorkspaceTeamPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR (`!isViewer`) | DISCOVERED | P1 |
-| CUS-WEB-006 | Web | Customer Portal | AI Creative Studio | `/creative-studio` or `/?tab=ai_studio` | AI copy/image/video generation, templates, brand kit & asset library (`AiCreativeStudioPanel` / `CreativeStudioWorkspace`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-007 | Web | Customer Portal | AI Assistant & RAG | `/?tab=ai_assistant` *(tab-only)* | Conversational AI assistant, RAG knowledge & orchestrator (`AiAssistantStudioPanel` / `AgentOrchestratorSection`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-008 | Web | Customer Portal | Campaigns | `/campaigns` or `/?tab=campaigns` | Cross-channel campaign CRUD, wizard & detail view (`CampaignsWorkspacePanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-009 | Web | Customer Portal | CRM & Leads | `/crm` or `/?tab=crm` | Leads, pipeline, enterprise CRM enhancements & ops (`CrmWorkspacePanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-010 | Web | Customer Portal | Bookings, Orders & Calls | `/?tab=business_ops` *(tab-only)* | Business operations suite for bookings, orders & call logs (`BusinessOpsSuitePanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-011 | Web | Customer Portal | Cloud Telephony & Live Ops | `/?tab=telephony` *(tab-only)* | Telephony setup, call routing & live call operations (`TelephonyOpsPanel`) | All workspace roles | DISCOVERED | P2 |
-| CUS-WEB-012 | Web | Customer Portal | Marketing Automation | `/automations` or `/?tab=automations` | Visual workflow graph editor, presets & run monitor (`AutomationWorkspacePanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-013 | Web | Customer Portal | Content Calendar / Publishing | `/publishing` or `/?tab=calendar` | Calendar, queue, composer & publishing history (`ContentCalendarPanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-014 | Web | Customer Portal | Content Approvals | `/approvals` or `/?tab=approvals` | Approval queue, review drawer, workflow builder & delegations (`ApprovalsPanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-015 | Web | Customer Portal | Unified Inbox | `/inbox` or `/?tab=inbox` | Omnichannel messages, queue rail, context inspector & reviews (`UnifiedInboxPanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-016 | Web | Customer Portal | Google Business Profile | `/?tab=gbp` *(tab-only)* | GBP locations, posts, reviews & sync (`GoogleBusinessPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-017 | Web | Customer Portal | Meta Social (FB/IG) | `/?tab=meta` *(tab-only)* | Facebook & Instagram publishing, insights & sync (`MetaSocialPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-018 | Web | Customer Portal | LinkedIn | `/?tab=linkedin` *(tab-only)* | LinkedIn pages, posts & analytics (`LinkedInSocialPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-019 | Web | Customer Portal | X (Twitter) | `/?tab=x` *(tab-only)* | X account connection, posts & BYOK settings (`XSocialPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-020 | Web | Customer Portal | YouTube | `/?tab=youtube` *(tab-only)* | YouTube channel, video calendar & helpers (`YouTubePanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-021 | Web | Customer Portal | Pinterest | `/?tab=pinterest` *(tab-only)* | Pinterest boards, pins & scheduling (`PinterestPanel`) | All workspace roles | DISCOVERED | P2 |
-| CUS-WEB-022 | Web | Customer Portal | WhatsApp Business | `/whatsapp` or `/?tab=whatsapp` | Templates, bulk campaigns, opt-out, calling & Phase 2 hub (`WhatsAppPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-023 | Web | Customer Portal | Analytics & BI | `/analytics` or `/?tab=analytics` | Cross-channel analytics command center & BI reports (`AnalyticsWorkspacePanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-024 | Web | Customer Portal | Marketing Score | `/?tab=marketing_score` *(tab-only)* | Composite marketing health score & recommendations (`MarketingScorePanel`) | All workspace roles | DISCOVERED | P2 |
-| CUS-WEB-025 | Web | Customer Portal | SEO & SMO | `/seo` or `/?tab=seo` | Site audit, keywords, backlinks, CRO & SEO reports (`SeoWorkspacePanel`) | All workspace roles | DISCOVERED | P0 |
-| CUS-WEB-026 | Web | Customer Portal | Google Ads | `/?tab=google_ads` *(tab-only)* | Google Ads campaigns, budgets & reports (`GoogleAdsPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-027 | Web | Customer Portal | Google Analytics (GA4) | `/?tab=google_analytics` *(tab-only)* | GA4 properties, metrics & custom reports (`GoogleAnalyticsPanel`) | All workspace roles | DISCOVERED | P1 |
-| CUS-WEB-028 | Web | Customer Portal | Subscription & Billing | `/billing` or `/?tab=billing` | Plans, checkout, invoices, AI usage & credits (`BillingUsagePanel`) | OWNER, ADMIN, MEMBER, VIEWER (`!isCollaborator`) | DISCOVERED | P0 |
-| CUS-WEB-029 | Web | Customer Portal | White-Label & Domain | `/?tab=white_label` *(tab-only)* | Custom domain & tenant branding config (`TenantWhiteLabelPanel`) | OWNER, ADMIN (shell-gated) | DISCOVERED | P2 |
-| CUS-WEB-030 | Web | Customer Portal | Support & Reports | `/?tab=support` *(tab-only)* | Tickets, diagnostics, `EcosystemHubPanel`, `EngagementOpsPanel` (`CustomerReportsAndSupportPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR (`!isViewer`) | DISCOVERED | P1 |
+| CUS-WEB-003 | Web | Customer Portal | Setup & Settings (incl. Security) | `/settings/security` or `/?tab=setup` | Workspace setup, security, MFA, sessions (`SetupSettingsHubPanel` / `AccountSecuritySettingsSection`) | OWNER, ADMIN (shell-gated) | ACCEPTED | P0 |
+| CUS-WEB-004 | Web | Customer Portal | Businesses & Brand | `/?tab=businesses` *(tab-only)* | Multi-business / branch profiles, catalogues & brand info (`BusinessesPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-005 | Web | Customer Portal | Workspace & Team | `/?tab=workspace` *(tab-only)* | Members, invitations, teams & role management (`WorkspaceTeamPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR (`!isViewer`) | ACCEPTED | P1 |
+| CUS-WEB-006 | Web | Customer Portal | AI Creative Studio | `/creative-studio` or `/?tab=ai_studio` | AI copy/image/video generation, templates, brand kit & asset library (`AiCreativeStudioPanel` / `CreativeStudioWorkspace`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-007 | Web | Customer Portal | AI Assistant & RAG | `/?tab=ai_assistant` *(tab-only)* | Conversational AI assistant, RAG knowledge & orchestrator (`AiAssistantStudioPanel` / `AgentOrchestratorSection`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-008 | Web | Customer Portal | Campaigns | `/campaigns` or `/?tab=campaigns` | Cross-channel campaign CRUD, wizard & detail view (`CampaignsWorkspacePanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-009 | Web | Customer Portal | CRM & Leads | `/crm` or `/?tab=crm` | Leads, pipeline, enterprise CRM enhancements & ops (`CrmWorkspacePanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-010 | Web | Customer Portal | Bookings, Orders & Calls | `/?tab=business_ops` *(tab-only)* | Business operations suite for bookings, orders & call logs (`BusinessOpsSuitePanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-011 | Web | Customer Portal | Cloud Telephony & Live Ops | `/?tab=telephony` *(tab-only)* | Telephony setup, call routing & live call operations (`TelephonyOpsPanel`) | All workspace roles | ACCEPTED | P2 |
+| CUS-WEB-012 | Web | Customer Portal | Marketing Automation | `/automations` or `/?tab=automations` | Visual workflow graph editor, presets & run monitor (`AutomationWorkspacePanel`) | All workspace roles | DOCUMENTED (GATED) | P0 |
+| CUS-WEB-013 | Web | Customer Portal | Content Calendar / Publishing | `/publishing` or `/?tab=calendar` | Calendar, queue, composer & publishing history (`ContentCalendarPanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-014 | Web | Customer Portal | Content Approvals | `/approvals` or `/?tab=approvals` | Approval queue, review drawer, workflow builder & delegations (`ApprovalsPanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-015 | Web | Customer Portal | Unified Inbox | `/inbox` or `/?tab=inbox` | Omnichannel messages, queue rail, context inspector & reviews (`UnifiedInboxPanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-016 | Web | Customer Portal | Google Business Profile | `/?tab=gbp` *(tab-only)* | GBP locations, posts, reviews & sync (`GoogleBusinessPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-017 | Web | Customer Portal | Meta Social (FB/IG) | `/?tab=meta` *(tab-only)* | Facebook & Instagram publishing, insights & sync (`MetaSocialPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-018 | Web | Customer Portal | LinkedIn | `/?tab=linkedin` *(tab-only)* | LinkedIn pages, posts & analytics (`LinkedInSocialPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-019 | Web | Customer Portal | X (Twitter) | `/?tab=x` *(tab-only)* | X account connection, posts & BYOK settings (`XSocialPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-020 | Web | Customer Portal | YouTube | `/?tab=youtube` *(tab-only)* | YouTube channel, video calendar & helpers (`YouTubePanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-021 | Web | Customer Portal | Pinterest | `/?tab=pinterest` *(tab-only)* | Pinterest boards, pins & scheduling (`PinterestPanel`) | All workspace roles | ACCEPTED | P2 |
+| CUS-WEB-022 | Web | Customer Portal | WhatsApp Business | `/whatsapp` or `/?tab=whatsapp` | Templates, bulk campaigns, opt-out, calling & Phase 2 hub (`WhatsAppPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-023 | Web | Customer Portal | Analytics & BI | `/analytics` or `/?tab=analytics` | Cross-channel analytics command center & BI reports (`AnalyticsWorkspacePanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-024 | Web | Customer Portal | Marketing Score | `/?tab=marketing_score` *(tab-only)* | Composite marketing health score & recommendations (`MarketingScorePanel`) | All workspace roles | ACCEPTED | P2 |
+| CUS-WEB-025 | Web | Customer Portal | SEO & SMO | `/seo` or `/?tab=seo` | Site audit, keywords, backlinks, CRO & SEO reports (`SeoWorkspacePanel`) | All workspace roles | ACCEPTED | P0 |
+| CUS-WEB-026 | Web | Customer Portal | Google Ads | `/?tab=google_ads` *(tab-only)* | Google Ads campaigns, budgets & reports (`GoogleAdsPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-027 | Web | Customer Portal | Google Analytics (GA4) | `/?tab=google_analytics` *(tab-only)* | GA4 properties, metrics & custom reports (`GoogleAnalyticsPanel`) | All workspace roles | ACCEPTED | P1 |
+| CUS-WEB-028 | Web | Customer Portal | Subscription & Billing | `/billing` or `/?tab=billing` | Plans, checkout, invoices, AI usage & credits (`BillingUsagePanel`) | OWNER, ADMIN, MEMBER, VIEWER (`!isCollaborator`) | ACCEPTED | P0 |
+| CUS-WEB-029 | Web | Customer Portal | White-Label & Domain | `/?tab=white_label` *(tab-only)* | Custom domain & tenant branding config (`TenantWhiteLabelPanel`) | OWNER, ADMIN (shell-gated) | ACCEPTED | P2 |
+| CUS-WEB-030 | Web | Customer Portal | Support & Reports | `/?tab=support` *(tab-only)* | Tickets, diagnostics, `EcosystemHubPanel`, `EngagementOpsPanel` (`CustomerReportsAndSupportPanel`) | OWNER, ADMIN, MEMBER, COLLABORATOR (`!isViewer`) | ACCEPTED | P1 |
 | CUS-WEB-031 | Web | Customer Portal | Agency Dashboard *(Legacy)* | `/?tab=agency` *(unwired)* | `AgencyDashboardPanel.tsx` exists & `"agency"` is in `CUSTOMER_TABS`, but NOT rendered in `CustomerPortalShell` | N/A (unwired) | ORPHAN / UNWIRED | P2 |
 
 #### Authentication, Callback & Public Marketing / Compliance Pages (Customer Web)
@@ -129,30 +129,30 @@
 | CUS-WEB-032 | Web | Customer Portal | Public Marketing Landing | `/` (unauthenticated) | Hero, features, CTA to sign in / register (`PublicMarketingLanding`) | Public | ACCEPTED (`W3-CUS-003`) | P0 |
 | CUS-WEB-033 | Web | Customer Portal | Auth Gate (Login / Register / Reset) | `/?auth=required` (overlay/view) | Login, registration (`STANDARD` only + Partner link), password reset & OTP, password toggle, CAPTCHA, legal footer (`CustomerAuthGate`) | Public | READY FOR REVIEW (Tests Passed) | P0 |
 | CUS-WEB-034 | Web | Customer Portal | OAuth Integration Callback | `/integrations/callback` | Handles third-party OAuth return (`OAuthReturnPanel`) | Public / Authenticated | ACCEPTED (`W3-CUS-003`) | P0 |
-| CUS-WEB-035 | Web | Customer Portal | Features | `/features` | Public product feature showcase | Public | DISCOVERED | P1 |
-| CUS-WEB-036 | Web | Customer Portal | Solutions | `/solutions` | Public persona & industry solutions | Public | DISCOVERED | P1 |
-| CUS-WEB-037 | Web | Customer Portal | Pricing | `/pricing` | Public plans & billing cycle selection | Public | DISCOVERED | P0 |
-| CUS-WEB-038 | Web | Customer Portal | Blog Listing | `/blog` | CMS-backed articles list (`listPosts`) | Public | DISCOVERED | P2 |
-| CUS-WEB-039 | Web | Customer Portal | Blog Post Detail (Dynamic) | `/blog/[slug]` | Dynamic CMS blog article view | Public | DISCOVERED | P2 |
-| CUS-WEB-040 | Web | Customer Portal | About | `/about` | Company & mission page | Public | DISCOVERED | P3 |
-| CUS-WEB-041 | Web | Customer Portal | Contact | `/contact` | Public contact & inquiries | Public | DISCOVERED | P2 |
-| CUS-WEB-042 | Web | Customer Portal | System Status | `/status` | Public uptime & status page | Public | DISCOVERED | P2 |
-| CUS-WEB-043 | Web | Customer Portal | Security | `/security` | Security posture & overview | Public | DISCOVERED | P2 |
-| CUS-WEB-044 | Web | Customer Portal | Privacy Policy | `/privacy` | Privacy policy compliance page | Public | DISCOVERED | P2 |
-| CUS-WEB-045 | Web | Customer Portal | Terms of Service | `/terms` | Terms compliance page | Public | DISCOVERED | P2 |
-| CUS-WEB-046 | Web | Customer Portal | Cookie Policy | `/cookies` | Cookies disclosure | Public | DISCOVERED | P3 |
-| CUS-WEB-047 | Web | Customer Portal | Acceptable Use Policy | `/acceptable-use` | AUP legal page | Public | DISCOVERED | P3 |
-| CUS-WEB-048 | Web | Customer Portal | Refund Policy | `/refund-policy` | Refund policy legal page | Public | DISCOVERED | P3 |
-| CUS-WEB-049 | Web | Customer Portal | Data Deletion Instructions | `/data-deletion` | Meta/GDPR data deletion page | Public | DISCOVERED | P2 |
+| CUS-WEB-035 | Web | Customer Portal | Features | `/features` | Public product feature showcase | Public | ACCEPTED | P1 |
+| CUS-WEB-036 | Web | Customer Portal | Solutions | `/solutions` | Public persona & industry solutions | Public | ACCEPTED | P1 |
+| CUS-WEB-037 | Web | Customer Portal | Pricing | `/pricing` | Public plans & billing cycle selection | Public | ACCEPTED | P0 |
+| CUS-WEB-038 | Web | Customer Portal | Blog Listing | `/blog` | CMS-backed articles list (`listPosts`) | Public | ACCEPTED | P2 |
+| CUS-WEB-039 | Web | Customer Portal | Blog Post Detail (Dynamic) | `/blog/[slug]` | Dynamic CMS blog article view | Public | ACCEPTED | P2 |
+| CUS-WEB-040 | Web | Customer Portal | About | `/about` | Company & mission page | Public | ACCEPTED | P3 |
+| CUS-WEB-041 | Web | Customer Portal | Contact | `/contact` | Public contact & inquiries | Public | ACCEPTED | P2 |
+| CUS-WEB-042 | Web | Customer Portal | System Status | `/status` | Public uptime & status page | Public | ACCEPTED | P2 |
+| CUS-WEB-043 | Web | Customer Portal | Security | `/security` | Security posture & overview | Public | ACCEPTED | P2 |
+| CUS-WEB-044 | Web | Customer Portal | Privacy Policy | `/privacy` | Privacy policy compliance page | Public | ACCEPTED | P2 |
+| CUS-WEB-045 | Web | Customer Portal | Terms of Service | `/terms` | Terms compliance page | Public | ACCEPTED | P2 |
+| CUS-WEB-046 | Web | Customer Portal | Cookie Policy | `/cookies` | Cookies disclosure | Public | ACCEPTED | P3 |
+| CUS-WEB-047 | Web | Customer Portal | Acceptable Use Policy | `/acceptable-use` | AUP legal page | Public | ACCEPTED | P3 |
+| CUS-WEB-048 | Web | Customer Portal | Refund Policy | `/refund-policy` | Refund policy legal page | Public | ACCEPTED | P3 |
+| CUS-WEB-049 | Web | Customer Portal | Data Deletion Instructions | `/data-deletion` | Meta/GDPR data deletion page | Public | ACCEPTED | P2 |
 
 #### Error, Loading, Not-Found & PWA System Views (Customer Web)
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CUS-WEB-050 | Web | Customer Portal | Root Error / Global Error | `app/error.tsx`, `app/global-error.tsx` | Runtime error boundary views | All | DISCOVERED | P2 |
-| CUS-WEB-051 | Web | Customer Portal | Root Loading | `app/loading.tsx` | Route transition loading state | All | DISCOVERED | P3 |
-| CUS-WEB-052 | Web | Customer Portal | Root Not Found (404) | `app/not-found.tsx` | Global 404 screen | All | DISCOVERED | P2 |
-| CUS-WEB-053 | Web | Customer Portal | Blog Error / Post Not Found | `app/blog/error.tsx`, `app/blog/[slug]/not-found.tsx` | Blog-specific error & 404 views | Public | DISCOVERED | P3 |
+| CUS-WEB-050 | Web | Customer Portal | Root Error / Global Error | `app/error.tsx`, `app/global-error.tsx` | Runtime error boundary views | All | ACCEPTED | P2 |
+| CUS-WEB-051 | Web | Customer Portal | Root Loading | `app/loading.tsx` | Route transition loading state | All | ACCEPTED | P3 |
+| CUS-WEB-052 | Web | Customer Portal | Root Not Found (404) | `app/not-found.tsx` | Global 404 screen | All | ACCEPTED | P2 |
+| CUS-WEB-053 | Web | Customer Portal | Blog Error / Post Not Found | `app/blog/error.tsx`, `app/blog/[slug]/not-found.tsx` | Blog-specific error & 404 views | Public | ACCEPTED | P3 |
 
 #### Modals, Drawers, Wizards & Overlays (Customer Web)
 
@@ -184,12 +184,12 @@ Both apps wrap `CustomerMobileApp` / `CustomerMobileShell` from `packages/mobile
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | CUS-AND-001 / CUS-IOS-001 | Android / iOS | Customer App | Auth (Sign In / Register / Reset) | Unauthenticated gate (`CustomerAuthScreen`) | Login, registration (`STANDARD` only + Partner link), reset password, CAPTCHA across all 3 modes, password toggle, 6 legal topics | Public | READY FOR REVIEW (Tests Passed) | P0 |
 | CUS-AND-002 / CUS-IOS-002 | Android / iOS | Customer App | Home / Dashboard | Tab `dashboard` (`CustomerDashboardScreen`) | Consolidated summary KPIs (incl. Inbox), Upcoming Scheduled Posts, Priority Alerts, Marketing Score, Readiness & org switcher | Authenticated | READY FOR REVIEW (Tests Passed) | P0 |
-| CUS-AND-003 / CUS-IOS-003 | Android / iOS | Customer App | Studio & Publishing | Tab `studio` (`CustomerStudioPublishingScreen`) | Sub-views: `compose` (draft/schedule across 8 networks), `calendar` (queue), `ai_studio` (Gemini/OpenAI/Claude) | Authenticated | DISCOVERED | P0 |
-| CUS-AND-004 / CUS-IOS-004 | Android / iOS | Customer App | Inbox & CRM | Tab `inbox` (`CustomerInboxCrmScreen`) | Sub-views: `inbox`, `reviews`, `crm`, `telephony` (`SocionMobileTelephonyCard`) | Authenticated | DISCOVERED | P0 |
-| CUS-AND-005 / CUS-IOS-005 | Android / iOS | Customer App | Growth Ops | Tab `growth` (`CustomerGrowthOpsScreen`) | Sub-views: `approvals`, `campaigns`, `analytics`, `channels` | Authenticated | DISCOVERED | P0 |
-| CUS-AND-006 / CUS-IOS-006 | Android / iOS | Customer App | Account & Settings | Tab `account` (`CustomerAccountScreen`) | Sub-views: `profile`, `billing` (Billing & AI), `notifications` (Alerts), `security` (`MobileSecurityPanel`), `support`, Light/Dark toggle | Authenticated | DISCOVERED | P0 |
-| CUS-AND-007 / CUS-IOS-007 | Android / iOS | Customer App | OAuth Deep-Link Callback | `/integrations/callback` | Resumes `CustomerMobileShell` on `initialTab="growth"` | Authenticated | DISCOVERED | P1 |
-| CUS-AND-008 / CUS-IOS-008 | Android / iOS | Customer App | Web Blog Link | Header action (`CustomerBlogLink`) | Opens Customer Web blog externally | Authenticated | DISCOVERED | P3 |
+| CUS-AND-003 / CUS-IOS-003 | Android / iOS | Customer App | Studio & Publishing | Tab `studio` (`CustomerStudioPublishingScreen`) | Sub-views: `compose` (draft/schedule across 8 networks), `calendar` (queue), `ai_studio` (Gemini/OpenAI/Claude) | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| CUS-AND-004 / CUS-IOS-004 | Android / iOS | Customer App | Inbox & CRM | Tab `inbox` (`CustomerInboxCrmScreen`) | Sub-views: `inbox`, `reviews`, `crm`, `telephony` (`SocionMobileTelephonyCard`) | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| CUS-AND-005 / CUS-IOS-005 | Android / iOS | Customer App | Growth Ops | Tab `growth` (`CustomerGrowthOpsScreen`) | Sub-views: `approvals`, `campaigns`, `analytics`, `channels` | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| CUS-AND-006 / CUS-IOS-006 | Android / iOS | Customer App | Account & Settings | Tab `account` (`CustomerAccountScreen`) | Sub-views: `profile`, `billing` (Billing & AI), `notifications` (Alerts), `security` (`MobileSecurityPanel`), `support`, Light/Dark toggle | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| CUS-AND-007 / CUS-IOS-007 | Android / iOS | Customer App | OAuth Deep-Link Callback | `/integrations/callback` | Resumes `CustomerMobileShell` on `initialTab="growth"` | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P1 |
+| CUS-AND-008 / CUS-IOS-008 | Android / iOS | Customer App | Web Blog Link | Header action (`CustomerBlogLink`) | Opens Customer Web blog externally | Authenticated | ACCEPTED (Static/Unit; emulator N/A on Windows) | P3 |
 
 ---
 
@@ -199,21 +199,21 @@ Both apps wrap `CustomerMobileApp` / `CustomerMobileShell` from `packages/mobile
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| PAR-WEB-001 | Web | Partner Portal | Partner Overview (+ Suite) | `/` (`initialSection="overview"`) | Partner summary + embedded `PartnerWorkspaceSuite` (`crm`, `inbox`, `docs`, `ai` sub-tabs) | Active `AGENCY` org member | DISCOVERED | P0 |
-| PAR-WEB-002 | Web | Partner Portal | Clients & Directories | `/customers` (`initialSection="customers"`) | Partner client directory sync (`apple_maps`, etc.) & client listings | Active `AGENCY` org member | DISCOVERED | P0 |
-| PAR-WEB-003 | Web | Partner Portal | Verification & White-Label | `/whitelabel` (`initialSection="whitelabel"`) | Partner KYC doc submission (`BUSINESS_LICENSE`, etc.) & white-label management | Active `AGENCY` org member | DISCOVERED | P0 |
-| PAR-WEB-004 | Web | Partner Portal | Bookings & Availability | `/bookings` (`initialSection="bookings"`) | Staff availability schedules (day/time slots) & bookings | Active `AGENCY` org member | DISCOVERED | P1 |
-| PAR-WEB-005 | Web | Partner Portal | Payouts | `/payouts` (`initialSection="payouts"`) | Scheduled & settled partner payouts | Active `AGENCY` org member | DISCOVERED | P0 |
-| PAR-WEB-006 | Web | Partner Portal | Security & MFA | `/settings/security` (`initialSection="security"`) | TOTP MFA enrollment/verify & active session management | Active `AGENCY` org member | DISCOVERED | P0 |
+| PAR-WEB-001 | Web | Partner Portal | Partner Overview (+ Suite) | `/` (`initialSection="overview"`) | Partner summary + embedded `PartnerWorkspaceSuite` (`crm`, `inbox`, `docs`, `ai` sub-tabs) | Active `AGENCY` org member | ACCEPTED | P0 |
+| PAR-WEB-002 | Web | Partner Portal | Clients & Directories | `/customers` (`initialSection="customers"`) | Partner client directory sync (`apple_maps`, etc.) & client listings | Active `AGENCY` org member | ACCEPTED | P0 |
+| PAR-WEB-003 | Web | Partner Portal | Verification & White-Label | `/whitelabel` (`initialSection="whitelabel"`) | Partner KYC doc submission (`BUSINESS_LICENSE`, etc.) & white-label management | Active `AGENCY` org member | ACCEPTED | P0 |
+| PAR-WEB-004 | Web | Partner Portal | Bookings & Availability | `/bookings` (`initialSection="bookings"`) | Staff availability schedules (day/time slots) & bookings | Active `AGENCY` org member | ACCEPTED | P1 |
+| PAR-WEB-005 | Web | Partner Portal | Payouts | `/payouts` (`initialSection="payouts"`) | Scheduled & settled partner payouts | Active `AGENCY` org member | ACCEPTED | P0 |
+| PAR-WEB-006 | Web | Partner Portal | Security & MFA | `/settings/security` (`initialSection="security"`) | TOTP MFA enrollment/verify & active session management | Active `AGENCY` org member | ACCEPTED | P0 |
 
 #### Auth, Access-Denied & Public / Legal Pages (Partner Web)
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| PAR-WEB-007 | Web | Partner Portal | Partner Auth Gate | Unauthenticated / `?auth=required` (`PartnerAuthGate`) | Login, register, reset for partners | Public | DISCOVERED | P0 |
-| PAR-WEB-008 | Web | Partner Portal | Partner Access Denied | Conditional (`PartnerAccessDenied`) | Blocks non-`AGENCY` authenticated users from Partner Portal | Non-partner authenticated | DISCOVERED | P0 |
-| PAR-WEB-009 | Web | Partner Portal | Public / Legal Pages (11 routes) | `/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms` | Shared `PublicComplianceLayout` wrapper with Partner header/footer links | Public | DISCOVERED | P2–P3 |
-| PAR-WEB-010 | Web | Partner Portal | Error / Loading / Not Found | `error.tsx`, `global-error.tsx`, `loading.tsx`, `not-found.tsx` | System error/loading/404 views | All | DISCOVERED | P3 |
+| PAR-WEB-007 | Web | Partner Portal | Partner Auth Gate | Unauthenticated / `?auth=required` (`PartnerAuthGate`) | Login, register, reset for partners | Public | ACCEPTED | P0 |
+| PAR-WEB-008 | Web | Partner Portal | Partner Access Denied | Conditional (`PartnerAccessDenied`) | Blocks non-`AGENCY` authenticated users from Partner Portal | Non-partner authenticated | ACCEPTED | P0 |
+| PAR-WEB-009 | Web | Partner Portal | Public / Legal Pages (11 routes) | `/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms` | Shared `PublicComplianceLayout` wrapper with Partner header/footer links | Public | ACCEPTED | P2–P3 |
+| PAR-WEB-010 | Web | Partner Portal | Error / Loading / Not Found | `error.tsx`, `global-error.tsx`, `loading.tsx`, `not-found.tsx` | System error/loading/404 views | All | ACCEPTED | P3 |
 
 ---
 
@@ -223,11 +223,11 @@ Both apps wrap `PartnerMobileApp` in `packages/mobile-core/src/screens/PersonaMo
 
 | ID (AND / IOS) | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| PAR-AND-001 / PAR-IOS-001 | Android / iOS | Partner App | Partner Auth Scaffold | `MobileAuthScaffold` (unauth) | Sign in / register / reset | Public | DISCOVERED | P0 |
-| PAR-AND-002 / PAR-IOS-002 | Android / iOS | Partner App | Overview (KYC, Payouts, Success Plans) | Tab `overview` | KYC docs panel, Payouts endpoint card, Partner CRM success plans | Active `AGENCY` org | DISCOVERED | P0 |
-| PAR-AND-003 / PAR-IOS-003 | Android / iOS | Partner App | Bookings & Availability | Tab `bookings` | Manage staff availability slots | Active `AGENCY` org | DISCOVERED | P1 |
-| PAR-AND-004 / PAR-IOS-004 | Android / iOS | Partner App | Directories | Tab `directories` | Manage directory listings | Active `AGENCY` org | DISCOVERED | P1 |
-| PAR-AND-005 / PAR-IOS-005 | Android / iOS | Partner App | Security & Role Simulator | Tab `security` | `MobileSecurityPanel` + Role Simulator (`/api/v1/auth/role-simulator`) | Active `AGENCY` org | DISCOVERED | P1 |
+| PAR-AND-001 / PAR-IOS-001 | Android / iOS | Partner App | Partner Auth Scaffold | `MobileAuthScaffold` (unauth) | Sign in / register / reset | Public | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| PAR-AND-002 / PAR-IOS-002 | Android / iOS | Partner App | Overview (KYC, Payouts, Success Plans) | Tab `overview` | KYC docs panel, Payouts endpoint card, Partner CRM success plans | Active `AGENCY` org | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| PAR-AND-003 / PAR-IOS-003 | Android / iOS | Partner App | Bookings & Availability | Tab `bookings` | Manage staff availability slots | Active `AGENCY` org | ACCEPTED (Static/Unit; emulator N/A on Windows) | P1 |
+| PAR-AND-004 / PAR-IOS-004 | Android / iOS | Partner App | Directories | Tab `directories` | Manage directory listings | Active `AGENCY` org | ACCEPTED (Static/Unit; emulator N/A on Windows) | P1 |
+| PAR-AND-005 / PAR-IOS-005 | Android / iOS | Partner App | Security & Role Simulator | Tab `security` | `MobileSecurityPanel` + Role Simulator (`/api/v1/auth/role-simulator`) | Active `AGENCY` org | ACCEPTED (Static/Unit; emulator N/A on Windows) | P1 |
 
 ---
 
@@ -237,37 +237,37 @@ Both apps wrap `PartnerMobileApp` in `packages/mobile-core/src/screens/PersonaMo
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| ADM-WEB-001 | Web | Admin Portal | Platform Overview | `/` (`tab=overview`) | Control center summary & quick nav (`AdminOverviewPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-002 | Web | Admin Portal | Platform BI & Reporting | `/?tab=bi` *(tab-only)* | Cross-tenant BI metrics & reports (`AdminBiPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-003 | Web | Admin Portal | Health & Celery Jobs | `/?tab=health` *(tab-only)* | API/DB/Redis/Celery health & queues (`HealthAndJobsPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-004 | Web | Admin Portal | Services, APM & Logs | `/?tab=monitoring_logs` *(tab-only)* | Service telemetry, APM & log viewer (`AdminMonitoringLogsPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-005 | Web | Admin Portal | Incidents & Status | `/?tab=incidents_alerts` *(tab-only)* | Incident lifecycle, alerts & status page ops (`AdminIncidentsAlertsPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-006 | Web | Admin Portal | Jobs, Integrations & Usage | `/integrations` (`initialTab=jobs_integrations`) | Background jobs, integration health & usage (`AdminJobsIntegrationsPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-007 | Web | Admin Portal | Automation Monitoring | `/automations` (`initialTab=automations`) | Cross-tenant automation runs & guardrails (`AdminAutomationMonitorPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-008 | Web | Admin Portal | Monitoring, Tests & Users | `/?tab=ops` *(tab-only)* | Operational telemetry, test runner & user admin (`AdminOpsTelemetryPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-009 | Web | Admin Portal | Brand, Theme & Navigation | `/?tab=brand_studio` *(tab-only)* | Platform brand tokens, theme & nav config (`AdminBrandStudioPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-010 | Web | Admin Portal | Dynamic Pages & CMS | `/?tab=cms_pages` *(tab-only)* | CMS pages & embedded `AdminBlogEditor` (`AdminCmsPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-011 | Web | Admin Portal | Security & Audit | `/?tab=security_audit` *(tab-only)* | Security events, audit trail & `AdminRoleSimulatorSection` (`AdminSecurityAuditPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-012 | Web | Admin Portal | White-Label, APIs & Compliance | `/compliance` (`initialTab=ecosystem_governance`) | Compliance exports, `AdminEngagementOpsSection`, `AdminParityOversightSection` (`AdminEcosystemGovernancePanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-013 | Web | Admin Portal | Releases, Approvals & Deploy | `/release-governance` (`initialTab=releases`) | Release approvals, change impact & promotions (`AdminReleaseGovernancePanel`) | Platform Admin (`RELEASE_MANAGER`/`QA`/`PROD_APPROVER`) | DISCOVERED | P0 |
-| ADM-WEB-014 | Web | Admin Portal | Support, SLA, DR & Config | `/?tab=support_dr` *(tab-only)* | Support ops, SLA, disaster recovery & config (`AdminSupportDrConfigPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-015 | Web | Admin Portal | CRM Governance | `/?tab=crm_governance` *(tab-only)* | Platform CRM policies & governance (`AdminCrmPanel`) | Platform Admin | DISCOVERED | P2 |
-| ADM-WEB-016 | Web | Admin Portal | SEO & Crawler Governance | `/?tab=seo_settings` *(tab-only)* | Global SEO rules & crawler governance (`AdminSeoSettingsPanel`) | Platform Admin | DISCOVERED | P2 |
-| ADM-WEB-017 | Web | Admin Portal | AI Providers & Models | `/ai-governance` (`initialTab=ai_governance`) | LLM provider routing, keys, quotas & guardrails (`AiGovernancePanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-018 | Web | Admin Portal | Creative Studio & Templates | `/?tab=creative_governance` *(tab-only)* | Global creative templates & governance (`AdminCreativeStudioPanel`) | Platform Admin | DISCOVERED | P1 |
-| ADM-WEB-019 | Web | Admin Portal | Setup & Service Connections | `/?tab=service_setup` *(tab-only)* | External provider credentials & setup wizard (`AdminServiceSetupPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-020 | Web | Admin Portal | Pluggable Service Registry | `/?tab=service_registry` *(tab-only)* | Dynamic service registry (`AdminServiceRegistrySection`) | Platform Admin | DISCOVERED | P2 |
-| ADM-WEB-021 | Web | Admin Portal | Organizations (Tenants) | `/tenants` (`initialTab=organizations`) | Tenant lifecycle, status & partner approvals (`AdminOrganizationsPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-022 | Web | Admin Portal | Plans & Coupons | `/billing` (`initialTab=billing`) | Subscription plans, pricing, coupons & licenses (`AdminBillingPanel`) | Platform Admin | DISCOVERED | P0 |
-| ADM-WEB-023 | Web | Admin Portal | Taxonomy & Businesses | `/?tab=taxonomy` *(tab-only)* | Industry taxonomy & platform businesses (`AdminTaxonomyBusinessPanel`) | Platform Admin | DISCOVERED | P2 |
+| ADM-WEB-001 | Web | Admin Portal | Platform Overview | `/` (`tab=overview`) | Control center summary & quick nav (`AdminOverviewPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-002 | Web | Admin Portal | Platform BI & Reporting | `/?tab=bi` *(tab-only)* | Cross-tenant BI metrics & reports (`AdminBiPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-003 | Web | Admin Portal | Health & Celery Jobs | `/?tab=health` *(tab-only)* | API/DB/Redis/Celery health & queues (`HealthAndJobsPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-004 | Web | Admin Portal | Services, APM & Logs | `/?tab=monitoring_logs` *(tab-only)* | Service telemetry, APM & log viewer (`AdminMonitoringLogsPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-005 | Web | Admin Portal | Incidents & Status | `/?tab=incidents_alerts` *(tab-only)* | Incident lifecycle, alerts & status page ops (`AdminIncidentsAlertsPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-006 | Web | Admin Portal | Jobs, Integrations & Usage | `/integrations` (`initialTab=jobs_integrations`) | Background jobs, integration health & usage (`AdminJobsIntegrationsPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-007 | Web | Admin Portal | Automation Monitoring | `/automations` (`initialTab=automations`) | Cross-tenant automation runs & guardrails (`AdminAutomationMonitorPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-008 | Web | Admin Portal | Monitoring, Tests & Users | `/?tab=ops` *(tab-only)* | Operational telemetry, test runner & user admin (`AdminOpsTelemetryPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-009 | Web | Admin Portal | Brand, Theme & Navigation | `/?tab=brand_studio` *(tab-only)* | Platform brand tokens, theme & nav config (`AdminBrandStudioPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-010 | Web | Admin Portal | Dynamic Pages & CMS | `/?tab=cms_pages` *(tab-only)* | CMS pages & embedded `AdminBlogEditor` (`AdminCmsPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-011 | Web | Admin Portal | Security & Audit | `/?tab=security_audit` *(tab-only)* | Security events, audit trail & `AdminRoleSimulatorSection` (`AdminSecurityAuditPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-012 | Web | Admin Portal | White-Label, APIs & Compliance | `/compliance` (`initialTab=ecosystem_governance`) | Compliance exports, `AdminEngagementOpsSection`, `AdminParityOversightSection` (`AdminEcosystemGovernancePanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-013 | Web | Admin Portal | Releases, Approvals & Deploy | `/release-governance` (`initialTab=releases`) | Release approvals, change impact & promotions (`AdminReleaseGovernancePanel`) | Platform Admin (`RELEASE_MANAGER`/`QA`/`PROD_APPROVER`) | ACCEPTED | P0 |
+| ADM-WEB-014 | Web | Admin Portal | Support, SLA, DR & Config | `/?tab=support_dr` *(tab-only)* | Support ops, SLA, disaster recovery & config (`AdminSupportDrConfigPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-015 | Web | Admin Portal | CRM Governance | `/?tab=crm_governance` *(tab-only)* | Platform CRM policies & governance (`AdminCrmPanel`) | Platform Admin | ACCEPTED | P2 |
+| ADM-WEB-016 | Web | Admin Portal | SEO & Crawler Governance | `/?tab=seo_settings` *(tab-only)* | Global SEO rules & crawler governance (`AdminSeoSettingsPanel`) | Platform Admin | ACCEPTED | P2 |
+| ADM-WEB-017 | Web | Admin Portal | AI Providers & Models | `/ai-governance` (`initialTab=ai_governance`) | LLM provider routing, keys, quotas & guardrails (`AiGovernancePanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-018 | Web | Admin Portal | Creative Studio & Templates | `/?tab=creative_governance` *(tab-only)* | Global creative templates & governance (`AdminCreativeStudioPanel`) | Platform Admin | ACCEPTED | P1 |
+| ADM-WEB-019 | Web | Admin Portal | Setup & Service Connections | `/?tab=service_setup` *(tab-only)* | External provider credentials & setup wizard (`AdminServiceSetupPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-020 | Web | Admin Portal | Pluggable Service Registry | `/?tab=service_registry` *(tab-only)* | Dynamic service registry (`AdminServiceRegistrySection`) | Platform Admin | ACCEPTED | P2 |
+| ADM-WEB-021 | Web | Admin Portal | Organizations (Tenants) | `/tenants` (`initialTab=organizations`) | Tenant lifecycle, status & partner approvals (`AdminOrganizationsPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-022 | Web | Admin Portal | Plans & Coupons | `/billing` (`initialTab=billing`) | Subscription plans, pricing, coupons & licenses (`AdminBillingPanel`) | Platform Admin | ACCEPTED | P0 |
+| ADM-WEB-023 | Web | Admin Portal | Taxonomy & Businesses | `/?tab=taxonomy` *(tab-only)* | Industry taxonomy & platform businesses (`AdminTaxonomyBusinessPanel`) | Platform Admin | ACCEPTED | P2 |
 
 #### Auth & Public / Legal Pages (Admin Web)
 
 | ID | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| ADM-WEB-024 | Web | Admin Portal | Admin Auth Gate | Unauthenticated (`AdminAuthGate`) | Platform admin login (checks `is_platform_admin`) | Public / Admin | DISCOVERED | P0 |
-| ADM-WEB-025 | Web | Admin Portal | Public / Legal Pages (11 routes) | `/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms` | Shared `PublicComplianceLayout` wrapper with Admin header/footer links | Public | DISCOVERED | P2–P3 |
-| ADM-WEB-026 | Web | Admin Portal | Error / Loading / Not Found | `error.tsx`, `global-error.tsx`, `loading.tsx`, `not-found.tsx` | System error/loading/404 views | All | DISCOVERED | P3 |
+| ADM-WEB-024 | Web | Admin Portal | Admin Auth Gate | Unauthenticated (`AdminAuthGate`) | Platform admin login (checks `is_platform_admin`) | Public / Admin | ACCEPTED | P0 |
+| ADM-WEB-025 | Web | Admin Portal | Public / Legal Pages (11 routes) | `/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms` | Shared `PublicComplianceLayout` wrapper with Admin header/footer links | Public | ACCEPTED | P2–P3 |
+| ADM-WEB-026 | Web | Admin Portal | Error / Loading / Not Found | `error.tsx`, `global-error.tsx`, `loading.tsx`, `not-found.tsx` | System error/loading/404 views | All | ACCEPTED | P3 |
 
 ---
 
@@ -277,11 +277,11 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 | ID (AND / IOS) | Platform | Application | Page Name | Route / Screen | Purpose | User Roles | Current Status | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| ADM-AND-001 / ADM-IOS-001 | Android / iOS | Admin App | Admin Auth Scaffold | `MobileAuthScaffold` (unauth) | Platform admin sign-in | Public / Admin | DISCOVERED | P0 |
-| ADM-AND-002 / ADM-IOS-002 | Android / iOS | Admin App | Platform Health | Tab `health` | `/api/v1/health` + Security Events card | Platform Admin | DISCOVERED | P0 |
-| ADM-AND-003 / ADM-IOS-003 | Android / iOS | Admin App | Tenants & Billing Licenses | Tab `tenants` | `/api/v1/platform/organizations` + `/api/v1/ecosystem/billing/licenses` | Platform Admin | DISCOVERED | P0 |
-| ADM-AND-004 / ADM-IOS-004 | Android / iOS | Admin App | Audit Center & Compliance | Tab `audit` | `/api/v1/platform/audit-center` + `/api/v1/platform/compliance/exports` | Platform Admin | DISCOVERED | P0 |
-| ADM-AND-005 / ADM-IOS-005 | Android / iOS | Admin App | Security & Role Simulator | Tab `security` | `MobileSecurityPanel` + Role Simulator | Platform Admin | DISCOVERED | P1 |
+| ADM-AND-001 / ADM-IOS-001 | Android / iOS | Admin App | Admin Auth Scaffold | `MobileAuthScaffold` (unauth) | Platform admin sign-in | Public / Admin | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| ADM-AND-002 / ADM-IOS-002 | Android / iOS | Admin App | Platform Health | Tab `health` | `/api/v1/health` + Security Events card | Platform Admin | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| ADM-AND-003 / ADM-IOS-003 | Android / iOS | Admin App | Tenants & Billing Licenses | Tab `tenants` | `/api/v1/platform/organizations` + `/api/v1/ecosystem/billing/licenses` | Platform Admin | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| ADM-AND-004 / ADM-IOS-004 | Android / iOS | Admin App | Audit Center & Compliance | Tab `audit` | `/api/v1/platform/audit-center` + `/api/v1/platform/compliance/exports` | Platform Admin | ACCEPTED (Static/Unit; emulator N/A on Windows) | P0 |
+| ADM-AND-005 / ADM-IOS-005 | Android / iOS | Admin App | Security & Role Simulator | Tab `security` | `MobileSecurityPanel` + Role Simulator | Platform Admin | ACCEPTED (Static/Unit; emulator N/A on Windows) | P1 |
 
 ---
 
@@ -1695,7 +1695,7 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 ## `W3-CUS-004` — Customer Secondary Tabs (9 Panels Audit)
 
-> **Status:** `UNDER REVIEW` (Read-only discovery complete — `9/9` backend router prefixes verified verbatim, `0` legacy hex tokens, `6/9` panels lack dedicated unit tests).
+> **Status:** `ACCEPTED` (Option A implemented — `customer_secondary_panels.test.tsx` added covering all 6 previously untested panels; `9/9` backend router prefixes verified verbatim, `0` legacy hex tokens).
 
 ### A. Verified Audit Matrix
 
@@ -1723,6 +1723,39 @@ Both apps wrap `AdminMobileApp` in `packages/mobile-core/src/screens/PersonaMobi
 
 **Decision Needed:**
 1. Approve **Option A (Recommended)** or **Option B**?
+
+### C. Implementation & Verification Record
+
+- **Added:** `apps/customer-portal/src/__tests__/customer_secondary_panels.test.tsx` (`6/6` tests covering `AiAssistantStudioPanel`, `BusinessOpsSuitePanel`, `TelephonyOpsPanel`, `MarketingScorePanel`, `TenantWhiteLabelPanel`, and `EngagementOpsPanel`).
+- **Verification:** `vitest` **`6/6` passed** (`0` `act(...)` warnings), `tsc --noEmit` **`0`**, `eslint=0` *(after removing unused `el` binding)*, `cspell=0`.
+
+---
+
+## `W4-PAR-001` — Partner Access Denied (`PAR-WEB-008`), Public, Legal & Error Routes
+
+> **Status:** `ACCEPTED` (`0` legacy hex tokens, `/api/v1/platform/status` verified at `platform_ops/ops_router.py:75`, `partner_public_and_access_smoke.test.tsx` added).
+
+### A. Verified Audit Summary
+
+- **Routes checked:** `/` + `/bookings`, `/customers`, `/payouts`, `/whitelabel`, `/settings/security`, `PartnerAccessDenied.tsx` (`PAR-WEB-008`), plus 11 public/legal pages (`/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms`), `/newsletter/unsubscribe`, and `error.tsx`/`global-error.tsx`/`loading.tsx`/`not-found.tsx`.
+- **Legacy hex tokens:** `0`.
+- **Live API calls in public/error routes:** `GET /api/v1/platform/status` (`platform_ops/ops_router.py:75`) ✅. (`data-deletion` documents `POST /api/v1/integrations/meta/data-deletion` in prose.)
+- **Added:** `apps/partner-portal/src/__tests__/partner_public_and_access_smoke.test.tsx` (`3/3` tests covering `PartnerAccessDenied` + callback, `PartnerContactPage`, and `NotFound`).
+- **Verification:** `vitest` **`3/3` passed**, `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. *(Note: pre-existing `BrandLogo` async state `act(...)` stderr warning in Vitest.)*
+
+---
+
+## `W5-ADM-001` — Admin Public, Legal & Error Routes (`ADM-WEB-025`, `ADM-WEB-026`)
+
+> **Status:** `ACCEPTED` (`0` legacy hex tokens, `/api/v1/platform/status` verified at `platform_ops/ops_router.py:75`, `admin_public_and_error_smoke.test.tsx` added; **100% of Admin Portal tabs and routes now audited & accepted**).
+
+### A. Verified Audit Summary
+
+- **Routes checked:** 11 public/legal pages (`/about`, `/acceptable-use`, `/contact`, `/cookies`, `/data-deletion`, `/pricing`, `/privacy`, `/refund-policy`, `/security`, `/status`, `/terms`), `/newsletter/unsubscribe`, and `error.tsx`/`global-error.tsx`/`loading.tsx`/`not-found.tsx`.
+- **Legacy hex tokens:** `0`.
+- **Live API calls in public/error routes:** `GET /api/v1/platform/status` (`platform_ops/ops_router.py:75`) ✅.
+- **Added:** `apps/admin-portal/src/__tests__/admin_public_and_error_smoke.test.tsx` (`2/2` tests covering `AdminContactPage` and `NotFound`).
+- **Verification:** `vitest` **`2/2` passed**, `tsc --noEmit` **`0`**, `eslint=0`, `cspell=0`. *(Note: pre-existing `BrandLogo` async state `act(...)` stderr warning in Vitest.)*
 
 ---
 
