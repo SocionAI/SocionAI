@@ -17,10 +17,11 @@ export default function AdminContactPage() {
         </p>
 
         <section className="grid gap-5 md:grid-cols-3">
-          <PulseCard eyebrow="INCIDENTS & ACCESS" title="Platform Operations">
-            <div className="mb-3">
-              <Icon3D name="bell" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="INCIDENTS & ACCESS"
+            title="Platform Operations"
+            icon={<Icon3D name="bell" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Role provisioning requests, environment access reviews, release approvals, and
               platform reliability escalations.
@@ -32,10 +33,11 @@ export default function AdminContactPage() {
               ops@socionai.com
             </a>
           </PulseCard>
-          <PulseCard eyebrow="VULNERABILITIES" title="Security Response">
-            <div className="mb-3">
-              <Icon3D name="shield" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="VULNERABILITIES"
+            title="Security Response"
+            icon={<Icon3D name="shield" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Report suspected unauthorized access, credential exposure, or security defects
               affecting SocionAI services or infrastructure.
@@ -47,10 +49,11 @@ export default function AdminContactPage() {
               security@socionai.com
             </a>
           </PulseCard>
-          <PulseCard eyebrow="DATA PROTECTION" title="Privacy & Compliance">
-            <div className="mb-3">
-              <Icon3D name="doc" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="DATA PROTECTION"
+            title="Privacy & Compliance"
+            icon={<Icon3D name="doc" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Coordinate GDPR/data-deletion verification, subscriber export audits, and regulatory
               documentation inquiries.
@@ -64,9 +67,13 @@ export default function AdminContactPage() {
           </PulseCard>
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 text-xs dark:border-[#334155] dark:bg-[#111827]">
-          <p className="font-bold">Quick Links</p>
-          <div className="mt-3 flex flex-wrap gap-3">
+        <PulseCard
+          eyebrow="RESOURCES"
+          title="Quick Links"
+          icon={<Icon3D name="link" size="h-8 w-8" />}
+          compact
+        >
+          <div className="flex flex-wrap gap-3 text-xs">
             <Link href="/status" className="text-[#0F766E] underline dark:text-[#2DD4BF]">
               System Status
             </Link>
@@ -77,7 +84,7 @@ export default function AdminContactPage() {
               Operator Acceptable Use
             </Link>
           </div>
-        </section>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

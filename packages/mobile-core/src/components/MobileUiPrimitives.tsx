@@ -526,9 +526,63 @@ export function SocionStatCard({
 
 const styles = StyleSheet.create({
   card: {
+    position: "relative",
     borderWidth: 1,
     borderRadius: SOCION_RADII.lg,
-    padding: SOCION_SPACING.lg,
+    gap: SOCION_SPACING.sm,
+    overflow: "visible",
+    shadowColor: "#0F172A",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  pulseMark: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+    borderWidth: 2,
+    zIndex: 2,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    borderBottomWidth: 1,
+  },
+  cardHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cardIconSlot: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  cardEyebrow: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  cardTitle: {
+    fontWeight: "800",
+    marginTop: 1,
+  },
+  cardActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  cardBody: {
     gap: SOCION_SPACING.sm,
   },
   rowBetween: {

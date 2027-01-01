@@ -17,28 +17,31 @@ export default function AdminPricingPage() {
         </p>
 
         <section className="grid gap-5 md:grid-cols-3">
-          <PulseCard eyebrow="CATALOG" title="Plans, Entitlements & Coupons">
-            <div className="mb-3">
-              <Icon3D name="money" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="CATALOG"
+            title="Plans, Entitlements & Coupons"
+            icon={<Icon3D name="money" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Define subscription tiers, feature flags, seat allowances, promotional coupons, and
               billing cycles with audited change tracking.
             </p>
           </PulseCard>
-          <PulseCard eyebrow="AI FINOPS" title="Two-Phase Token Accounting">
-            <div className="mb-3">
-              <Icon3D name="chart" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="AI FINOPS"
+            title="Two-Phase Token Accounting"
+            icon={<Icon3D name="chart" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Every AI generation reserves estimated tokens before execution and settles against
               exact provider usage, supporting budget caps and predictable invoicing.
             </p>
           </PulseCard>
-          <PulseCard eyebrow="TENANT MODELS" title="Multi-Tier Architecture">
-            <div className="mb-3">
-              <Icon3D name="globe" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="TENANT MODELS"
+            title="Multi-Tier Architecture"
+            icon={<Icon3D name="globe" size="h-9 w-9" />}
+          >
             <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Supports Enterprise internal SSO tenants, Commercial Multi-Tenant SaaS workspaces,
               Partner agency structures, and isolated Sandbox evaluation environments.
@@ -46,11 +49,13 @@ export default function AdminPricingPage() {
           </PulseCard>
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 text-xs leading-relaxed text-[#475569] dark:border-[#334155] dark:bg-[#111827] dark:text-[#94A3B8]">
-          <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-            Authorized Management
-          </h2>
-          <p className="mt-2">
+        <PulseCard
+          eyebrow="GOVERNANCE"
+          title="Authorized Management"
+          icon={<Icon3D name="key" size="h-8 w-8" />}
+          compact
+        >
+          <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
             Commercial catalog changes require authenticated platform administrator privileges and
             are restricted by role. Review platform service health on{" "}
             <Link href="/status" className="font-semibold text-[#0F766E] underline dark:text-[#2DD4BF]">
@@ -62,7 +67,7 @@ export default function AdminPricingPage() {
             </Link>
             .
           </p>
-        </section>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

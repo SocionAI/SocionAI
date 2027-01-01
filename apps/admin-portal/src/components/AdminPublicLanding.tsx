@@ -68,37 +68,41 @@ export function AdminPublicLanding({
             Platform Governance Scope
           </h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <PulseCard title="Multi-Tenant Governance" eyebrow="RBAC & RLS">
-              <div className="mb-3">
-                <Icon3D name="shield" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="Multi-Tenant Governance"
+              eyebrow="RBAC & RLS"
+              icon={<Icon3D name="shield" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Manage organization lifecycle, entitlements, and policy enforcement with
                 strict tenant isolation boundaries.
               </p>
             </PulseCard>
-            <PulseCard title="Brand & Footer CMS" eyebrow="Configuration">
-              <div className="mb-3">
-                <Icon3D name="palette" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="Brand & Footer CMS"
+              eyebrow="Configuration"
+              icon={<Icon3D name="palette" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Draft, preview, publish, and roll back portal branding, footers, social
                 profiles, and newsletter preferences across portals and mobile apps.
               </p>
             </PulseCard>
-            <PulseCard title="AI & Provider Policies" eyebrow="FinOps & Safety">
-              <div className="mb-3">
-                <Icon3D name="robot" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="AI & Provider Policies"
+              eyebrow="FinOps & Safety"
+              icon={<Icon3D name="robot" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Govern AI routing, quotas, fallback policies, and third-party channel
                 integrations from one audited control plane.
               </p>
             </PulseCard>
-            <PulseCard title="Release & Audit Oversight" eyebrow="Compliance">
-              <div className="mb-3">
-                <Icon3D name="rocket" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="Release & Audit Oversight"
+              eyebrow="Compliance"
+              icon={<Icon3D name="rocket" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Track deployments, incidents, SLA posture, and immutable security audit
                 trails with environment separation.

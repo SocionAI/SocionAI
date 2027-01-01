@@ -19,30 +19,33 @@ export default function AdminSecurityControlsPage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">
-          <PulseCard eyebrow="IDENTITY & RBAC" title="Approval & Role Assignment State Machine">
-            <div className="mb-3">
-              <Icon3D name="shield" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="IDENTITY & RBAC"
+            title="Approval & Role Assignment State Machine"
+            icon={<Icon3D name="shield" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Accounts progress through Registered, Verification Pending, Approval Pending,
               Approved, and Role Assigned states with immutable role assignment audit trails.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="CRYPTOGRAPHY" title="Write-Only AES-256-GCM Secret Vault">
-            <div className="mb-3">
-              <Icon3D name="gear" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="CRYPTOGRAPHY"
+            title="Write-Only AES-256-GCM Secret Vault"
+            icon={<Icon3D name="gear" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Provider credentials (Stripe, Razorpay, Twilio SMS, MSG91 SMS) are encrypted per write
               with unique 12-byte IVs and masked in every Admin Web and Mobile response.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="MULTI-TENANCY" title="PostgreSQL FORCE Row-Level Security">
-            <div className="mb-3">
-              <Icon3D name="doc" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="MULTI-TENANCY"
+            title="PostgreSQL FORCE Row-Level Security"
+            icon={<Icon3D name="doc" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Every tenant-scoped table enforces `FORCE ROW LEVEL SECURITY` bound to authenticated
               transaction settings so administrative and tenant traffic cannot cross boundaries.
