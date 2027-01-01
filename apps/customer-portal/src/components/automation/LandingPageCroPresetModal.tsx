@@ -140,14 +140,31 @@ export function LandingPageCroPresetModal({
             <select
               value={businessId}
               onChange={(e) => setBusinessId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              disabled={businessesQuery.isLoading || businesses.length === 0}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950"
             >
+              {businesses.length === 0 && (
+                <option value="">
+                  {businessesQuery.isLoading
+                    ? "Loading businesses..."
+                    : businessesQuery.isError
+                      ? "Unable to load businesses"
+                      : "No businesses configured yet"}
+                </option>
+              )}
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
             </select>
+            {!businessesQuery.isLoading && businesses.length === 0 && (
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                {businessesQuery.isError
+                  ? "Failed to load workspace businesses. Close and retry."
+                  : "Create a business profile under Businesses & Brand before creating a CRO workflow."}
+              </p>
+            )}
           </div>
 
           <div>
