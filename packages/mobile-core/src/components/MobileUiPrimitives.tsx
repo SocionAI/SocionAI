@@ -35,30 +35,126 @@ export function getAndroidSafeAreaStyle(): {
   };
 }
 
+export interface SocionCardProps {
+  theme: SocionThemePalette;
+  children: React.ReactNode;
+  testID?: string;
+  eyebrow?: string;
+  title?: string;
+  icon?: React.ReactNode;
+  actions?: React.ReactNode;
+  variant?: "default" | "cream";
+  compact?: boolean;
+  showPulseMark?: boolean;
+  style?: object;
+}
+
+/**
+ * Canonical cross-platform mobile card mirroring web `PulseCard`:
+ * rounded bordered surface with outer top-right teal Pulse square,
+ * optional header row (icon, uppercase teal eyebrow, bold title, actions)
+ * separated by a crisp horizontal divider, and padded content body.
+ */
 export function SocionCard({
   theme,
   children,
   testID,
-}: {
-  theme: SocionThemePalette;
-  children: React.ReactNode;
-  testID?: string;
-}): React.ReactElement {
+  eyebrow,
+  title,
+  icon,
+  actions,
+  variant = "default",
+  compact = false,
+  showPulseMark = true,
+  style,
+}: SocionCardProps): React.ReactElement {
+  const hasHeader = Boolean(eyebrow || title || icon || actions);
+  const bg = variant === "cream" ? theme.primarySoft : theme.surface;
+
   return (
     <View
       testID={testID}
       style={[
         styles.card,
         {
-          backgroundColor: theme.surface,
+          backgroundColor: bg,
           borderColor: theme.border,
+          padding: hasHeader ? 0 : compact ? 12 : SOCION_SPACING.lg,
         },
+        style,
       ]}
     >
-      {children}
+      {showPulseMark ? (
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.pulseMark,
+            {
+              backgroundColor: theme.primary,
+              borderColor: theme.canvas,
+            },
+          ]}
+        />
+      ) : null}
+      {hasHeader ? (
+        <View
+          style={[
+            styles.cardHeader,
+            {
+              borderBottomColor: theme.border,
+              paddingHorizontal: compact ? 12 : SOCION_SPACING.lg,
+              paddingVertical: compact ? 10 : 12,
+            },
+          ]}
+        >
+          <View style={styles.cardHeaderLeft}>
+            {icon ? <View style={styles.cardIconSlot}>{icon}</View> : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {eyebrow ? (
+                <Text
+                  numberOfLines={1}
+                  style={[styles.cardEyebrow, { color: theme.primary }]}
+                >
+                  {eyebrow.toUpperCase()}
+                </Text>
+              ) : null}
+              {title ? (
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    styles.cardTitle,
+                    {
+                      color: theme.textPrimary,
+                      fontSize: compact ? 15 : 16,
+                    },
+                  ]}
+                >
+                  {title}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+          {actions ? <View style={styles.cardActions}>{actions}</View> : null}
+        </View>
+      ) : null}
+      {hasHeader ? (
+        <View
+          style={[
+            styles.cardBody,
+            { padding: compact ? 12 : SOCION_SPACING.lg },
+          ]}
+        >
+          {children}
+        </View>
+      ) : (
+        children
+      )}
     </View>
   );
 }
+
+export const MobilePulseCard = SocionCard;
 
 export function SocionSectionHeader({
   theme,
