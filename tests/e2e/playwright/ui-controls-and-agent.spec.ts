@@ -140,7 +140,7 @@ test.describe("Reusable UI Controls, Navigation Icons, Command Palette & Agent O
       await expect(page.getByTestId("user-menu-dropdown")).toBeHidden();
 
       await signOutPortal(page, "customer");
-      await expect(page.getByTestId("customer-login-submit")).toBeVisible();
+      await expect(page.getByTestId("customer-modal-submit")).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`^${CUSTOMER_URL}`));
       expect(errors).toEqual([]);
     });

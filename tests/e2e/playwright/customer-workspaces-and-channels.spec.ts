@@ -82,7 +82,7 @@ test.describe("Customer Portal — Complete Coverage of Workspaces & All 9 Chann
 
     await test.step("19. Sign Out via Customer UserMenu dropdown and verify return to login gate", async () => {
       await signOutPortal(page, "customer");
-      await expect(page.getByTestId("customer-login-submit")).toBeVisible();
+      await expect(page.getByTestId("customer-modal-submit")).toBeVisible();
       expect(errors).toEqual([]);
     });
   });

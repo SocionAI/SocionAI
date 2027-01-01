@@ -109,6 +109,8 @@ export function Icon3D({
       src={src}
       alt={alt}
       aria-hidden={alt ? undefined : true}
+      loading="lazy"
+      decoding="async"
       className={[size, "object-contain select-none", className]
         .filter(Boolean)
         .join(" ")}

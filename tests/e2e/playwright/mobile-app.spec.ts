@@ -50,20 +50,21 @@ test.describe("Mobile App (Expo SDK 58 Web) — Auth, Tabs & Portrait/Landscape 
       });
     }
 
-    await test.step("1. Open Mobile App in Portrait (390x844) and verify Login screen renders cleanly", async () => {
+    await test.step("1. Open Mobile App in Portrait (390x844) and verify Landing + Auth Modal render cleanly", async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(MOBILE_URL!, { waitUntil: "domcontentloaded" });
-      await expect(page.getByLabel("Email")).toBeVisible({ timeout: 25_000 });
+      await expect(page.getByTestId("mobile-landing-customer-signin")).toBeVisible({ timeout: 25_000 });
       const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       );
       expect(noOverflow).toBe(true);
     });
 
-    await test.step("2. Sign in with seeded customer credentials", async () => {
-      await page.getByLabel("Email").fill(account.email);
-      await page.getByLabel("Password").fill(account.password);
-      await page.getByTestId("login-button").click();
+    await test.step("2. Open Auth Modal and sign in with seeded customer credentials", async () => {
+      await page.getByTestId("mobile-landing-customer-signin").click();
+      await page.getByPlaceholder("Email or verified mobile (+91...)").fill(account.email);
+      await page.getByPlaceholder("Password").fill(account.password);
+      await page.getByRole("button", { name: "Sign In" }).last().click();
       await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible({
         timeout: 20_000,
       });

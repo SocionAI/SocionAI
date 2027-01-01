@@ -95,7 +95,7 @@ test.describe("Prompt 37 — AI Creative Studio & Brand Governance E2E", () => {
     await page.click('[data-testid="customer-user-menu-trigger"]');
     await page.click('[data-testid="customer-logout-btn"]');
     await openCustomerAuthGate(page);
-    await expect(page.getByTestId("customer-login-submit")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("customer-modal-submit")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("socion-brand-logo")).toBeVisible();
     await registerCustomerPortalAccount(page, {
       email: `cs-b-${stamp}@e2e.example.com`,

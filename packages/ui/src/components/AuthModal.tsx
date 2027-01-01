@@ -748,6 +748,7 @@ export function AuthModal({
           {errorMsg && (
             <div
               role="alert"
+              data-testid={`${testIdPrefix}-auth-error`}
               className="rounded-lg border border-[#EF4444]/40 bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B] dark:bg-[#450A0A]/60 dark:text-[#FECACA]"
             >
               {errorMsg}

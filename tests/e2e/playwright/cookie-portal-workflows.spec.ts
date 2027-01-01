@@ -1,5 +1,11 @@
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
-import { expect, openCustomerAuthGate, test, sensitivePortalOptions } from "./fixtures";
+import {
+  completeEmailOtpChallengeIfPrompted,
+  expect,
+  openCustomerAuthGate,
+  test,
+  sensitivePortalOptions,
+} from "./fixtures";
 import { completePortalCaptcha } from "./portal-captcha";
 import {
   localOrigin,
@@ -23,10 +29,10 @@ async function enterSeedCredentials(
     await page.evaluate(
       ({ prefix, credentials }) => {
         const email = document.querySelector<HTMLInputElement>(
-          `[data-testid="${prefix}-login-email"]`,
+          `[data-testid="${prefix}-modal-identifier"]`,
         );
         const password = document.querySelector<HTMLInputElement>(
-          `[data-testid="${prefix}-login-password"]`,
+          `[data-testid="${prefix}-modal-password"]`,
         );
         const setter = Object.getOwnPropertyDescriptor(
           HTMLInputElement.prototype,
@@ -112,6 +118,22 @@ async function verifyCookieFlags(
   });
 }
 
+async function openPortalAuthModal(page: Page, portal: Portal): Promise<void> {
+  if (portal === "customer") {
+    await openCustomerAuthGate(page);
+    return;
+  }
+  const submit = page.getByTestId("admin-modal-submit");
+  const adminSignIn = page.getByTestId("admin-landing-signin-btn");
+  await Promise.race([
+    submit.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+    adminSignIn.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+  ]);
+  if (!(await submit.isVisible().catch(() => false)) && (await adminSignIn.isVisible().catch(() => false))) {
+    await adminSignIn.click();
+  }
+}
+
 for (const portal of ["admin", "customer"] as const) {
   test(`${portal} real cookie login, reload and logout`, async ({
     page,
@@ -125,11 +147,9 @@ for (const portal of ["admin", "customer"] as const) {
     const storageKey = `socionai_${portal}_session`;
     const observed = realApi;
     const signedIn = page.getByTestId(`${portal}-user-menu-trigger`);
-    const signIn = page.getByTestId(`${portal}-login-submit`);
+    const signIn = page.getByTestId(`${portal}-modal-submit`);
     await page.goto(portalUrl.origin);
-    if (portal === "customer") {
-      await openCustomerAuthGate(page);
-    }
+    await openPortalAuthModal(page, portal);
     await expect(signIn).toBeVisible();
     await expect(
       page.getByTestId("socion-brand-logo").first(),
@@ -161,6 +181,7 @@ for (const portal of ["admin", "customer"] as const) {
       (await login)?.status(),
       "Seeded sign-in must reach the real API successfully",
     ).toBe(200);
+    await completeEmailOtpChallengeIfPrompted(page, account.email, portal);
     await expect(signedIn).toBeVisible();
     await expect(signedIn).toHaveAttribute("aria-label", `Account menu for ${account.email}`);
     if (portal === "admin")
@@ -257,19 +278,16 @@ for (const portal of ["admin", "customer"] as const) {
     );
     await mobileLogout.click();
     expect((await logout).status()).toBe(200);
-    if (portal === "customer") {
-      await openCustomerAuthGate(page);
-    }
+    await openPortalAuthModal(page, portal);
     await expect(signIn).toBeVisible();
     observed.setPhase("anonymous");
     await observed.idle();
     await expect(
       page.getByTestId("socion-brand-logo").first(),
     ).toBeVisible();
+    await page.waitForLoadState("networkidle").catch(() => undefined);
     await page.reload();
-    if (portal === "customer") {
-      await openCustomerAuthGate(page);
-    }
+    await openPortalAuthModal(page, portal);
     await expect(signIn).toBeVisible();
     await expect(signedIn).toHaveCount(0);
     await observed.idle();

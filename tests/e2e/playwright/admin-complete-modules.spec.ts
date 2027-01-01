@@ -65,7 +65,7 @@ test.describe("Admin Console — Complete Coverage of All Governance, Operations
 
     await test.step("12. Open Admin UserMenu dropdown and Sign Out cleanly", async () => {
       await signOutPortal(page, "admin");
-      await expect(page.getByTestId("admin-login-submit")).toBeVisible();
+      await expect(page.getByTestId("admin-modal-submit")).toBeVisible();
       expect(errors).toEqual([]);
     });
   });

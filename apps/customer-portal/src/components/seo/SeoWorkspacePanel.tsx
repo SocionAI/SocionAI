@@ -48,18 +48,18 @@ export function SeoWorkspacePanel(): React.ReactElement {
   const businessesQuery = useQuery({
     queryKey: ["seo-businesses", activeOrgId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
-      (await apiRequest<Business[]>("/api/v1/businesses", { accessToken })).data,
+    queryFn: async ({ signal }) =>
+      (await apiRequest<Business[]>("/api/v1/businesses", { accessToken, signal })).data,
   });
 
   const websitesQuery = useQuery({
     queryKey: ["seo-websites", activeOrgId, selectedBusinessId],
     enabled: Boolean(activeOrgId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<SeoWebsiteDTO[]>(
           `/api/v1/seo/websites?page=1&page_size=50${selectedBusinessId ? `&business_id=${selectedBusinessId}` : ""}`,
-          { accessToken },
+          { accessToken, signal },
         )
       ).data,
   });
@@ -67,11 +67,11 @@ export function SeoWorkspacePanel(): React.ReactElement {
   const domainsQuery = useQuery({
     queryKey: ["seo-domains", activeOrgId, selectedWebsiteId],
     enabled: subTab === "websites",
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<SeoDomainDTO[]>(
           `/api/v1/seo/domains${selectedWebsiteId ? `?website_id=${selectedWebsiteId}` : ""}`,
-          { accessToken },
+          { accessToken, signal },
         )
       ).data,
   });
@@ -79,11 +79,11 @@ export function SeoWorkspacePanel(): React.ReactElement {
   const dashboardQuery = useQuery({
     queryKey: ["seo-dashboard", activeOrgId, preset, selectedWebsiteId],
     enabled: Boolean(activeOrgId) && subTab === "dashboard",
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await apiRequest<SeoDashboardDTO>(
           `/api/v1/seo/dashboard?preset=${preset}${selectedWebsiteId ? `&website_id=${selectedWebsiteId}` : ""}`,
-          { accessToken },
+          { accessToken, signal },
         )
       ).data,
   });

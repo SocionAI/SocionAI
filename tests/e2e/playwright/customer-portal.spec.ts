@@ -22,6 +22,7 @@ import {
   saveEvidenceScreenshot,
   sensitivePortalOptions,
   clickPortalNav,
+  completeEmailOtpChallengeIfPrompted,
 } from "./fixtures";
 import { completePortalCaptcha } from "./portal-captcha";
 
@@ -694,12 +695,13 @@ test.describe("Customer Portal — Complete Multi-Tenant E2E Journey", () => {
     await page.fill('[data-testid="password-reset-new-password"]', newResetPass);
     await completePortalCaptcha(page);
     await page.click('[data-testid="customer-reset-submit"]');
-    await expect(page.getByTestId("customer-login-email")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("customer-modal-identifier")).toBeVisible({ timeout: 15_000 });
 
-    await page.fill('[data-testid="customer-login-email"]', tenantAEmail);
-    await page.fill('[data-testid="customer-login-password"]', newResetPass);
+    await page.fill('[data-testid="customer-modal-identifier"]', tenantAEmail);
+    await page.fill('[data-testid="customer-modal-password"]', newResetPass);
     await completePortalCaptcha(page);
-    await page.click('[data-testid="customer-login-submit"]');
+    await page.click('[data-testid="customer-modal-submit"]');
+    await completeEmailOtpChallengeIfPrompted(page, tenantAEmail, "customer");
     await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible({ timeout: 15_000 });
     await saveEvidenceScreenshot(page, "12-customer-password-reset-login.png");
     await page.click('[data-testid="customer-user-menu-trigger"]');
