@@ -42,7 +42,7 @@ The following status was verified against the local DEV Docker stack on 2026-12-
 | Customer web `/blog` route | **Not live (307 redirect)** | Running `web-customer` image predates the blog pages and footer changes |
 | Footer social icons + newsletter signup | **Not live** | Shared footer changes exist only in the working tree; running containers were built earlier |
 
-**Current Docker verification on 2027-01-01 (Customer source at `6b9d50ae883403abdd0a1b4601d2973605414a90`):** `GET /api/v1/public/blog/posts` returned `200` with three published posts, and browser navigation successfully rendered `/blog` and `/blog/ai-token-metering-explained`. This supersedes the 2026-12-27 deployment snapshot above. The checked-in reader also renders an honest “No posts yet” state when the published feed is empty and an unavailable state for API failures; these states do not imply a runtime repair.
+**Current Docker verification (2027-01-01; environment: local primary Docker stack; workspace: primary checkout, as reported by the coordinator; source revision: `6b9d50ae883403abdd0a1b4601d2973605414a90`; run ID: not recorded):** `GET /api/v1/public/blog/posts` returned `200` with three published posts, and browser navigation successfully rendered `/blog` and `/blog/ai-token-metering-explained`. This supersedes the 2026-12-27 deployment snapshot above. The checked-in reader also renders an honest “No posts yet” state when the published feed is empty and an unavailable state for API failures; these states do not imply a runtime repair.
 
 ## Marketing Automation development checkpoint
 
