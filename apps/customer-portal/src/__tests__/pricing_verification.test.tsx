@@ -53,7 +53,7 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
                 name: "Growth Starter",
                 price: "79.00",
                 billing_cycle: "MONTHLY",
-                trial_days: 14,
+                trial_days: 15,
                 currency: "USD",
                 features: [
                   { feature_key: "ai.tokens.monthly", allowance: 500000 },
@@ -69,7 +69,7 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
                 description: "Advanced multi-location business, marketing and team growth tier.",
                 price: "249.00",
                 billing_cycle: "MONTHLY",
-                trial_days: 14,
+                trial_days: 15,
                 currency: "USD",
                 features: [
                   { feature_key: "ai.tokens.monthly", allowance: 3000000 },
@@ -199,7 +199,7 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
     expect(container!.querySelector('[data-testid="pricing-comparison-table"]')).toBeNull();
     expect(container!.querySelector('[data-testid="pricing-enterprise-contact"]')).not.toBeNull();
     expect(container!.textContent).not.toContain("Starter");
-    expect(container!.textContent).not.toContain("14-day free trial");
+    expect(container!.textContent).not.toContain("15-day embedded trial");
   });
 
   it("preselects ?plan= in BillingUsagePanel and submits exact MONTHLY checkout payload with window.location.origin redirects", async () => {
@@ -236,7 +236,7 @@ describe("WEB-014 Pricing & Subscription Verification", () => {
                 billing_cycle: "MONTHLY",
                 price: "79.00",
                 currency: "USD",
-                trial_days: 14,
+                trial_days: 15,
                 description: "Starter plan",
               },
             ],

@@ -912,7 +912,7 @@ export function PublicMarketingLanding({
                     ) : typeof plan.trial_days === "number" &&
                       plan.trial_days > 0 ? (
                       <p className="mt-1 text-[11px] opacity-70">
-                        {plan.trial_days}-day free trial
+                        {plan.trial_days}-day embedded trial (80% off Month 1)
                       </p>
                     ) : null}
                     {plan.description ? (

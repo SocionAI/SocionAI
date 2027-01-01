@@ -3,11 +3,12 @@ import {
   CUSTOMER_URL,
   attachRuntimeErrorGuard,
   expect,
-  registerCustomerPortalAccount,
   sensitivePortalOptions,
   signOutPortal,
   test,
 } from "./fixtures";
+import { loginSeed } from "./automation-browser-helpers";
+import { seedAccount } from "./portal-runtime";
 
 test.use(sensitivePortalOptions);
 test.describe.configure({ retries: 0 });
@@ -15,15 +16,13 @@ test.describe.configure({ retries: 0 });
 test.describe("Reusable UI Controls, Navigation Icons, Command Palette & Agent Orchestrator E2E", () => {
   test("verifies single ThemeToggle, UserMenu dropdown, AppShell icons + Ctrl+K palette, Agent Orchestrator, and Pagination", async ({
     page,
+    realApi,
   }) => {
     const errors = attachRuntimeErrorGuard(page);
-    const email = `ui-controls-${Date.now()}@socionai.example.com`;
+    const email = seedAccount("customer").email;
 
-    await test.step("1. Register Customer account and land on Dashboard", async () => {
-      await registerCustomerPortalAccount(page, {
-        email,
-        orgName: "UI Controls E2E Org",
-      });
+    await test.step("1. Sign in with seeded Customer account and land on Dashboard", async () => {
+      await loginSeed(page, realApi, "customer");
     });
 
     await test.step("2. Verify UserMenu 'Hi, <FirstName>' greeting, single-org switcher hidden, and embedded ThemeToggle", async () => {

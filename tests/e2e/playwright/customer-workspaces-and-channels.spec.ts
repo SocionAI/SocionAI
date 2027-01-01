@@ -2,11 +2,11 @@ import {
   attachRuntimeErrorGuard,
   clickPortalNav,
   expect,
-  registerCustomerPortalAccount,
   sensitivePortalOptions,
   signOutPortal,
   test,
 } from "./fixtures";
+import { loginSeed } from "./automation-browser-helpers";
 
 test.use(sensitivePortalOptions);
 test.describe.configure({ retries: 0 });
@@ -39,15 +39,12 @@ const CUSTOMER_WORKSPACES_AND_CHANNELS = [
 test.describe("Customer Portal — Complete Coverage of Workspaces & All 9 Channel Panels", () => {
   test("verifies all 16 remaining Customer workspaces and channels render cleanly in Desktop & Mobile Portrait without console errors or overflow", async ({
     page,
+    realApi,
   }) => {
     const errors = attachRuntimeErrorGuard(page);
-    const email = `cust-channels-${Date.now()}@socionai.example.com`;
 
-    await test.step("1. Register a new Customer Portal account (http://localhost:3001) and land on Dashboard", async () => {
-      await registerCustomerPortalAccount(page, {
-        email,
-        orgName: "Complete Channels E2E Org",
-      });
+    await test.step("1. Sign in with seeded Customer account and land on Dashboard", async () => {
+      await loginSeed(page, realApi, "customer");
       await expect(page.getByTestId("customer-user-menu-trigger")).toBeVisible();
     });
 

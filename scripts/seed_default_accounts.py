@@ -790,7 +790,7 @@ async def _seed_billing_and_taxonomy(db) -> None:
                 billing_cycle=BillingCycle.MONTHLY.value,
                 price=p["price"],
                 currency="USD",
-                trial_days=14,
+                trial_days=15,
                 tier_level=p["tier_level"],
                 is_active=True,
                 is_public=True,

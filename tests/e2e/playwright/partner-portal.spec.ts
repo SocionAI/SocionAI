@@ -19,7 +19,9 @@ test.describe("Partner Portal (:3001) — Public, Responsive & Auth Gate E2E", (
     await page.goto(PARTNER_URL, { waitUntil: "networkidle" });
     await realApi.idle();
 
-    await expect(page.getByText("SocionAI for Partners").first()).toBeVisible();
+    await expect(
+      page.getByText("SocionAI for Partners").and(page.locator("visible=true")).first(),
+    ).toBeVisible();
     await expect(page.locator('a[href="/privacy"]')).toBeVisible();
 
     const overflowDesktop = await page.evaluate(
@@ -153,7 +155,9 @@ test.describe("Partner Portal (:3001) — Partner authorization boundary", () =>
 
     await expect(page.getByTestId("partner-access-denied")).toHaveCount(0);
     await expect(page.getByTestId("partner-nav-overview")).toHaveCount(0);
-    await expect(page.getByText("SocionAI for Partners").first()).toBeVisible();
+    await expect(
+      page.getByText("SocionAI for Partners").and(page.locator("visible=true")).first(),
+    ).toBeVisible();
     realApi.assertHealthy();
   });
 

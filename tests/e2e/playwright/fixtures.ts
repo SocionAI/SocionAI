@@ -148,13 +148,18 @@ export async function signOutPortal(page: Page, portal: "admin" | "customer"): P
     await openCustomerAuthGate(page);
     await page.getByTestId("customer-tab-login").click();
   } else {
+    const adminSubmit = page.getByTestId("admin-modal-submit");
     const adminSignIn = page.getByTestId("admin-landing-signin-btn");
-    if (await adminSignIn.isVisible().catch(() => false)) {
+    await Promise.race([
+      adminSubmit.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+      adminSignIn.waitFor({ state: "visible", timeout: 20_000 }).catch(() => null),
+    ]);
+    if (!(await adminSubmit.isVisible().catch(() => false)) && (await adminSignIn.isVisible().catch(() => false))) {
       await adminSignIn.click();
     }
   }
   await expect(page.getByTestId(`${portal}-modal-submit`)).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("socion-brand-logo")).toBeVisible();
+  await expect(page.getByTestId("socion-brand-logo").first()).toBeVisible();
 }
 
 /** Register a brand-new Customer Portal account and land inside Workspace Dashboard. */
@@ -213,6 +218,7 @@ export async function registerCustomerPortalAccount(
   }
   await completePortalCaptcha(page);
   await page.click('[data-testid="customer-modal-submit"]');
+  await completeEmailOtpChallengeIfPrompted(page, opts.email, "customer");
   await page.waitForSelector('[data-testid="customer-user-menu-trigger"]', { timeout: 20_000 });
 }
 
@@ -297,7 +303,7 @@ export async function ensurePublicPlanAndCoupon(
       billing_cycle: "MONTHLY",
       price: 99.0,
       currency: "USD",
-      trial_days: 14,
+      trial_days: 15,
       tier_level: 1,
       is_public: true,
       features: [

@@ -397,7 +397,7 @@ export default function PricingPage(): React.ReactElement {
                   </p>
                 ) : typeof plan.trial_days === "number" && plan.trial_days > 0 ? (
                   <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                    {plan.trial_days}-day free trial
+                    {plan.trial_days}-day embedded trial (80% off Month 1)
                   </p>
                 ) : null}
                 {plan.description ? (
