@@ -20,9 +20,9 @@ test.describe("Partner Portal (:3001) — Public, Responsive & Auth Gate E2E", (
     await realApi.idle();
 
     await expect(
-      page.getByText("SocionAI for Partners").and(page.locator("visible=true")).first(),
+      page.getByRole("heading", { level: 1, name: /SocionAI for Partners/i }),
     ).toBeVisible();
-    await expect(page.locator('a[href="/privacy"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
 
     const overflowDesktop = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -48,8 +48,8 @@ test.describe("Partner Portal (:3001) — Public, Responsive & Auth Gate E2E", (
     expect(overflowMobile).toBe(false);
 
     await page.getByRole("button", { name: "Sign In to SocionAI for Partners" }).click();
-    await expect(page.getByLabel("Partner email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByTestId("partner-modal-identifier")).toBeVisible();
+    await expect(page.getByTestId("partner-modal-password")).toBeVisible();
 
     realApi.assertHealthy();
   });
@@ -156,7 +156,7 @@ test.describe("Partner Portal (:3001) — Partner authorization boundary", () =>
     await expect(page.getByTestId("partner-access-denied")).toHaveCount(0);
     await expect(page.getByTestId("partner-nav-overview")).toHaveCount(0);
     await expect(
-      page.getByText("SocionAI for Partners").and(page.locator("visible=true")).first(),
+      page.getByRole("heading", { level: 1, name: /SocionAI for Partners/i }),
     ).toBeVisible();
     realApi.assertHealthy();
   });
@@ -187,6 +187,7 @@ test.describe("Partner Portal (:3001) — Partner authorization boundary", () =>
     await page.click('[data-testid="customer-modal-submit"]');
     await completeEmailOtpChallengeIfPrompted(page, customer.email, "customer");
     await page.waitForSelector('[data-testid="customer-user-menu-trigger"]', { timeout: 20_000 });
+    await realApi.idle();
 
     await page.goto(`${PARTNER_URL}/payouts`, { waitUntil: "networkidle" });
     await realApi.idle();
