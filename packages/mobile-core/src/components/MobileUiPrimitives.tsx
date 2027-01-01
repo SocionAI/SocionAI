@@ -1,6 +1,8 @@
 import React from "react";
 import {
   ActivityIndicator,
+  Platform,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +15,25 @@ import {
   SOCION_SPACING,
   type SocionThemePalette,
 } from "../theme/socionTheme";
+
+/**
+ * React Native's built-in SafeAreaView is a no-op on Android, so Android 15/16
+ * (API 35+) edge-to-edge mode draws headers beneath the status bar and bottom
+ * bars beneath gesture/3-button navigation. Apply conservative insets on Android
+ * without requiring an extra native dependency.
+ */
+export function getAndroidSafeAreaStyle(): {
+  paddingTop: number;
+  paddingBottom: number;
+} {
+  if (Platform.OS !== "android") {
+    return { paddingTop: 0, paddingBottom: 0 };
+  }
+  return {
+    paddingTop: Math.max(StatusBar.currentHeight ?? 28, 24),
+    paddingBottom: 16,
+  };
+}
 
 export function SocionCard({
   theme,

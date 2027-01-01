@@ -64,6 +64,103 @@ const DEFAULT_FOOTER_TITLES: Record<MobilePersona, string> = {
   admin: "SocionAI Platform Administration",
 };
 
+const DEFAULT_FOOTER_GROUPS: Record<MobilePersona, MobileFooterGroup[]> = {
+  customer: [
+    {
+      title: "Product",
+      links: [
+        { label: "Features", href: "/features" },
+        { label: "Channel Integrations", href: "/integrations-overview" },
+        { label: "AI Architecture", href: "/ai-architecture" },
+        { label: "Solutions", href: "/solutions" },
+        { label: "Mobile Apps", href: "/mobile-apps" },
+        { label: "Pricing", href: "/pricing" },
+        { label: "Blog", href: "/blog" },
+      ],
+    },
+    {
+      title: "Trust & Status",
+      links: [
+        { label: "Security", href: "/security" },
+        { label: "System Status", href: "/status" },
+        { label: "About", href: "/about" },
+        { label: "Contact", href: "/contact" },
+      ],
+    },
+    {
+      title: "Legal",
+      links: [
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Terms & Conditions", href: "/terms" },
+        { label: "Refund Policy", href: "/refund-policy" },
+        { label: "Data Deletion", href: "/data-deletion" },
+        { label: "Acceptable Use", href: "/acceptable-use" },
+        { label: "Cookie Policy", href: "/cookies" },
+      ],
+    },
+  ],
+  partner: [
+    {
+      title: "Partner Hub",
+      links: [
+        { label: "Capabilities", href: "/capabilities" },
+        { label: "Mobile Apps", href: "/mobile-apps" },
+        { label: "About", href: "/about" },
+        { label: "Pricing", href: "/pricing" },
+        { label: "Contact", href: "/contact" },
+        { label: "System Status", href: "/status" },
+      ],
+    },
+    {
+      title: "Trust",
+      links: [
+        { label: "Security", href: "/security" },
+        { label: "Acceptable Use", href: "/acceptable-use" },
+      ],
+    },
+    {
+      title: "Legal",
+      links: [
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Terms & Conditions", href: "/terms" },
+        { label: "Refund Policy", href: "/refund-policy" },
+        { label: "Data Deletion", href: "/data-deletion" },
+        { label: "Cookie Policy", href: "/cookies" },
+      ],
+    },
+  ],
+  admin: [
+    {
+      title: "Governance",
+      links: [
+        { label: "Security Controls", href: "/security-controls" },
+        { label: "Operations Scope", href: "/operations-scope" },
+        { label: "Plans", href: "/pricing" },
+        { label: "About", href: "/about" },
+        { label: "Security", href: "/security" },
+        { label: "System Status", href: "/status" },
+        { label: "Contact", href: "/contact" },
+      ],
+    },
+    {
+      title: "Compliance",
+      links: [
+        { label: "Acceptable Use", href: "/acceptable-use" },
+        { label: "Data Deletion", href: "/data-deletion" },
+        { label: "Cookie Policy", href: "/cookies" },
+      ],
+    },
+    {
+      title: "Legal",
+      links: [
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Terms & Conditions", href: "/terms" },
+        { label: "Refund Policy", href: "/refund-policy" },
+      ],
+    },
+  ],
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -111,7 +208,7 @@ export function resolveMobileFooterConfig(
           links: asLinks(g.links),
         }))
         .filter((g) => g.title.length > 0 && g.links.length > 0)
-    : [];
+    : DEFAULT_FOOTER_GROUPS[persona];
 
   const socialLinks: MobileSocialLink[] = Array.isArray(scoped?.social_links)
     ? scoped.social_links

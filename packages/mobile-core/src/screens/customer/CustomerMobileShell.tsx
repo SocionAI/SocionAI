@@ -16,6 +16,7 @@ import { MobileAuthModal } from "../../components/MobileAuthModal";
 import { MobileFooterSection } from "../../components/MobileFooterSection";
 import { MobilePersonaLanding } from "../../components/MobilePersonaLanding";
 import { MobilePublicPageModal } from "../../components/MobilePublicPageModal";
+import { getAndroidSafeAreaStyle } from "../../components/MobileUiPrimitives";
 import {
   normalizeMobilePageKey,
   type MobilePublicPageKey,
@@ -85,7 +86,13 @@ function CustomerMobileShellInner({
 
   if (!hydrated) {
     return (
-      <SafeAreaView style={[styles.center, { backgroundColor: theme.canvas }]}>
+      <SafeAreaView
+        style={[
+          styles.center,
+          getAndroidSafeAreaStyle(),
+          { backgroundColor: theme.canvas },
+        ]}
+      >
         <ActivityIndicator size="large" color={theme.primary} />
         <Text style={{ color: theme.textMuted, marginTop: 10, fontSize: 13 }}>
           Restoring SocionAI session...
@@ -143,7 +150,13 @@ function CustomerMobileShellInner({
 
   if (isRestrictedCustomer) {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: theme.canvas }]}>
+      <SafeAreaView
+        style={[
+          styles.root,
+          getAndroidSafeAreaStyle(),
+          { backgroundColor: theme.canvas },
+        ]}
+      >
         <View
           style={[
             styles.topBar,
@@ -219,7 +232,13 @@ function CustomerMobileShellInner({
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView
+      style={[
+        styles.root,
+        getAndroidSafeAreaStyle(),
+        { backgroundColor: theme.canvas },
+      ]}
+    >
       <View
         style={[
           styles.topBar,

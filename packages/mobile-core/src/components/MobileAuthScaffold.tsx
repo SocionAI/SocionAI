@@ -23,6 +23,7 @@ import {
   type MobilePersona,
   type MobilePlatformTarget,
 } from "../apiClient";
+import { getAndroidSafeAreaStyle } from "./MobileUiPrimitives";
 import {
   clearStoredMobileSession,
   getStoredMobileSession,
@@ -343,7 +344,13 @@ export function MobileAuthScaffold({
   if (!session) {
     return (
       <MobileThemeContext.Provider value={theme}>
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.canvas }]}>
+      <SafeAreaView
+        style={[
+          styles.container,
+          getAndroidSafeAreaStyle(),
+          { backgroundColor: theme.canvas },
+        ]}
+      >
         <ScrollView contentContainerStyle={styles.authScroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.authCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <TouchableOpacity
@@ -635,7 +642,13 @@ export function MobileAuthScaffold({
   if (isRestrictedSession) {
     return (
       <MobileThemeContext.Provider value={theme}>
-        <SafeAreaView style={[styles.shell, { backgroundColor: theme.canvas }]}>
+        <SafeAreaView
+          style={[
+            styles.shell,
+            getAndroidSafeAreaStyle(),
+            { backgroundColor: theme.canvas },
+          ]}
+        >
           <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
             <View>
               <Text style={[styles.eyebrow, { color: theme.primary }]}>
@@ -697,7 +710,13 @@ export function MobileAuthScaffold({
 
   return (
     <MobileThemeContext.Provider value={theme}>
-    <SafeAreaView style={[styles.shell, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView
+      style={[
+        styles.shell,
+        getAndroidSafeAreaStyle(),
+        { backgroundColor: theme.canvas },
+      ]}
+    >
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <View>
           <Text style={[styles.eyebrow, { color: theme.primary }]}>

@@ -11,6 +11,7 @@ import {
 import type { MobilePersona } from "../apiClient";
 import type { SocionThemePalette } from "../theme/socionTheme";
 import { getMobilePublicPage, type MobilePublicPageKey } from "./mobilePublicPages";
+import { getAndroidSafeAreaStyle } from "./MobileUiPrimitives";
 
 export interface MobilePublicPageModalProps {
   visible: boolean;
@@ -42,7 +43,13 @@ export function MobilePublicPageModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]}>
+      <SafeAreaView
+        style={[
+          styles.safe,
+          getAndroidSafeAreaStyle(),
+          { backgroundColor: theme.canvas },
+        ]}
+      >
         <View
           style={[
             styles.header,

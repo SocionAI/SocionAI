@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Linking,
   StyleSheet,
   Text,
@@ -233,6 +234,31 @@ export function MobileCaptcha({
         </View>
       </View>
 
+      <View
+        style={[
+          styles.imageFrame,
+          { borderColor: theme.border, backgroundColor: "#F0FDFA" },
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={theme.primary} />
+        ) : challenge?.token ? (
+          <Image
+            testID={`${testIDPrefix}-image`}
+            accessibilityLabel="Security verification code image"
+            source={{
+              uri: `${apiBaseUrl.replace(/\/$/, "")}/api/v1/auth/captcha/image/${encodeURIComponent(challenge.token)}`,
+            }}
+            resizeMode="contain"
+            style={styles.captchaImage}
+          />
+        ) : (
+          <Text style={[styles.hint, { color: theme.textMuted }]}>
+            Image unavailable
+          </Text>
+        )}
+      </View>
+
       <Text style={[styles.hint, { color: theme.textSecondary }]}>
         {challenge?.prompt ?? "Enter the exact characters (case-sensitive)"}
       </Text>
@@ -330,6 +356,18 @@ const styles = StyleSheet.create({
   iconGlyph: {
     fontSize: 15,
     fontWeight: "700",
+  },
+  imageFrame: {
+    height: 68,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  captchaImage: {
+    width: "100%",
+    height: 64,
   },
   hint: {
     fontSize: 11,

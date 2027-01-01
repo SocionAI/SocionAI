@@ -252,6 +252,23 @@ async def captcha_audio_endpoint(token: str) -> Response:
     )
 
 
+@router.get(
+    "/captcha/image/{token}",
+    summary="Get Raster PNG Image for Active Opaque CAPTCHA Token (Mobile Native)",
+)
+async def captcha_image_endpoint(token: str) -> Response:
+    png_bytes = await iam_sec.get_captcha_image_png_async(token)
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.post(
     "/apple/verify",
     response_model=StandardResponseEnvelope[AuthSessionResponseDTO],

@@ -16,6 +16,7 @@ import type { MobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
 import type { MobileColorScheme, SocionThemePalette } from "../theme/socionTheme";
 import { MobileFooterSection } from "./MobileFooterSection";
 import { MobilePublicPageModal } from "./MobilePublicPageModal";
+import { getAndroidSafeAreaStyle } from "./MobileUiPrimitives";
 import {
   MOBILE_HEADER_MENUS,
   normalizeMobilePageKey,
@@ -150,7 +151,13 @@ export function MobilePersonaLanding({
   const [activePageKey, setActivePageKey] = useState<MobilePublicPageKey | null>(null);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView
+      style={[
+        styles.safe,
+        getAndroidSafeAreaStyle(),
+        { backgroundColor: theme.canvas },
+      ]}
+    >
       <View
         style={[
           styles.topBar,

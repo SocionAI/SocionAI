@@ -323,6 +323,32 @@ export function MobileFooterSection({
         </View>
       ) : null}
 
+      {footer.legalLinks.length > 0 ? (
+        <View
+          accessibilityRole="list"
+          style={[styles.legalRow, { borderTopColor: theme.border }]}
+        >
+          {footer.legalLinks.map((link) => (
+            <TouchableOpacity
+              key={`legal-${link.href}`}
+              accessibilityRole="link"
+              onPress={() => {
+                if (/^https?:\/\//i.test(link.href)) {
+                  openExternal(link.href);
+                } else if (onSelectLegalKey) {
+                  onSelectLegalKey(link.href.replace(/^\//, ""));
+                }
+              }}
+              style={styles.legalPill}
+            >
+              <Text style={[styles.legalLabel, { color: theme.textSecondary }]}>
+                {link.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
       <Text style={[styles.copyright, { color: theme.textMuted }]}>
         © {new Date().getFullYear()} SocionAI. All rights reserved.
       </Text>
@@ -416,5 +442,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   submitText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  legalRow: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+  },
+  legalPill: {
+    minHeight: 36,
+    paddingHorizontal: 8,
+    justifyContent: "center",
+  },
+  legalLabel: { fontSize: 11, fontWeight: "600", textDecorationLine: "underline" },
   copyright: { fontSize: 11, textAlign: "center", marginTop: 4 },
 });

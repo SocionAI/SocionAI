@@ -39,6 +39,7 @@ from app.modules.identity.captcha_utils import (
     decode_opaque_captcha_handle,
     generate_captcha_text,
     generate_captcha_wav,
+    render_captcha_png,
     render_captcha_svg,
     sign_captcha_token,
     sign_opaque_captcha_handle,
@@ -700,6 +701,43 @@ async def get_captcha_audio_wav_async(token: str) -> bytes:
             status_code=400,
         )
     return await to_thread(generate_captcha_wav, text)
+
+
+async def get_captcha_image_png_async(token: str) -> bytes:
+    """Renders PNG bitmap strictly from the authoritative active server-side challenge."""
+    valid_handle, challenge_id = decode_opaque_captcha_handle(
+        settings.JWT_SECRET_KEY, token.strip(), expected_purpose="challenge"
+    )
+    if not valid_handle or not challenge_id:
+        raise BasePlatformException(
+            message="Invalid or expired CAPTCHA token.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    key = f"captcha:ch:{challenge_id}"
+    record = await _captcha_store_get(key)
+    if not record or record.get("used"):
+        raise BasePlatformException(
+            message="CAPTCHA challenge expired or already used.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    exp = int(record.get("exp") or 0)
+    if exp < int(time.time()):
+        await _captcha_store_delete(key)
+        raise BasePlatformException(
+            message="CAPTCHA challenge has expired.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    text = str(record.get("answer") or "")
+    if not text:
+        raise BasePlatformException(
+            message="Invalid CAPTCHA challenge.",
+            code="CAPTCHA_INVALID",
+            status_code=400,
+        )
+    return await to_thread(render_captcha_png, text)
 
 
 def create_captcha_challenge() -> CaptchaChallengeResponseDTO:

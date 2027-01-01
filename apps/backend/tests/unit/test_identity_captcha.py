@@ -13,6 +13,7 @@ from app.modules.identity import auth_challenge_service as auth_ch
 from app.modules.identity import iam_security_service as iam_sec
 from app.modules.identity.captcha_utils import (
     generate_captcha_wav,
+    render_captcha_png,
     sign_captcha_token,
     spoken_captcha_phrase,
 )
@@ -96,28 +97,39 @@ async def test_opaque_captcha_lifecycle_no_answer_leak_case_sensitive_and_stale_
     ok_wrong_case, _ = await iam_sec.verify_captcha_challenge_async(first.token, "ad4gp")
     assert ok_wrong_case is False
 
-    # Audio works while active
+    # Audio and PNG image both work while active (without leaking text)
     wav_bytes = await iam_sec.get_captcha_audio_wav_async(first.token)
     assert wav_bytes.startswith(b"RIFF")
+    png_bytes = render_captcha_png("Ad4gP")
+    assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert b"Ad4gP" not in png_bytes
+    api_png = await iam_sec.get_captcha_image_png_async(first.token)
+    assert api_png.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(api_png) > 500
 
-    # Refresh with previous_token must immediately invalidate old challenge & audio
+    # Refresh with previous_token must immediately invalidate old challenge, audio & image
     second = await iam_sec.create_captcha_challenge_async(
         previous_token=first.token, deterministic_text="aB7xK"
     )
     with pytest.raises(BasePlatformException) as stale_audio:
         await iam_sec.get_captcha_audio_wav_async(first.token)
     assert stale_audio.value.code == "CAPTCHA_INVALID"
+    with pytest.raises(BasePlatformException) as stale_png:
+        await iam_sec.get_captcha_image_png_async(first.token)
+    assert stale_png.value.code == "CAPTCHA_INVALID"
 
     # Exact case succeeds and consumes challenge (single-use)
     ok_exact, ver_handle = await iam_sec.verify_captcha_challenge_async(second.token, "aB7xK")
     assert ok_exact is True
     assert ver_handle
 
-    # Replay verify and stale audio after verification must both fail
+    # Replay verify, stale audio, and stale image after verification must all fail
     replay_ok, _ = await iam_sec.verify_captcha_challenge_async(second.token, "aB7xK")
     assert replay_ok is False
     with pytest.raises(BasePlatformException):
         await iam_sec.get_captcha_audio_wav_async(second.token)
+    with pytest.raises(BasePlatformException):
+        await iam_sec.get_captcha_image_png_async(second.token)
 
 
 @pytest.mark.asyncio

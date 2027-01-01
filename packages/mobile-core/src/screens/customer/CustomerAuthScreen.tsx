@@ -24,6 +24,7 @@ import {
   verifyMobileCaptchaChallenge,
   verifyMobileChallengeOtp,
 } from "../../authHelpers";
+import { getAndroidSafeAreaStyle } from "../../components/MobileUiPrimitives";
 import { MobileCaptcha } from "../../components/MobileCaptcha";
 import { MobileOtpInput } from "../../components/MobileOtpInput";
 import {
@@ -267,7 +268,13 @@ export function CustomerAuthScreen({
   const activeLegal = LEGAL_TOPICS.find((t) => t.key === legalKey);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]}>
+    <SafeAreaView
+      style={[
+        styles.safe,
+        getAndroidSafeAreaStyle(),
+        { backgroundColor: theme.canvas },
+      ]}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

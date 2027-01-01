@@ -3,6 +3,7 @@ vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator",
   AppState: { addEventListener: () => ({ remove: () => {} }) },
   BackHandler: { addEventListener: () => ({ remove: () => {} }) },
+  Image: "Image",
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: { openURL: vi.fn() },
   Modal: "Modal",
@@ -10,6 +11,7 @@ vi.mock("react-native", () => ({
   Pressable: "Pressable",
   SafeAreaView: "SafeAreaView",
   ScrollView: "ScrollView",
+  StatusBar: { currentHeight: 0 },
   StyleSheet: { create: <T extends Record<string, unknown>>(s: T) => s },
   Text: "Text",
   TextInput: "TextInput",
@@ -358,6 +360,25 @@ describe("@socion/mobile-core", () => {
     expect(adminFooter.newsletter.enabled).toBe(true);
     expect(adminFooter.newsletter.title).toBe("Admin Alerts");
     expect(adminFooter.socialLinks).toEqual([]);
+    expect(adminFooter.groups.map((g) => g.title)).toEqual([
+      "Governance",
+      "Compliance",
+      "Legal",
+    ]);
+
+    const emptyDefaults = resolveMobileFooterConfig({}, "customer");
+    expect(emptyDefaults.groups.map((g) => g.title)).toEqual([
+      "Product",
+      "Trust & Status",
+      "Legal",
+    ]);
+    expect(emptyDefaults.groups[0]?.links.length).toBeGreaterThanOrEqual(5);
+
+    const explicitEmpty = resolveMobileFooterConfig(
+      { footer: { customer: { groups: [] } } },
+      "customer",
+    );
+    expect(explicitEmpty.groups).toEqual([]);
   });
 
   it("provides separate dedicated mobile pages for every header menu, submenu, and footer link across Customer, Partner, and Admin Android/iOS personas", () => {
