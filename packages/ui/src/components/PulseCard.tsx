@@ -85,7 +85,7 @@ export function PulseCard({
                 aria-hidden="true"
                 className={
                   hasCustomIcon
-                    ? "inline-flex h-10 w-10 shrink-0 items-center justify-center"
+                    ? "inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#0F766E] dark:text-[#2DD4BF]"
                     : "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#0F766E]/20 dark:text-[#2DD4BF]"
                 }
               >

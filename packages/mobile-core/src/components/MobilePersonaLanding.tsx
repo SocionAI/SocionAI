@@ -16,7 +16,7 @@ import type { MobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
 import type { MobileColorScheme, SocionThemePalette } from "../theme/socionTheme";
 import { MobileFooterSection } from "./MobileFooterSection";
 import { MobilePublicPageModal } from "./MobilePublicPageModal";
-import { getAndroidSafeAreaStyle } from "./MobileUiPrimitives";
+import { MobilePulseCard, getAndroidSafeAreaStyle } from "./MobileUiPrimitives";
 import {
   MOBILE_HEADER_MENUS,
   normalizeMobilePageKey,
@@ -336,17 +336,12 @@ export function MobilePersonaLanding({
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        <View
+        <MobilePulseCard
           testID={`mobile-landing-${persona}`}
-          style={[
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
+          theme={theme}
+          eyebrow={copy.badge}
+          title={copy.title}
         >
-          <View style={[styles.badgePill, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.badgeText, { color: theme.primary }]}>{copy.badge}</Text>
-          </View>
-          <Text style={[styles.heroTitle, { color: theme.textPrimary }]}>{copy.title}</Text>
           <Text style={[styles.heroSub, { color: theme.textSecondary }]}>{copy.subtitle}</Text>
 
           <View style={[styles.ctaStack, isWide && styles.ctaRow]}>
@@ -386,28 +381,27 @@ export function MobilePersonaLanding({
               </Text>
             </TouchableOpacity>
           ) : null}
-        </View>
+        </MobilePulseCard>
 
         <View style={[styles.highlightsWrap, isWide && styles.highlightsGrid]}>
           {copy.highlights.map((item) => (
-            <View
+            <MobilePulseCard
               key={item.title}
-              style={[
-                styles.highlightCard,
-                isWide && styles.highlightCardWide,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
+              theme={theme}
+              eyebrow={persona === "admin" ? "GOVERNANCE" : persona === "partner" ? "PARTNER" : "CAPABILITY"}
+              title={item.title}
+              compact
+              icon={
+                <Text style={[styles.highlightIcon, { color: theme.primary }]}>
+                  {item.icon}
+                </Text>
+              }
+              style={isWide ? styles.highlightCardWide : undefined}
             >
-              <Text style={[styles.highlightIcon, { color: theme.primary }]}>{item.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.highlightTitle, { color: theme.textPrimary }]}>
-                  {item.title}
-                </Text>
-                <Text style={[styles.highlightBody, { color: theme.textSecondary }]}>
-                  {item.body}
-                </Text>
-              </View>
-            </View>
+              <Text style={[styles.highlightBody, { color: theme.textSecondary }]}>
+                {item.body}
+              </Text>
+            </MobilePulseCard>
           ))}
         </View>
 

@@ -19,30 +19,33 @@ export default function CustomerMobileAppsPage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">
-          <PulseCard eyebrow="AUTHENTICATION" title="Modal Sign-In, Register & OTP">
-            <div className="mb-3">
-              <Icon3D name="shield" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="AUTHENTICATION"
+            title="Modal Sign-In, Register & OTP"
+            icon={<Icon3D name="shield" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Unified popup auth flows support email verification, mobile SMS OTP, forgot-password
               recovery, TOTP MFA, and encrypted Expo SecureStore token storage.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="SUBSCRIPTIONS" title="15-Day Trial & 80% Off Month 1">
-            <div className="mb-3">
-              <Icon3D name="chart" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="SUBSCRIPTIONS"
+            title="15-Day Trial & 80% Off Month 1"
+            icon={<Icon3D name="chart" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Review transparent first-month promotional pricing, subsequent full-price renewal
               dates, mandate authorization options, and EMI disclosures inside MobileBillingSheet.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="OFFLINE & ALERTS" title="Resilient Queue & Live Sync">
-            <div className="mb-3">
-              <Icon3D name="rocket" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="OFFLINE & ALERTS"
+            title="Resilient Queue & Live Sync"
+            icon={<Icon3D name="rocket" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Draft posts and approve items offline, upload media via pre-signed S3 URLs, and sync
               the latest Brand Studio footer and legal links automatically.
@@ -50,9 +53,13 @@ export default function CustomerMobileAppsPage() {
           </PulseCard>
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 dark:border-[#334155] dark:bg-[#111827]">
-          <h2 className="text-base font-bold">Strict Persona Isolation Across All Devices</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+        <PulseCard
+          eyebrow="EXPERIENCE ISOLATION"
+          title="Strict Persona Isolation Across All Devices"
+          icon={<Icon3D name="key" size="h-8 w-8" />}
+          compact
+        >
+          <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
             Customer Android and Customer iOS never bundle Partner or Platform Administration modules.
             Looking for agency or vendor tools? Visit our dedicated Partner experience below.
           </p>
@@ -70,7 +77,7 @@ export default function CustomerMobileAppsPage() {
               Compare Plans
             </Link>
           </div>
-        </section>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

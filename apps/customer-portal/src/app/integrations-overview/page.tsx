@@ -94,9 +94,13 @@ export default function CustomerIntegrationsOverviewPage() {
 
         <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {CHANNELS.map((item) => (
-            <PulseCard key={item.provider} eyebrow={item.scope} title={item.name}>
+            <PulseCard
+              key={item.provider}
+              eyebrow={item.scope}
+              title={item.name}
+              icon={<CustomerProviderLogo providerKey={item.provider} size="md" />}
+            >
               <div className="mb-3 flex items-center gap-2">
-                <CustomerProviderLogo providerKey={item.provider} size="md" />
                 <span className="rounded-full bg-[#0F766E]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E] dark:bg-[#2DD4BF]/15 dark:text-[#2DD4BF]">
                   {item.mode}
                 </span>
@@ -110,10 +114,12 @@ export default function CustomerIntegrationsOverviewPage() {
 
         <section className="grid gap-5 md:grid-cols-3">
           {SECURITY_CONTROLS.map((ctrl) => (
-            <PulseCard key={ctrl.title} eyebrow={ctrl.eyebrow} title={ctrl.title}>
-              <div className="mb-3">
-                <Icon3D name={ctrl.icon} size="h-9 w-9" />
-              </div>
+            <PulseCard
+              key={ctrl.title}
+              eyebrow={ctrl.eyebrow}
+              title={ctrl.title}
+              icon={<Icon3D name={ctrl.icon} size="h-9 w-9" />}
+            >
               <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 {ctrl.body}
               </p>
@@ -121,28 +127,32 @@ export default function CustomerIntegrationsOverviewPage() {
           ))}
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#CBD5E1] bg-white p-6 dark:border-[#334155] dark:bg-[#111827]">
-          <div>
-            <h2 className="text-base font-bold">Ready to connect your channels?</h2>
-            <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
-              Sign in or create an account to launch OAuth channel onboarding inside your isolated workspace.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/features"
-              className="inline-flex min-h-10 items-center rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold hover:border-[#0F766E] dark:border-[#334155]"
-            >
-              Explore All Features
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex min-h-10 items-center rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-bold text-white hover:bg-[#115E59]"
-            >
-              View Plans &amp; Trial
-            </Link>
-          </div>
-        </section>
+        <PulseCard
+          eyebrow="GET STARTED"
+          title="Ready to connect your channels?"
+          icon={<Icon3D name="rocket" size="h-8 w-8" />}
+          compact
+          actions={
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/features"
+                className="inline-flex min-h-10 items-center rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold hover:border-[#0F766E] dark:border-[#334155]"
+              >
+                Explore All Features
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex min-h-10 items-center rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-bold text-white hover:bg-[#115E59]"
+              >
+                View Plans &amp; Trial
+              </Link>
+            </div>
+          }
+        >
+          <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
+            Sign in or create an account to launch OAuth channel onboarding inside your isolated workspace.
+          </p>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

@@ -26,28 +26,31 @@ export default function PartnerAboutPage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">
-          <PulseCard eyebrow="WHO WE SERVE" title="Agencies & Resellers">
-            <div className="mb-3">
-              <Icon3D name="users" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="WHO WE SERVE"
+            title="Agencies & Resellers"
+            icon={<Icon3D name="users" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Onboard client brands into isolated workspaces, apply custom domains and white-label
               presentation where enabled, and track account health with role-based staff access.
             </p>
           </PulseCard>
-          <PulseCard eyebrow="WHO WE SERVE" title="Restaurants & Local Vendors">
-            <div className="mb-3">
-              <Icon3D name="shop" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="WHO WE SERVE"
+            title="Restaurants & Local Vendors"
+            icon={<Icon3D name="shop" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Keep business profiles and local directory NAP records synchronized, configure
               weekday staff schedules, and manage customer bookings without switching platforms.
             </p>
           </PulseCard>
-          <PulseCard eyebrow="WHO WE SERVE" title="Service Providers">
-            <div className="mb-3">
-              <Icon3D name="calendar" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="WHO WE SERVE"
+            title="Service Providers"
+            icon={<Icon3D name="calendar" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Submit verification documents once, publish structured availability windows, and
               review period payout records across desktop and mobile apps.
@@ -96,9 +99,14 @@ export default function PartnerAboutPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-6 dark:border-[#334155] dark:bg-[#090D16]">
-          <h2 className="text-base font-bold">Third-Party Trademarks</h2>
-          <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+        <PulseCard
+          eyebrow="LEGAL NOTICE"
+          title="Third-Party Trademarks"
+          icon={<Icon3D name="doc" size="h-8 w-8" />}
+          variant="cream"
+          compact
+        >
+          <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
             Google, Google Business Profile, Google Analytics, Google Ads, YouTube, Meta, Facebook,
             Instagram, LinkedIn, X (Twitter), WhatsApp, Pinterest, and Apple Maps are trademarks of
             their respective owners. SocionAI is an independent software platform and is not
@@ -115,7 +123,7 @@ export default function PartnerAboutPage() {
               Contact Partner Onboarding
             </Link>
           </div>
-        </section>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

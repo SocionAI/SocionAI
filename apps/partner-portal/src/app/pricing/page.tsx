@@ -64,10 +64,12 @@ export default function PartnerPricingPage() {
 
         <section className="grid gap-6 md:grid-cols-3">
           {tiers.map((tier) => (
-            <PulseCard key={tier.title} eyebrow={tier.eyebrow} title={tier.title}>
-              <div className="mb-3">
-                <Icon3D name={tier.icon} size="h-9 w-9" />
-              </div>
+            <PulseCard
+              key={tier.title}
+              eyebrow={tier.eyebrow}
+              title={tier.title}
+              icon={<Icon3D name={tier.icon} size="h-9 w-9" />}
+            >
               <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 {tier.summary}
               </p>

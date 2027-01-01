@@ -42,10 +42,12 @@ export default function PartnerContactPage() {
 
         <section className="grid gap-5 md:grid-cols-3">
           {channels.map((ch) => (
-            <PulseCard key={ch.title} eyebrow={ch.eyebrow} title={ch.title}>
-              <div className="mb-3">
-                <Icon3D name={ch.icon} size="h-9 w-9" />
-              </div>
+            <PulseCard
+              key={ch.title}
+              eyebrow={ch.eyebrow}
+              title={ch.title}
+              icon={<Icon3D name={ch.icon} size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 {ch.desc}
               </p>
@@ -59,9 +61,13 @@ export default function PartnerContactPage() {
           ))}
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 dark:border-[#334155] dark:bg-[#111827]">
-          <h2 className="text-lg font-bold">Helpful Self-Service Resources</h2>
-          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <PulseCard
+          eyebrow="SELF-SERVICE"
+          title="Helpful Self-Service Resources"
+          icon={<Icon3D name="search" size="h-8 w-8" />}
+          compact
+        >
+          <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
             <Link
               href="/status"
               className="rounded-lg border border-[#CBD5E1] p-3.5 font-semibold hover:border-[#0F766E] dark:border-[#334155]"
@@ -87,7 +93,7 @@ export default function PartnerContactPage() {
               Partner Tiers &amp; Capabilities →
             </Link>
           </div>
-        </section>
+        </PulseCard>
       </div>
     </PublicComplianceLayout>
   );

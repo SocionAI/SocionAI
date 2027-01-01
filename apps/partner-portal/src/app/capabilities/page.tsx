@@ -19,30 +19,33 @@ export default function PartnerCapabilitiesPage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <PulseCard eyebrow="CLIENT GOVERNANCE" title="Multi-Client Tenant Switcher">
-            <div className="mb-3">
-              <Icon3D name="users" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="CLIENT GOVERNANCE"
+            title="Multi-Client Tenant Switcher"
+            icon={<Icon3D name="users" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Switch seamlessly between authorized client workspaces while PostgreSQL Row-Level
               Security guarantees zero cross-client data bleed.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="VERIFICATION" title="KYC & Approval State Tracking">
-            <div className="mb-3">
-              <Icon3D name="shield" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="VERIFICATION"
+            title="KYC & Approval State Tracking"
+            icon={<Icon3D name="shield" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Submit business registration documents, monitor Pending/Approved/Role-Assigned status,
               and enforce read-only guardrails until privileges are approved.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="SCHEDULING" title="Bookings & Directory Operations">
-            <div className="mb-3">
-              <Icon3D name="calendar" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="SCHEDULING"
+            title="Bookings & Directory Operations"
+            icon={<Icon3D name="calendar" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Configure staff weekday availability slots, prevent overlapping bookings, and push
               consistent business listings across external directories.

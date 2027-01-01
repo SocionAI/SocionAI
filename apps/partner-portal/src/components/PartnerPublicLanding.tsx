@@ -133,28 +133,31 @@ export function PartnerPublicLanding({
             Partner Operations Built for Scale
           </h2>
           <div className="grid gap-6 md:grid-cols-3">
-            <PulseCard title="Multi-Client & White-Label" eyebrow="Agency & Reseller">
-              <div className="mb-3">
-                <Icon3D name="users" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="Multi-Client & White-Label"
+              eyebrow="Agency & Reseller"
+              icon={<Icon3D name="users" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Onboard client organizations with custom domains, partner branding, and PostgreSQL
                 RLS tenant isolation.
               </p>
             </PulseCard>
-            <PulseCard title="Bookings, Staff & Directories" eyebrow="Restaurants & Vendors">
-              <div className="mb-3">
-                <Icon3D name="calendar" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="Bookings, Staff & Directories"
+              eyebrow="Restaurants & Vendors"
+              icon={<Icon3D name="calendar" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Configure staff availability rules, appointment slots, consent-gated IVR queues, and
                 multi-directory NAP listings.
               </p>
             </PulseCard>
-            <PulseCard title="KYC Verification & Payouts" eyebrow="Enterprise FinOps">
-              <div className="mb-3">
-                <Icon3D name="money" size="h-9 w-9" />
-              </div>
+            <PulseCard
+              title="KYC Verification & Payouts"
+              eyebrow="Enterprise FinOps"
+              icon={<Icon3D name="money" size="h-9 w-9" />}
+            >
               <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Submit business verification documents, track settlement ledgers, and manage Partner
                 Android &amp; iOS apps.
@@ -163,21 +166,12 @@ export function PartnerPublicLanding({
           </div>
         </section>
 
-        <section
+        <PulseCard
           id="partner-mobile"
-          aria-labelledby="partner-mobile-heading"
-          className="rounded-2xl border border-[#CBD5E1] bg-white p-6 sm:p-8 dark:border-[#334155] dark:bg-[#111827]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
-                Android &amp; iOS Partner Apps
-              </div>
-              <h2 id="partner-mobile-heading" className="text-lg font-bold sm:text-xl">
-                Run Partner Operations Anywhere
-              </h2>
-            </div>
+          eyebrow="Android & iOS Partner Apps"
+          title="Run Partner Operations Anywhere"
+          icon={<Smartphone className="h-6 w-6" aria-hidden="true" />}
+          actions={
             <div role="tablist" aria-label="Partner mobile preview" className="flex flex-wrap gap-1.5">
               {PARTNER_MOBILE_TABS.map((tab, index) => {
                 const selected = tab.id === activeTab;
@@ -204,13 +198,13 @@ export function PartnerPublicLanding({
                 );
               })}
             </div>
-          </div>
-
+          }
+        >
           <div
             role="tabpanel"
             id={`partner-mobile-panel-${currentTab.id}`}
             aria-labelledby={`partner-mobile-tab-${currentTab.id}`}
-            className="mt-6 rounded-xl border border-[#CBD5E1]/70 bg-[#F8FAFC] p-5 dark:border-[#334155] dark:bg-[#090D16]"
+            className="rounded-xl border border-[#CBD5E1]/70 bg-[#F8FAFC] p-5 dark:border-[#334155] dark:bg-[#090D16]"
           >
             <h3 className="text-base font-bold">{currentTab.title}</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-[#475569] sm:text-sm dark:text-[#94A3B8]">
@@ -225,7 +219,7 @@ export function PartnerPublicLanding({
               ))}
             </ul>
           </div>
-        </section>
+        </PulseCard>
       </main>
 
       <PortalFooter portalScope="partner" brandTitle="SocionAI for Partners" />

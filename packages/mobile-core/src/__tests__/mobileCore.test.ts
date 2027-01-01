@@ -40,6 +40,7 @@ import {
 } from "../offlineQueue";
 import { getSocionTheme } from "../theme/socionTheme";
 import { SocionMobileTelephonyCard } from "../components/SocionMobileTelephonyCard";
+import { MobilePulseCard, SocionCard } from "../components/MobileUiPrimitives";
 import { resolveMobileFooterConfig } from "../hooks/useMobileBrandBootstrap";
 import { useMobileTheme } from "../components/MobileAuthScaffold";
 import { CustomerMobileShell } from "../screens/customer/CustomerMobileShell";
@@ -403,5 +404,9 @@ describe("@socion/mobile-core", () => {
       expect(normalizeMobilePageKey("/#mobile-apps")).toBe("mobile-apps");
       expect(normalizeMobilePageKey("/refund-policy?src=footer")).toBe("refund-policy");
     }
+  });
+
+  it("exports MobilePulseCard as canonical alias of SocionCard for all 6 mobile apps", () => {
+    expect(MobilePulseCard).toBe(SocionCard);
   });
 });

@@ -111,22 +111,12 @@ export function AdminPublicLanding({
           </div>
         </section>
 
-        <section
+        <PulseCard
           id="security-posture"
-          aria-labelledby="admin-security-heading"
-          className="rounded-2xl border border-[#CBD5E1] bg-white p-6 sm:p-8 dark:border-[#334155] dark:bg-[#111827]"
-        >
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="space-y-1.5">
-              <h2 id="admin-security-heading" className="text-lg font-bold">
-                Zero Public Disclosure of Administrative Data
-              </h2>
-              <p className="max-w-2xl text-xs leading-relaxed text-[#475569] sm:text-sm dark:text-[#94A3B8]">
-                Protected by role-based access control, multi-factor authentication,
-                CAPTCHA verification, encrypted session cookies, and backend authorization
-                checks on every administrative endpoint.
-              </p>
-            </div>
+          eyebrow="SECURITY POSTURE"
+          title="Zero Public Disclosure of Administrative Data"
+          icon={<Icon3D name="shield" size="h-9 w-9" />}
+          actions={
             <div className="flex shrink-0 flex-wrap gap-2">
               <Link
                 href="/security"
@@ -141,8 +131,14 @@ export function AdminPublicLanding({
                 System Status
               </Link>
             </div>
-          </div>
-        </section>
+          }
+        >
+          <p className="max-w-3xl text-xs leading-relaxed text-[#475569] sm:text-sm dark:text-[#94A3B8]">
+            Protected by role-based access control, multi-factor authentication,
+            CAPTCHA verification, encrypted session cookies, and backend authorization
+            checks on every administrative endpoint.
+          </p>
+        </PulseCard>
       </main>
 
       <PortalFooter

@@ -20,20 +20,22 @@ export default function PartnerMobileAppsPage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-2">
-          <PulseCard eyebrow="ONBOARDING" title="Mobile KYC & Bookings">
-            <div className="mb-3">
-              <Icon3D name="calendar" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="ONBOARDING"
+            title="Mobile KYC & Bookings"
+            icon={<Icon3D name="calendar" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Upload compliance documents, configure staff weekday hours, manage client bookings,
               and track real-time directory queue health directly from mobile tabs.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="COMMERCIAL" title="Payout Ledger & Subscriptions">
-            <div className="mb-3">
-              <Icon3D name="chart" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="COMMERCIAL"
+            title="Payout Ledger & Subscriptions"
+            icon={<Icon3D name="chart" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Inspect period payout settlements, activate eligible Partner trial plans with 80%
               Month-1 promotional pricing, and manage recurring payment mandates cleanly.

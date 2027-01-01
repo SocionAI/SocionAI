@@ -19,30 +19,33 @@ export default function CustomerAiArchitecturePage() {
         </section>
 
         <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <PulseCard eyebrow="FINOPS STAGE 1" title="Two-Phase Redis Reserve & Settle">
-            <div className="mb-3">
-              <Icon3D name="hourglass" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="FINOPS STAGE 1"
+            title="Two-Phase Redis Reserve & Settle"
+            icon={<Icon3D name="hourglass" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Every prompt reserves estimated budget in Redis before model invocation, then settles
               against PostgreSQL using exact provider prompt and completion token counts.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="RESILIENCE" title="Deterministic Provider Failover">
-            <div className="mb-3">
-              <Icon3D name="robot" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="RESILIENCE"
+            title="Deterministic Provider Failover"
+            icon={<Icon3D name="robot" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Automatic health checks route generations across Google Gemini, OpenAI, and Anthropic
               Claude while tagging generated assets with C2PA provenance metadata.
             </p>
           </PulseCard>
 
-          <PulseCard eyebrow="GOVERNANCE" title="Human-in-the-Loop Approvals">
-            <div className="mb-3">
-              <Icon3D name="check" size="h-9 w-9" />
-            </div>
+          <PulseCard
+            eyebrow="GOVERNANCE"
+            title="Human-in-the-Loop Approvals"
+            icon={<Icon3D name="check" size="h-9 w-9" />}
+          >
             <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               Low-rating review replies (under 3 stars) and scheduled campaigns pass through
               role-verified team sign-off before any external social API call executes.
@@ -50,9 +53,13 @@ export default function CustomerAiArchitecturePage() {
           </PulseCard>
         </section>
 
-        <section className="rounded-xl border border-[#CBD5E1] bg-white p-6 dark:border-[#334155] dark:bg-[#111827]">
-          <h2 className="text-lg font-bold">End-to-End Request Flow</h2>
-          <ol className="mt-4 grid gap-4 md:grid-cols-4">
+        <PulseCard
+          eyebrow="PIPELINE"
+          title="End-to-End Request Flow"
+          icon={<Icon3D name="rocket" size="h-8 w-8" />}
+          compact
+        >
+          <ol className="grid gap-4 md:grid-cols-4">
             {[
               {
                 step: "1. Tenant Context",
@@ -84,7 +91,7 @@ export default function CustomerAiArchitecturePage() {
               </li>
             ))}
           </ol>
-        </section>
+        </PulseCard>
 
         <div className="flex flex-wrap gap-3">
           <Link
