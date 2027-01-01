@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import type { MobilePersona } from "../apiClient";
 import type { MobileResolvedFooterConfig } from "../hooks/useMobileBrandBootstrap";
@@ -43,6 +44,9 @@ export function MobileFooterSection({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const { width } = useWindowDimensions();
+  const isWide = width >= 640;
+  const isTablet = width >= 768;
 
   const openExternal = (url: string): void => {
     if (/^https?:\/\//i.test(url)) {
@@ -115,7 +119,8 @@ export function MobileFooterSection({
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}
     >
-      <View style={styles.brandHeader}>
+      <View style={isTablet ? styles.topRowWide : styles.topStack}>
+      <View style={[styles.brandHeader, isTablet && { flex: 1 }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
             {footer.brandTitle}
@@ -137,11 +142,20 @@ export function MobileFooterSection({
       </View>
 
       {footer.groups.length > 0 ? (
-        <View style={styles.groupsWrap}>
-          {footer.groups.map((group) => {
+        <View style={[styles.groupsWrap, isWide && styles.groupsGridWide]}>
+          {footer.groups.map((group, idx) => {
             const expanded = !collapsedGroups[group.title];
+            const isOddLast =
+              isWide && footer.groups.length % 2 === 1 && idx === footer.groups.length - 1;
             return (
-              <View key={group.title} style={[styles.groupBox, { borderColor: theme.border }]}>
+              <View
+                key={group.title}
+                style={[
+                  styles.groupBox,
+                  isWide && (isOddLast ? styles.groupBoxFull : styles.groupBoxHalf),
+                  { borderColor: theme.border },
+                ]}
+              >
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityState={{ expanded }}
@@ -188,6 +202,8 @@ export function MobileFooterSection({
           })}
         </View>
       ) : null}
+
+      </View>
 
       {footer.socialLinks.length > 0 ? (
         <View style={styles.socialRow}>
@@ -322,6 +338,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
     gap: 12,
   },
+  topStack: { gap: 12 },
+  topRowWide: { flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" },
   brandHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -331,16 +349,19 @@ const styles = StyleSheet.create({
   brandTitle: { fontSize: 15, fontWeight: "800" },
   brandDesc: { fontSize: 12, lineHeight: 17, marginTop: 2 },
   refreshBtn: {
-    minHeight: 36,
-    paddingHorizontal: 12,
+    width: 38,
+    height: 38,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  refreshText: { fontSize: 12, fontWeight: "700" },
+  refreshText: { fontSize: 14, fontWeight: "700" },
   groupsWrap: { gap: 8 },
+  groupsGridWide: { flexDirection: "row", flexWrap: "wrap", gap: 10, width: "100%" },
   groupBox: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
+  groupBoxHalf: { flexGrow: 1, flexBasis: "47%", minWidth: 200 },
+  groupBoxFull: { width: "100%" },
   groupToggle: {
     minHeight: 42,
     paddingHorizontal: 12,
@@ -349,13 +370,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   groupTitle: { fontSize: 13, fontWeight: "700" },
-  groupLinks: { paddingHorizontal: 12, paddingBottom: 10, gap: 6 },
-  linkRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 30 },
+  groupLinks: { paddingHorizontal: 12, paddingBottom: 10, gap: 4 },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
   linkLabel: { fontSize: 12, fontWeight: "500" },
   socialRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   socialPill: {
-    minHeight: 34,
-    paddingHorizontal: 10,
+    minHeight: 38,
+    paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: 1,
     alignItems: "center",

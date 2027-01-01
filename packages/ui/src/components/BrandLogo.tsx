@@ -118,7 +118,7 @@ export function BrandLogo({
             <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
             <circle cx="30" cy="11" r="2.2" fill={accentColor} />
           </svg>
-          <div className="flex min-w-0 flex-col pr-0.5 leading-none">
+          <div className="flex min-w-0 flex-col pr-0.5 leading-tight">
             <span
               className={`truncate font-bold tracking-tight ${
                 size === "hero" || size === "lg" ? "text-xl" : "text-base"
@@ -133,7 +133,7 @@ export function BrandLogo({
               {brand.product_name}
             </span>
             <span
-              className={`truncate text-[10px] font-medium tracking-wide ${
+              className={`hidden truncate pb-0.5 text-[10px] font-medium tracking-wide min-[440px]:block ${
                 autoDark
                   ? "text-slate-500 dark:text-slate-300"
                   : isDark

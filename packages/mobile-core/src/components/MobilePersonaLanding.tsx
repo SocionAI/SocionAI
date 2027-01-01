@@ -9,6 +9,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import type { MobilePersona, MobilePlatformTarget } from "../apiClient";
 import type { MobileBrandBootstrap } from "../hooks/useMobileBrandBootstrap";
@@ -139,6 +140,9 @@ export function MobilePersonaLanding({
 }: MobilePersonaLandingProps): React.ReactElement {
   const copy = PERSONA_LANDING_COPY[persona];
   const headerMenus = MOBILE_HEADER_MENUS[persona];
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= 640;
+  const showHeaderSignIn = width >= 360;
   const [menuOpen, setMenuOpen] = useState(false);
   const [expandedMenuGroup, setExpandedMenuGroup] = useState<string | null>(
     headerMenus[0]?.id ?? null,
@@ -153,19 +157,46 @@ export function MobilePersonaLanding({
           { backgroundColor: theme.surface, borderBottomColor: theme.border },
         ]}
       >
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.topEyebrow, { color: theme.primary }]}>
-            {brand.productName.toUpperCase()} · {platform.toUpperCase()}
-          </Text>
-          <Text style={[styles.topTitle, { color: theme.textPrimary }]}>
-            {persona === "admin"
-              ? "Admin Console"
-              : persona === "partner"
-                ? "Partners"
-                : "Workspace"}
-          </Text>
+        <View style={styles.brandRow}>
+          <View
+            accessible={false}
+            style={[styles.brandMark, { backgroundColor: theme.primary }]}
+          >
+            <View style={styles.brandRingOuter} />
+            <View style={[styles.brandDotInner, { backgroundColor: "#FFFFFF" }]} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              numberOfLines={1}
+              style={[styles.topEyebrow, { color: theme.primary }]}
+            >
+              {brand.productName.toUpperCase()} · {platform.toUpperCase()}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.topTitle, { color: theme.textPrimary }]}
+            >
+              {persona === "admin"
+                ? "Admin Console"
+                : persona === "partner"
+                  ? "Partners"
+                  : "Workspace"}
+            </Text>
+          </View>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={styles.topActions}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            onPress={onToggleTheme}
+            style={[styles.iconBtn, { borderColor: theme.border }]}
+          >
+            <Text style={[styles.iconBtnText, { color: theme.textPrimary }]}>
+              {colorScheme === "dark" ? "☼" : "☾"}
+            </Text>
+          </TouchableOpacity>
           <TouchableOpacity
             testID={`mobile-landing-${persona}-menu-toggle`}
             accessibilityRole="button"
@@ -173,39 +204,45 @@ export function MobilePersonaLanding({
             accessibilityState={{ expanded: menuOpen }}
             onPress={() => setMenuOpen((prev) => !prev)}
             style={[
-              styles.themeBtn,
+              styles.iconBtn,
               {
                 borderColor: menuOpen ? theme.primary : theme.border,
                 backgroundColor: menuOpen ? theme.primarySoft : "transparent",
               },
             ]}
           >
-            <Text style={[styles.themeBtnText, { color: theme.textPrimary }]}>
-              {menuOpen ? "✕ Menu" : "☰ Menu"}
+            <Text style={[styles.iconBtnText, { color: theme.textPrimary }]}>
+              {menuOpen ? "✕" : "☰"}
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={
-              colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-            }
-            onPress={onToggleTheme}
-            style={[styles.themeBtn, { borderColor: theme.border }]}
-          >
-            <Text style={[styles.themeBtnText, { color: theme.textPrimary }]}>
-              {colorScheme === "dark" ? "☼ Light" : "☾ Dark"}
-            </Text>
-          </TouchableOpacity>
+          {showHeaderSignIn ? (
+            <TouchableOpacity
+              testID={`mobile-landing-${persona}-header-signin`}
+              accessibilityRole="button"
+              accessibilityLabel={persona === "admin" ? "Sign In" : "Login"}
+              onPress={onOpenSignIn}
+              style={[styles.headerSignInBtn, { backgroundColor: theme.primary }]}
+            >
+              <Text style={styles.headerSignInText}>
+                ↪ {persona === "admin" ? "Sign In" : "Login"}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 
       {menuOpen ? (
-        <View
+        <ScrollView
           testID={`mobile-landing-${persona}-menu-drawer`}
           style={[
             styles.menuDrawer,
-            { backgroundColor: theme.surface, borderBottomColor: theme.border },
+            {
+              backgroundColor: theme.surface,
+              borderBottomColor: theme.border,
+              maxHeight: Math.min(height * 0.65, 420),
+            },
           ]}
+          contentContainerStyle={{ gap: 8, paddingBottom: 14 }}
         >
           {headerMenus.map((group) => {
             const expanded = expandedMenuGroup === group.id;
@@ -252,7 +289,36 @@ export function MobilePersonaLanding({
               </View>
             );
           })}
-        </View>
+          <View style={[styles.menuAuthActions, { borderTopColor: theme.border }]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => {
+                setMenuOpen(false);
+                onOpenSignIn();
+              }}
+              style={[styles.primaryBtn, { backgroundColor: theme.primary, flex: 1 }]}
+            >
+              <Text style={styles.primaryBtnText}>↪ {copy.primaryCta}</Text>
+            </TouchableOpacity>
+            {copy.secondaryCta && onOpenRegister ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => {
+                  setMenuOpen(false);
+                  onOpenRegister();
+                }}
+                style={[
+                  styles.secondaryBtn,
+                  { borderColor: theme.border, backgroundColor: theme.surfaceMuted, flex: 1 },
+                ]}
+              >
+                <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
+                  + {copy.secondaryCta}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </ScrollView>
       ) : null}
 
       <KeyboardAvoidingView
@@ -276,7 +342,7 @@ export function MobilePersonaLanding({
           <Text style={[styles.heroTitle, { color: theme.textPrimary }]}>{copy.title}</Text>
           <Text style={[styles.heroSub, { color: theme.textSecondary }]}>{copy.subtitle}</Text>
 
-          <View style={styles.ctaStack}>
+          <View style={[styles.ctaStack, isWide && styles.ctaRow]}>
             <TouchableOpacity
               testID={`mobile-landing-${persona}-signin`}
               accessibilityRole="button"
@@ -315,12 +381,13 @@ export function MobilePersonaLanding({
           ) : null}
         </View>
 
-        <View style={styles.highlightsWrap}>
+        <View style={[styles.highlightsWrap, isWide && styles.highlightsGrid]}>
           {copy.highlights.map((item) => (
             <View
               key={item.title}
               style={[
                 styles.highlightCard,
+                isWide && styles.highlightCardWide,
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
@@ -374,24 +441,71 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  topEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
-  topTitle: { fontSize: 17, fontWeight: "800" },
-  themeBtn: {
-    minHeight: 36,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+  brandRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  brandMark: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: "center",
     justifyContent: "center",
   },
-  themeBtnText: { fontSize: 12, fontWeight: "700" },
+  brandRingOuter: {
+    position: "absolute",
+    width: 19,
+    height: 19,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  brandDotInner: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
+  },
+  topActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  topEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 0.7 },
+  topTitle: { fontSize: 16, fontWeight: "800" },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconBtnText: { fontSize: 16, fontWeight: "700" },
+  headerSignInBtn: {
+    minHeight: 40,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSignInText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   menuDrawer: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 12,
     borderBottomWidth: 1,
+  },
+  menuAuthActions: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    flexDirection: "row",
     gap: 8,
   },
   menuGroup: {
@@ -431,6 +545,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 24, fontWeight: "900", lineHeight: 30 },
   heroSub: { fontSize: 13, lineHeight: 19 },
   ctaStack: { gap: 10, marginTop: 4 },
+  ctaRow: { flexDirection: "row", flexWrap: "wrap" },
   primaryBtn: {
     minHeight: 46,
     borderRadius: 10,
@@ -451,6 +566,8 @@ const styles = StyleSheet.create({
   partnerLink: { paddingTop: 4, alignSelf: "flex-start" },
   partnerLinkText: { fontSize: 12, fontWeight: "700", textDecorationLine: "underline" },
   highlightsWrap: { marginTop: 14, gap: 10 },
+  highlightsGrid: { flexDirection: "row", flexWrap: "wrap" },
+  highlightCardWide: { flexGrow: 1, flexBasis: "30%", minWidth: 200 },
   highlightCard: {
     borderWidth: 1,
     borderRadius: 12,

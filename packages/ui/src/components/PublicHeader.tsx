@@ -222,27 +222,27 @@ export function PublicHeader({
         data-testid="public-site-header"
         className="relative z-40 border-b-2 border-[#0F766E] bg-white/95 shadow-xs backdrop-blur-md dark:bg-[#090D16]/95"
       >
-        <div className="flex min-h-[68px] w-full items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-4 lg:flex-initial">
+        <div className="flex min-h-[68px] w-full items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 xl:px-10">
+          <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-4">
             {brandNode ?? (
               <a
                 href="/"
                 aria-label="Home"
                 data-testid="public-header-brand-link"
-                className="inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                className="inline-flex min-w-0 shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
               >
                 <BrandLogo size={logoSize} />
               </a>
             )}
             {eyebrow || title ? (
-              <div className="hidden min-w-0 border-l border-[#0F172A]/15 pl-3 sm:block dark:border-white/15">
+              <div className="hidden min-w-0 shrink-0 border-l border-[#0F172A]/15 pl-3 sm:block xl:hidden 2xl:block dark:border-white/15">
                 {eyebrow ? (
-                  <p className="text-[11px] font-bold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
+                  <p className="whitespace-nowrap text-[11px] font-bold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
                     {eyebrow}
                   </p>
                 ) : null}
                 {title ? (
-                  <p className="truncate text-base font-bold sm:text-lg">
+                  <p className="whitespace-nowrap text-base font-bold sm:text-lg">
                     {title}
                   </p>
                 ) : null}
@@ -250,11 +250,11 @@ export function PublicHeader({
             ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {hasNavItems ? (
               <nav
                 aria-label={navAriaLabel}
-                className="hidden items-center gap-1 text-xs font-semibold lg:flex"
+                className="hidden items-center gap-1 whitespace-nowrap text-xs font-semibold xl:flex"
               >
                 {navItems!.map((item, navIndex) => {
                   if (isDropdownItem(item)) {
@@ -343,7 +343,7 @@ export function PublicHeader({
                 aria-controls="public-header-mobile-nav"
                 data-testid="public-mobile-menu-toggle"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A] transition-colors hover:border-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] lg:hidden dark:border-white/15 dark:bg-[#1E293B] dark:text-white"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-[#0F172A]/15 bg-[#F8FAFC] text-[#0F172A] transition-colors hover:border-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] xl:hidden dark:border-white/15 dark:bg-[#1E293B] dark:text-white"
               >
                 {mobileMenuOpen ? (
                   <svg
@@ -458,7 +458,7 @@ export function PublicHeader({
           <nav
             id="public-header-mobile-nav"
             aria-label="Mobile navigation"
-            className="border-t border-[#CBD5E1] bg-white px-4 py-3 text-xs font-semibold lg:hidden dark:border-[#334155] dark:bg-[#111827]"
+            className="max-h-[calc(100dvh-70px)] overflow-y-auto border-t border-[#CBD5E1] bg-white px-4 py-3 text-xs font-semibold xl:hidden dark:border-[#334155] dark:bg-[#111827]"
           >
             <div className="flex flex-col gap-1">
               {navItems!.map((item) => {

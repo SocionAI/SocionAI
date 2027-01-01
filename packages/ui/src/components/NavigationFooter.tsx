@@ -195,11 +195,11 @@ export function NavigationFooter({
       className={`border-t border-[#CBD5E1] bg-white py-8 text-xs dark:border-[#334155] dark:bg-[#090D16] ${className}`}
     >
       <div
-        className={`grid w-full grid-cols-1 gap-x-8 gap-y-8 px-4 sm:px-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))_1.8fr] lg:px-10 ${
+        className={`grid w-full grid-cols-1 gap-x-8 gap-y-8 px-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))_1.8fr] xl:px-10 ${
           fullWidth ? "" : "mx-auto max-w-7xl"
         }`}
       >
-        <div className="space-y-2">
+        <div className="space-y-2 sm:order-1 xl:order-none">
           <a
             href="/"
             aria-label="Home"
@@ -251,26 +251,30 @@ export function NavigationFooter({
             </address>
           ) : null}
         </div>
-        <div className="col-span-full grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:contents">
-          {groups.map((group) => {
+        <div className="col-span-full grid grid-cols-2 gap-x-6 gap-y-5 sm:order-3 sm:grid-cols-3 xl:contents">
+          {groups.map((group, groupIndex) => {
             const isOpen = !collapsedGroups[group.title];
+            const isOddLast =
+              groups.length % 2 === 1 && groupIndex === groups.length - 1;
             const panelId = `footer-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
             const groupIcon =
               group.icon ?? configuredFooterLinkIcon(undefined, group.title);
             return (
               <div
                 key={group.title}
-                className="border-t border-[#CBD5E1]/70 pt-3 lg:border-t-0 lg:pt-0 dark:border-[#334155]/70"
+                className={`border-t border-[#CBD5E1]/70 pt-3 sm:border-t-0 sm:pt-0 dark:border-[#334155]/70 ${
+                  isOddLast ? "col-span-2 sm:col-span-1" : ""
+                }`}
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggleGroup(group.title)}
-                  className="mb-1.5 flex min-h-9 w-full items-center justify-between text-left font-bold tracking-wider uppercase text-[#0F172A]/85 focus-visible:outline-2 focus-visible:outline-[#0F766E] md:hidden dark:text-white/85"
+                  className="mb-1.5 flex min-h-9 w-full items-center justify-between text-left font-bold tracking-wider uppercase text-[#0F172A]/85 focus-visible:outline-2 focus-visible:outline-[#0F766E] sm:hidden dark:text-white/85"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
                       {groupIcon}
                     </span>
                     {group.title}
@@ -288,8 +292,8 @@ export function NavigationFooter({
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-                <p className="hidden items-center gap-2 font-bold tracking-wider uppercase text-[#0F172A]/65 md:mb-2 md:flex dark:text-white/65">
-                  <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
+                <p className="hidden items-center gap-2 font-bold tracking-wider uppercase text-[#0F172A]/65 sm:mb-2 sm:flex dark:text-white/65">
+                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
                     {groupIcon}
                   </span>
                   {group.title}
@@ -297,13 +301,19 @@ export function NavigationFooter({
                 <nav
                   id={panelId}
                   aria-label={`${group.title} links`}
-                  className={`${isOpen ? "flex" : "hidden"} flex-col gap-1.5 pb-1 md:flex md:pb-0`}
+                  className={`${
+                    isOpen
+                      ? isOddLast
+                        ? "grid grid-cols-2 sm:flex"
+                        : "flex"
+                      : "hidden"
+                  } flex-col gap-x-4 gap-y-1.5 pb-1 sm:flex sm:pb-0`}
                 >
                   {group.links.map((item) => (
                     <React.Fragment key={item.href}>
                       {linkNode(
                         item,
-                        "inline-flex min-h-9 items-center hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] md:min-h-0 dark:hover:text-[#2DD4BF]",
+                        "inline-flex min-h-9 items-center hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-[#0F766E] sm:min-h-7 dark:hover:text-[#2DD4BF]",
                       )}
                     </React.Fragment>
                   ))}
@@ -314,7 +324,7 @@ export function NavigationFooter({
         </div>
 
         {(socialLinks.length > 0 || newsletter) && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 sm:order-2 xl:order-none">
             {newsletter ? (
               <div className="space-y-2.5">
                 <p className="text-sm font-bold text-[#0F172A] dark:text-white">
@@ -325,7 +335,7 @@ export function NavigationFooter({
                 </p>
                 <form
                   noValidate
-                  className="flex flex-wrap gap-2"
+                  className="flex flex-col gap-2 min-[420px]:flex-row min-[420px]:flex-wrap"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void submitNewsletter();
@@ -358,6 +368,7 @@ export function NavigationFooter({
                     loading={subscribeState === "busy"}
                     loadingLabel="Subscribing"
                     icon={MailIcon}
+                    className="w-full shrink-0 justify-center min-[420px]:w-auto"
                   >
                     {subscribeState === "busy" ? "Subscribing…" : "Subscribe"}
                   </Button>
@@ -394,7 +405,7 @@ export function NavigationFooter({
           </div>
         )}
 
-        <div className="col-span-full space-y-2 border-t border-[#CBD5E1] pt-5 text-[#475569] dark:border-[#334155] dark:text-[#94A3B8]">
+        <div className="col-span-full space-y-2 border-t border-[#CBD5E1] pt-5 text-[#475569] sm:order-4 xl:order-none dark:border-[#334155] dark:text-[#94A3B8]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p suppressHydrationWarning>{resolvedCopyrightText}</p>

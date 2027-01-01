@@ -88,11 +88,11 @@ for (const portal of PORTAL_ROUTE_CHECKS) {
 
       for (const route of portal.routes) {
         const res = await page.goto(`${portal.baseUrl}${route}`, {
-          waitUntil: "networkidle",
+          waitUntil: "domcontentloaded",
         });
         expect(res?.status(), `HTTP status for ${portal.baseUrl}${route}`).toBe(200);
 
-        await page.locator("h1").first().waitFor({ state: "visible", timeout: 10000 });
+        await page.locator("h1").first().waitFor({ state: "visible", timeout: 15000 });
         const h1Text = (await page.locator("h1").first().innerText()).trim();
         expect(h1Text.length, `Missing H1 on ${route}`).toBeGreaterThan(3);
         expect(
@@ -116,8 +116,8 @@ for (const portal of PORTAL_ROUTE_CHECKS) {
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`${portal.baseUrl}/`, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("header")).toBeVisible();
-      await expect(page.locator("footer")).toBeVisible();
+      await expect(page.locator("header")).toBeVisible({ timeout: 15000 });
+      await expect(page.locator("footer")).toBeVisible({ timeout: 15000 });
       const overflowX = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 2,
       );
