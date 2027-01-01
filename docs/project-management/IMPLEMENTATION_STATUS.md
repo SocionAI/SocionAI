@@ -42,7 +42,7 @@ The following status was verified against the local DEV Docker stack on 2026-12-
 | Customer web `/blog` route | **Not live (307 redirect)** | Running `web-customer` image predates the blog pages and footer changes |
 | Footer social icons + newsletter signup | **Not live** | Shared footer changes exist only in the working tree; running containers were built earlier |
 
-**Revalidation on 2027-01-01:** the read-only blog API probe timed out and the Customer web server on `localhost:3000` refused the connection, so the current deployed state and the presence of published posts could not be confirmed. The checked-in source includes the blog API router and migration `20261226_0044`; the public reader already renders a truthful “No posts yet” state for an empty published-post response and an unavailable state for API failures. The 2026-12-27 deployment findings still identify a likely rollout/configuration gap, but they are not proof of the current runtime cause. Do not apply the migration or rebuild shared containers without explicit approval.
+**Current Docker verification on 2027-01-01 (Customer source at `6b9d50ae883403abdd0a1b4601d2973605414a90`):** `GET /api/v1/public/blog/posts` returned `200` with three published posts, and browser navigation successfully rendered `/blog` and `/blog/ai-token-metering-explained`. This supersedes the 2026-12-27 deployment snapshot above. The checked-in reader also renders an honest “No posts yet” state when the published feed is empty and an unavailable state for API failures; these states do not imply a runtime repair.
 
 ## Marketing Automation development checkpoint
 

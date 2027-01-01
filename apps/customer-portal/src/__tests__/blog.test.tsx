@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { afterEach, expect, it, vi } from "vitest";
+import BlogPage from "../app/blog/page";
 import BlogPostPage from "../app/blog/[slug]/page";
 import { getPost, listPosts } from "../app/blog/posts";
 
@@ -13,6 +15,24 @@ it("accepts a successful empty public feed without inventing posts", async () =>
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ data: [] })));
 
   await expect(listPosts()).resolves.toEqual([]);
+});
+
+it("server-renders an honest empty state for a successful empty public feed", async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ data: [] }));
+  vi.stubEnv("API_INTERNAL_URL", "http://api.test:8000");
+  vi.stubGlobal("fetch", fetchMock);
+
+  const { prelude } = await prerender(BlogPage());
+  const html = await new Response(prelude).text();
+
+  expect(fetchMock).toHaveBeenCalledWith(new URL("http://api.test:8000/api/v1/public/blog/posts"), expect.objectContaining({
+    method: "GET",
+    credentials: "omit",
+    headers: { Accept: "application/json" },
+  }));
+  expect(html).toContain("No posts yet");
+  expect(html).toContain("Check back for new articles and product updates.");
+  expect(html).not.toContain("temporarily unavailable");
 });
 
 it("loads public post details anonymously and renders paragraph markup as text", async () => {
