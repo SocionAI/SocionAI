@@ -30,9 +30,9 @@ statements below describe earlier snapshots; they do not supersede this checkpoi
 
 Local implementation adds a public Customer web reader, a platform Super Admin editor with separate drafts and published revisions, and optional Android/iOS links to the canonical Customer blog. Configure `EXPO_PUBLIC_CUSTOMER_WEB_URL` for native apps and `API_INTERNAL_URL` when the Customer web server needs a private backend origin. Newsletters, Partner access, and tenant authoring are not included. See [ADR 0035](../adr/0035-platform-authored-customer-blog.md).
 
-### Customer blog / footer — live deployment status (verified 2026-12-27)
+### Customer blog / footer — historical live deployment status (verified 2026-12-27)
 
-Verified against the running local DEV Docker stack (`docker compose ps`, live API calls, and direct DB queries):
+The following status was verified against the local DEV Docker stack on 2026-12-27 (`docker compose ps`, live API calls, and direct DB queries); it is historical and is not current runtime verification:
 
 | Item | Live now | Evidence |
 | :--- | :--- | :--- |
@@ -42,7 +42,7 @@ Verified against the running local DEV Docker stack (`docker compose ps`, live A
 | Customer web `/blog` route | **Not live (307 redirect)** | Running `web-customer` image predates the blog pages and footer changes |
 | Footer social icons + newsletter signup | **Not live** | Shared footer changes exist only in the working tree; running containers were built earlier |
 
-**To make the blog and footer visible:** apply migration `20261226_0044` (local DEV only, needs explicit approval) and rebuild `backend`, `web-customer`, and `web-admin`. QA/PROD remain untouched.
+**Revalidation on 2027-01-01:** the read-only blog API probe timed out and the Customer web server on `localhost:3000` refused the connection, so the current deployed state and the presence of published posts could not be confirmed. The checked-in source includes the blog API router and migration `20261226_0044`; the public reader already renders a truthful “No posts yet” state for an empty published-post response and an unavailable state for API failures. The 2026-12-27 deployment findings still identify a likely rollout/configuration gap, but they are not proof of the current runtime cause. Do not apply the migration or rebuild shared containers without explicit approval.
 
 ## Marketing Automation development checkpoint
 

@@ -1,11 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import BlogPostPage from "../app/blog/[slug]/page";
-import { getPost } from "../app/blog/posts";
+import { getPost, listPosts } from "../app/blog/posts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("accepts a successful empty public feed without inventing posts", async () => {
+  vi.stubEnv("API_INTERNAL_URL", "http://api.test:8000");
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ data: [] })));
+
+  await expect(listPosts()).resolves.toEqual([]);
 });
 
 it("loads public post details anonymously and renders paragraph markup as text", async () => {
